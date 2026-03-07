@@ -1,0 +1,6 @@
+/latex
+.DS_Store
+Doxyfile.bak
+/target
+.puml
+/.idea/
