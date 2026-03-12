@@ -48,8 +48,8 @@ public class Sustentance extends EventCard {
      * Sustentance always resolves last.
      */
     @Override
-    public int getResolutionPriority() {
-        return 1;
+    public int getPriority() {
+        return getEra().toNumber();
     }
 
     private static int FoodNeeded(Player player) {

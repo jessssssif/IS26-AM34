@@ -1,5 +1,14 @@
 package it.polimi.ingsw.model.enums;
 
 public enum Era {
-    I, II, III, X
+    I(1), II(2), III(3), X(4);
+    private final int number;
+
+    Era(int number) {
+        this.number = number;
+    }
+
+    public int toNumber() {
+        return number;
+    }
 }

@@ -14,7 +14,7 @@ import java.util.List;
  * Event cards are never pickable — they sit in the rows and are resolved
  * automatically at end of round by {@link it.polimi.ingsw.model.dashboard.Dashboard#resolveEvents}.
  *
- * {@link #getResolutionPriority()} controls ordering:
+ * {@link #getPriority()} controls ordering:
  * Sustentance returns 1 (always last); all others return 0.
  */
 public abstract class EventCard extends Card {
@@ -35,7 +35,7 @@ public abstract class EventCard extends Card {
      * Resolution priority for end-of-round ordering.
      * Returns {@code 1} for Sustentance (always last), {@code 0} for all others.
      */
-    public int getResolutionPriority() {
+    public int getPriority() {
         return 0;
     }
 

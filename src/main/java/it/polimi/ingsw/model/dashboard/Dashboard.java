@@ -129,11 +129,10 @@ public class Dashboard {
      * same event type → Era I before Era II; Sustentance always last.
      */
     public void resolveEvents(List<Player> players) {
-        List<Card> cards = CardUtility.sortByEra(getLowerRow());
-        List<EventCard> events = cards.stream()
+        List<EventCard> events = getLowerRow().stream()
                 .filter(c -> c.getCardType() == CardType.EVENT)
                 .map(c -> (EventCard) c)
-                .sorted(Comparator.comparingInt(EventCard::getResolutionPriority))
+                .sorted(Comparator.comparingInt(EventCard::getPriority))
                 .collect(Collectors.toList());
         for (EventCard event : events) {
             event.activateEffect(players, listener);
