@@ -35,7 +35,7 @@ public abstract class Card {
 
     /**
      * Activates the card's immediate on-pick effect.
-     * Called by {@link it.polimi.ingsw.controller.phasees.PlayerController} after
+     * Called by {@link it.polimi.ingsw.controller.phases.PlayerController} after
      * the card has been added to the player's tribe.
      * Implementations with no immediate effect should be a no-op.
      *
@@ -45,7 +45,6 @@ public abstract class Card {
      *
      * @param player the player who picked the card
      */
-    public abstract void activateOnPickEffect(Player player);
 
     /**
      * Returns the food discount this card provides on building purchases.

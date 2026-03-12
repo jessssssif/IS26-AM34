@@ -53,7 +53,7 @@ public class Player {
      * (used by buildings like Set6Characters and InvertorPair).
      *
      * The on-pick effect (e.g. Hunter meal bonus) is NOT triggered here —
-     * {@link it.polimi.ingsw.controller.phasees.PlayerController} calls
+     * {@link it.polimi.ingsw.controller.phases.PlayerController} calls
      * {@code card.activateOnPickEffect(player)} after this method.
      */
     public void addCharacterCard(CharacterCard card) {
@@ -101,7 +101,6 @@ public class Player {
             listener.onFoodChanged(this, this.food);
         }
     }
-
     /** Adds prestige points. Notifies the listener. */
     public void addPrestige(int amount) {
         this.prestige += amount;
@@ -191,20 +190,6 @@ public class Player {
         return countCharactersByType(CharacterType.PICKER) * 3;
     }
 
-    /**
-     * Returns the net food needed to feed the tribe during Sustentance,
-     * after Picker and DiscoutSustentance building discounts. Minimum: {@code 0}.
-     */
-    public int getFoodNeededForSustentance() {
-        int needed = characterDeque.size() - countPickerDiscount();
-        for (BuildingCard b : buildingDeque) {
-            for (CharacterType type : CharacterType.values()) {
-                needed -= b.getSustentanceDiscountPerCharacterOfType(type)
-                        * countCharactersByType(type);
-            }
-        }
-        return Math.max(0, needed);
-    }
 
     /** Returns total extra food per Hunter from HuntBoost buildings. */
     public int getHuntFoodBonusFromBuildings() {

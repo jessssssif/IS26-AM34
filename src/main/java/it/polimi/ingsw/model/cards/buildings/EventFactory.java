@@ -41,7 +41,7 @@ public class EventFactory {
             case SUSTENANCE:
                 return new Sustentance(
                         CardType.EVENT, era, false, type,
-                        node.get("ppLostPerUnfedCharacter").asInt());
+                        node.get("pointLostPerCharacter").asInt());
 
             default:
                 throw new IllegalArgumentException("Unknown EventCardType: " + type);

@@ -31,13 +31,6 @@ public abstract class EventCard extends Card {
     public final boolean isPickable(Player player) {
         return false;
     }
-
-    /** No on-pick effect — event cards are never picked. */
-    @Override
-    public final void activateOnPickEffect(Player player) {
-        // no-op
-    }
-
     /**
      * Resolution priority for end-of-round ordering.
      * Returns {@code 1} for Sustentance (always last), {@code 0} for all others.

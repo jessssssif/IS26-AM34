@@ -6,6 +6,7 @@ import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.dashboard.OfferCard;
 import it.polimi.ingsw.model.enums.Era;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,7 +35,6 @@ public interface DashBoardListener {
      * Gestisce anche il caso di parità — in quel caso winner e loser
      * possono essere la stessa lista, quindi passiamo le liste complete.
      */
-    void onRitualResolved(Player winner, Player loser, int ppWon, int ppLost);
 
     void onRitualResolved(List<Player> winners, List<Player> losers, int ppWon, int ppLost);
 
@@ -50,9 +50,8 @@ public interface DashBoardListener {
      * prestigeLost: PP persi per ogni player
      */
     void onSustentanceResolved(
-            Map<Player, Integer> foodPaid,
-            Map<Player, Integer> unfedCount,
-            Map<Player, Integer> prestigeLost
+            HashMap<Player, Integer> foodPaid,
+            HashMap<Player, Integer> prestigeLost
     );
 
     // Era e fine partita

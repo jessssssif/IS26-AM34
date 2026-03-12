@@ -1,4 +1,4 @@
-package it.polimi.ingsw.controller.phasees;
+package it.polimi.ingsw.controller.phases;
 
 import it.polimi.ingsw.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
@@ -48,7 +48,7 @@ public class ChangeDashboardController {
 
     /**
      * Executes the full board refresh sequence.
-     * Called by {@link EndRoundController} after event resolution.
+     * Called by {@link EventStartController} after event resolution.
      */
     public void handle() {
         currentRound++;

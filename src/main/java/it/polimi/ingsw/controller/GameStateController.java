@@ -3,7 +3,7 @@ package it.polimi.ingsw.controller;
 import it.polimi.ingsw.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.controller.listener.PlayerListener;
-import it.polimi.ingsw.controller.phasees.*;
+import it.polimi.ingsw.controller.phases.*;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.CharacterCard;
@@ -12,6 +12,7 @@ import it.polimi.ingsw.model.dashboard.OfferCard;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,7 +39,7 @@ import java.util.Map;
  * Construction note: ActionController ↔ EndRoundController have a circular dependency
  * (each needs a reference to the other). This is resolved by constructing
  * EndRoundController with a {@code null} actionPhase first, then calling
- * {@link EndRoundController#setActionPhase} after ActionController is built.
+ * {@link EventStartController#setActionPhase} after ActionController is built.
  */
 public class GameStateController implements DashBoardListener, PlayerListener {
 
@@ -47,7 +48,7 @@ public class GameStateController implements DashBoardListener, PlayerListener {
 
     private final GameStartController gameStartPhase;
     private final ActionController actionPhase;
-    private final EndRoundController endRoundPhase;
+    private final EventStartController endRoundPhase;
     private final ChangeDashboardController dashboardRefresh;
     private final EndGameController endGamePhase;
 
@@ -73,7 +74,7 @@ public class GameStateController implements DashBoardListener, PlayerListener {
 
         // Circular dependency: EndRoundController needs ActionController.
         // Construct with null first; wire after ActionController is built.
-        this.endRoundPhase = new EndRoundController(
+        this.endRoundPhase = new EventStartController(
                 players, dashboard, null, dashboardRefresh
         );
 
@@ -81,7 +82,7 @@ public class GameStateController implements DashBoardListener, PlayerListener {
                 players, dashboard, this, endRoundPhase::handle
         );
 
-        endRoundPhase.setActionPhase(actionPhase);
+        //endRoundPhase.setActionPhase(actionPhase);
 
         this.gameStartPhase = new GameStartController(
                 players, dashboard, this::onGameStarted
@@ -221,10 +222,8 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     }
 
     @Override
-    public void onSustentanceResolved(Map<Player, Integer> foodPaid,
-                                      Map<Player, Integer> unfedCount,
-                                      Map<Player, Integer> prestigeLost) {
-        // TODO: view.showSustentanceSummary(foodPaid, unfedCount, prestigeLost);
+    public void onSustentanceResolved(HashMap<Player, Integer> foodPaid, HashMap<Player, Integer> prestigeLost) {
+        // TODO: view.showSustentanceSummary(foodPaid, unfedCount, prestigeLost)
     }
 
     @Override

@@ -1,4 +1,4 @@
-package it.polimi.ingsw.controller.phasees;
+package it.polimi.ingsw.controller.phases;
 
 import it.polimi.ingsw.Player;
 import it.polimi.ingsw.model.dashboard.Dashboard;
@@ -9,7 +9,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Handles the game-start phase: color/totem assignment and random placement

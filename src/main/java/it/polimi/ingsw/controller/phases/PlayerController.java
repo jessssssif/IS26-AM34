@@ -1,4 +1,4 @@
-package it.polimi.ingsw.controller.phasees;
+package it.polimi.ingsw.controller.phases;
 
 import it.polimi.ingsw.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;

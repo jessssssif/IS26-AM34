@@ -1,4 +1,4 @@
-package it.polimi.ingsw.json;
+package it.polimi.ingsw.utility.json;
 
 import it.polimi.ingsw.model.Command;
 import it.polimi.ingsw.controller.GameState;

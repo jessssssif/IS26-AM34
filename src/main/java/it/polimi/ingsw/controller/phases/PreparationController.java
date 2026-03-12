@@ -1,4 +1,4 @@
-package it.polimi.ingsw.controller.phasees;
+package it.polimi.ingsw.controller.phases;
 
 /**
  * Handles the game preparation phase, executed once before the game starts.

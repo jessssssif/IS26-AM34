@@ -33,16 +33,17 @@ public class BuildingCard extends Card {
      */
     @Override
     public boolean isPickable(Player player) {
-        return player.canAfford(this);
+        return if(player.canAfford(this);
     }
 
     /**
      * No immediate effect on pick for a generic building.
      * Subclasses that trigger an effect on acquisition should override this.
      */
-    @Override
     public void activateOnPickEffect(Player player) {
-        // no-op by default
+        if(isPickable(player)){
+            //do things
+        }
     }
 
     /**

@@ -5,7 +5,9 @@ import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.EventCard;
+import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
+import it.polimi.ingsw.utility.CardUtility;
 
 import java.util.Comparator;
 import java.util.List;
@@ -47,7 +49,7 @@ public class Dashboard {
 
     /**
      * Initialises the turn order tile with the given player order (randomly shuffled
-     * by {@link it.polimi.ingsw.controller.phasees.GameStartController}).
+     * by {@link it.polimi.ingsw.controller.phases.GameStartController}).
      * Defines the turn order for the first round.
      */
     public void initializeTurnOrderTile(List<Player> orderedPlayers) {
@@ -127,20 +129,12 @@ public class Dashboard {
      * same event type → Era I before Era II; Sustentance always last.
      */
     public void resolveEvents(List<Player> players) {
-        List<EventCard> events = lowerRow.stream()
-                .filter(c -> c instanceof EventCard)
+        List<Card> cards = CardUtility.sortByEra(getLowerRow());
+        List<EventCard> events = cards.stream()
+                .filter(c -> c.getCardType() == CardType.EVENT)
                 .map(c -> (EventCard) c)
+                .sorted(Comparator.comparingInt(EventCard::getResolutionPriority))
                 .collect(Collectors.toList());
-
-        events.sort(Comparator
-                .comparingInt(EventCard::getResolutionPriority)
-                .thenComparing((a, b) -> {
-                    if (a.getEventCardType() == b.getEventCardType()) {
-                        return a.getEra().compareTo(b.getEra());
-                    }
-                    return 0;
-                }));
-
         for (EventCard event : events) {
             event.activateEffect(players, listener);
         }

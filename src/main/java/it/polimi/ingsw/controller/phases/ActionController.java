@@ -1,4 +1,4 @@
-package it.polimi.ingsw.controller.phasees;
+package it.polimi.ingsw.controller.phases;
 
 import it.polimi.ingsw.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
@@ -70,7 +70,7 @@ public class ActionController {
 
     /**
      * Resets turn counters for the next round.
-     * Called by {@link EndRoundController} after event resolution.
+     * Called by {@link EventStartController} after event resolution.
      */
     public void resetForNewRound() {
         actionsResolvedThisRound = 0;
