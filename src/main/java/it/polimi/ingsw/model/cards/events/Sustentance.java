@@ -36,10 +36,11 @@ public class Sustentance extends EventCard {
     //TODO inserire in config
     private final int pointLostPerCharacter;
 
-    public Sustentance(CardType cardType, Era era, boolean pickable, EventCardType eventCardType, int foodPrice, int pointLostPerCharacter) {
+    public Sustentance(CardType cardType, Era era, boolean pickable, EventCardType eventCardType, int pointLostPerCharacter) {
         super(cardType, era, pickable, eventCardType);
         this.pointLostPerCharacter = pointLostPerCharacter;
     }
+
     public int getPointLostPerCharacter() {
         return pointLostPerCharacter;
     }
@@ -53,10 +54,10 @@ public class Sustentance extends EventCard {
     }
 
     private static int FoodNeeded(Player player) {
-        int characters = (int) player.getCharacterDeque().stream()
-                .filter(c -> c.getCardType() == CardType.CHARACTER)
-                .count();
+        int characters = player.getCharacterDeque().size();
+        //TODO config for 3 food discount per picker
         int discount = player.countCharactersByType(CharacterType.PICKER) * 3;
+        //TODO this is valid only for 1 food per character
         //to avoid negative numbers
         return Math.max(0, characters - discount);
     }

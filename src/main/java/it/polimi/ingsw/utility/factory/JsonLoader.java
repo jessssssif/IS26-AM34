@@ -1,4 +1,4 @@
-package it.polimi.ingsw.model.factory;
+package it.polimi.ingsw.utility.factory;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.EventCard;
 import it.polimi.ingsw.model.cards.CharacterCard;

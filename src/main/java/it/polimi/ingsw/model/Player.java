@@ -6,6 +6,7 @@ import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.character.Constructor;
 import it.polimi.ingsw.model.cards.character.Inventor;
 import it.polimi.ingsw.model.cards.character.Shaman;
+import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 
@@ -168,17 +169,19 @@ public class Player {
     }
 
     /**
-     * Returns the total Shaman star icons in the tribe, including bonus stars
-     * from ShamanDominance buildings.
+     * Returns the total Shaman star icons in the tribe,
+     * here because needed also for buildings
      */
     public int countShamanStars() {
         int stars = 0;
         for (CharacterCard c : characterDeque) {
-            if (c instanceof Shaman shaman) stars += shaman.getStar();
+            if (c.getCharacterType() == CharacterType.SHAMAN) {
+                stars += ((Shaman) c).getStars();
+            }
         }
-        for (BuildingCard b : buildingDeque) {
-            stars += b.getShamanStarBonus();
-        }
+//        for (BuildingCard b : buildingDeque) {
+//            stars += b.getShamanStarBonus();
+//        }
         return stars;
     }
 
@@ -214,12 +217,12 @@ public class Player {
     }
 
     /** Returns {@code true} if the player owns a RitualBoost building. */
-    public boolean hasRitualBoost() {
-        for (BuildingCard b : buildingDeque) {
-            if (b.isRitualBoost()) return true;
-        }
-        return false;
-    }
+//    public boolean hasRitualBoost() {
+//        for (BuildingCard b : buildingDeque) {
+//            if (b.isRitualBoost()) return true;
+//        }
+//        return false;
+//    }
 
     /**
      * Returns total extra food from PaintingBoost buildings during the Paintings event.

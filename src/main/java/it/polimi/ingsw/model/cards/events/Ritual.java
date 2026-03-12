@@ -26,60 +26,73 @@ import java.util.List;
 public class Ritual extends EventCard {
 
     /** PP gained by the player(s) with the most star icons. */
-    private final int ppForWinner;
+    private final int gainPrestige;
 
     /** PP lost by the player(s) with the fewest star icons. */
-    private final int ppForLoser;
+    private final int losePrestige;
 
-    public Ritual(CardType cardType, Era era, boolean pickable,
-                  EventCardType eventCardType, int ppForWinner, int ppForLoser) {
+    public Ritual(CardType cardType, Era era, boolean pickable, EventCardType eventCardType, int gainPrestige, int losePrestige) {
         super(cardType, era, pickable, eventCardType);
-        this.ppForWinner = ppForWinner;
-        this.ppForLoser = ppForLoser;
+        this.gainPrestige = gainPrestige;
+        this.losePrestige = losePrestige;
+    }
+
+    public int getGainPrestige() {
+        return gainPrestige;
+    }
+
+    public int getLosePrestige() {
+        return losePrestige;
     }
 
     @Override
     public void activateEffect(List<Player> players, DashBoardListener listener) {
-        int maxStars = players.stream()
-                .mapToInt(Player::countShamanStars)
-                .max()
-                .orElse(0);
-        int minStars = players.stream()
-                .mapToInt(Player::countShamanStars)
-                .min()
-                .orElse(0);
-
+        int maxStars = Integer.MIN_VALUE;
+        int minStars = Integer.MAX_VALUE;
         List<Player> winners = new ArrayList<>();
         List<Player> losers = new ArrayList<>();
-
         for (Player p : players) {
-            if (p.countShamanStars() == maxStars) winners.add(p);
-            if (p.countShamanStars() == minStars) losers.add(p);
+            int stars = p.countShamanStars();
+            if (stars > maxStars) {
+                maxStars = stars;
+                winners.clear();
+                winners.add(p);
+            } else if (stars == maxStars) {
+                winners.add(p);
+            }
+            if (stars < minStars) {
+                minStars = stars;
+                losers.clear();
+                losers.add(p);
+            } else if (stars == minStars) {
+                losers.add(p);
+            }
         }
-
         // Special case: all players tied → everyone wins then everyone loses
-        boolean totalTie = (winners.size() == players.size());
-
-        // Award PP to winner(s)
-        for (Player w : winners) {
-            int pp = ppForWinner;
-            // RitualBoost doubles PP only for the sole exclusive winner
-            if (!totalTie && winners.size() == 1 && w.hasRitualBoost()) {
-                pp *= 2;
+        //winners is the first matched player
+        if(winners.size() == players.size()){
+            for (Player p : players){
+                p.addPrestige(gainPrestige);
+                p.removePrestige(losePrestige);
             }
-            w.addPrestige(pp);
-        }
-
-        // Deduct PP from loser(s), unless shielded
-        for (Player l : losers) {
-            if (!l.hasRitualShield()) {
-                l.removePrestige(ppForLoser);
+        }else {
+            // Add prestige to winner(s),
+            for (Player w : winners) {
+                //TODO config for 2x
+                w.addPrestige(gainPrestige*2);
+                // RitualBoost doubles prestige for the winner
+//            if (!totalTie && winners.size() == 1 && w.hasRitualBoost()) {
+//                prestige *= 2;
+//            }
+            }
+            // remove prestige from loser(s)
+            for (Player l : losers) {
+//                if (!l.hasRitualShield()) {
+//                    l.removePrestige(losePrestige);
+//                }
+                l.removePrestige(losePrestige);
             }
         }
-
-        listener.onRitualResolved(winners, losers, ppForWinner, ppForLoser);
+        listener.onRitualResolved(winners, losers, gainPrestige, losePrestige);
     }
-
-    public int getPpForWinner() { return ppForWinner; }
-    public int getPpForLoser() { return ppForLoser; }
 }

@@ -22,17 +22,17 @@ import java.util.Map;
  */
 public class Hunt extends EventCard {
 
-    /** Food awarded per Hunter in the tribe. */
-    private final int foodPerHunter;
-
     /** Prestige points awarded per Hunter in the tribe. */
-    private final int ppPerHunter;
+    private final int prestige;
 
     public Hunt(CardType cardType, Era era, boolean pickable,
-                EventCardType eventCardType, int foodPerHunter, int ppPerHunter) {
+                EventCardType eventCardType, int prestige) {
         super(cardType, era, pickable, eventCardType);
-        this.foodPerHunter = foodPerHunter;
-        this.ppPerHunter = ppPerHunter;
+        this.prestige = prestige;
+    }
+
+    public int getPrestige() {
+        return prestige;
     }
 
     /**
@@ -47,20 +47,15 @@ public class Hunt extends EventCard {
 
         for (Player p : players) {
             int hunters = p.countCharactersByType(CharacterType.HUNTER);
-
-            int food = hunters * (foodPerHunter + p.getHuntFoodBonusFromBuildings());
-            int pp = hunters * (ppPerHunter + p.getHuntPrestigeBonusFromBuildings());
-
-            p.addFood(food);       // notifies PlayerListener
-            p.addPrestige(pp);     // notifies PlayerListener
-
+            //TODO config for 1 food
+            int food = hunters * (1 + p.getHuntFoodBonusFromBuildings());
+            int points = hunters * (this.prestige + p.getHuntPrestigeBonusFromBuildings());
+            // notifies PlayerListener
+            p.addFood(food);
+            p.addPrestige(points);
             foodGained.put(p, food);
-            prestigeGained.put(p, pp);
+            prestigeGained.put(p, points);
         }
-
         listener.onHuntResolved(foodGained, prestigeGained);
     }
-
-    public int getFoodPerHunter() { return foodPerHunter; }
-    public int getPpPerHunter() { return ppPerHunter; }
 }

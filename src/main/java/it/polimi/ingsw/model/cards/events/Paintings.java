@@ -17,68 +17,65 @@ import java.util.Map;
  *
  * Resolution rules:
  * <ul>
- *   <li>If a player has {@code [0, artistsThresholdLoss]} Artists → loses {@code ppLoss} PP</li>
- *   <li>If a player has {@code >= artistsThresholdGain} Artists → gains {@code ppPerArtist} per Artist</li>
- *   <li>PaintingBoost building adds extra food per Artist (queried via Player)</li>
+ *   <li>If a player has {@code [0, maxArtists]} Artists → loses {@code prestigeLoss} prestige</li>
+ *   <li>If a player has {@code > maxArtists} Artists → gains {@code prestigeGain} per Artist</li>
  * </ul>
  */
 public class Paintings extends EventCard {
 
     /**
-     * Maximum Artist count that still results in a PP loss
+     * Maximum Artist count that still results in a prestige loss
      * (e.g. 1 → having 0 or 1 Artists causes a loss).
      */
-    private final int artistsThresholdLoss;
+    private final int maxArtists;
 
-    /** PP lost if the player is at or below the loss threshold. */
-    private final int ppLoss;
+    /** prestige lost if the player is at or below maxArtists. */
+    private final int prestigeLoss;
 
-    /**
-     * Minimum Artist count required to gain PP per Artist.
-     * (e.g. 2 → having ≥ 2 Artists earns ppPerArtist per Artist).
-     */
-    private final int artistsThresholdGain;
+    /** prestige gained per Artist if the player is above maxArtists. */
+    private final int prestigeGain;
 
-    /** PP gained per Artist if the player meets the gain threshold. */
-    private final int ppPerArtist;
+    public int getMaxArtists() {
+        return maxArtists;
+    }
 
-    public Paintings(CardType cardType, Era era, boolean pickable, EventCardType eventCardType,
-                     int artistsThresholdLoss, int ppLoss,
-                     int artistsThresholdGain, int ppPerArtist) {
+    public int getPrestigeLoss() {
+        return prestigeLoss;
+    }
+
+    public int getPrestigeGain() {
+        return prestigeGain;
+    }
+
+    public Paintings(CardType cardType, Era era, boolean pickable, EventCardType eventCardType, int maxArtists, int prestigeLoss, int prestigeGain) {
         super(cardType, era, pickable, eventCardType);
-        this.artistsThresholdLoss = artistsThresholdLoss;
-        this.ppLoss = ppLoss;
-        this.artistsThresholdGain = artistsThresholdGain;
-        this.ppPerArtist = ppPerArtist;
+        this.maxArtists = maxArtists;
+        this.prestigeLoss = prestigeLoss;
+        this.prestigeGain = prestigeGain;
     }
 
     @Override
     public void activateEffect(List<Player> players, DashBoardListener listener) {
         Map<Player, Integer> prestigeChanged = new LinkedHashMap<>();
-
         for (Player p : players) {
             int artists = p.countCharactersByType(CharacterType.ARTIST);
             int delta = 0;
-
-            if (artists <= artistsThresholdLoss) {
-                // too few artists: lose PP
-                delta = -ppLoss;
-                p.removePrestige(ppLoss);
-            } else if (artists >= artistsThresholdGain) {
+            if (artists <= maxArtists) {
+                // too few artists: lose prestige
+                delta = -prestigeLoss;
+                p.removePrestige(prestigeLoss);
+            } else if (artists > maxArtists) {
                 // enough artists: gain PP per Artist
-                delta = artists * ppPerArtist;
+                delta = artists * prestigeGain;
                 p.addPrestige(delta);
-
                 // PaintingBoost buildings grant extra food per Artist
-                int foodBonus = p.getPaintingFoodBonusFromBuildings();
+               /* int foodBonus = p.getPaintingFoodBonusFromBuildings();
                 if (foodBonus > 0) {
                     p.addFood(foodBonus);
-                }
+                }*/
             }
-
             prestigeChanged.put(p, delta);
         }
-
         listener.onPaintingsResolved(prestigeChanged);
     }
 }

@@ -36,7 +36,7 @@ public interface DashBoardListener {
      * possono essere la stessa lista, quindi passiamo le liste complete.
      */
 
-    void onRitualResolved(List<Player> winners, List<Player> losers, int ppWon, int ppLost);
+    void onRitualResolved(List<Player> winners, List<Player> losers, int gainPrestige, int losePrestige);
 
     /**
      * Chiamato da Paintings.activateEffect().
@@ -49,11 +49,7 @@ public interface DashBoardListener {
      * unfedCount: quanti personaggi non sfamati per ogni player
      * prestigeLost: PP persi per ogni player
      */
-    void onSustentanceResolved(
-            HashMap<Player, Integer> foodPaid,
-            HashMap<Player, Integer> prestigeLost
-    );
-
+    void onSustentanceResolved(HashMap<Player, Integer> foodPaid, HashMap<Player, Integer> prestigeLost);
     // Era e fine partita
     void onNewEraStarted(Era newEra, List<BuildingCard> newEraBuildings);
     void onGameEnded(Map<Player, Integer> finalScores);

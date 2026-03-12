@@ -205,15 +205,9 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     public void onHuntResolved(Map<Player, Integer> foodGained, Map<Player, Integer> prestigeGained) {
         // TODO: view.showHuntSummary(foodGained, prestigeGained);
     }
-
     @Override
-    public void onRitualResolved(Player winner, Player loser, int ppWon, int ppLost) {
-
-    }
-
-    @Override
-    public void onRitualResolved(List<Player> winners, List<Player> losers, int ppWon, int ppLost) {
-        // TODO: view.showRitualSummary(winners, losers, ppWon, ppLost);
+    public void onRitualResolved(List<Player> winners, List<Player> losers, int gainPrestige, int losePrestige){
+        // TODO: view.showRitualsSummary(winners, losers, gainPrestige, losePrestige, prestigeChanged);
     }
 
     @Override
@@ -223,7 +217,7 @@ public class GameStateController implements DashBoardListener, PlayerListener {
 
     @Override
     public void onSustentanceResolved(HashMap<Player, Integer> foodPaid, HashMap<Player, Integer> prestigeLost) {
-        // TODO: view.showSustentanceSummary(foodPaid, unfedCount, prestigeLost)
+        // TODO: view.showSustentanceSummary(foodPaid, prestigeLost)
     }
 
     @Override

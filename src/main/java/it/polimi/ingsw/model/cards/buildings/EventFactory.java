@@ -21,22 +21,19 @@ public class EventFactory {
             case HUNT:
                 return new Hunt(
                         CardType.EVENT, era, false, type,
-                        node.get("foodPerHunter").asInt(),
-                        node.get("ppPerHunter").asInt());
+                        node.get("prestige").asInt());
 
             case PAINTINGS:
                 return new Paintings(
                         CardType.EVENT, era, false, type,
-                        node.get("artistsThresholdLoss").asInt(),
-                        node.get("ppLoss").asInt(),
-                        node.get("artistsThresholdGain").asInt(),
-                        node.get("ppPerArtist").asInt());
-
+                        node.get("maxArtists").asInt(),
+                        node.get("prestigeLoss").asInt(),
+                        node.get("prestigeGain").asInt());
             case RITUAL:
                 return new Ritual(
                         CardType.EVENT, era, false, type,
-                        node.get("ppForWinner").asInt(),
-                        node.get("ppForLoser").asInt());
+                        node.get("gainPrestige").asInt(),
+                        node.get("losePrestige").asInt());
 
             case SUSTENANCE:
                 return new Sustentance(

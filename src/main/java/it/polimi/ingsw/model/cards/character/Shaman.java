@@ -12,16 +12,15 @@ import it.polimi.ingsw.model.enums.Era;
  * Stars summed via {@link Player#countShamanStars()}.
  */
 public class Shaman extends CharacterCard {
-    private final int star;
+    private final int stars;
 
     public Shaman(CardType cardType, Era era, boolean pickable,
-                  CharacterType characterType, int playersNumber, int star) {
+                  CharacterType characterType, int playersNumber, int stars) {
         super(cardType, era, pickable, characterType, playersNumber);
-        this.star = star;
+        this.stars = stars;
     }
 
-    @Override
-    public void activateOnPickEffect(Player player) { /* no-op */ }
-
-    public int getStar() { return star; }
+    public int getStars() {
+        return stars;
+    }
 }
