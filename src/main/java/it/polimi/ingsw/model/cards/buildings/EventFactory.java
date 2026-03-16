@@ -20,24 +20,24 @@ public class EventFactory {
         switch (type) {
             case HUNT:
                 return new Hunt(
-                        CardType.EVENT, era, false, type,
+                        CardType.EVENT, era, type,
                         node.get("prestige").asInt());
 
             case PAINTINGS:
                 return new Paintings(
-                        CardType.EVENT, era, false, type,
+                        CardType.EVENT, era, type,
                         node.get("maxArtists").asInt(),
                         node.get("prestigeLoss").asInt(),
                         node.get("prestigeGain").asInt());
             case RITUAL:
                 return new Ritual(
-                        CardType.EVENT, era, false, type,
+                        CardType.EVENT, era, type,
                         node.get("gainPrestige").asInt(),
                         node.get("losePrestige").asInt());
 
             case SUSTENANCE:
                 return new Sustentance(
-                        CardType.EVENT, era, false, type,
+                        CardType.EVENT, era, type,
                         node.get("pointLostPerCharacter").asInt());
 
             default:

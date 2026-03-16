@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.cards.events;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.EventCard;
 import it.polimi.ingsw.model.enums.CardType;
@@ -31,8 +31,8 @@ public class Ritual extends EventCard {
     /** PP lost by the player(s) with the fewest star icons. */
     private final int losePrestige;
 
-    public Ritual(CardType cardType, Era era, boolean pickable, EventCardType eventCardType, int gainPrestige, int losePrestige) {
-        super(cardType, era, pickable, eventCardType);
+    public Ritual(CardType cardType, Era era, EventCardType eventCardType, int gainPrestige, int losePrestige) {
+        super(cardType, era, eventCardType);
         this.gainPrestige = gainPrestige;
         this.losePrestige = losePrestige;
     }

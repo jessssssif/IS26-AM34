@@ -1,6 +1,6 @@
 package it.polimi.ingsw.controller.listener;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.dashboard.OfferCard;

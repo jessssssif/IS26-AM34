@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.cards;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
 
@@ -15,12 +15,10 @@ public abstract class Card {
 
     private final CardType cardType;
     private final Era era;
-    private final boolean pickable;
 
-    protected Card(CardType cardType, Era era, boolean pickable) {
+    protected Card(CardType cardType, Era era) {
         this.cardType = cardType;
         this.era = era;
-        this.pickable = pickable;
     }
 
     /**
@@ -31,7 +29,7 @@ public abstract class Card {
      *   <li>{@link EventCard}: always {@code false}</li>
      * </ul>
      */
-    public abstract boolean isPickable(Player player);
+    public abstract boolean isPickable(Player player) throws Exception;
 
     /**
      * Activates the card's immediate on-pick effect.
@@ -50,6 +48,10 @@ public abstract class Card {
      * Returns the food discount this card provides on building purchases.
      * Default is {@code 0}; overridden by {@link character.Constructor}.
      */
+
+    public void activateOnPickEffect(Player player) {
+        // no-op by default
+    }
     public int givesDiscountOnBuildingAcquisto() {
         return 0;
     }
@@ -60,9 +62,5 @@ public abstract class Card {
 
     public Era getEra() {
         return era;
-    }
-
-    public boolean isPickableFlag() {
-        return pickable;
     }
 }

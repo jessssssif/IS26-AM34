@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.dashboard;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
@@ -32,7 +32,18 @@ public class Dashboard {
     private final List<Card> deque;
     private final List<BuildingCard> buildingDeque;
 
+    public Dashboard(List<Card> upperRow, List<Card> lowerRow, OfferTrace offerTrace, List<PositionCard> leaderboard, List<Card> deque, List<BuildingCard> buildingDeque, DashBoardListener listener) {
+        this.upperRow = upperRow;
+        this.lowerRow = lowerRow;
+        this.offerTrace = offerTrace;
+        this.leaderboard = leaderboard;
+        this.deque = deque;
+        this.buildingDeque = buildingDeque;
+        this.listener = listener;
+    }
+
     /** Single observer for all dashboard-level model changes. */
+
     private DashBoardListener listener;
 
     // ── Listener wiring ──────────────────────────────────────────────────────

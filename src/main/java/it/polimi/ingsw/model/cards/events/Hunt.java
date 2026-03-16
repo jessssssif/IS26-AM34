@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.cards.events;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.EventCard;
 import it.polimi.ingsw.model.enums.CardType;
@@ -25,9 +25,8 @@ public class Hunt extends EventCard {
     /** Prestige points awarded per Hunter in the tribe. */
     private final int prestige;
 
-    public Hunt(CardType cardType, Era era, boolean pickable,
-                EventCardType eventCardType, int prestige) {
-        super(cardType, era, pickable, eventCardType);
+    public Hunt(CardType cardType, Era era, EventCardType eventCardType, int prestige) {
+        super(cardType, era, eventCardType);
         this.prestige = prestige;
     }
 

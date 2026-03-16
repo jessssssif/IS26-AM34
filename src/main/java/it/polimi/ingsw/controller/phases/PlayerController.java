@@ -1,12 +1,14 @@
 package it.polimi.ingsw.controller.phases;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.controller.listener.PlayerListener;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
+import it.polimi.ingsw.model.enums.CardType;
 
 /**
  * Handles a single player's turn within a round.
@@ -32,16 +34,19 @@ public class PlayerController {
      * so all totem/row changes are forwarded to the view stub automatically.
      */
     private final DashBoardListener dashBoardListener;
+    private final PlayerListener playerListener;
 
     // private final GameView view; // TODO: wire view when implementing GUI
 
     /**
-     * @param dashboard          the game dashboard
-     * @param dashBoardListener  the dashboard listener (typically GameStateController)
+     * @param dashboard         the game dashboard
+     * @param dashBoardListener the dashboard listener (typically GameStateController)
+     * @param playerListener
      */
-    public PlayerController(Dashboard dashboard, DashBoardListener dashBoardListener) {
+    public PlayerController(Dashboard dashboard, DashBoardListener dashBoardListener, PlayerListener playerListener) {
         this.dashboard = dashboard;
         this.dashBoardListener = dashBoardListener;
+        this.playerListener = playerListener;
     }
 
     // ── Step 1 ───────────────────────────────────────────────────────────────
@@ -61,37 +66,44 @@ public class PlayerController {
     /**
      * Picks a single card from a row and adds it to the player's tribe.
      * May be called multiple times if the offer tile allows multiple picks.
-     *
+     * <p>
      * Guards:
      * <ul>
      *   <li>Card must pass {@link Card#isPickable(Player)} — EventCards always fail</li>
      *   <li>BuildingCards: player must be able to afford it</li>
      * </ul>
-     *
+     * <p>
      * After adding the card, its on-pick effect is triggered (e.g. Hunter meal bonus).
+     *
+     * @return
      */
-    public void pickCard(Player player, Card card, boolean fromUpperRow) {
-        if (!card.isPickable(player)) return;
-
-        if (card instanceof BuildingCard bc) {
-            player.addBuildingCard(bc);
-            // → PlayerListener.onBuildingCardAdded() + food deducted inside addBuildingCard
-            // → bc.register(hookRegistry) called inside addBuildingCard
-        } else if (card instanceof CharacterCard cc) {
-            player.addCharacterCard(cc);
-            // → PlayerListener.onCharacterCardAdded()
-            // → hookRegistry.fireOnAddCharacter() called inside addCharacterCard
+    public Exception pickCard(Player player, Card card, boolean fromUpperRow) throws Exception {
+        if (!card.isPickable(player)) return new Exception("Player can only pick Character or Building cards");
+        if (card.getCardType().equals(CardType.BUILDING)){
+            BuildingCard buildingCard = (BuildingCard) card;
+            if (!player.canAfford(buildingCard)) {
+                player.addBuildingCard(buildingCard);
+            } else {
+                return new Exception("Player cannot afford this building card, chose another card");
+            }
+            //TODO food deducted inside addBuildingCard
+            // playerListener.onBuildingCardAdded() ;
+        } else if (card.getCardType().equals(CardType.CHARACTER)) {
+            CharacterCard characterCard = (CharacterCard) card;
+            player.addCharacterCard(characterCard);
+            //playerListener.onCharacterCardAdded();
         }
 
         // Trigger on-pick effect (e.g. Hunter meal bonus, no-op for most cards)
         card.activateOnPickEffect(player);
-
         if (fromUpperRow) {
             dashboard.removeCardFromUpper(card, dashBoardListener);
         } else {
             dashboard.removeCardFromLower(card, dashBoardListener);
         }
-        // → DashBoardListener.onCardRemovedFromUpper/Lower()
+       // dashBoardListener.onCardRemovedFromUpper();
+       // dashBoardListener.onCardRemovedFromLower();
+        return null;
     }
 
     // ── Step 3 ───────────────────────────────────────────────────────────────

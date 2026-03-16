@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.cards.events;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.EventCard;
@@ -36,8 +36,8 @@ public class Sustentance extends EventCard {
     //TODO inserire in config
     private final int pointLostPerCharacter;
 
-    public Sustentance(CardType cardType, Era era, boolean pickable, EventCardType eventCardType, int pointLostPerCharacter) {
-        super(cardType, era, pickable, eventCardType);
+    public Sustentance(CardType cardType, Era era, EventCardType eventCardType, int pointLostPerCharacter) {
+        super(cardType, era, eventCardType);
         this.pointLostPerCharacter = pointLostPerCharacter;
     }
 

@@ -12,8 +12,8 @@ import it.polimi.ingsw.model.enums.Era;
  */
 public class RitualShield extends BuildingCard {
 
-    public RitualShield(CardType type, Era era, Boolean isPickable, BuildingName name, int cost) {
-        super(type, era, isPickable, name, cost);
+    public RitualShield(CardType type, Era era, BuildingName name, int cost) {
+        super(type, era, name, cost);
     }
 
     @Override

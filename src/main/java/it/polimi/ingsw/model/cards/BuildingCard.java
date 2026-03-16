@@ -1,7 +1,6 @@
 package it.polimi.ingsw.model.cards;
 
-import it.polimi.ingsw.Player;
-import it.polimi.ingsw.model.cards.CharacterCard;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
@@ -13,16 +12,14 @@ import it.polimi.ingsw.model.enums.Era;
  * A BuildingCard has a food cost and may provide various effects:
  * passive discounts, event bonuses, or end-game prestige.
  *
- * Buildings that need to react to runtime events (e.g. a character being added)
- * override {@link #register(HookRegistry)} to subscribe to the relevant hooks.
  */
 public class BuildingCard extends Card {
 
     private final BuildingName name;
     private final int cost;
 
-    public BuildingCard(CardType type, Era era, Boolean isPickable, BuildingName name, int cost) {
-        super(type, era, isPickable != null ? isPickable : true);
+    public BuildingCard(CardType type, Era era, BuildingName name, int cost) {
+        super(type, era);
         this.name = name;
         this.cost = cost;
     }
@@ -33,7 +30,7 @@ public class BuildingCard extends Card {
      */
     @Override
     public boolean isPickable(Player player) {
-        return if(player.canAfford(this);
+        return false;
     }
 
     /**
@@ -58,6 +55,9 @@ public class BuildingCard extends Card {
      */
     public void onCharacterAdded(Player player, CharacterCard card) {
         // no-op by default
+    }
+    public void onBuildingAdded(Player player) {
+        // default: nessuna reazione
     }
 
     // ── End-game prestige ────────────────────────────────────────────────────

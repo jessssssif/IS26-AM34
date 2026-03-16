@@ -12,12 +12,12 @@ import it.polimi.ingsw.model.enums.Era;
  * Has no effect on the last slot (penalty slot).
  *
  * The extra food is applied in Dashboard.returnTotem(), which checks
- * {@link it.polimi.ingsw.Player#getTotemExtraFoodFromBuildings()}.
+ * {@link it.polimi.ingsw.model.Player#getTotemExtraFoodFromBuildings()}.
  */
 public class TotemBonus extends BuildingCard {
 
-    public TotemBonus(CardType type, Era era, Boolean isPickable, BuildingName name, int cost) {
-        super(type, era, isPickable, name, cost);
+    public TotemBonus(CardType type, Era era, BuildingName name, int cost) {
+        super(type, era, name, cost);
     }
 
     @Override

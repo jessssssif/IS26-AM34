@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.cards.buildings;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
@@ -20,9 +20,9 @@ public class EndingCharacters extends BuildingCard {
     /** PP awarded per character of {@code targetType}. */
     private final int ppPerCharacter;
 
-    public EndingCharacters(CardType type, Era era, Boolean isPickable, BuildingName name,
+    public EndingCharacters(CardType type, Era era, BuildingName name,
                             int cost, CharacterType targetType, int ppPerCharacter) {
-        super(type, era, isPickable, name, cost);
+        super(type, era, name, cost);
         this.targetType = targetType;
         this.ppPerCharacter = ppPerCharacter;
     }

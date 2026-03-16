@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.cards;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
@@ -21,8 +21,8 @@ public abstract class EventCard extends Card {
 
     private final EventCardType eventCardType;
 
-    protected EventCard(CardType cardType, Era era, boolean pickable, EventCardType eventCardType) {
-        super(cardType, era, pickable);
+    protected EventCard(CardType cardType, Era era, EventCardType eventCardType) {
+        super(cardType, era);
         this.eventCardType = eventCardType;
     }
 

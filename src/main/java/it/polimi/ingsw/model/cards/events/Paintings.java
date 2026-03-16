@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.cards.events;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.EventCard;
 import it.polimi.ingsw.model.enums.CardType;
@@ -47,8 +47,8 @@ public class Paintings extends EventCard {
         return prestigeGain;
     }
 
-    public Paintings(CardType cardType, Era era, boolean pickable, EventCardType eventCardType, int maxArtists, int prestigeLoss, int prestigeGain) {
-        super(cardType, era, pickable, eventCardType);
+    public Paintings(CardType cardType, Era era, EventCardType eventCardType, int maxArtists, int prestigeLoss, int prestigeGain) {
+        super(cardType, era, eventCardType);
         this.maxArtists = maxArtists;
         this.prestigeLoss = prestigeLoss;
         this.prestigeGain = prestigeGain;

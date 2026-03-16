@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.cards.character;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
@@ -15,17 +15,12 @@ import it.polimi.ingsw.model.enums.Era;
  */
 public class Hunter extends CharacterCard {
     private final boolean meal;
-
-    public Hunter(CardType cardType, Era era, boolean pickable,
-                  CharacterType characterType, int playersNumber, boolean meal) {
-        super(cardType, era, pickable, characterType, playersNumber);
+    public Hunter(CardType cardType, Era era, CharacterType characterType, int playersNumber, boolean meal) {
+        super(cardType, era, characterType, playersNumber);
         this.meal = meal;
     }
-
-    @Override
     public void activateOnPickEffect(Player player) {
         if (meal) player.triggerHunterMealBonus();
     }
-
     public boolean hasMeal() { return meal; }
 }

@@ -1,7 +1,8 @@
 package it.polimi.ingsw.model.cards.buildings;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
+import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
@@ -13,19 +14,21 @@ import it.polimi.ingsw.model.enums.Era;
  * in the tribe (one of each: Hunter, Shaman, Artist, Constructor, Inventor, Picker).
  */
 public class Ending6Character extends BuildingCard {
+    private int counter;
 
-    private static final int PP_PER_SET = 6;
-
-    public Ending6Character(CardType type, Era era, Boolean isPickable, BuildingName name, int cost) {
-        super(type, era, isPickable, name, cost);
+    public Ending6Character(CardType type, Era era, BuildingName name, int cost) {
+        super(type, era, name, cost);
     }
 
     @Override
     public int calculateEndGamePrestige(Player player) {
+        //TODO da property
+        food= 5;
         int minCount = Integer.MAX_VALUE;
         for (CharacterType type : CharacterType.values()) {
+            counter = type.
             minCount = Math.min(minCount, player.countCharactersByType(type));
         }
-        return (minCount == Integer.MAX_VALUE ? 0 : minCount) * PP_PER_SET;
+        return (minCount == Integer.MAX_VALUE ? 0 : minCount) * counter;
     }
 }

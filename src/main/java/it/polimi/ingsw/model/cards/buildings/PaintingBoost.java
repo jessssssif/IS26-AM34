@@ -12,8 +12,8 @@ import it.polimi.ingsw.model.enums.Era;
  */
 public class PaintingBoost extends BuildingCard {
 
-    public PaintingBoost(CardType type, Era era, Boolean isPickable, BuildingName name, int cost) {
-        super(type, era, isPickable, name, cost);
+    public PaintingBoost(CardType type, Era era, BuildingName name, int cost) {
+        super(type, era, name, cost);
     }
 
     @Override

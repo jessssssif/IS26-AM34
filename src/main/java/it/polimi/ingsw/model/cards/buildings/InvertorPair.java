@@ -1,55 +1,71 @@
 package it.polimi.ingsw.model.cards.buildings;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.character.Inventor;
-import it.polimi.ingsw.model.enums.BuildingName;
-import it.polimi.ingsw.model.enums.CardType;
-import it.polimi.ingsw.model.enums.Era;
-import it.polimi.ingsw.model.enums.InventorIcon;
+import it.polimi.ingsw.model.enums.*;
 
 import java.util.EnumMap;
 import java.util.Map;
 
 /**
  * InvertorPair building.
- * From the moment this building is acquired, grants 3 food each time the player
- * completes a new pair of Inventors with the same invention icon.
- * Pairs already completed at acquisition time do not count.
- *
- * Reacts to new characters via {@link #onCharacterAdded} (Observer pattern —
- * Player notifies all owned buildings when a new character is added).
+ * From the moment this building is acquired, grants {@code food} food each time
+ * the player completes a new pair of Inventors sharing the same invention icon.
+ * Pairs already owned at acquisition time do not count.
  */
 public class InvertorPair extends BuildingCard {
 
-    /** Tracks how many Inventors of each icon have been added since this building was acquired. */
+    private final int food;
     private final Map<InventorIcon, Integer> iconCount = new EnumMap<>(InventorIcon.class);
+    private int pairCompleted = 0;
 
-    private static final int FOOD_PER_PAIR = 3;
+    public InvertorPair(CardType type, Era era, BuildingName name, int food, int cost) {
+        super(type, era, name, cost);
+        this.food = food;
+    }
 
-    public InvertorPair(CardType type, Era era, Boolean isPickable, BuildingName name, int cost) {
-        super(type, era, isPickable, name, cost);
-        for (InventorIcon icon : InventorIcon.values()) {
-            iconCount.put(icon, 0);
+    /**
+     * Called once by {@link Player#addBuildingCard} right after this building is added.
+     * Pre-populates {@code iconCount} with Inventors already owned so that
+     * pre-existing pairs are never rewarded.
+     */
+    @Override
+    public void onBuildingAdded(Player player) {
+        for (CharacterCard c : player.getCharacterDeque()) {
+            if (c.getCharacterType() == CharacterType.INVENTOR) {
+                Inventor inv = (Inventor) c;
+                iconCount.merge(inv.getIcon(), 1, Integer::sum);
+            }
         }
     }
 
     /**
-     * Called by {@link Player#addCharacterCard} after each character is added.
-     * If the new card is an Inventor, checks whether a new pair of the same icon
-     * has been formed and awards 3 food if so.
+     * Called by {@link Player#addCharacterCard} for every building owned.
+     * Awards food whenever the newly added Inventor completes a new pair.
      */
     @Override
     public void onCharacterAdded(Player player, CharacterCard card) {
-        if (!(card instanceof Inventor inventor)) return;
-
-        InventorIcon icon = inventor.getIcon();
-        int newCount = iconCount.merge(icon, 1, Integer::sum);
-
-        // A new pair is completed when count reaches 2, 4, 6, …
-        if (newCount % 2 == 0) {
-            player.addFood(FOOD_PER_PAIR);
+        if (card.getCharacterType() == CharacterType.INVENTOR) {
+            Inventor inventor = (Inventor) card;
+            int newCount = iconCount.merge(inventor.getIcon(), 1, Integer::sum);
+            if (newCount % 2 == 0) {
+                pairCompleted++;
+                player.addFood(food);
+            }
         }
+    }
+
+    public int getFood() {
+        return food;
+    }
+
+    public Map<InventorIcon, Integer> getIconCount() {
+        return iconCount;
+    }
+
+    public int getPairCompleted() {
+        return pairCompleted;
     }
 }

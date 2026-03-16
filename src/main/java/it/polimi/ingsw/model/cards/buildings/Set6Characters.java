@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.cards.buildings;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.BuildingName;
@@ -18,7 +18,6 @@ import java.util.Map;
  * the player completes a new full set of all 6 different character types.
  * Sets already completed at the time of acquisition do not count.
  *
- * Subscribes to {@link OnAddCharacter} via the {@link HookRegistry}.
  */
 public class Set6Characters extends BuildingCard {
 
@@ -31,28 +30,37 @@ public class Set6Characters extends BuildingCard {
     /** How many complete sets have been rewarded so far. */
     private int setsCompleted = 0;
 
-    public Set6Characters(Era era, Boolean isPickable, int food, int cost) {
-        super(CardType.BUILDING, era, isPickable, BuildingName.SET6CHARACTER, cost);
+    public Set6Characters(Era era, int food, int cost) {
+        super(CardType.BUILDING, era, BuildingName.SET6CHARACTER, cost);
         this.food = food;
         for (CharacterType t : CharacterType.values()) {
             characterCount.put(t, 0);
         }
     }
-
     /**
-     * Called by {@link Player#addCharacterCard} after each character is added.
-     * Checks if a new complete set of all 6 types has been formed and awards food.
+     * Called once by {@link Player#addBuildingCard} right after this building is added.
+     * Pre-populates {@code characterCount} and {@code setsCompleted} with the current
+     * state so that pre-existing sets are never rewarded.
+     */
+    @Override
+    public void onBuildingAdded(Player player) {
+        for (CharacterCard c : player.getCharacterDeque()) {
+            characterCount.merge(c.getCharacterType(), 1, Integer::sum);
+        }
+        // Calcola quanti set erano già completati al momento dell'acquisizione
+        setsCompleted = Collections.min(characterCount.values());
+    }
+    /**
+     * Called by {@link Player#addCharacterCard} for every building owned.
+     * Awards food whenever the newly added character completes a new full set.
      */
     @Override
     public void onCharacterAdded(Player player, CharacterCard card) {
-        CharacterType type = card.getCharacterType();
-        characterCount.merge(type, 1, Integer::sum);
-
+        characterCount.merge(card.getCharacterType(), 1, Integer::sum);
         if (Collections.min(characterCount.values()) > setsCompleted) {
             setsCompleted++;
             player.addFood(food);
         }
     }
-
     public int getFood() { return food; }
 }

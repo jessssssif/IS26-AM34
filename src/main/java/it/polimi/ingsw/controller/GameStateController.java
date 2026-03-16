@@ -1,6 +1,6 @@
 package it.polimi.ingsw.controller;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.controller.phases.*;
@@ -79,7 +79,7 @@ public class GameStateController implements DashBoardListener, PlayerListener {
         );
 
         this.actionPhase = new ActionController(
-                players, dashboard, this, endRoundPhase::handle
+                players, dashboard, this, endRoundPhase::handle, null
         );
 
         //endRoundPhase.setActionPhase(actionPhase);
@@ -104,7 +104,7 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     }
 
     /** Called when a player picks a card (step 2, possibly multiple times). */
-    public void handleCardPick(String nickname, Card card, boolean fromUpperRow) {
+    public void handleCardPick(String nickname, Card card, boolean fromUpperRow) throws Exception {
         actionPhase.handleCardPick(nickname, card, fromUpperRow);
     }
 

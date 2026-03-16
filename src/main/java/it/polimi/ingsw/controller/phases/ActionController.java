@@ -1,6 +1,7 @@
 package it.polimi.ingsw.controller.phases;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.controller.listener.PlayerListener;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.dashboard.Dashboard;
@@ -32,11 +33,12 @@ public class ActionController {
      * @param onRoundEnded      callback invoked when all players have acted
      */
     public ActionController(List<Player> players, Dashboard dashboard,
-                            DashBoardListener dashBoardListener, Runnable onRoundEnded) {
+                            DashBoardListener dashBoardListener,
+                            Runnable onRoundEnded, PlayerListener playerListener) {
         this.players = players;
         this.dashboard = dashboard;
         this.onRoundEnded = onRoundEnded;
-        this.playerTurn = new PlayerController(dashboard, dashBoardListener);
+        this.playerTurn = new PlayerController(dashboard, dashBoardListener, playerListener);
     }
 
     /** Handles totem placement for a player (step 1 of their turn). */
@@ -50,10 +52,14 @@ public class ActionController {
      * Handles a card pick for a player (step 2 of their turn).
      * May be called multiple times if the offer tile grants more than one pick.
      */
-    public void handleCardPick(String nickname, Card card, boolean fromUpperRow) {
+    //TODO controllo su quante azioni può fare il giocatore in base alla carta offerta
+    public void handleCardPick(String nickname, Card card, boolean fromUpperRow) throws Exception {
         Player player = findByNickname(nickname);
-        if (player == null || !isCurrentTurnPlayer(player)) return;
-        playerTurn.pickCard(player, card, fromUpperRow);
+        if (player == null || !isCurrentTurnPlayer(player)) {
+            throw new Exception("Invalid player action: not their turn");
+        }else {
+            playerTurn.pickCard(player, card, fromUpperRow);
+        };
     }
 
     /**

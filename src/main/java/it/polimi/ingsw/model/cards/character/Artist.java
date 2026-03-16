@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.cards.character;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
@@ -12,11 +12,7 @@ import it.polimi.ingsw.model.enums.Era;
  * At end of game: 10 PP per every 2 Artists.
  */
 public class Artist extends CharacterCard {
-    public Artist(CardType cardType, Era era, boolean pickable,
-                  CharacterType characterType, int playersNumber) {
-        super(cardType, era, pickable, characterType, playersNumber);
+    public Artist(CardType cardType, Era era, CharacterType characterType, int playersNumber) {
+        super(cardType, era, characterType, playersNumber);
     }
-
-    @Override
-    public void activateOnPickEffect(Player player) { /* no-op */ }
 }

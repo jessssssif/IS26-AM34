@@ -1,4 +1,4 @@
-package it.polimi.ingsw;
+package it.polimi.ingsw.model;
 
 import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
@@ -6,7 +6,6 @@ import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.character.Constructor;
 import it.polimi.ingsw.model.cards.character.Inventor;
 import it.polimi.ingsw.model.cards.character.Shaman;
-import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 
@@ -21,9 +20,6 @@ import java.util.List;
  * and color. Notifies a {@link PlayerListener} on every state change so that the
  * controller can forward updates to the view.
  *
- * Owns a {@link HookRegistry} that building cards register into when added, allowing
- * buildings to react to subsequent game events (e.g. {@link it.polimi.ingsw.model.cards.buildings.Set6Characters}
- * reacting to each character card added).
  */
 public class Player {
 
@@ -49,8 +45,7 @@ public class Player {
     // ── Card management ──────────────────────────────────────────────────────
 
     /**
-     * Adds a CharacterCard to the tribe, notifies the listener, then fires
-     * any registered {@link it.polimi.ingsw.model.hook.OnAddCharacter} hooks
+     * Adds a CharacterCard to the tribe, notifies the listener,
      * (used by buildings like Set6Characters and InvertorPair).
      *
      * The on-pick effect (e.g. Hunter meal bonus) is NOT triggered here —
@@ -83,6 +78,7 @@ public class Player {
         if (listener != null) {
             listener.onBuildingCardAdded(this, card, actualCost);
         }
+        card.onBuildingAdded(this);
     }
 
     // ── Resource management ──────────────────────────────────────────────────
@@ -140,9 +136,13 @@ public class Player {
         return Math.max(0, card.getCost() - getTotalConstructorDiscount());
     }
 
-    /** Returns {@code true} iff the player has enough food to afford the building. */
-    public boolean canAfford(BuildingCard card) {
-        return food >= getEffectiveCost(card);
+    /**
+     * Returns {@code true} iff the player has enough food to afford the building.
+     */
+    public boolean canAfford(BuildingCard card) throws Exception {
+       if(food >= getEffectiveCost(card)){
+           return true;
+       }else throw new Exception("not enough food to afford this building card, chose another card");
     }
 
     // ── Hunter meal bonus ────────────────────────────────────────────────────
@@ -262,7 +262,7 @@ public class Player {
      */
     public int calculateEndGamePrestige() {
         int total = 0;
-
+    /*
         for (CharacterCard c : characterDeque) {
             if (c instanceof Constructor constructor) {
                 total += constructor.getEndGamePrestige();
@@ -283,7 +283,7 @@ public class Player {
         for (BuildingCard b : buildingDeque) {
             total += b.calculateEndGamePrestige(this);
         }
-
+    */
         return total;
     }
 

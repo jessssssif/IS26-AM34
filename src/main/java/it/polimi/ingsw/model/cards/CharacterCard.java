@@ -1,6 +1,6 @@
 package it.polimi.ingsw.model.cards;
 
-import it.polimi.ingsw.Player;
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
@@ -23,9 +23,8 @@ public abstract class CharacterCard extends Card {
      */
     private final int playersNumber;
 
-    protected CharacterCard(CardType cardType, Era era, boolean pickable,
-                            CharacterType characterType, int playersNumber) {
-        super(cardType, era, pickable);
+    protected CharacterCard(CardType cardType, Era era, CharacterType characterType, int playersNumber) {
+        super(cardType, era);
         this.characterType = characterType;
         this.playersNumber = playersNumber;
     }
@@ -37,6 +36,4 @@ public abstract class CharacterCard extends Card {
     }
 
     public CharacterType getCharacterType() { return characterType; }
-
-    public int getPlayersNumber() { return playersNumber; }
 }

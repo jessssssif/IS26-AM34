@@ -10,7 +10,7 @@ import it.polimi.ingsw.model.enums.Era;
  * DiscoutSustentance building.
  * During the Sustentance event, provides 1 food discount for each character
  * of {@code targetType} in the player's tribe.
- * Queried via {@link it.polimi.ingsw.Player#getFoodNeededForSustentance()}.
+ * Queried via {@link it.polimi.ingsw.model.Player#getFoodNeededForSustentance()}.
  */
 public class DiscoutSustentance extends BuildingCard {
 
@@ -20,9 +20,8 @@ public class DiscoutSustentance extends BuildingCard {
      */
     private final CharacterType targetType;
 
-    public DiscoutSustentance(CardType type, Era era, Boolean isPickable,
-                              BuildingName name, int cost, CharacterType targetType) {
-        super(type, era, isPickable, name, cost);
+    public DiscoutSustentance(CardType type, Era era, BuildingName name, int cost, CharacterType targetType) {
+        super(type, era, name, cost);
         this.targetType = targetType;
     }
 
