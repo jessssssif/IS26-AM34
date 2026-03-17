@@ -5,13 +5,17 @@ import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.EventCard;
+import it.polimi.ingsw.model.enums.CardChoice;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.utility.CardUtility;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Represents the central game board (dashboard).
@@ -32,13 +36,22 @@ public class Dashboard {
     private final List<Card> deque;
     private final List<BuildingCard> buildingDeque;
 
-    public Dashboard(List<Card> upperRow, List<Card> lowerRow, OfferTrace offerTrace, List<PositionCard> leaderboard, List<Card> deque, List<BuildingCard> buildingDeque, DashBoardListener listener) {
+    private List<BuildingCard> upperBuildingCard;
+    private List<BuildingCard> lowerBuildingCard;
+    private Era lastKnownEra = Era.I;
+
+    public Dashboard(List<Card> upperRow, List<Card> lowerRow, OfferTrace offerTrace, List<PositionCard> leaderboard, List<Card> deque, List<BuildingCard> buildingDeque, DashBoardListener listener, List<BuildingCard> upperBuildingCard, List<BuildingCard> lowerBuildingCard, Era lastKnownEra) {
         this.upperRow = upperRow;
         this.lowerRow = lowerRow;
         this.offerTrace = offerTrace;
         this.leaderboard = leaderboard;
         this.deque = deque;
         this.buildingDeque = buildingDeque;
+
+        this.upperBuildingCard = upperBuildingCard;
+        this.lowerBuildingCard = lowerBuildingCard;
+        this.lastKnownEra = lastKnownEra;
+
         this.listener = listener;
     }
 
@@ -65,15 +78,36 @@ public class Dashboard {
      */
     public void initializeTurnOrderTile(List<Player> orderedPlayers) {
         // TODO: implement
+        List<Player> turnOfPlayers = new ArrayList<>(orderedPlayers);
+        Collections.shuffle(turnOfPlayers);
+        for (int i = 0; i < leaderboard.size() && i < turnOfPlayers.size(); i++) {
+            PositionCard positionCard = leaderboard.get(i);
+            Player player = turnOfPlayers.get(i);
+            // controllo why errore players
+            positionCard.setColor(player.getColor());
+        }
     }
 
     /**
      * Returns the list of players ordered by their totem position on the offer track
      * (left to right). Used by ActionController to determine whose turn it is.
      */
-    public List<Player> getPlayersInOfferOrder() {
+    public List<Player> getPlayersInOfferOrder(List<Player> players) {
         // TODO: implement
-        return List.of();
+        List<Player> ordered = new ArrayList<>();
+
+        for (OfferCard offerCard : offerTrace.getOfferCards()) {
+
+            if (offerCard.getColor() != null) {
+                for (Player player : players) {
+                    if (offerCard.getColor() == player.getColor()) {
+                        ordered.add(player);
+                        break;
+                    }
+                }
+            }
+        }
+        return ordered;
     }
 
     /**
@@ -81,7 +115,7 @@ public class Dashboard {
      */
     public boolean isOfferCardFree(OfferCard offerCard) {
         // TODO: implement
-        return false;
+        return offerCard.getColor() == null;
     }
 
     // ── Phase 1: Totem placement ─────────────────────────────────────────────
@@ -92,20 +126,58 @@ public class Dashboard {
      */
     public void placeTotem(Player player, OfferCard offerCard, DashBoardListener listener) {
         // TODO: implement
+        if (isOfferCardFree(offerCard)) {
+            offerCard.setColor(player.getColor());
+            if (listener != null) {
+                listener.onTotemPlaced(player, offerCard);
+            }
+        } else {
+            System.err.println("Error: The offered card is already taken!");//debug
+        }
     }
 
     // ── Phase 2: Card picks ──────────────────────────────────────────────────
 
     /** Returns the cards pickable from the upper row for a given offer tile. */
-    public List<Card> getPickableCardsFromUpper(OfferCard offerCard) {
+    public List<Card> getPickableCardsFromUpper(OfferCard offerCard, Player player) {
         // TODO: implement
-        return List.of();
+        List<Card> pickableCards = new ArrayList<>();
+
+        if (offerCard.getChoice().contains(CardChoice.UP)) {
+
+            for (Card card : getUpperRowTotal()) {
+                if (card.getCardType() != CardType.EVENT && card.isPickable(player)) {
+                    pickableCards.add(card);
+                }
+            }
+            return pickableCards;
+
+        } else {
+            System.err.println(" You can't take the card from upper row");
+
+            return pickableCards;
+        }
     }
 
     /** Returns the cards pickable from the lower row for a given offer tile. */
-    public List<Card> getPickableCardsFromLower(OfferCard offerCard) {
+    public List<Card> getPickableCardsFromLower(OfferCard offerCard, Player player) {
         // TODO: implement
-        return List.of();
+        List<Card> pickableCards = new ArrayList<>();
+
+        if (offerCard.getChoice().contains(CardChoice.DOWN)) {
+
+            for (Card card : getLowerRowTotal()) {
+                if (card.getCardType() != CardType.EVENT && card.isPickable(player)) {
+                    //building card con costo maggiore di cibo fa parte cmq??
+                    pickableCards.add(card);
+                }
+            }
+
+            return pickableCards;
+        } else {
+            System.err.println(" You can't take the card from the lower row");
+            return pickableCards;
+        }
     }
 
     /** Removes a card from the upper row. Notifies listener. */
@@ -131,6 +203,48 @@ public class Dashboard {
      */
     public void returnTotem(Player player, DashBoardListener listener) {
         // TODO: implement
+        for (OfferCard card : offerTrace.getOfferCards()) {
+            if (card.getColor() == player.getColor()) {
+                card.setColor(null);
+                break;
+            }
+        }
+
+        int positionIndex = -1;
+        int foodBonus = 0;
+
+        for (int i = 0; i < leaderboard.size(); i++) {
+            PositionCard slot = leaderboard.get(i);
+
+            // se questo posto non è già stato occupato, mette totem su
+            if (slot.getColor() == null) {
+                slot.setColor(player.getColor());
+                positionIndex = i;
+
+                foodBonus = leaderboard.get(i).getFoodBonus();
+                int malus = leaderboard.get(i).getMalus();
+
+                if (malus == -2) {
+
+                    if (player.getFood() < 0) {
+                        player.removePrestige(-malus);
+                        if (listener != null) {
+                            listener.onLastPositionPenalty(player);
+                        }
+                    } else {
+                        player.removeFood(foodBonus);
+                    }
+
+                } else {
+                    player.addFood(  foodBonus + player.getTotemExtraFoodFromBuildings());
+                }
+
+                if (listener != null) {
+                    listener.onTotemReturned(player, positionIndex, foodBonus);
+                }
+                break;
+            }
+        }
     }
 
     // ── Phase 4: End of round ────────────────────────────────────────────────
@@ -157,6 +271,12 @@ public class Dashboard {
      */
     public void discardLowerRow(DashBoardListener listener) {
         // TODO: implement
+        for (int i = lowerRow.size() - 1; i >= 0; i--) {
+            lowerRow.remove(i);
+        }
+        if (listener != null) {
+            listener.onLowerRowDiscarded(lowerRow);
+        }
     }
 
     /**
@@ -166,7 +286,16 @@ public class Dashboard {
      */
     public void moveUpperToLower(DashBoardListener listener) {
         // TODO: implement
+        if (lowerRow.isEmpty() && !upperRow.isEmpty()) {
+            lowerRow.addAll(upperRow);
+            upperRow.clear();
+            if (listener != null) {
+                listener.onUpperRowMovedToLower(lowerRow);
+            }
+        }
+        // in teoria la riga sotto va rimoso , quindi è già vuoto
     }
+
 
     /**
      * Draws (numPlayers + 4) cards from the tribal deck and adds them to the upper row.
@@ -174,6 +303,16 @@ public class Dashboard {
      */
     public void refillUpperRow(int numPlayers, DashBoardListener listener) {
         // TODO: implement
+        for (int i = upperRow.size(); i < numPlayers + 4; i++) {
+
+            if (!deque.isEmpty()) {
+                upperRow.add(deque.remove(0));
+            }
+        }
+
+        if (listener != null) {
+            listener.onUpperRowRefilled(upperRow);
+        }
     }
 
     /**
@@ -184,7 +323,36 @@ public class Dashboard {
      */
     public void checkAndHandleNewEra(DashBoardListener listener) {
         // TODO: implement
+
+        Era calculatedEra = getCurrentEra();
+
+        if(calculatedEra != null && calculatedEra.compareTo(lastKnownEra) > 0) {
+            this.lastKnownEra = calculatedEra;
+
+            if (calculatedEra == Era.III) {
+                discardLowerRow(listener);
+            }
+
+            List<BuildingCard> newEraBuildings = new ArrayList<>();
+            for (BuildingCard card : upperBuildingCard) {
+                if (card.getEra() == calculatedEra) {
+                   newEraBuildings.add(card);
+                }
+            }
+            upperBuildingCard.removeAll(newEraBuildings);
+            lowerBuildingCard.addAll(newEraBuildings);
+
+           while (!buildingDeque.isEmpty() && buildingDeque.get(0).getEra() == calculatedEra) {
+               upperBuildingCard.add(buildingDeque.remove(0));
+           }
+
+            if (listener != null) {
+                listener.onNewEraStarted(calculatedEra, newEraBuildings);
+            }
+        }
     }
+
+
 
     // ── End game ─────────────────────────────────────────────────────────────
 
@@ -194,6 +362,19 @@ public class Dashboard {
      */
     public void resolveFinalRoundEvents(List<Player> players, DashBoardListener listener) {
         // TODO: implement — collect events from both rows, sort, resolve
+        if (deque.size() == 0) {
+            List<Card> totalCard = Stream.concat(upperRow.stream(), lowerRow.stream()).collect(Collectors.toList());
+
+            List<EventCard> events = totalCard.stream()
+                    .filter(c -> c.getCardType() == CardType.EVENT)
+                    .map(c -> (EventCard) c)
+                    .sorted(Comparator.comparingInt(EventCard::getPriority))
+                    .collect(Collectors.toList());
+
+            for (EventCard event : events) {
+                event.activateEffect(players, listener);
+            }
+        }
     }
 
     // ── Queries ──────────────────────────────────────────────────────────────
@@ -218,6 +399,25 @@ public class Dashboard {
 
     public Era getCurrentEra() {
         // TODO: implement
-        return Era.I;
+        Era currentMaxEra = Era.I;
+        for (Card card : this.upperRow){
+            if (card.getEra().compareTo(currentMaxEra) > 0){
+                currentMaxEra = card.getEra();
+            }
+        }
+        return currentMaxEra;
     }
+
+    public List<Card> getUpperRowTotal(){
+        List<Card> upperRowTotal = new ArrayList<>(upperRow);
+        upperRowTotal.addAll (upperBuildingCard);
+        return upperRowTotal;
+    }
+
+    public List<Card> getLowerRowTotal(){
+        List<Card> lowerRowTotal = new ArrayList<>(lowerRow);
+        lowerRowTotal.addAll(lowerBuildingCard);
+        return lowerRowTotal;
+    }
+
 }
