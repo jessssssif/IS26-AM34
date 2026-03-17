@@ -139,7 +139,7 @@ public class Dashboard {
     // ── Phase 2: Card picks ──────────────────────────────────────────────────
 
     /** Returns the cards pickable from the upper row for a given offer tile. */
-    public List<Card> getPickableCardsFromUpper(OfferCard offerCard, Player player) {
+    public List<Card> getPickableCardsFromUpper(OfferCard offerCard, Player player) throws Exception {
         // TODO: implement
         List<Card> pickableCards = new ArrayList<>();
 
@@ -160,7 +160,7 @@ public class Dashboard {
     }
 
     /** Returns the cards pickable from the lower row for a given offer tile. */
-    public List<Card> getPickableCardsFromLower(OfferCard offerCard, Player player) {
+    public List<Card> getPickableCardsFromLower(OfferCard offerCard, Player player) throws Exception {
         // TODO: implement
         List<Card> pickableCards = new ArrayList<>();
 
@@ -209,38 +209,27 @@ public class Dashboard {
                 break;
             }
         }
-
         int positionIndex = -1;
         int foodBonus = 0;
-
         for (int i = 0; i < leaderboard.size(); i++) {
             PositionCard slot = leaderboard.get(i);
-
-            // se questo posto non è già stato occupato, mette totem su
             if (slot.getColor() == null) {
                 slot.setColor(player.getColor());
                 positionIndex = i;
-
-                foodBonus = leaderboard.get(i).getFoodBonus();
-                int malus = leaderboard.get(i).getMalus();
+                foodBonus = slot.getFoodBonus();
+                int malus = slot.getMalus();
 
                 if (malus == -2) {
-
-                    if (player.getFood() < 0) {
-                        player.removePrestige(-malus);
-                        if (listener != null) {
-                            listener.onLastPositionPenalty(player);
-                        }
-                    } else {
+                    if (player.getFood() >= 1) {
                         player.removeFood(foodBonus);
+                        if (listener != null) listener.onTotemReturned(player, positionIndex, -1);
+                    } else {
+                        player.removePrestige(-malus); // perde 2 PP
+                        if (listener != null) listener.onLastPositionPenalty(player);
                     }
-
                 } else {
-                    player.addFood(  foodBonus + player.getTotemExtraFoodFromBuildings());
-                }
-
-                if (listener != null) {
-                    listener.onTotemReturned(player, positionIndex, foodBonus);
+                    player.addFood(foodBonus + player.getTotemExtraFoodFromBuildings());
+                    if (listener != null) listener.onTotemReturned(player, positionIndex, foodBonus);
                 }
                 break;
             }

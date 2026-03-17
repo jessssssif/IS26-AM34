@@ -82,6 +82,7 @@ public class ActionController {
         actionsResolvedThisRound = 0;
     }
 
+    //TODO passo solo giocatore ma dashboard richiede lista??
     private boolean isCurrentTurnPlayer(Player player) {
         List<Player> order = dashboard.getPlayersInOfferOrder();
         if (actionsResolvedThisRound >= order.size()) return false;

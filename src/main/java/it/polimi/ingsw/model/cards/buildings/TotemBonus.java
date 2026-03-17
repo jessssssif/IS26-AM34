@@ -1,9 +1,13 @@
 package it.polimi.ingsw.model.cards.buildings;
 
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
+import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
+
+import java.util.Collections;
 
 /**
  * TotemBonus building.
@@ -19,7 +23,7 @@ public class TotemBonus extends BuildingCard {
     public TotemBonus(CardType type, Era era, BuildingName name, int cost) {
         super(type, era, name, cost);
     }
-
+    //TODO config
     @Override
     public int getTotemBonusExtraFood() {
         return 1;
