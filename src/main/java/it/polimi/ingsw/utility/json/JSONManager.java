@@ -20,8 +20,8 @@ public class JSONManager {
         if (COMMAND == Command.PICK_CARD) {
             // Handle pick card event
 
-          if( gameStateController.canPlayerPickCard(event.sender)){
-              gameStateController.pickCard(event.sender, Card card);
+          if(gameStateController.canPlayerPickCard(event.sender)){
+              gameStateController.pickCard(event.sender, card);
 
           }
 

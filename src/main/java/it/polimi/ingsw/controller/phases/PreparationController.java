@@ -76,3 +76,4 @@ public class PreparationController {
         view.notifyPreparationComplete(dashboard, players);
         return new GameSetup(dashboard, players);
 }
+}
