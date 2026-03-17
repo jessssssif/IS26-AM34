@@ -31,4 +31,6 @@ public class Ending6Character extends BuildingCard {
         }
         return (minCount == Integer.MAX_VALUE ? 0 : minCount) * counter;
     }
+
+
 }
