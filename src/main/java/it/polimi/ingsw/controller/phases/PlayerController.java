@@ -20,33 +20,19 @@ import it.polimi.ingsw.model.enums.CardType;
  *   <li><b>Return totem</b>: the totem goes back to the turn order tile</li>
  * </ol>
  *
- * The player's {@link it.polimi.ingsw.controller.listener.PlayerListener} is wired
- * directly on the Player object by {@link it.polimi.ingsw.controller.GameStateController},
- * so no separate PlayerListener reference is needed here.
  */
 public class PlayerController {
 
     private final Dashboard dashboard;
-
-    /**
-     * Listener passed to all Dashboard method calls.
-     * {@link it.polimi.ingsw.controller.GameStateController} implements this interface,
-     * so all totem/row changes are forwarded to the view stub automatically.
-     */
     private final DashBoardListener dashBoardListener;
     private final PlayerListener playerListener;
 
-    // private final GameView view; // TODO: wire view when implementing GUI
-
-    /**
-     * @param dashboard         the game dashboard
-     * @param dashBoardListener the dashboard listener (typically GameStateController)
-     * @param playerListener
-     */
-    public PlayerController(Dashboard dashboard, DashBoardListener dashBoardListener, PlayerListener playerListener) {
-        this.dashboard = dashboard;
+    public PlayerController(Dashboard dashboard,
+                            DashBoardListener dashBoardListener,
+                            PlayerListener playerListener) {
+        this.dashboard         = dashboard;
         this.dashBoardListener = dashBoardListener;
-        this.playerListener = playerListener;
+        this.playerListener    = playerListener;
     }
 
     // ── Step 1 ───────────────────────────────────────────────────────────────
@@ -56,7 +42,10 @@ public class PlayerController {
      * Silently returns if the tile is already occupied.
      */
     public void placeTotem(Player player, OfferCard chosenOffer) {
-        if (!dashboard.isOfferCardFree(chosenOffer)) return;
+        if (!dashboard.isOfferCardFree(chosenOffer)) {
+            System.err.println("[PlayerController] Tile already occupied — " + player.getNickname());
+            return;
+        }
         dashboard.placeTotem(player, chosenOffer, dashBoardListener);
         // → DashBoardListener.onTotemPlaced()
     }
@@ -66,53 +55,53 @@ public class PlayerController {
     /**
      * Picks a single card from a row and adds it to the player's tribe.
      * May be called multiple times if the offer tile allows multiple picks.
-     * <p>
+     *
      * Guards:
      * <ul>
-     *   <li>Card must pass {@link Card#isPickable(Player)} — EventCards always fail</li>
-     *   <li>BuildingCards: player must be able to afford it</li>
+     *   <li>Card must be CHARACTER or BUILDING (EventCards are always rejected).</li>
+     *   <li>BuildingCards: player must have enough food (canAfford).</li>
      * </ul>
-     * <p>
-     * After adding the card, its on-pick effect is triggered (e.g. Hunter meal bonus).
      *
-     * @return
+     * After adding the card its on-pick effect is triggered (e.g. Hunter meal bonus).
+     *
      */
-    public Exception pickCard(Player player, Card card, boolean fromUpperRow) throws Exception {
-        if (!card.isPickable(player)) return new Exception("Player can only pick Character or Building cards");
-        if (card.getCardType().equals(CardType.BUILDING)){
+    public void pickCard(Player player, Card card, boolean fromUpperRow) throws Exception {
+        //TODO card not pickable in the begin
+
+        if (card.getCardType() == CardType.BUILDING) {
             BuildingCard buildingCard = (BuildingCard) card;
             if (!player.canAfford(buildingCard)) {
-                player.addBuildingCard(buildingCard);
-            } else {
-                return new Exception("Player cannot afford this building card, chose another card");
+                //TODO exception message not good for client
+                throw new Exception("Player " + player.getNickname()
+                        + " cannot afford building card (cost "
+                        + player.getEffectiveCost(buildingCard) + ", food "
+                        + player.getFood() + ").");
             }
-            //TODO food deducted inside addBuildingCard
-            // playerListener.onBuildingCardAdded() ;
-        } else if (card.getCardType().equals(CardType.CHARACTER)) {
+            player.addBuildingCard(buildingCard);
+            // food deducted inside addBuildingCard; listener notified there
+
+        }  else if (card.getCardType() == CardType.CHARACTER) {
             CharacterCard characterCard = (CharacterCard) card;
             player.addCharacterCard(characterCard);
-            //playerListener.onCharacterCardAdded();
+            // listener notified inside addCharacterCard
         }
 
-        // Trigger on-pick effect (e.g. Hunter meal bonus, no-op for most cards)
+        // Trigger on-pick effect (e.g. Hunter meal bonus; no-op for most cards)
         card.activateOnPickEffect(player);
+
+        // Remove from the appropriate row and notify listener
         if (fromUpperRow) {
             dashboard.removeCardFromUpper(card, dashBoardListener);
         } else {
             dashboard.removeCardFromLower(card, dashBoardListener);
         }
-       // dashBoardListener.onCardRemovedFromUpper();
-       // dashBoardListener.onCardRemovedFromLower();
-        return null;
     }
 
     // ── Step 3 ───────────────────────────────────────────────────────────────
 
     /**
      * Returns the player's totem to the first free slot on the turn order tile.
-     * Food bonus or last-slot penalty is applied inside Dashboard.returnTotem().
-     * Extra food from TotemBonus buildings is also applied there via
-     * {@link Player#getTotemExtraFoodFromBuildings()}.
+     * Food bonus or last-slot penalty is applied inside {@link Dashboard#returnTotem}.
      */
     public void returnTotem(Player player) {
         dashboard.returnTotem(player, dashBoardListener);

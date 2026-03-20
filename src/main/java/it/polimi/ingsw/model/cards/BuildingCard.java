@@ -30,32 +30,29 @@ public class BuildingCard extends Card {
      */
     @Override
     public boolean isPickable(Player player) {
-        return false;
+        return player.getFood() >= player.getEffectiveCost(this);
     }
 
     /**
      * No immediate effect on pick for a generic building.
      * Subclasses that trigger an effect on acquisition should override this.
      */
+    @Override
     public void activateOnPickEffect(Player player) {
-        if(isPickable(player)){
-            //do things
-        }
+        // no-op for generic building; subclasses override
     }
+
 
     /**
      * Called by {@link Player#addCharacterCard} after every CharacterCard is added
-     * to the owner's tribe (Observer pattern — Player notifies its buildings).
-     *
-     * Default is a no-op. Override in buildings that must react to new characters
-     * (e.g. {@link buildings.Set6Characters}, {@link buildings.InvertorPair}).
-     *
-     * @param player the player who owns this building
-     * @param card   the CharacterCard that was just added
+     * to the owner's tribe (Observer pattern).
+     * Default is a no-op; override in buildings that react to new characters
+     * (e.g. Set6Characters, InvertorPair).
      */
     public void onCharacterAdded(Player player, CharacterCard card) {
         // no-op by default
     }
+    /** Called by {@link Player#addBuildingCard} when this building is acquired. */
     public void onBuildingAdded(Player player) {
         // default: nessuna reazione
     }

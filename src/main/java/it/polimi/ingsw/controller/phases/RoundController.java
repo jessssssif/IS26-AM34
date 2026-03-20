@@ -1,0 +1,289 @@
+package it.polimi.ingsw.controller.phases;
+
+import it.polimi.ingsw.controller.listener.PlayerListener;
+import it.polimi.ingsw.model.Player;
+import it.polimi.ingsw.controller.listener.DashBoardListener;
+import it.polimi.ingsw.model.cards.Card;
+import it.polimi.ingsw.model.dashboard.Dashboard;
+import it.polimi.ingsw.model.dashboard.OfferCard;
+
+import java.util.List;
+
+/**
+ * Manages the action phase of a round: cycles through all players
+ * in offer-track order (left to right) and delegates each turn
+ * to {@link PlayerController}.
+ *
+ * When all players have completed their turn, the {@code onRoundEnded}
+ * callback is triggered.
+ */
+public class RoundController {
+
+    private final List<Player> players;
+    private final Dashboard dashboard;
+    private final PlayerController playerTurn;
+    private final PhaseCallback onRoundEnded;
+
+    // ── Phase tracking ────────────────────────────────────────────────────
+    /** Counts how many players have completed Phase 1 (totem placement). */
+    private int placementsThisRound = 0;
+
+    /** Counts how many players have completed Phase 2 (action + return). */
+    private int actionsResolvedThisRound = 0;
+
+    /**
+     * Tracks how many cards the current Phase-2 player has picked so far
+     * from each row. Reset when a new Phase-2 turn begins.
+     * Key: playerNickname → [pickedFromUpper, pickedFromLower]
+     */
+    private int currentPlayerUpperPicks  = 0;
+    private int currentPlayerLowerPicks  = 0;
+
+    public RoundController(List<Player> players,
+                            Dashboard dashboard,
+                            DashBoardListener dashBoardListener,
+                            PhaseCallback onRoundEnded,
+                            PlayerListener playerListener) {
+        this.players      = players;
+        this.dashboard    = dashboard;
+        this.onRoundEnded = onRoundEnded;
+        this.playerTurn   = new PlayerController(dashboard, dashBoardListener, playerListener);
+    }
+
+    // ── Public entry points ───────────────────────────────────────────────
+
+    /**
+     * Phase 1: handles totem placement for a player.
+     * Order: determined by current leaderboard positions (top→bottom).
+     *
+     * BUG FIX: previous code called {@code getPlayersInOfferOrder} here,
+     * but during Phase 1 nobody is on the offer track yet.
+     */
+    public void handleTotemPlacement(String nickname, OfferCard chosenOffer) {
+        Player player = findByNickname(nickname);
+        if (player == null) { sendError(nickname, "Unknown player."); return; }
+
+        if (!isCurrentPlacementPlayer(player)) {
+            sendError(nickname, "Not your turn to place — wait for your turn order slot.");
+            return;
+        }
+
+        playerTurn.placeTotem(player, chosenOffer);
+        placementsThisRound++;
+
+        System.out.println("[→ BROADCAST] {\"event\":\"TOTEM_PLACED\","
+                + "\"nickname\":\"" + nickname
+                + "\",\"tileIndex\":" + chosenOffer.getLetterOrder() + "}");
+
+        if (placementsThisRound < players.size()) {
+            // Notify next player to place
+            List<Player> order = dashboard.getPlayersInTurnOrder(players);
+            if (placementsThisRound < order.size()) {
+                Player next = order.get(placementsThisRound);
+                System.out.println("[→ " + next.getNickname() + "] "
+                        + "{\"event\":\"PLACE_YOUR_TOTEM\"}");
+            }
+        } else {
+            // All placed — transition to Phase 2
+            startPhase2();
+        }
+    }
+
+    /**
+     * Phase 2: handles a card pick for a player.
+     * Order: offer-track order (left→right).
+     * Enforces pick limits per tile (picksFromUpper / picksFromLower).
+     */
+    public void handleCardPick(String nickname, Card card, boolean fromUpperRow) {
+        Player player = findByNickname(nickname);
+        if (player == null) { sendError(nickname, "Unknown player."); return; }
+
+        if (!isCurrentActionPlayer(player)) {
+            sendError(nickname, "Not your turn to pick cards.");
+            return;
+        }
+
+        OfferCard tile = dashboard.getOfferCardForPlayer(player);
+        if (tile == null) {
+            sendError(nickname, "You have not placed your totem yet.");
+            return;
+        }
+
+        // Enforce pick limits
+        if (fromUpperRow && currentPlayerUpperPicks >= tile.getPicksFromUpper()) {
+            sendError(nickname, "You have already picked the maximum "
+                    + tile.getPicksFromUpper() + " card(s) from the upper row.");
+            return;
+        }
+        if (!fromUpperRow && currentPlayerLowerPicks >= tile.getPicksFromLower()) {
+            sendError(nickname, "You have already picked the maximum "
+                    + tile.getPicksFromLower() + " card(s) from the lower row.");
+            return;
+        }
+
+        try {
+            playerTurn.pickCard(player, card, fromUpperRow);
+
+            if (fromUpperRow) currentPlayerUpperPicks++;
+            else              currentPlayerLowerPicks++;
+
+            System.out.println("[→ " + nickname + "] "
+                    + "{\"event\":\"CARD_PICKED\","
+                    + "\"card\":\"" + card.getCardType()
+                    + "\",\"food\":" + player.getFood()
+                    + ",\"prestige\":" + player.getPrestige() + "}");
+
+            // After each pick: broadcast updated pickable state
+            //broadcastPickableState(player);
+
+            // If player has used all picks, auto-advance (no need to call handleTurnEnd)
+            if (currentPlayerUpperPicks >= tile.getPicksFromUpper()
+                    && currentPlayerLowerPicks >= tile.getPicksFromLower()) {
+                // Player could still call handleTurnEnd explicitly;
+                // if they don't, the server should NOT auto-end (network may reorder).
+                // For now: client must always send END_TURN.
+            }
+
+        } catch (Exception e) {
+            sendError(nickname, e.getMessage());
+        }
+    }
+
+    /**
+     * Phase 2: signals end of this player's action turn.
+     * Returns the totem and advances to the next player (or ends the round).
+     */
+    public void handleTurnEnd(String nickname) {
+        Player player = findByNickname(nickname);
+        if (player == null) { sendError(nickname, "Unknown player."); return; }
+
+        if (!isCurrentActionPlayer(player)) {
+            sendError(nickname, "Not your turn.");
+            return;
+        }
+
+        playerTurn.returnTotem(player);
+
+        System.out.println("[→ " + nickname + "] "
+                + "{\"event\":\"TURN_ENDED\","
+                + "\"food\":" + player.getFood() + "}");
+
+        advanceAction();
+    }
+
+    /**
+     * Resets phase counters for a new round.
+     * Called by {@link EventStartController} after event resolution.
+     */
+    public void resetForNewRound() {
+        placementsThisRound       = 0;
+        actionsResolvedThisRound  = 0;
+        currentPlayerUpperPicks   = 0;
+        currentPlayerLowerPicks   = 0;
+    }
+
+   /* *//**
+     * Broadcasts the pickable state for all visible cards to a player.
+     * Called after every pick and after every dashboard refresh.
+     *//*
+    public void broadcastPickableState(Player player) {
+        List<CardPickableState> states = dashboard.getPickableStates(player);
+        String cardsJson = states.stream()
+                .map(s -> "{\"label\":\"" + s.card.getLabel()
+                        + "\",\"pickable\":" + s.pickable
+                        + ",\"row\":\"" + (s.fromUpperRow ? "UPPER" : "LOWER") + "\"}")
+                .collect(Collectors.joining(",", "[", "]"));
+
+        System.out.println("[→ " + player.getNickname() + "] "
+                + "{\"event\":\"PICKABLE_STATE\",\"cards\":" + cardsJson + "}");
+    }*/
+
+    // ── Private helpers ───────────────────────────────────────────────────
+
+    /**
+     * Transition from Phase 1 to Phase 2.
+     * Notifies the first player in offer-track order to begin their action.
+     */
+    private void startPhase2() {
+        System.out.println("[→ BROADCAST] {\"event\":\"ALL_TOTEMS_PLACED\"}");
+        List<Player> order = dashboard.getPlayersInOfferOrder(players);
+        if (!order.isEmpty()) {
+            Player first = order.get(0);
+            applyOfferTileFood(first);
+            notifyYourTurn(first);
+        }
+    }
+
+    /**
+     * Applies the offer tile's food action (tile A only: 3 food).
+     * All other tiles have foodAction = 0.
+     */
+    private void applyOfferTileFood(Player player) {
+        OfferCard tile = dashboard.getOfferCardForPlayer(player);
+        if (tile != null && tile.getFood() > 0) {
+            player.addFood(tile.getFood());
+            System.out.println("[→ " + player.getNickname() + "] "
+                    + "{\"event\":\"TILE_FOOD\",\"food\":" + player.getFood() + "}");
+        }
+    }
+
+    private void advanceAction() {
+        actionsResolvedThisRound++;
+        currentPlayerUpperPicks = 0;
+        currentPlayerLowerPicks = 0;
+
+        if (actionsResolvedThisRound >= players.size()) {
+            onRoundEnded.execute();
+        } else {
+            List<Player> order = dashboard.getPlayersInOfferOrder(players);
+            if (actionsResolvedThisRound < order.size()) {
+                Player next = order.get(actionsResolvedThisRound);
+                applyOfferTileFood(next);
+                notifyYourTurn(next);
+            }
+        }
+    }
+
+    private void notifyYourTurn(Player player) {
+        System.out.println("[→ " + player.getNickname() + "] "
+                + "{\"event\":\"YOUR_TURN\","
+                + "\"food\":" + player.getFood()
+                + ",\"prestige\":" + player.getPrestige() + "}");
+        //broadcastPickableState(player);
+    }
+
+    /**
+     * Phase 1 turn check: is it this player's turn to PLACE their totem?
+     * Uses the leaderboard order (top→bottom), which is STILL populated
+     * at the start of Phase 1 (slots cleared one by one as players place).
+     *
+     * BUG FIX: previous code used getPlayersInOfferOrder here — wrong phase.
+     */
+    private boolean isCurrentPlacementPlayer(Player player) {
+        List<Player> order = dashboard.getPlayersInTurnOrder(players);
+        if (placementsThisRound >= order.size()) return false;
+        return order.get(placementsThisRound).equals(player);
+    }
+
+    /**
+     * Phase 2 turn check: is it this player's turn to RESOLVE their action?
+     * Uses the offer-track order (left→right).
+     */
+    private boolean isCurrentActionPlayer(Player player) {
+        List<Player> order = dashboard.getPlayersInOfferOrder(players);
+        if (actionsResolvedThisRound >= order.size()) return false;
+        return order.get(actionsResolvedThisRound).equals(player);
+    }
+
+    private Player findByNickname(String nickname) {
+        return players.stream()
+                .filter(p -> p.getNickname().equals(nickname))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void sendError(String nickname, String message) {
+        System.out.println("[→ " + nickname + "] "
+                + "{\"event\":\"ERROR\",\"message\":\"" + message + "\"}");
+    }
+}

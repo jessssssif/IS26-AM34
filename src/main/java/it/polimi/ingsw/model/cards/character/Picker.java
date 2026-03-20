@@ -9,7 +9,6 @@ import it.polimi.ingsw.model.enums.Era;
 /**
  * Picker character card.
  * During Sustentance: provides a flat food discount of {@code discountOnFeedEvent} (always 3).
- * Queried via {@link Player#countPickerDiscount()}.
  * Note: Pickers never grant food directly.
  */
 public class Picker extends CharacterCard {

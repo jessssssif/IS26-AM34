@@ -34,19 +34,6 @@ public class Paintings extends EventCard {
 
     /** prestige gained per Artist if the player is above maxArtists. */
     private final int prestigeGain;
-
-    public int getMaxArtists() {
-        return maxArtists;
-    }
-
-    public int getPrestigeLoss() {
-        return prestigeLoss;
-    }
-
-    public int getPrestigeGain() {
-        return prestigeGain;
-    }
-
     public Paintings(CardType cardType, Era era, EventCardType eventCardType, int maxArtists, int prestigeLoss, int prestigeGain) {
         super(cardType, era, eventCardType);
         this.maxArtists = maxArtists;
@@ -76,6 +63,21 @@ public class Paintings extends EventCard {
             }
             prestigeChanged.put(p, delta);
         }
-        listener.onPaintingsResolved(prestigeChanged);
+        if (listener != null) {
+            listener.onPaintingsResolved(prestigeChanged);
+        }
     }
+
+    public int getMaxArtists() {
+        return maxArtists;
+    }
+
+    public int getPrestigeLoss() {
+        return prestigeLoss;
+    }
+
+    public int getPrestigeGain() {
+        return prestigeGain;
+    }
+
 }

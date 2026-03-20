@@ -29,11 +29,12 @@ public abstract class CharacterCard extends Card {
         this.playersNumber = playersNumber;
     }
 
-    /** Character cards are always pickable — no food cost at pick time. */
+    /** * Character cards are always pickable — no food cost at pick time. */
     @Override
     public boolean isPickable(Player player) {
         return true;
     }
 
     public CharacterType getCharacterType() { return characterType; }
+    public int getPlayersNumber()           { return playersNumber; }
 }

@@ -56,8 +56,12 @@ public class Set6Characters extends BuildingCard {
      */
     @Override
     public void onCharacterAdded(Player player, CharacterCard card) {
+        //Se il tipo non esiste ancora nella mappa lo inserisce con valore 1
+        //Se esiste già somma 1 al valore precedente
         characterCount.merge(card.getCharacterType(), 1, Integer::sum);
+        //Trova il valore minimo tra tutti i contatori e confronta con i set completati finora se è maggiore vuol dire che si è completato un nuovo set
         if (Collections.min(characterCount.values()) > setsCompleted) {
+            //aggiorno set completati e do il cibo al giocatore
             setsCompleted++;
             player.addFood(food);
         }

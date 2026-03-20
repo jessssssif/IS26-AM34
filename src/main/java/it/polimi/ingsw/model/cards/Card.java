@@ -6,7 +6,10 @@ import it.polimi.ingsw.model.enums.Era;
 
 /**
  * Base class for all cards in the game.
- * Each card belongs to an Era and a CardType, and may be pickable by a player.
+ * <p><b>isPickable contract:</b> MUST NOT throw — used both for validation
+ * at pick-time and for broadcasting the pickable state to clients before
+ * any move is made. Implementations must only query {@code player} state
+ * through non-throwing getters.
  *
  * Effects are activated either immediately on pick ({@link #activateOnPickEffect})
  * or deferred to event resolution / end of game.
@@ -21,15 +24,20 @@ public abstract class Card {
         this.era = era;
     }
 
+
     /**
-     * Checks whether this card can be picked by the given player right now.
+     * Returns whether this card can currently be picked by {@code player}.
+     *
      * <ul>
      *   <li>{@link CharacterCard}: always {@code true}</li>
-     *   <li>{@link BuildingCard}: {@code true} iff the player can afford it</li>
+     *   <li>{@link BuildingCard}: {@code true} iff the player can afford it (food >= effective cost)</li>
      *   <li>{@link EventCard}: always {@code false}</li>
      * </ul>
+     *
+     * <b>Must not throw.</b> Called proactively to build pickable-state JSON
+     * sent to clients after every pick and after every dashboard refresh.
      */
-    public abstract boolean isPickable(Player player) throws Exception;
+    public abstract boolean isPickable(Player player);
 
     /**
      * Activates the card's immediate on-pick effect.
@@ -46,13 +54,17 @@ public abstract class Card {
 
     /**
      * Returns the food discount this card provides on building purchases.
-     * Default is {@code 0}; overridden by {@link character.Constructor}.
+     * Default is {@code 0}; overridden by Constructors.
      */
 
     public void activateOnPickEffect(Player player) {
         // no-op by default
     }
-    public int givesDiscountOnBuildingAcquisto() {
+    /**
+     * Returns the food discount this card provides on building purchases.
+     * Default is {@code 0}; overridden by Constructors.
+     */
+    public int givesDiscountOnBuildingPurchase() {
         return 0;
     }
 

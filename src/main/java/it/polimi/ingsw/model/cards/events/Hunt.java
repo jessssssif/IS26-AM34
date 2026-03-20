@@ -55,6 +55,8 @@ public class Hunt extends EventCard {
             foodGained.put(p, food);
             prestigeGained.put(p, points);
         }
-        listener.onHuntResolved(foodGained, prestigeGained);
+        if (listener != null) {
+            listener.onHuntResolved(foodGained, prestigeGained);
+        }
     }
 }

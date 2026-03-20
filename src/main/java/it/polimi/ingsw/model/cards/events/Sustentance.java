@@ -30,9 +30,6 @@ import java.util.Map;
  */
 public class Sustentance extends EventCard {
 
-    /**
-     * PP lost for every character that could not be fed.
-     */
     //TODO inserire in config
     private final int pointLostPerCharacter;
 
@@ -80,6 +77,8 @@ public class Sustentance extends EventCard {
             }
             foodPaid.put(p, canPay);
         }
-        listener.onSustentanceResolved(foodPaid, prestigeLost);
+        if (listener != null) {
+            listener.onSustentanceResolved(foodPaid, prestigeLost);
+        }
     }
 }

@@ -19,72 +19,89 @@ import java.util.Map;
 /**
  * Central coordinator for the MESOS game.
  *
- * Implements both {@link DashBoardListener} and {@link PlayerListener}.
- * All model notifications flow here. When the JavaFX view is implemented,
- * each TODO stub below will forward the event to the view.
- *
- * Game flow:
+ * <h3>Full game flow</h3>
  * <pre>
- * GameStartController  (color choice + random totem placement)
+ * PreparationController  (build dashboard, deal rows, create players)
  *      ↓
- * ActionController ──► PlayerController (per player: placeTotem → pickCard(s) → returnTotem)
- *      ↓ (all players done)
- * EndRoundController   (resolve events)
- *      ↓
- * ChangeDashboardController (discard lower, move upper→lower, refill, era check)
- *      ↓ (deck empty)
- * EndGameController    (final scoring + winner)
- * </pre>
+ * GameStartController    (all clients choose color concurrently)
+ *      ↓ (all colors chosen, random turn order set,
+ *         first player notified to place totem)
  *
- * Construction note: ActionController ↔ EndRoundController have a circular dependency
- * (each needs a reference to the other). This is resolved by constructing
- * EndRoundController with a {@code null} actionPhase first, then calling
- * {@link EventStartController#setActionPhase} after ActionController is built.
+ * ──── ROUND LOOP ────────────────────────────────────────────────────────────
+ * Phase 1 – Placement (ActionController, turn-tile order)
+ *   Each player in leaderboard order places their totem on a free offer tile.
+ *   ActionController sends PLACE_YOUR_TOTEM after each placement.
+ *
+ * Phase 2 – Actions (ActionController, offer-track order, left→right)
+ *   Each player resolves their tile:
+ *     - Tile A (5p): receive 3 food
+ *     - Other tiles: pick N cards from upper/lower row per tile definition
+ *   After all picks: player sends END_TURN → totem returned to leaderboard.
+ *      ↓ (all players done)
+ *
+ * EventStartController   (resolve events in lower row; Sustentance last)
+ *      ↓
+ * ChangeDashboardController
+ *   discard lower → move upper to lower → refill upper → era check
+ *   → broadcast PICKABLE_STATE to all players for new round
+ *      ↓ (deck empty → end game)
+ * EndGameController      (final events + scoring + winner)
+ * 
  */
 public class GameStateController implements DashBoardListener, PlayerListener {
-
     private final List<Player> players;
     private final Dashboard dashboard;
 
-    private final GameStartController gameStartPhase;
-    private final ActionController actionPhase;
-    private final EventStartController endRoundPhase;
+    private final GameStartController gameStartController;
+    private final RoundController roundController;
+    private final EventStartController eventStartController;
     private final ChangeDashboardController dashboardRefresh;
-    private final EndGameController endGamePhase;
+    private final EndGameController endGameController;
+    private final PreparationController preparationController;
 
+    // ── Static factory ────────────────────────────────────────────────────
+
+    /**
+     * Runs preparation controller ready to accept
+     * COLOR_CHOICE messages from connecting clients.
+     */
+    public static GameStateController prepare(int playerCount) {
+        PreparationController prep  = new PreparationController(playerCount);
+        PreparationController.GameSetup setup = prep.prepare();
+        return new GameStateController(setup.players, setup.dashboard);
+    }
     public GameStateController(List<Player> players, Dashboard dashboard) {
         this.players = players;
         this.dashboard = dashboard;
 
-        // Wire listener before constructing phase controllers so that
-        // any model mutation during setup is correctly observed.
+        // Wire listener before constructing so any model mutation during setup is correctly observed.
         dashboard.setListener(this);
         for (Player p : players) {
             p.setListener(this);
         }
-
-        // Build phase chain (leaf → root to avoid forward references)
-        this.endGamePhase = new EndGameController(players, dashboard);
+        this.preparationController = new PreparationController(players.size());
+        this.endGameController = new EndGameController(players, dashboard, null);
 
         this.dashboardRefresh = new ChangeDashboardController(
                 players, dashboard, this,
                 this::onNewRoundReady,
-                endGamePhase::handle
+                endGameController::handle
         );
-
-        // Circular dependency: EndRoundController needs ActionController.
-        // Construct with null first; wire after ActionController is built.
-        this.endRoundPhase = new EventStartController(
+        this.eventStartController = new EventStartController(
                 players, dashboard, null, dashboardRefresh
         );
 
-        this.actionPhase = new ActionController(
-                players, dashboard, this, endRoundPhase::handle, null
+        this.roundController = new RoundController(
+                players, dashboard, this, eventStartController::handle, this
         );
 
-        //endRoundPhase.setActionPhase(actionPhase);
+        // Wire circular dep
+        eventStartController.setRoundController(roundController);
 
-        this.gameStartPhase = new GameStartController(
+        // Wire actionController into dashboardRefresh for post-refresh pickable broadcast
+        dashboardRefresh.setRoundController(roundController);
+
+        this.gameStartController = new GameStartController(
                 players, dashboard, this::onGameStarted
         );
     }
@@ -95,138 +112,190 @@ public class GameStateController implements DashBoardListener, PlayerListener {
 
     /** Called when a player chooses their totem color. */
     public void handleColorChoice(String nickname, Color color) {
-        gameStartPhase.handleColorChoice(nickname, color);
+        gameStartController.handleColorChoice(nickname, color);
     }
 
     /** Called when a player places their totem on an offer tile (step 1). */
     public void handleTotemPlacement(String nickname, OfferCard chosenOffer) {
-        actionPhase.handleTotemPlacement(nickname, chosenOffer);
+        roundController.handleTotemPlacement(nickname, chosenOffer);
     }
 
     /** Called when a player picks a card (step 2, possibly multiple times). */
-    public void handleCardPick(String nickname, Card card, boolean fromUpperRow) throws Exception {
-        actionPhase.handleCardPick(nickname, card, fromUpperRow);
+    public void handleCardPick(String nickname, Card card, boolean fromUpperRow){
+        roundController.handleCardPick(nickname, card, fromUpperRow);
     }
 
     /** Called when a player signals they are done picking cards (step 3). */
     public void handleTurnEnd(String nickname) {
-        actionPhase.handleTurnEnd(nickname);
+        roundController.handleTurnEnd(nickname);
     }
 
-    // ═══════════════════════════════════════════════════════════════════════
-    // INTERNAL CALLBACKS
-    // ═══════════════════════════════════════════════════════════════════════
-
+    // ── Internal callbacks ────────────────────────────────────────────────
+    
     private void onGameStarted() {
-        // TODO: view.notifyCurrentPlayerTurn(dashboard.getFirstPlayerInTurnOrder().getNickname());
+        // Phase 1 already kicked off by GameStartController — no extra broadcast needed.
     }
 
     private void onNewRoundReady() {
-        // TODO: view.notifyCurrentPlayerTurn(dashboard.getFirstPlayerInTurnOrder().getNickname());
+        System.out.println("{\"event\":\"NEW_ROUND_READY\"}");
+
+        List<Player> order = dashboard.getPlayersInTurnOrder(players);
+        if (!order.isEmpty()) {
+            Player first = order.get(0);
+            System.out.println("[→ " + first.getNickname() + "] "
+                    + "{\"event\":\"PLACE_YOUR_TOTEM\","
+                    + "\"food\":" + first.getFood()
+                    + ",\"prestige\":" + first.getPrestige() + "}");
+        }
     }
 
-    // ═══════════════════════════════════════════════════════════════════════
-    // PlayerListener
-    // ═══════════════════════════════════════════════════════════════════════
+    // ── PlayerListener ────────────────────────────────────────────────────
 
     @Override
     public void onCharacterCardAdded(Player player, CharacterCard card) {
-        // TODO: view.updateCharacterHand(player.getNickname(), player.getCharacterDeque());
+        System.out.println("[→ " + player.getNickname() + "] "
+                + "{\"event\":\"CHARACTER_ADDED\",\"card\":\"" + card.getCharacterType()
+                + "\",\"food\":" + player.getFood() + "}");
     }
 
     @Override
     public void onBuildingCardAdded(Player player, BuildingCard card, int actualCost) {
-        // TODO: view.updateBuildingHand(player.getNickname(), player.getBuildingDeque());
+        System.out.println("[→ " + player.getNickname() + "] "
+                + "{\"event\":\"BUILDING_ADDED\",\"card\":\"" + card.getCardType()
+                + "\",\"costPaid\":" + actualCost
+                + ",\"food\":" + player.getFood() + "}");
     }
 
     @Override
     public void onFoodChanged(Player player, int newFood) {
-        // TODO: view.updateFoodDisplay(player.getNickname(), newFood);
+        System.out.println("[→ " + player.getNickname() + "] "
+                + "{\"event\":\"FOOD_CHANGED\",\"food\":" + newFood + "}");
     }
 
     @Override
     public void onPrestigeChanged(Player player, int newPrestige) {
-        // TODO: view.updatePrestigeDisplay(player.getNickname(), newPrestige);
+        System.out.println("[→ " + player.getNickname() + "] "
+                + "{\"event\":\"PRESTIGE_CHANGED\",\"prestige\":" + newPrestige + "}");
     }
 
-    // ═══════════════════════════════════════════════════════════════════════
-    // DashBoardListener — totem
-    // ═══════════════════════════════════════════════════════════════════════
+    // ── DashBoardListener — totem ─────────────────────────────────────────
 
     @Override
     public void onTotemPlaced(Player player, OfferCard offerCard) {
-        // TODO: view.showTotemPlaced(player.getNickname(), offerCard);
+        System.out.println(""
+                + "{\"event\":\"TOTEM_PLACED\","
+                + "\"nickname\":\"" + player.getNickname()
+                + "\",\"tileIndex\":" + offerCard.getLetterOrder() + "}");
     }
 
     @Override
     public void onTotemReturned(Player player, int positionInOrderTile, int foodBonus) {
-        // TODO: view.showTotemReturned(player.getNickname(), positionInOrderTile, foodBonus);
+        System.out.println(""
+                + "{\"event\":\"TOTEM_RETURNED\","
+                + "\"nickname\":\"" + player.getNickname()
+                + "\",\"position\":" + positionInOrderTile
+                + ",\"foodBonus\":" + foodBonus + "}");
     }
 
     @Override
     public void onLastPositionPenalty(Player player) {
-        // TODO: view.showLastPositionPenalty(player.getNickname());
+        System.out.println(""
+                + "{\"event\":\"LAST_POSITION_PENALTY\","
+                + "\"nickname\":\"" + player.getNickname()
+                + "\",\"prestige\":" + player.getPrestige() + "}");
     }
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // DashBoardListener — rows
-    // ═══════════════════════════════════════════════════════════════════════
+    
+    // ── DashBoardListener — rows ──────────────────────────────────────────
 
     @Override
     public void onCardRemovedFromUpper(Card card) {
-        // TODO: view.removeCardFromUpperRow(card);
+        System.out.println(""
+                + "{\"event\":\"CARD_REMOVED_UPPER\",\"card\":\"" + card.getCardType() + "\"}");
     }
 
     @Override
     public void onCardRemovedFromLower(Card card) {
-        // TODO: view.removeCardFromLowerRow(card);
+        System.out.println(""
+                + "{\"event\":\"CARD_REMOVED_LOWER\",\"card\":\"" + card.getCardType() + "\"}");
     }
 
     @Override
     public void onUpperRowMovedToLower(List<Card> movedCards) {
-        // TODO: view.refreshLowerRow(movedCards);
+        System.out.println(""
+                + "{\"event\":\"UPPER_MOVED_TO_LOWER\",\"count\":" + movedCards.size() + "}");
     }
 
     @Override
     public void onLowerRowDiscarded(List<Card> discardedCards) {
-        // TODO: view.clearLowerRow();
+        System.out.println(""
+                + "{\"event\":\"LOWER_DISCARDED\",\"count\":" + discardedCards.size() + "}");
     }
 
     @Override
     public void onUpperRowRefilled(List<Card> newCards) {
-        // TODO: view.refreshUpperRow(newCards);
+        System.out.println(""
+                + "{\"event\":\"UPPER_REFILLED\",\"count\":" + newCards.size() + "}");
     }
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // DashBoardListener — events
-    // ═══════════════════════════════════════════════════════════════════════
+    
+    // ── DashBoardListener — events ────────────────────────────────────────
 
     @Override
-    public void onHuntResolved(Map<Player, Integer> foodGained, Map<Player, Integer> prestigeGained) {
-        // TODO: view.showHuntSummary(foodGained, prestigeGained);
+    public void onHuntResolved(Map<Player, Integer> foodGained,
+                               Map<Player, Integer> prestigeGained) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\"event\":\"HUNT_RESOLVED\",\"results\":[");
+        boolean first = true;
+        for (Player p : foodGained.keySet()) {
+            if (!first) sb.append(",");
+            sb.append("{\"nickname\":\"").append(p.getNickname())
+                    .append("\",\"food\":").append(foodGained.getOrDefault(p, 0))
+                    .append(",\"prestige\":").append(prestigeGained.getOrDefault(p, 0))
+                    .append("}");
+            first = false;
+        }
+        sb.append("]}");
+        System.out.println(sb);
     }
+
     @Override
-    public void onRitualResolved(List<Player> winners, List<Player> losers, int gainPrestige, int losePrestige){
-        // TODO: view.showRitualsSummary(winners, losers, gainPrestige, losePrestige, prestigeChanged);
+    public void onRitualResolved(List<Player> winners, List<Player> losers,
+                                 int gainPrestige, int losePrestige) {
+        System.out.println("{\"event\":\"RITUAL_RESOLVED\","
+                + "\"gainPrestige\":" + gainPrestige
+                + ",\"losePrestige\":" + losePrestige + "}");
     }
 
     @Override
     public void onPaintingsResolved(Map<Player, Integer> prestigeChanged) {
-        // TODO: view.showPaintingsSummary(prestigeChanged);
+        System.out.println("{\"event\":\"PAINTINGS_RESOLVED\","
+                + "\"changes\":" + prestigeChanged.size() + "}");
     }
 
     @Override
-    public void onSustentanceResolved(HashMap<Player, Integer> foodPaid, HashMap<Player, Integer> prestigeLost) {
-        // TODO: view.showSustentanceSummary(foodPaid, prestigeLost)
+    public void onSustentanceResolved(HashMap<Player, Integer> foodPaid,
+                                      HashMap<Player, Integer> prestigeLost) {
+        System.out.println("{\"event\":\"SUSTENTANCE_RESOLVED\"}");
     }
 
     @Override
     public void onNewEraStarted(Era newEra, List<BuildingCard> newEraBuildings) {
-        // TODO: view.showNewEra(newEra, newEraBuildings);
+        System.out.println("{\"event\":\"NEW_ERA\","
+                + "\"era\":\"" + newEra.name()
+                + "\",\"newBuildings\":" + newEraBuildings.size() + "}");
     }
 
     @Override
     public void onGameEnded(Map<Player, Integer> finalScores) {
-        // TODO: view.showFinalScores(finalScores);
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\"event\":\"GAME_ENDED\",\"scores\":[");
+        boolean first = true;
+        for (Map.Entry<Player, Integer> e : finalScores.entrySet()) {
+            if (!first) sb.append(",");
+            sb.append("{\"nickname\":\"").append(e.getKey().getNickname())
+                    .append("\",\"prestige\":").append(e.getValue()).append("}");
+            first = false;
+        }
+        sb.append("]}");
+        System.out.println(sb);
     }
 }
