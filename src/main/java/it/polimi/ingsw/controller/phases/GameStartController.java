@@ -59,12 +59,10 @@ public class GameStartController {
     private void placeTotemRandomly() {
         List<Player> shuffled = new ArrayList<>(players);
         Collections.shuffle(shuffled);
-
         dashboard.initializeTurnOrderTile(shuffled);
 
         // TODO: view.notifyTurnOrderDefined(shuffled.stream()
         //         .map(Player::getNickname).collect(Collectors.toList()));
-
         onGameStarted.run();
     }
 

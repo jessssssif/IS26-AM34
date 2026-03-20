@@ -20,7 +20,7 @@ public class Ending6Character extends BuildingCard {
         super(type, era, name, cost);
     }
 
-    @Override
+    /*@Override
     public int calculateEndGamePrestige(Player player) {
         //TODO da property
         food= 5;
@@ -30,7 +30,7 @@ public class Ending6Character extends BuildingCard {
             minCount = Math.min(minCount, player.countCharactersByType(type));
         }
         return (minCount == Integer.MAX_VALUE ? 0 : minCount) * counter;
-    }
+    }*/
 
 
 }

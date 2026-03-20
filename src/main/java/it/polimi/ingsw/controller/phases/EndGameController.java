@@ -1,5 +1,6 @@
 package it.polimi.ingsw.controller.phases;
 
+import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 
@@ -9,7 +10,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Handles the end-of-game sequence after the tribal deck is exhausted (round 10).
+ * Handles the end-of-game sequence after the tribal deck is exhausted.
  *
  * Steps:
  * <ol>
@@ -18,17 +19,26 @@ import java.util.stream.Collectors;
  *       Constructors PP + Inventors PP + Artists PP + Building PP</li>
  *   <li>Determine winner: highest total PP.
  *       Tiebreaker: most food. If still tied, victory is shared.</li>
- *   <li>Notify the view with final scores and winner(s).</li>
+ *   <li>Notify via {@link DashBoardListener#onGameEnded} and print winner JSON.</li>
  * </ol>
+ *
  */
 public class EndGameController {
 
     private final List<Player> players;
     private final Dashboard dashboard;
+    private final DashBoardListener listener;
 
-    public EndGameController(List<Player> players, Dashboard dashboard) {
-        this.players = players;
+    /**
+     * @param players   all players
+     * @param dashboard the game dashboard
+     * @param listener  DashBoardListener (GameStateController) — must not be null
+     */
+    public EndGameController(List<Player> players, Dashboard dashboard,
+                             DashBoardListener listener) {
+        this.players   = players;
         this.dashboard = dashboard;
+        this.listener  = listener;
     }
 
     /**
@@ -38,10 +48,10 @@ public class EndGameController {
     public void handle() {
 
         // Step 1: resolve all remaining events (upper + lower row)
-        dashboard.resolveFinalRoundEvents(players, null);
-        // each event calls DashBoardListener summary callbacks (wired via GameStateController)
+        // BUG FIX: was passing null — NPE in every event's activateEffect()
+        dashboard.resolveFinalRoundEvents(players, listener);
 
-        // Step 2: collect final scores (calculateEndGamePrestige adds to each player's total)
+        // Step 2: collect final scores
         Map<Player, Integer> finalScores = new LinkedHashMap<>();
         for (Player p : players) {
             int endGamePP = p.calculateEndGamePrestige();
@@ -55,14 +65,44 @@ public class EndGameController {
                 .max()
                 .orElse(0);
 
-        List<String> winners = finalScores.entrySet().stream()
+        List<Player> topScorers = finalScores.entrySet().stream()
                 .filter(e -> e.getValue() == maxScore)
-                .sorted((a, b) -> Integer.compare(b.getKey().getFood(), a.getKey().getFood()))
-                .map(e -> e.getKey().getNickname())
+                .map(Map.Entry::getKey)
                 .collect(Collectors.toList());
 
-        // Step 4: notify view
-        // TODO: view.showFinalScores(finalScores);
-        // TODO: view.showWinners(winners, maxScore);
+        // Among those tied on PP, the one with most food wins; if still tied → shared victory
+        int maxFood = topScorers.stream()
+                .mapToInt(Player::getFood)
+                .max()
+                .orElse(0);
+
+        List<String> winners = topScorers.stream()
+                .filter(p -> p.getFood() == maxFood)
+                .map(Player::getNickname)
+                .collect(Collectors.toList());
+
+        // Step 4: notify listener and broadcast to clients
+        // BUG FIX: onGameEnded was never called
+        listener.onGameEnded(finalScores);
+
+        printWinnerJson(winners, finalScores);
+    }
+
+    // ── Private helpers ──────────────────────────────────────────────────────
+
+    private void printWinnerJson(List<String> winners, Map<Player, Integer> scores) {
+        String winnersJson = winners.stream()
+                .map(n -> "\"" + n + "\"")
+                .collect(Collectors.joining(",", "[", "]"));
+
+        String scoresJson = scores.entrySet().stream()
+                .map(e -> "{\"nickname\":\"" + e.getKey().getNickname()
+                        + "\",\"prestige\":" + e.getValue()
+                        + ",\"food\":" + e.getKey().getFood() + "}")
+                .collect(Collectors.joining(",", "[", "]"));
+
+        System.out.println("[→ BROADCAST] {\"event\":\"GAME_ENDED\","
+                + "\"winners\":" + winnersJson
+                + ",\"scores\":" + scoresJson + "}");
     }
 }

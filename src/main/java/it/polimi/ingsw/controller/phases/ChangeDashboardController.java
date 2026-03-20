@@ -25,17 +25,12 @@ public class ChangeDashboardController {
     private final DashBoardListener listener;
     private final Runnable onNewRoundReady;
     private final Runnable onGameOver;
+    private RoundController roundController;  // set after construction for pickable broadcast
 
     private int currentRound = 0;
 
-    /**
-     * @param players         all players
-     * @param dashboard       the game dashboard
-     * @param listener        the dashboard listener (GameStateController)
-     * @param onNewRoundReady callback when the board is ready for the next round
-     * @param onGameOver      callback when the tribal deck is exhausted
-     */
-    public ChangeDashboardController(List<Player> players, Dashboard dashboard,
+    public ChangeDashboardController(List<Player> players,
+                                     Dashboard dashboard,
                                      DashBoardListener listener,
                                      Runnable onNewRoundReady,
                                      Runnable onGameOver) {
@@ -47,34 +42,57 @@ public class ChangeDashboardController {
     }
 
     /**
+     * Wires the roundController so this class can trigger the pickable broadcast
+     * after refreshing the dashboard.
+     * Call this from GameStateController after all controllers are constructed.
+     */
+    public void setRoundController(RoundController roundController) {
+        this.roundController = roundController;
+    }
+
+    /**
      * Executes the full board refresh sequence.
      * Called by {@link EventStartController} after event resolution.
      */
     public void handle() {
         currentRound++;
+        System.out.println("[→ BROADCAST] {\"event\":\"DASHBOARD_REFRESH\",\"round\":"
+                + currentRound + "}");
 
+        // 1. Discard lower row
         dashboard.discardLowerRow(listener);
-        // → DashBoardListener.onLowerRowDiscarded()
 
+        // 2. Move upper → lower
         dashboard.moveUpperToLower(listener);
-        // → DashBoardListener.onUpperRowMovedToLower()
 
+        // 3. Refill upper row
         dashboard.refillUpperRow(players.size(), listener);
-        // → DashBoardListener.onUpperRowRefilled()
 
+        // 4. Era check
         dashboard.checkAndHandleNewEra(listener);
-        // → DashBoardListener.onNewEraStarted() if triggered
 
+        // 5. Broadcast updated pickable state for ALL players so every client
+        //    can update card lock states before the next round's picks start.
+        //    This is the post-dashboard-refresh isPickable notification mentioned
+        //    in the requirements.
+        
+        
+    /*    if (roundController != null) {
+            for (Player p : players) {
+                roundController.broadcastPickableState(p);
+            }
+        }*/
+
+        // 6. Game-over check
         if (dashboard.isDeckEmpty()) {
+            System.out.println("[→ BROADCAST] {\"event\":\"GAME_OVER\"}");
             onGameOver.run();
         } else {
-            // TODO: view.notifyRoundStarted(currentRound);
+            System.out.println("[→ BROADCAST] {\"event\":\"ROUND_STARTED\",\"round\":"
+                    + currentRound + "}");
             onNewRoundReady.run();
         }
     }
 
-    /** Returns the number of completed rounds (1-based). */
-    public int getCurrentRound() {
-        return currentRound;
-    }
+    public int getCurrentRound() { return currentRound; }
 }

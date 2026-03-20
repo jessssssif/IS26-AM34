@@ -37,14 +37,6 @@ public class Ritual extends EventCard {
         this.losePrestige = losePrestige;
     }
 
-    public int getGainPrestige() {
-        return gainPrestige;
-    }
-
-    public int getLosePrestige() {
-        return losePrestige;
-    }
-
     @Override
     public void activateEffect(List<Player> players, DashBoardListener listener) {
         int maxStars = Integer.MIN_VALUE;
@@ -78,21 +70,30 @@ public class Ritual extends EventCard {
         }else {
             // Add prestige to winner(s),
             for (Player w : winners) {
-                //TODO config for 2x
-                w.addPrestige(gainPrestige*2);
-                // RitualBoost doubles prestige for the winner
-//            if (!totalTie && winners.size() == 1 && w.hasRitualBoost()) {
-//                prestige *= 2;
-//            }
+                int award = gainPrestige;
+                // RitualBoost: double if this player is the sole winner
+                if (winners.size()==1 && w.hasRitualBoost()) {
+                    award *= 2;
+                }
+                w.addPrestige(award);
             }
-            // remove prestige from loser(s)
+
+            // RitualShield protects losers from prestige loss
             for (Player l : losers) {
-//                if (!l.hasRitualShield()) {
-//                    l.removePrestige(losePrestige);
-//                }
-                l.removePrestige(losePrestige);
+                if (!l.hasRitualShield()) {
+                    l.removePrestige(losePrestige);
+                }
             }
         }
-        listener.onRitualResolved(winners, losers, gainPrestige, losePrestige);
+        if (listener != null) {
+            listener.onRitualResolved(winners, losers, gainPrestige, losePrestige);
+        }
+    }
+    public int getGainPrestige() {
+        return gainPrestige;
+    }
+
+    public int getLosePrestige() {
+        return losePrestige;
     }
 }

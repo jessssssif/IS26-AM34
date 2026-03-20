@@ -11,5 +11,4 @@ public class OfferTrace {
 
     public List<OfferCard> getOfferCards() {return List.copyOf(offerCards);}
 
-
 }

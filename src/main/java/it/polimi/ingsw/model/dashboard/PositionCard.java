@@ -31,8 +31,4 @@ public class PositionCard {
     public Color setColor(Color color) {this.color = color;return color;}
 
     public List<Player> setPlayerOrder(List<Player> playerOrder) {this.playerOrder = playerOrder; return playerOrder;}
-
-
-
-
 }

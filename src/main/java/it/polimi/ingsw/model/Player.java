@@ -3,8 +3,6 @@ package it.polimi.ingsw.model;
 import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
-import it.polimi.ingsw.model.cards.character.Constructor;
-import it.polimi.ingsw.model.cards.character.Inventor;
 import it.polimi.ingsw.model.cards.character.Shaman;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
@@ -58,7 +56,6 @@ public class Player {
             listener.onCharacterCardAdded(this, card);
         }
         // Notify all owned buildings so they can react (Observer pattern).
-        // e.g. Set6Characters tracks set completion, InvertorPair tracks pairs.
         for (BuildingCard b : buildingDeque) {
             b.onCharacterAdded(this, card);
         }
@@ -113,6 +110,9 @@ public class Player {
             listener.onPrestigeChanged(this, this.prestige);
         }
     }
+    public boolean canAfford(BuildingCard card) {
+        return food >= getEffectiveCost(card);
+    }
 
     // ── Building-cost queries ────────────────────────────────────────────────
 
@@ -123,7 +123,7 @@ public class Player {
     public int getTotalConstructorDiscount() {
         int discount = 0;
         for (BuildingCard b : buildingDeque) {
-            discount += b.givesDiscountOnBuildingAcquisto();
+            discount += b.givesDiscountOnBuildingPurchase();
         }
         return discount;
     }
@@ -134,15 +134,6 @@ public class Player {
      */
     public int getEffectiveCost(BuildingCard card) {
         return Math.max(0, card.getCost() - getTotalConstructorDiscount());
-    }
-
-    /**
-     * Returns {@code true} iff the player has enough food to afford the building.
-     */
-    public boolean canAfford(BuildingCard card) throws Exception {
-       if(food >= getEffectiveCost(card)){
-           return true;
-       }else throw new Exception("not enough food to afford this building card, chose another card");
     }
 
     // ── Hunter meal bonus ────────────────────────────────────────────────────
@@ -185,15 +176,6 @@ public class Player {
         return stars;
     }
 
-    /**
-     * Returns the total food discount from Picker cards during Sustentance.
-     * Each Picker provides 3 food discount.
-     */
-    public int countPickerDiscount() {
-        return countCharactersByType(CharacterType.PICKER) * 3;
-    }
-
-
     /** Returns total extra food per Hunter from HuntBoost buildings. */
     public int getHuntFoodBonusFromBuildings() {
         int bonus = 0;
@@ -217,12 +199,12 @@ public class Player {
     }
 
     /** Returns {@code true} if the player owns a RitualBoost building. */
-//    public boolean hasRitualBoost() {
-//        for (BuildingCard b : buildingDeque) {
-//            if (b.isRitualBoost()) return true;
-//        }
-//        return false;
-//    }
+    public boolean hasRitualBoost() {
+        for (BuildingCard b : buildingDeque) {
+            if (b.isRitualBoost()) return true;
+        }
+        return false;
+    }
 
     /**
      * Returns total extra food from PaintingBoost buildings during the Paintings event.

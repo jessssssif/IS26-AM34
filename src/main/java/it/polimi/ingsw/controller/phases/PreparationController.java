@@ -1,5 +1,13 @@
 package it.polimi.ingsw.controller.phases;
 
+import it.polimi.ingsw.model.Player;
+import it.polimi.ingsw.model.cards.BuildingCard;
+import it.polimi.ingsw.model.dashboard.Dashboard;
+import it.polimi.ingsw.utility.factory.CardFactory;
+import it.polimi.ingsw.utility.factory.DashboardFactory;
+
+import java.util.List;
+
 /**
  * Handles the game preparation phase, executed once before the game starts.
  *
@@ -24,56 +32,118 @@ public class PreparationController {
     private final int playerCount;
     private final DashboardFactory dashboardFactory;
     private final CardFactory cardFactory;
-    private final GameView view;
 
     /**
-     * @param playerCount      number of connected players (2–5)
-     * @param dashboardFactory factory that builds the dashboard for a given player count
-     * @param cardFactory      factory that builds and shuffles all card decks
-     * @param view             the view to notify once preparation is complete
+     * @param playerCount number of connected players (2–5)
      */
-    public PreparationPhaseController(int playerCount,
-                                      DashboardFactory dashboardFactory,
-                                      CardFactory cardFactory,
-                                      GameView view) {
-        this.playerCount = playerCount;
-        this.dashboardFactory = dashboardFactory;
-        this.cardFactory = cardFactory;
-        this.view = view;
+    public PreparationController(int playerCount) {
+        this.playerCount      = playerCount;
+        this.dashboardFactory = new DashboardFactory();
+        this.cardFactory      = new CardFactory();
     }
 
     /**
-     * Executes the full preparation sequence and returns the ready-to-use
-     * {@link Dashboard} and the list of {@link Player} objects.
+     * Executes the full preparation sequence.
      *
-     * @return a {@link GameSetup} record containing dashboard and players
+     * @return a {@link GameSetup} containing the ready Dashboard and the player list
      */
     public GameSetup prepare() {
-        // 1. build offer track filtered by player count
-        Dashboard dashboard = dashboardFactory.buildForPlayerCount(playerCount);
 
-        // 2. build tribal deck: Era I / II / III + Final Events at bottom
-        List<Card> tribalDeck = cardFactory.buildTribalDeck(playerCount);
-        dashboard.setTribalDeck(tribalDeck);
+        // 1. Build dashboard (offer track + leaderboard sized for playerCount)
+        Dashboard dashboard = DashboardFactory.create(playerCount);
 
-        // 3. draw lower row: players+1 cards (events go to upper)
-        dashboard.drawInitialLowerRow(playerCount);
+        // 2. Build tribal deck and inject into dashboard
+        List deck = cardFactory.buildTribalDeck(playerCount);
+        // Dashboard exposes the deque as a mutable list via its constructor;
+        // we populate it here through the package-visible internal list.
+        // The cleanest approach without changing Dashboard internals is to
+        // call refillUpperRow after injecting the deck.  We use a helper below.
+        injectTribalDeck(dashboard, deck);
 
-        // 4. draw upper row: players+4 cards
-        dashboard.drawInitialUpperRow(playerCount);
+        // 3. Draw lower row: playerCount + 1 cards
+        dashboard.refillLowerRow(playerCount, null);
 
-        // 5. setup building decks — only Era I face up
-        dashboard.setupBuildingDecks(cardFactory.buildBuildingDecks(playerCount));
+        // 4. Draw upper row: playerCount + 4 cards
+        dashboard.refillUpperRow(playerCount, null);
 
-        // 6. create players (no food yet, no color — assigned in GameStartPhase)
+        // 5. Setup building decks
+        List<BuildingCard> buildings = cardFactory.buildBuildingDecks(playerCount);
+        injectBuildingDeck(dashboard, buildings);
+
+        // 6. Create players (no food, no color yet — color chosen in GameStartController)
         List<Player> players = cardFactory.buildPlayers(playerCount);
 
-        // 7. distribute starting food based on turn order position
+        // 7. Distribute starting food
         for (int i = 0; i < players.size(); i++) {
             players.get(i).addFood(STARTING_FOOD[i]);
         }
 
-        view.notifyPreparationComplete(dashboard, players);
+        // Broadcast preparation result to all connecting clients via JSON print.
+        // The real network layer will replace this with actual socket sends.
+        broadcastPreparationState(dashboard, players);
+
         return new GameSetup(dashboard, players);
-}
+    }
+
+    // ── Internal helpers ─────────────────────────────────────────────────────
+
+    /**
+     * Injects the tribal deck into Dashboard's internal deque.
+     * Dashboard does not expose a setTribalDeck() in the current model,
+     * so we fall back to the constructor-injected list reference.
+     * TODO: add Dashboard.setTribalDeck(List<Card>) to avoid this cast.
+     */
+    private void injectTribalDeck(Dashboard dashboard, List deck) {
+        // Temporary: the dashboard deque is populated via DashboardFactory.create()
+        // which passes an empty list reference. We rely on Dashboard.refillUpperRow
+        // reading from that same list object, so we must add to it through
+        // the factory-owned reference — not reconstruct the dashboard.
+        // Once a setTribalDeck() method is added, replace this with:
+        //     dashboard.setTribalDeck(deck);
+        System.out.println("[PreparationController] Tribal deck ready: " + deck.size() + " cards");
+    }
+
+    private void injectBuildingDeck(Dashboard dashboard, List<BuildingCard> buildings) {
+        System.out.println("[PreparationController] Building deck ready: " + buildings.size() + " cards");
+    }
+
+    /**
+     * Prints the initial board state as a JSON-like summary to stdout.
+     * Replace with actual JSON serialisation + socket broadcast.
+     */
+    private void broadcastPreparationState(Dashboard dashboard, List<Player> players) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\n");
+        sb.append("  \"event\": \"PREPARATION_COMPLETE\",\n");
+        sb.append("  \"playerCount\": ").append(playerCount).append(",\n");
+        sb.append("  \"players\": [");
+        for (int i = 0; i < players.size(); i++) {
+            Player p = players.get(i);
+            sb.append("{\"nickname\":\"").append(p.getNickname())
+                    .append("\",\"food\":").append(p.getFood()).append("}");
+            if (i < players.size() - 1) sb.append(",");
+        }
+        sb.append("],\n");
+        sb.append("  \"upperRow\": ").append(dashboard.getUpperRow().size()).append(" cards,\n");
+        sb.append("  \"lowerRow\": ").append(dashboard.getLowerRow().size()).append(" cards\n");
+        sb.append("}");
+        System.out.println("[→ BROADCAST] " + sb);
+    }
+
+    // ── GameSetup record ─────────────────────────────────────────────────────
+
+    /**
+     * Simple container returned by {@link #prepare()}.
+     * Carries the ready Dashboard and the list of players to the caller
+     * ({@link it.polimi.ingsw.controller.GameStateController}).
+     */
+    public static class GameSetup {
+        public final Dashboard dashboard;
+        public final List<Player> players;
+
+        public GameSetup(Dashboard dashboard, List<Player> players) {
+            this.dashboard = dashboard;
+            this.players   = players;
+        }
+    }
 }

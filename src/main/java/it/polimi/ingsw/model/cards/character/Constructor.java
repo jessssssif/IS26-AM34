@@ -22,6 +22,6 @@ public class Constructor extends CharacterCard {
         this.endGamePrestige = endGamePrestige;
     }
     @Override
-    public int givesDiscountOnBuildingAcquisto() { return discountFood; }
+    public int givesDiscountOnBuildingPurchase() { return discountFood; }
     public int getEndGamePrestige() { return endGamePrestige; }
 }

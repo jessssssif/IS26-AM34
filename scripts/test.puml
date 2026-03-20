@@ -342,7 +342,7 @@ class it.polimi.ingsw.model.cards.buildings.TotemBonus {
 + int getTotemBonusExtraFood()
 }
 
-class it.polimi.ingsw.controller.phases.ActionController {
+class it.polimi.ingsw.controller.phases.RoundController {
 - List<Player> players
 - Dashboard dashboard
 - PlayerController playerTurn
