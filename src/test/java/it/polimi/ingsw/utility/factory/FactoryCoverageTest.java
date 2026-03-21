@@ -1,0 +1,83 @@
+package it.polimi.ingsw.utility.factory;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import it.polimi.ingsw.model.cards.BuildingCard;
+import it.polimi.ingsw.model.cards.CharacterCard;
+import it.polimi.ingsw.model.cards.EventCard;
+import it.polimi.ingsw.model.enums.BuildingName;
+import it.polimi.ingsw.model.enums.CharacterType;
+import it.polimi.ingsw.model.enums.Era;
+import it.polimi.ingsw.model.enums.EventCardType;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class FactoryCoverageTest {
+
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    @Test
+    void eventFactoryCoversAllPublicBranches() throws Exception {
+        JsonNode hunt = mapper.readTree("{\"prestige\":2}");
+        JsonNode paintings = mapper.readTree("{\"maxArtists\":1,\"prestigeLoss\":3,\"prestigeGain\":2}");
+        JsonNode ritual = mapper.readTree("{\"gainPrestige\":4,\"losePrestige\":2}");
+        JsonNode sust = mapper.readTree("{\"pointLostPerCharacter\":2}");
+
+        EventCard e1 = it.polimi.ingsw.model.cards.buildings.EventFactory.create(EventCardType.HUNT, Era.I, hunt);
+        EventCard e2 = it.polimi.ingsw.model.cards.buildings.EventFactory.create(EventCardType.PAINTINGS, Era.I, paintings);
+        EventCard e3 = it.polimi.ingsw.model.cards.buildings.EventFactory.create(EventCardType.RITUAL, Era.I, ritual);
+        EventCard e4 = it.polimi.ingsw.model.cards.buildings.EventFactory.create(EventCardType.SUSTENANCE, Era.I, sust);
+
+        assertNotNull(e1);
+        assertNotNull(e2);
+        assertNotNull(e3);
+        assertNotNull(e4);
+    }
+
+    @Test
+    void characterFactoryCoversAllPublicBranches() throws Exception {
+        CharacterCard c1 = CharacterFactory.create(CharacterType.HUNTER, Era.I, 2, mapper.readTree("{\"meal\":true}"));
+        CharacterCard c2 = CharacterFactory.create(CharacterType.SHAMAN, Era.I, 2, mapper.readTree("{\"stars\":2}"));
+        CharacterCard c3 = CharacterFactory.create(CharacterType.CONSTRUCTOR, Era.I, 2, mapper.readTree("{\"discount\":1,\"prestige\":2}"));
+        CharacterCard c4 = CharacterFactory.create(CharacterType.INVENTOR, Era.I, 2, mapper.readTree("{\"icon\":\"BREAD\"}"));
+        CharacterCard c5 = CharacterFactory.create(CharacterType.ARTIST, Era.I, 2, mapper.readTree("{}"));
+        CharacterCard c6 = CharacterFactory.create(CharacterType.PICKER, Era.I, 2, mapper.readTree("{\"discountOnFeedEvent\":3}"));
+
+        assertNotNull(c1);
+        assertNotNull(c2);
+        assertNotNull(c3);
+        assertNotNull(c4);
+        assertNotNull(c5);
+        assertNotNull(c6);
+    }
+
+    @Test
+    void buildingFactoryCoversAllPublicBranches() throws Exception {
+        BuildingCard b1 = BuildingFactory.create(BuildingName.SET6CHARACTER, Era.I, mapper.readTree("{\"food\":5,\"cost\":2}"));
+        BuildingCard b2 = BuildingFactory.create(BuildingName.DISCOUNT_SUSTENTANCE, Era.I, mapper.readTree("{\"cost\":2,\"targetType\":\"ARTIST\"}"));
+        BuildingCard b3 = BuildingFactory.create(BuildingName.ENDING6CHARACTER, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b4 = BuildingFactory.create(BuildingName.ENDING_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b5 = BuildingFactory.create(BuildingName.ENDING_CHARACTERS, Era.I, mapper.readTree("{\"cost\":2,\"targetType\":\"HUNTER\",\"ppPerCharacter\":2}"));
+        BuildingCard b6 = BuildingFactory.create(BuildingName.EXTRA_TURN, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b7 = BuildingFactory.create(BuildingName.HUNT_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b8 = BuildingFactory.create(BuildingName.INVENTOR_PAIR, Era.I, mapper.readTree("{\"cost\":2,\"food\":3}"));
+        BuildingCard b9 = BuildingFactory.create(BuildingName.PAINTING_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b10 = BuildingFactory.create(BuildingName.RITUAL_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b11 = BuildingFactory.create(BuildingName.RITUAL_SHIELD, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b12 = BuildingFactory.create(BuildingName.SET_ENDING_POINTS, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b13 = BuildingFactory.create(BuildingName.SHAMAN_DOMINANCE, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b14 = BuildingFactory.create(BuildingName.TOTEM_BONUS, Era.I, mapper.readTree("{\"cost\":2}"));
+
+        assertNotNull(b1); assertNotNull(b2); assertNotNull(b3); assertNotNull(b4); assertNotNull(b5);
+        assertNotNull(b6); assertNotNull(b7); assertNotNull(b8); assertNotNull(b9); assertNotNull(b10);
+        assertNotNull(b11); assertNotNull(b12); assertNotNull(b13); assertNotNull(b14);
+    }
+
+    @Test
+    void jsonLoaderThrowsOnMissingResource() {
+        JsonLoader loader = new JsonLoader();
+        assertThrows(Exception.class, () -> loader.loadCharacters("does/not/exist.json"));
+    }
+}

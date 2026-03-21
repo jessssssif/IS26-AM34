@@ -47,15 +47,17 @@ public class Sustentance extends EventCard {
      */
     @Override
     public int getPriority() {
-        return getEra().toNumber();
+        return 100 + getEra().toNumber();
     }
 
-    private static int FoodNeeded(Player player) {
+    private static int foodNeeded(Player player) {
         int characters = player.getCharacterDeque().size();
-        //TODO config for 3 food discount per picker
         int discount = player.countCharactersByType(CharacterType.PICKER) * 3;
-        //TODO this is valid only for 1 food per character
-        //to avoid negative numbers
+        discount += player.getCharacterDeque().stream()
+                .mapToInt(c -> player.getBuildingDeque().stream()
+                        .mapToInt(b -> b.getSustentanceDiscountPerCharacterOfType(c.getCharacterType()))
+                        .sum())
+                .sum();
         return Math.max(0, characters - discount);
     }
 
@@ -64,7 +66,7 @@ public class Sustentance extends EventCard {
         HashMap<Player, Integer> foodPaid = new LinkedHashMap<>();
         HashMap<Player, Integer> prestigeLost = new LinkedHashMap<>();
         for (Player p : players) {
-            int totalToPay = FoodNeeded(p);
+            int totalToPay = foodNeeded(p);
             int canPay = Math.min(totalToPay, p.getFood());
             int remainsToPay = totalToPay - canPay;
             p.removeFood(canPay);

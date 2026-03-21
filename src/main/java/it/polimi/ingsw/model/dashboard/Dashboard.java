@@ -159,7 +159,7 @@ public class Dashboard {
     /** Returns the cards pickable from the upper row for a given offer tile. */
     public List<Card> getPickableCardsFromUpper(OfferCard offerCard, Player player) {
         List<Card> pickableCards = new ArrayList<>();
-        if (offerCard.getPicksFromLower() > 0) {
+        if (offerCard.getPicksFromUpper() > 0) {
             for (Card card : getUpperRowTotal()) {
                 if (card.getCardType() != CardType.EVENT && card.isPickable(player)) {
                     pickableCards.add(card);
@@ -228,8 +228,8 @@ public class Dashboard {
                 int malus = slot.getMalus();
                 if (malus < 0) {
                     if (player.getFood() >= 1) {
-                        player.removeFood(foodBonus);
-                        if (listener != null) listener.onTotemReturned(player, i, -foodBonus);
+                        player.removeFood(1);
+                        if (listener != null) listener.onTotemReturned(player, i, -1);
                     } else {
                         player.removePrestige(-malus); // perde 2 PP
                         if (listener != null) listener.onLastPositionPenalty(player);
