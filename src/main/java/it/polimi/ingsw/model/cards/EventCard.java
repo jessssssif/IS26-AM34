@@ -50,7 +50,7 @@ public abstract class EventCard extends Card {
      * Returns {@code 1} for Sustentance (always last), {@code 0} for all others.
      */
     public int getPriority() {
-        return 0;
+        return getEra().toNumber();
     }
 
     /**

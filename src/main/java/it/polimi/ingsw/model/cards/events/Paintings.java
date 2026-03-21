@@ -56,10 +56,10 @@ public class Paintings extends EventCard {
                 delta = artists * prestigeGain;
                 p.addPrestige(delta);
                 // PaintingBoost buildings grant extra food per Artist
-               /* int foodBonus = p.getPaintingFoodBonusFromBuildings();
-                if (foodBonus > 0) {
-                    p.addFood(foodBonus);
-                }*/
+                int foodBonus = p.getPaintingFoodBonusFromBuildings();
+                 if (foodBonus > 0) {
+                     p.addFood(foodBonus);
+                 }
             }
             prestigeChanged.put(p, delta);
         }

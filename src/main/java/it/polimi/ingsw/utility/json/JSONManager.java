@@ -118,7 +118,11 @@ public class JSONManager {
                 ? dashboard.getUpperRowTotal()
                 : dashboard.getLowerRowTotal();
         for (Card card : row) {
-            if (card.getCardType().equals(label)) return card;
+            String typeLabel = card.getCardType().name();
+            String objectLabel = card.toString();
+            if (typeLabel.equalsIgnoreCase(label) || objectLabel.equalsIgnoreCase(label)) {
+                return card;
+            }
         }
         return null;
     }
