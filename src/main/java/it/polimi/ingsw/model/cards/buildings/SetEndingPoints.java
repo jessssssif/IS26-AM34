@@ -11,6 +11,8 @@ import it.polimi.ingsw.model.enums.Era;
  * At end of game, unconditionally grants 25 prestige points.
  */
 public class SetEndingPoints extends BuildingCard {
+    private static final int FLAT_ENDGAME_PRESTIGE = 25;
+    private int lastComputedPrestige = 0;
 
     public SetEndingPoints(CardType type, Era era, BuildingName name, int cost) {
         super(type, era, name, cost);
@@ -18,6 +20,11 @@ public class SetEndingPoints extends BuildingCard {
 
     @Override
     public int calculateEndGamePrestige(Player player) {
-        return 25;
+        lastComputedPrestige = FLAT_ENDGAME_PRESTIGE;
+        return lastComputedPrestige;
+    }
+
+    public int getLastComputedPrestige() {
+        return lastComputedPrestige;
     }
 }

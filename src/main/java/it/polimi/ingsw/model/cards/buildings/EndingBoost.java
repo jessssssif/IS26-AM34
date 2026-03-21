@@ -13,6 +13,7 @@ import it.polimi.ingsw.model.enums.Era;
  * (effectively doubling the Constructor PP, since the Constructors also contribute their own PP).
  */
 public class EndingBoost extends BuildingCard {
+    private int lastComputedConstructorsPrestigeSum = 0;
 
     public EndingBoost(CardType type, Era era, BuildingName name, int cost) {
         super(type, era, name, cost);
@@ -20,9 +21,14 @@ public class EndingBoost extends BuildingCard {
 
     @Override
     public int calculateEndGamePrestige(Player player) {
-        return player.getCharacterDeque().stream()
+        lastComputedConstructorsPrestigeSum = player.getCharacterDeque().stream()
                 .filter(c -> c instanceof Constructor)
                 .mapToInt(c -> ((Constructor) c).getEndGamePrestige())
                 .sum();
+        return lastComputedConstructorsPrestigeSum;
+    }
+
+    public int getLastComputedConstructorsPrestigeSum() {
+        return lastComputedConstructorsPrestigeSum;
     }
 }

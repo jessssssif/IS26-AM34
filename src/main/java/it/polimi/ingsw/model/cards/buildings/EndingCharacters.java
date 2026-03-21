@@ -19,6 +19,8 @@ public class EndingCharacters extends BuildingCard {
 
     /** PP awarded per character of {@code targetType}. */
     private final int ppPerCharacter;
+    private int lastComputedMatchingCharacters = 0;
+    private int lastComputedPrestige = 0;
 
     public EndingCharacters(CardType type, Era era, BuildingName name,
                             int cost, CharacterType targetType, int ppPerCharacter) {
@@ -29,6 +31,16 @@ public class EndingCharacters extends BuildingCard {
 
     @Override
     public int calculateEndGamePrestige(Player player) {
-        return player.countCharactersByType(targetType) * ppPerCharacter;
+        lastComputedMatchingCharacters = player.countCharactersByType(targetType);
+        lastComputedPrestige = lastComputedMatchingCharacters * ppPerCharacter;
+        return lastComputedPrestige;
+    }
+
+    public int getLastComputedMatchingCharacters() {
+        return lastComputedMatchingCharacters;
+    }
+
+    public int getLastComputedPrestige() {
+        return lastComputedPrestige;
     }
 }
