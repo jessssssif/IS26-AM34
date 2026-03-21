@@ -127,8 +127,8 @@ public class DashboardFactory {
             int foodAction    = def[4];
 
             if (playerCount >= minPlayers) {
-                slots.add(new OfferCard(null, picksFromUpper, picksFromLower,
-                                        foodAction, letterOrder));
+                slots.add(new OfferCard(null, foodAction, letterOrder,
+                                        picksFromLower, picksFromUpper));
             }
         }
         return slots;
