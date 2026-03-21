@@ -80,7 +80,7 @@ public class GameStateController implements DashBoardListener, PlayerListener {
             p.setListener(this);
         }
         this.preparationController = new PreparationController(players.size());
-        this.endGameController = new EndGameController(players, dashboard, null);
+        this.endGameController = new EndGameController(players, dashboard, this);
 
         this.dashboardRefresh = new ChangeDashboardController(
                 players, dashboard, this,
@@ -176,6 +176,14 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     public void onPrestigeChanged(Player player, int newPrestige) {
         System.out.println("[→ " + player.getNickname() + "] "
                 + "{\"event\":\"PRESTIGE_CHANGED\",\"prestige\":" + newPrestige + "}");
+    }
+
+    @Override
+    public void onEndGameBuildingEffectComputed(Player player, BuildingCard building, int computedPrestige) {
+        System.out.println("[→ " + player.getNickname() + "] "
+                + "{\"event\":\"ENDGAME_BUILDING_EFFECT\","
+                + "\"building\":\"" + building.getName() + "\","
+                + "\"computedPrestige\":" + computedPrestige + "}");
     }
 
     // ── DashBoardListener — totem ─────────────────────────────────────────
