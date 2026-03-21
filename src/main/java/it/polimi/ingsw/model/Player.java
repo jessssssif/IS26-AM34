@@ -3,6 +3,8 @@ package it.polimi.ingsw.model;
 import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
+import it.polimi.ingsw.model.cards.character.Constructor;
+import it.polimi.ingsw.model.cards.character.Inventor;
 import it.polimi.ingsw.model.cards.character.Shaman;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
@@ -122,8 +124,8 @@ public class Player {
      */
     public int getTotalConstructorDiscount() {
         int discount = 0;
-        for (BuildingCard b : buildingDeque) {
-            discount += b.givesDiscountOnBuildingPurchase();
+        for (CharacterCard c : characterDeque) {
+            discount += c.givesDiscountOnBuildingPurchase();
         }
         return discount;
     }
@@ -170,9 +172,9 @@ public class Player {
                 stars += ((Shaman) c).getStars();
             }
         }
-//        for (BuildingCard b : buildingDeque) {
-//            stars += b.getShamanStarBonus();
-//        }
+        for (BuildingCard b : buildingDeque) {
+            stars += b.getShamanStarBonus();
+        }
         return stars;
     }
 
@@ -244,13 +246,15 @@ public class Player {
      */
     public int calculateEndGamePrestige() {
         int total = 0;
-    /*
+
+        // Constructors: printed end-game PP on each Constructor.
         for (CharacterCard c : characterDeque) {
-            if (c instanceof Constructor constructor) {
-                total += constructor.getEndGamePrestige();
+            if (c instanceof Constructor) {
+                total += ((Constructor) c).getEndGamePrestige();
             }
         }
 
+        // Inventors: inventorCount * distinct invention icon count.
         long inventorCount = characterDeque.stream()
                 .filter(c -> c instanceof Inventor).count();
         long distinctIcons = characterDeque.stream()
@@ -259,13 +263,18 @@ public class Player {
                 .distinct().count();
         total += (int) (inventorCount * distinctIcons);
 
+        // Artists: 10 PP every 2 Artists.
         int artistCount = countCharactersByType(CharacterType.ARTIST);
         total += (artistCount / 2) * 10;
 
+        // Buildings: delegate to each building and notify listener for MVC updates.
         for (BuildingCard b : buildingDeque) {
-            total += b.calculateEndGamePrestige(this);
+            int buildingPP = b.calculateEndGamePrestige(this);
+            total += buildingPP;
+            if (listener != null) {
+                listener.onEndGameBuildingEffectComputed(this, b, buildingPP);
+            }
         }
-    */
         return total;
     }
 

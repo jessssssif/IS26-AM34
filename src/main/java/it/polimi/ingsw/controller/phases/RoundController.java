@@ -38,6 +38,8 @@ public class RoundController {
      */
     private int currentPlayerUpperPicks  = 0;
     private int currentPlayerLowerPicks  = 0;
+    /** Fixed left-to-right offer-track order captured at Phase-2 start. */
+    private List<Player> actionOrder = List.of();
 
     public RoundController(List<Player> players,
                             Dashboard dashboard,
@@ -78,8 +80,8 @@ public class RoundController {
         if (placementsThisRound < players.size()) {
             // Notify next player to place
             List<Player> order = dashboard.getPlayersInTurnOrder(players);
-            if (placementsThisRound < order.size()) {
-                Player next = order.get(placementsThisRound);
+            if (!order.isEmpty()) {
+                Player next = order.get(0);
                 System.out.println("[→ " + next.getNickname() + "] "
                         + "{\"event\":\"PLACE_YOUR_TOTEM\"}");
             }
@@ -180,6 +182,7 @@ public class RoundController {
         actionsResolvedThisRound  = 0;
         currentPlayerUpperPicks   = 0;
         currentPlayerLowerPicks   = 0;
+        actionOrder               = List.of();
     }
 
    /* *//**
@@ -206,9 +209,9 @@ public class RoundController {
      */
     private void startPhase2() {
         System.out.println("[→ BROADCAST] {\"event\":\"ALL_TOTEMS_PLACED\"}");
-        List<Player> order = dashboard.getPlayersInOfferOrder(players);
-        if (!order.isEmpty()) {
-            Player first = order.get(0);
+        actionOrder = dashboard.getPlayersInOfferOrder(players);
+        if (!actionOrder.isEmpty()) {
+            Player first = actionOrder.get(0);
             applyOfferTileFood(first);
             notifyYourTurn(first);
         }
@@ -235,9 +238,8 @@ public class RoundController {
         if (actionsResolvedThisRound >= players.size()) {
             onRoundEnded.execute();
         } else {
-            List<Player> order = dashboard.getPlayersInOfferOrder(players);
-            if (actionsResolvedThisRound < order.size()) {
-                Player next = order.get(actionsResolvedThisRound);
+            if (actionsResolvedThisRound < actionOrder.size()) {
+                Player next = actionOrder.get(actionsResolvedThisRound);
                 applyOfferTileFood(next);
                 notifyYourTurn(next);
             }
@@ -261,8 +263,8 @@ public class RoundController {
      */
     private boolean isCurrentPlacementPlayer(Player player) {
         List<Player> order = dashboard.getPlayersInTurnOrder(players);
-        if (placementsThisRound >= order.size()) return false;
-        return order.get(placementsThisRound).equals(player);
+        if (order.isEmpty()) return false;
+        return order.get(0).equals(player);
     }
 
     /**
@@ -270,9 +272,8 @@ public class RoundController {
      * Uses the offer-track order (left→right).
      */
     private boolean isCurrentActionPlayer(Player player) {
-        List<Player> order = dashboard.getPlayersInOfferOrder(players);
-        if (actionsResolvedThisRound >= order.size()) return false;
-        return order.get(actionsResolvedThisRound).equals(player);
+        if (actionsResolvedThisRound >= actionOrder.size()) return false;
+        return actionOrder.get(actionsResolvedThisRound).equals(player);
     }
 
     private Player findByNickname(String nickname) {
