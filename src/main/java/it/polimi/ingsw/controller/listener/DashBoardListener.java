@@ -23,6 +23,7 @@ public interface DashBoardListener {
     void onUpperRowMovedToLower(List<Card> movedCards);
     void onLowerRowDiscarded(List<Card> discardedCards);
     void onUpperRowRefilled(List<Card> newCards);
+    void onLowerRowRefilled(List<Card> newCards);
 
     // Risoluzione eventi
     /**
@@ -53,4 +54,5 @@ public interface DashBoardListener {
     // Era e fine partita
     void onNewEraStarted(Era newEra, List<BuildingCard> newEraBuildings);
     void onGameEnded(Map<Player, Integer> finalScores);
+    void onRefreshPickableCard (List<Card> UpperRowTotal, List<Card> LowerRowTotal);
 }

@@ -244,6 +244,7 @@ public class Player {
      *   <li>Each Building: its {@code calculateEndGamePrestige(player)} value</li>
      * </ul>
      */
+    // ATTENZIONE ISTANCEOF
     public int calculateEndGamePrestige() {
         int total = 0;
 

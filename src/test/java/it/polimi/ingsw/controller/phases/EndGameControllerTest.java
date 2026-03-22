@@ -67,6 +67,8 @@ class EndGameControllerTest {
         @Override public void onUpperRowMovedToLower(List<Card> movedCards) { }
         @Override public void onLowerRowDiscarded(List<Card> discardedCards) { }
         @Override public void onUpperRowRefilled(List<Card> newCards) { }
+        @Override public void onLowerRowRefilled(List<Card> newCards) { }
+        @Override public void onRefreshPickableCard(List<Card> upperPickable, List<Card> lowerPickable){};
         @Override public void onHuntResolved(Map<Player, Integer> foodGained, Map<Player, Integer> prestigeGained) { }
         @Override public void onRitualResolved(List<Player> winners, List<Player> losers, int gainPrestige, int losePrestige) { }
         @Override public void onPaintingsResolved(Map<Player, Integer> prestigeChanged) { }

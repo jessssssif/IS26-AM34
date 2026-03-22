@@ -4,16 +4,12 @@ import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
+import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.EventCard;
-import it.polimi.ingsw.model.enums.CardChoice;
-import it.polimi.ingsw.model.enums.CardType;
-import it.polimi.ingsw.model.enums.Era;
+import it.polimi.ingsw.model.enums.*;
 import it.polimi.ingsw.utility.CardUtility;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -61,7 +57,7 @@ public class Dashboard {
     // ── Turn order / totem setup ─────────────────────────────────────────────
 
     /**
-     * Initialises the turn order tile with the given player order (randomly shuffled
+     * Initialises the turn order tile with the given color player order (randomly shuffled
      * by {@link it.polimi.ingsw.controller.phases.GameStartController}).
      * Defines the turn order for the first round.
      */
@@ -133,7 +129,6 @@ public class Dashboard {
      * Notifies the listener via {@link DashBoardListener#onTotemPlaced}.
      */
     public void placeTotem(Player player, OfferCard offerCard, DashBoardListener listener) {
-        // TODO: implement
         if (isOfferCardFree(offerCard)) {
             clearLeaderboardSlot(player);
             offerCard.setColor(player.getColor());
@@ -155,50 +150,84 @@ public class Dashboard {
         }
     }
     // ── Phase 2: Card picks ──────────────────────────────────────────────────
+// TODO DA DECIDERE QUALE SCEGLIERE :
+    // DUPLICAZIONE DEL METODO REFRESH
+    // USO RFRESH NEL METODO "removeCardFromUpper / Lower "
+    // DA DECISIONE :  EVENTUALE DI CANCELLARE UNA DELLE DUE DUBLICAZIONI.
 
     /** Returns the cards pickable from the upper row for a given offer tile. */
-    public List<Card> getPickableCardsFromUpper(OfferCard offerCard, Player player) {
+   /*  public List<Card> getPickableCardsFromUpper(OfferCard offerCard, Player player) {
         List<Card> pickableCards = new ArrayList<>();
         if (offerCard.getPicksFromUpper() > 0) {
             for (Card card : getUpperRowTotal()) {
                 if (card.getCardType() != CardType.EVENT && card.isPickable(player)) {
-                    pickableCards.add(card);
+                    if (card.getCardType() == CardType.BUILDING) {
+                        BuildingCard building = (BuildingCard) card;
+                        int playerFood = player.getFood();
+                        int finalCost = Math.max(0, building.getCost() - player.getTotalConstructorDiscount());
+
+                        if (playerFood >= finalCost) {
+                            pickableCards.add(card);
+                        }
+                    } else if (card.isPickable(player)) {
+                        pickableCards.add(card);
+                    }
                 }
             }
-            return pickableCards;
         } else {
             System.err.println(" You can't take the card from upper row");
-            return pickableCards;
         }
-    }
+        return pickableCards;
+    }*/
 
     /** Returns the cards pickable from the lower row for a given offer tile. */
-    public List<Card> getPickableCardsFromLower(OfferCard offerCard, Player player) {
+    /* public List<Card> getPickableCardsFromLower(OfferCard offerCard, Player player) {
         List<Card> pickableCards = new ArrayList<>();
 
         if (offerCard.getPicksFromLower() > 0) {
             for (Card card : getLowerRowTotal()) {
                 if (card.getCardType() != CardType.EVENT && card.isPickable(player)) {
-                    //TODO building card con costo maggiore di cibo restituisce false
-                    pickableCards.add(card);
+                    //TODO building card con costo maggiore di cibo restituisce false}
+                    if (card.getCardType() == CardType.BUILDING) {
+                        BuildingCard building = (BuildingCard) card;
+                        int playerFood = player.getFood();
+                        int finalCost = Math.max(0, building.getCost() - player.getTotalConstructorDiscount());
+
+                        if (playerFood >= finalCost) {
+                            pickableCards.add(card);
+                        }
+                    } else if (card.isPickable(player)) {
+                        pickableCards.add(card);
+                    }
                 }
             }
-            return pickableCards;
         } else {
             System.err.println(" You can't take the card from the lower row");
-            return pickableCards;
         }
-    }
+         return pickableCards;
+    }*/
 
     /** Removes a card from the upper row. Notifies listener. */
-    public void removeCardFromUpper(Card card, DashBoardListener listener) {
+    public void removeCardFromUpper(Card card, Player player, DashBoardListener listener) {
         upperRow.remove(card);
+        if (card.getCardType() == CardType.BUILDING){
+            OfferCard offerCard = getOfferCardForPlayer(player);
+            if(offerCard!=null) {
+                refreshPickableCards(player, offerCard , listener);
+            }
+        }
         if (listener != null) listener.onCardRemovedFromUpper(card);
     }
 
     /** Removes a card from the lower row. Notifies listener. */
-    public void removeCardFromLower(Card card, DashBoardListener listener) {
+    public void removeCardFromLower(Card card, Player player, DashBoardListener listener) {
         lowerRow.remove(card);
+        if (card.getCardType() == CardType.BUILDING){
+            OfferCard offerCard = getOfferCardForPlayer(player);
+            if(offerCard!=null) {
+                refreshPickableCards(player, offerCard , listener);
+            }
+        }
         if (listener != null) listener.onCardRemovedFromLower(card);
     }
 
@@ -299,18 +328,40 @@ public class Dashboard {
                 upperRow.add(deque.remove(0));
             }
         }
+        // Reorder the upper row: event then characters
+        int count= 0;
+        for (int i=0; i<upperRow.size(); i++) {
+            Card carta = upperRow.get(i);
+
+            if (carta.getCardType() == CardType.EVENT) {
+                upperRow.remove(i);
+                upperRow.add(count, carta);
+                count++;
+                i--;
+            }
+        }
         if (listener != null) {
             listener.onUpperRowRefilled(upperRow);
         }
     }
+
+
     public void refillLowerRow(int numPlayers, DashBoardListener listener) {
-        for (int i = upperRow.size(); i < numPlayers + 1; i++) {
-            if (!deque.isEmpty()) {
-                lowerRow.add(deque.remove(0));
+        while (lowerRow.size() < numPlayers +1 && !deque.isEmpty()) {
+            Card carta = lowerRow.remove(0);
+            if (carta.getCardType() == CardType.EVENT) {
+                upperRow.add(carta);
+
+                if(listener != null) {
+                    listener.onUpperRowRefilled(upperRow);
+                }
+            }else {
+                lowerRow.add(carta);
             }
+
         }
-        if (listener != null) {
-            listener.onUpperRowRefilled(lowerRow);
+        if(listener != null) {
+            listener.onLowerRowRefilled(lowerRow);
         }
     }
 
@@ -322,27 +373,35 @@ public class Dashboard {
      */
     public void checkAndHandleNewEra(DashBoardListener listener) {
         Era calculatedEra = getCurrentEra();
+        List<BuildingCard> newEraBuildings = new ArrayList<>();
+
         if(calculatedEra != null && calculatedEra.compareTo(lastKnownEra) > 0) {
             this.lastKnownEra = calculatedEra;
-            if (calculatedEra == Era.III) {
-                discardLowerRow(listener);
-                lowerBuildingCard.clear();
-            }
-            List<BuildingCard> newEraBuildings = new ArrayList<>();
-            for (BuildingCard card : upperBuildingCard) {
-                if (card.getEra() == calculatedEra) {
-                   newEraBuildings.add(card);
-                }
-            }
-            upperBuildingCard.removeAll(newEraBuildings);
-            lowerBuildingCard.addAll(newEraBuildings);
 
-           while (!buildingDeque.isEmpty() && buildingDeque.get(0).getEra() == calculatedEra) {
-               upperBuildingCard.add(buildingDeque.remove(0));
-           }
+
+            if(calculatedEra == Era.II || calculatedEra == Era.III ) {
+                setBuildingUpperRowAndLowerRow();
+                newEraBuildings = new ArrayList<>(lowerBuildingCard);
+            }
             if (listener != null) {
                 listener.onNewEraStarted(calculatedEra, newEraBuildings);
             }
+        }
+    }
+
+    public void setBuildingUpperRowAndLowerRow() {
+        if (!lowerBuildingCard.isEmpty()) {
+            lowerBuildingCard.clear();
+        }
+
+        if(!upperBuildingCard.isEmpty()) {
+            lowerBuildingCard.addAll(upperBuildingCard);
+            upperBuildingCard.clear();
+        }
+
+        while (!buildingDeque.isEmpty()&&buildingDeque.get(0).getEra() == lastKnownEra) {
+            BuildingCard topCard = buildingDeque.remove(0) ;
+            upperBuildingCard.add(topCard);
         }
     }
 
@@ -355,7 +414,7 @@ public class Dashboard {
      */
     public void resolveFinalRoundEvents(List<Player> players, DashBoardListener listener) {
         if (deque.size() == 0) {
-            List<EventCard> events = Stream.concat(upperRow.stream(), lowerRow.stream())
+            List<EventCard> events = Stream.concat(lowerRow.stream(), upperRow.stream())
                     .filter(c -> c.getCardType() == CardType.EVENT)
                     .map(c -> (EventCard) c)
                     .sorted(Comparator.comparingInt(EventCard::getPriority))
@@ -400,6 +459,38 @@ public class Dashboard {
         return lowerRowTotal;
     }
 
+    // STESSA FUNZIONALITà DELLA getPickableCardsFromUpper /lower --> Unisco in una unica funzione
+    /** Upadates all card pikability flags for the current player **/
+  public void refreshPickableCards (Player player, OfferCard offerCard, DashBoardListener listener) {
+      if (offerCard == null) return;
+
+      Map<Card, Boolean> upperPickable = new HashMap<>();
+      for (Card card : getUpperRowTotal()) {
+
+          boolean pickable = false;
+          if (offerCard.getPicksFromUpper() > 0) {
+              pickable = card.isPickable(player);
+          }
+          upperPickable.put(card, pickable);
+      }
+
+      Map<Card, Boolean> lowerPickable = new HashMap<>();
+      for (Card card : getLowerRowTotal()) {
+
+          boolean pickable = false;
+
+          if (offerCard.getPicksFromLower() > 0) {
+              pickable = card.isPickable(player);
+          }
+
+          lowerPickable.put(card, pickable);
+      }
+
+
+      if (listener != null) {
+          listener.onRefreshPickableCard(getUpperRowTotal(), getLowerRowTotal());
+      }
+  }
     /**
      * Sets the dashboard listener. Called once during setup by
      * {@link it.polimi.ingsw.controller.GameStateController}.

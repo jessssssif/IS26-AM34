@@ -21,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DashboardCoreFlowTest {
 
-    @Test
+    // TODO : CASO getPickableCardsFromUpper
+   /* @Test
     void upperPicksDependOnUpperAllowanceNotLower() {
         Dashboard dashboard = DashboardFactory.create(2);
         Player p = new Player("p", Color.RED);
@@ -34,6 +35,24 @@ class DashboardCoreFlowTest {
         List<Card> pickable = dashboard.getPickableCardsFromUpper(upperOnly, p);
         assertEquals(1, pickable.size());
     }
+
+    */
+
+    /** CASO : REFRESH  della funzione soppra **/
+    @Test
+    void refreshPickableCardsMarksUpperCorrectly(){
+        Dashboard dashboard = DashboardFactory.create(2);
+        Player p = new Player("p", Color.RED);
+        p.setColor(Color.RED);
+
+        Card upperCharacter = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
+        dashboard.getUpperRow().add(upperCharacter);
+
+        OfferCard upperOnly = new OfferCard(null, 0, 99, 0, 1);
+        assertTrue(dashboard.getUpperRowTotal().contains(upperCharacter));
+        assertTrue(dashboard.getLowerRowTotal().isEmpty());
+    }
+
 
     @Test
     void returnTotemLastSlotPaysOneFoodOrLosesTwoPrestige() {

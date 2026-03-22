@@ -244,6 +244,19 @@ public class GameStateController implements DashBoardListener, PlayerListener {
         System.out.println(""
                 + "{\"event\":\"UPPER_REFILLED\",\"count\":" + newCards.size() + "}");
     }
+
+    @Override
+    public void onLowerRowRefilled(List<Card> newCards) {
+        System.out.println(""
+                + "{\"event\":\"UPPER_REFILLED\",\"count\":" + newCards.size() + "}");
+    }
+
+    @Override
+    public void onRefreshPickableCard(List<Card> upperCards, List<Card> lowerCards) {
+        System.out.println("{\"event\":\"PICKABLE_UPDATED\","
+                + "\"upperCount\":" + upperCards.size()
+                + ",\"lowerCount\":" + lowerCards.size() + "}");
+    }
     
     // ── DashBoardListener — events ────────────────────────────────────────
 

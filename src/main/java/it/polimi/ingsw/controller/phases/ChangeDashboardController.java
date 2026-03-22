@@ -95,4 +95,6 @@ public class ChangeDashboardController {
     }
 
     public int getCurrentRound() { return currentRound; }
+
+    public Player getCurrentPlayer() { return players.get(currentRound % players.size()); }
 }
