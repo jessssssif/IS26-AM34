@@ -4,6 +4,7 @@ import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.enums.Color;
+import it.polimi.ingsw.model.enums.Era;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -27,20 +28,25 @@ import java.util.List;
  * and runs end-to-end; replace with real JSON loading when data files exist.
  */
 public class CardFactory {
-
     private final JsonLoader loader;
 
     public CardFactory() {
         this.loader = new JsonLoader();
     }
-
+    CardFactory(JsonLoader mockLoader) {
+        this.loader = mockLoader;
+    }
     // ── Tribal deck ───────────────────────────────────────────────────────────
 
     /**
-     * Builds the full tribal deck ordered Era I → II → III, shuffled within
-     * each era, with the 2 Final Event cards at the bottom.
-     * Cards are filtered by {@code playerCount} (cards with
-     * {@code playersNumber > playerCount} are excluded).
+     * Builds the full tribal deck following game setup rules:
+     * <ul>
+     * <li>Loads Character and Event cards from JSON.</li>
+     * <li>Filters Character cards based on the player count.</li>
+     * <li>Groups cards into Era I, II, and III.</li>
+     * <li>Shuffles each Era group independently.</li>
+     * <li>Stacks the deck in order (Era I → Era II → Era III) with Final Events (Era X) at the bottom.</li>
+     * </ul>
      *
      * BUG FIX: was returning {@code null}.
      *
@@ -52,7 +58,7 @@ public class CardFactory {
 
         try {
             List<Card> characters = new ArrayList<>(
-                    loader.loadCharacters("cards/characters.json"));
+                    loader.loadCharacters("/cards/characters.json"));
             // filter by player count
             characters.removeIf(c -> {
                 if (c instanceof it.polimi.ingsw.model.cards.CharacterCard) {
@@ -63,23 +69,43 @@ public class CardFactory {
             });
 
             List<Card> events = new ArrayList<>(
-                    loader.loadEvents("cards/events.json"));
+                    loader.loadEvents("/cards/events.json"));
 
-            // separate final-round events (Era.X) from normal events
+
+            List<Card> era1 = new ArrayList<>();
+            List<Card> era2 = new ArrayList<>();
+            List<Card> era3 = new ArrayList<>();
             List<Card> finalEvents = new ArrayList<>();
-            List<Card> normalEvents = new ArrayList<>();
+
             for (Card c : events) {
-                if (c.getEra() == it.polimi.ingsw.model.enums.Era.X) {
+                if (c.getEra() == Era.I) {
+                    era1.add(c);
+                } else if (c.getEra() == Era.II) {
+                    era2.add(c);
+                } else if (c.getEra() == Era.III) {
+                    era3.add(c);
+                } else if (c.getEra() == Era.X) {
                     finalEvents.add(c);
-                } else {
-                    normalEvents.add(c);
                 }
             }
 
-            // combine: characters + normal events, shuffled per era, then finals at bottom
-            deck.addAll(characters);
-            deck.addAll(normalEvents);
-            Collections.shuffle(deck);   // TODO: shuffle per era, not globally
+            for (Card c : characters) {
+                if (c.getEra() == Era.I) {
+                    era1.add(c);
+                } else if (c.getEra() == Era.II) {
+                    era2.add(c);
+                } else if (c.getEra() == Era.III) {
+                    era3.add(c);
+                }
+            }
+
+            Collections.shuffle(era1);
+            Collections.shuffle(era2);
+            Collections.shuffle(era3);
+
+            deck.addAll(era1);
+            deck.addAll(era2);
+            deck.addAll(era3);
             deck.addAll(finalEvents);
 
         } catch (Exception e) {
@@ -89,29 +115,92 @@ public class CardFactory {
         return deck;
     }
 
-    // ── Building decks ────────────────────────────────────────────────────────
+    //   ─ Building decks ────────────────────────────────────────────────────────
 
     /**
-     * Builds the building card pool ordered by era.
-     * Cards are filtered by {@code playerCount}.
-     *
-     * BUG FIX: previous version returned void — caller in PreparationController
-     * could not use the result.
-     *
-     * @param playerCount number of players
-     * @return mutable list of building cards, sorted Era I first (never null)
+     * Configuration matrix defining the required number of Building Cards per Era.
+     * <p>
+     * Rows represent the player count offset by 2 (e.g., index 0 = 2 players, index 3 = 5 players).
+     * Columns represent the Eras (index 0 = Era I, index 1 = Era II, index 2 = Era III).
+     * </p>
      */
-    public List<BuildingCard> buildBuildingDecks(int playerCount) {
-        List<BuildingCard> buildings = new ArrayList<>();
-        try {
-            buildings.addAll(loader.loadBuildings("cards/buildings.json"));
-        } catch (Exception e) {
-            System.err.println("[CardFactory] Could not load building JSON — using empty deck: "
-                    + e.getMessage());
-        }
-        return buildings;
-    }
+    private static final int[][] BUILDING_CARD_COUNTS = {
+            // Era I, Era II, Era III
+            {1, 2, 3}, // 2 players (index 0)
+            {2, 2, 4}, // 3 players (index 1)
+            {2, 3, 4}, // 4 players (index 2)
+            {2, 3, 5}, // 5 players (index 3)
+    };
+    /**
+     * Builds and assembles the Building Card deck tailored to the specified player count.
+     * <p>
+     * Logic flow:
+     * <ol>
+     * <li>Loads all buildings from JSON.</li>
+     * <li>Categorizes them by Era and shuffles them.</li>
+     * <li>Extracts a specific quantity for each Era based on the game's balance matrix.</li>
+     * <li>Returns the combined deck sorted Era I → II → III.</li>
+     * </ol>
+     *
+     * @param playerCount the number of players (2–5)
+     * @return a properly ordered list of {@link BuildingCard}s
+     * @throws IllegalArgumentException if the {@code playerCount} is not between 2 and 5
+     * @throws IllegalStateException if there are not enough cards in the JSON to satisfy the rules
+     */
 
+    public List<BuildingCard> buildBuildingDecks(int playerCount) {
+        int rowIndex = playerCount - 2;
+        if (rowIndex < 0 || rowIndex >= BUILDING_CARD_COUNTS.length) {
+            throw new IllegalArgumentException("il numero di giocatore sbagliato " + playerCount);
+        }
+
+        List<BuildingCard> allBuildings = new ArrayList<>();
+        try {
+            allBuildings.addAll(loader.loadBuildings("/cards/buildings.json"));
+        } catch (Exception e) {
+            System.err.println("[CardFactory] Could not load building JSON — using empty deck: " + e.getMessage());
+            return new ArrayList<>();
+        }
+
+        List<BuildingCard> era1 = new ArrayList<>();
+        List<BuildingCard> era2 = new ArrayList<>();
+        List<BuildingCard> era3 = new ArrayList<>();
+
+                 for (BuildingCard b : allBuildings) {
+            if (b.getEra() == Era.I) era1.add(b);
+            else if (b.getEra() == Era.II) era2.add(b);
+            else if (b.getEra() == Era.III) era3.add(b);
+        }
+
+        Collections.shuffle(era1);
+        Collections.shuffle(era2);
+        Collections.shuffle(era3);
+
+
+        if (rowIndex < 0 || rowIndex >= BUILDING_CARD_COUNTS.length) {
+            throw new IllegalArgumentException("il numero di giocatore sbagliato " + playerCount);
+        }
+        int countEra1 = BUILDING_CARD_COUNTS[rowIndex][0];
+        int countEra2 = BUILDING_CARD_COUNTS[rowIndex][1];
+        int countEra3 = BUILDING_CARD_COUNTS[rowIndex][2];
+
+        if (era1.size() < countEra1) {
+            throw new IllegalStateException("Insufficient Era I building cards! Required: " + countEra1 + ", but only loaded: " + era1.size());
+        }
+        if (era2.size() < countEra2) {
+            throw new IllegalStateException("Insufficient Era II building cards! Required: " + countEra2 + ", but only loaded: " + era2.size());
+        }
+        if (era3.size() < countEra3) {
+            throw new IllegalStateException("Insufficient Era III building cards! Required: " + countEra3 + ", but only loaded: " + era3.size());
+        }
+
+        List<BuildingCard> finalDeck = new ArrayList<>();
+        finalDeck.addAll(era1.subList(0, countEra1));
+        finalDeck.addAll(era2.subList(0, countEra2));
+        finalDeck.addAll(era3.subList(0, countEra3));
+
+        return finalDeck;
+    }
     // ── Players ───────────────────────────────────────────────────────────────
 
     /**

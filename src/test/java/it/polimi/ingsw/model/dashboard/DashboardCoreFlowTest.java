@@ -86,7 +86,7 @@ class DashboardCoreFlowTest {
     @Test
     void offerFactoryWiresFoodAndPickCountsCorrectly() {
         List<OfferCard> offers = DashboardFactory.buildOfferTrace(5);
-
+//
         OfferCard tileA = offers.stream().filter(o -> o.getLetterOrder() == 0).findFirst().orElseThrow();
         OfferCard tileB = offers.stream().filter(o -> o.getLetterOrder() == 1).findFirst().orElseThrow();
         OfferCard tileE = offers.stream().filter(o -> o.getLetterOrder() == 4).findFirst().orElseThrow();
@@ -95,7 +95,7 @@ class DashboardCoreFlowTest {
         assertEquals(0, tileA.getTotalPicks());
         assertEquals(0, tileB.getFood());
         assertEquals(1, tileB.getPicksFromLower());
-        assertEquals(2, tileE.getPicksFromUpper());
+        assertEquals(1, tileE.getPicksFromUpper());
         assertEquals(1, tileE.getPicksFromLower());
         assertFalse(tileA.getChoice().contains(it.polimi.ingsw.model.enums.CardChoice.UP));
         assertTrue(tileE.getChoice().contains(it.polimi.ingsw.model.enums.CardChoice.UP));

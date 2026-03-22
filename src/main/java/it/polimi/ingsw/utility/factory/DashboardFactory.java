@@ -21,35 +21,26 @@ import java.util.List;
  *   <li>Tile A : 5-player only → action = take 3 food (no card picks)</li>
  *   <li>Tile B : all players  → 1 pick from lower row</li>
  *   <li>Tile C : all players  → 1 pick from upper row</li>
- *   <li>Tile D : all players  → 1 pick lower + 1 pick upper</li>
- *   <li>Tile E : all players  → 2 picks upper + 1 pick lower (confirmed by rulebook example)</li>
- *   <li>Tile F : 4+ players   → 1 pick upper + 1 pick lower (best guess; TODO confirm with tiles)</li>
- *   <li>Tile G : 3+ players   → 2 picks upper (best guess; TODO confirm with tiles)</li>
- * </ul>
- * Tiles are filtered by player count, then concatenated left-to-right by letter.
+ *   <li>Tile D : 3+ players   → 2 pick lower row /li>
+ *   <li>Tile E : all players  → 1 picks upper + 1 pick lower /li>
+ *   <li>Tile F : all players  → 2 pick upper row /li>
+ *   <li>Tile G : 4+ players   → 2 picks upper row + 1 pick lower row/li>
  *
- * <h3>Turn order tile (leaderboard) slot bonuses (from rulebook example)</h3>
- * <ul>
- *   <li>Slot 1 (first/top) : +3 food</li>
- *   <li>Slot 2             : +1 food</li>
- *   <li>Slots 3 … n-1      : 0 food</li>
- *   <li>Slot n (last)      : malus — must pay 1 food, or lose 2 PP if unable</li>
- * </ul>
- */
+ **/
 public class DashboardFactory {
 
     // ── Offer tile definitions ─────────────────────────────────────────────
     //   Each row: { letterOrder, minPlayers, picksFromUpper, picksFromLower, foodAction }
 
     private static final int[][] OFFER_TILE_DEFS = {
-        // letterOrder, minPlayers, picksFromUpper, picksFromLower, foodAction
-        { 0, 5, 0, 0, 3 }, // A: 5-player only, 3 food (no card picks)
-        { 1, 2, 0, 1, 0 }, // B: always, 1 lower
-        { 2, 2, 1, 0, 0 }, // C: always, 1 upper
-        { 3, 2, 1, 1, 0 }, // D: always, 1 upper + 1 lower
-        { 4, 2, 2, 1, 0 }, // E: always, 2 upper + 1 lower (confirmed by rules example)
-        { 5, 4, 1, 1, 0 }, // F: 4+ players, 1 upper + 1 lower  (TODO: verify with physical tiles)
-        { 6, 3, 2, 0, 0 }, // G: 3+ players, 2 upper            (TODO: verify with physical tiles)
+            // letterOrder, minPlayers, picksFromUpper, picksFromLower, foodAction
+            {0, 5, 0, 0, 3}, // A: 5-player only, 3 food (no card picks)
+            {1, 2, 0, 1, 0}, // B: always, 1 lower
+            {2, 2, 1, 0, 0}, // C: always, 1 upper
+            {3, 3, 0, 2, 0}, // D: 3+ player, 2 lower
+            {4, 2, 1, 1, 0}, // E: always, 1 upper + 1 lower
+            {5, 2, 2, 0, 0}, // F: always, 2 upper
+            {6, 4, 2, 1, 0}, // G: 4+ players, 2 upper + lower
     };
 
     // ── Dashboard factory ─────────────────────────────────────────────────
@@ -59,13 +50,13 @@ public class DashboardFactory {
      * Rows and decks are empty; the caller (PreparationController) fills them.
      */
     public static Dashboard create(int playerCount) {
-        List<PositionCard> leaderboard    = buildLeaderboard(playerCount);
-        List<OfferCard>    offerCards     = buildOfferTrace(playerCount);
-        OfferTrace         offerTrace     = new OfferTrace(offerCards);
-        List<Card>         upperRow       = new ArrayList<>();
-        List<Card>         lowerRow       = new ArrayList<>();
-        List<Card>         tribalDeque    = new ArrayList<>();
-        List<BuildingCard> buildingDeque  = new ArrayList<>();
+        List<PositionCard> leaderboard = buildLeaderboard(playerCount);
+        List<OfferCard> offerCards = buildOfferTrace(playerCount);
+        OfferTrace offerTrace = new OfferTrace(offerCards);
+        List<Card> upperRow = new ArrayList<>();
+        List<Card> lowerRow = new ArrayList<>();
+        List<Card> tribalDeque = new ArrayList<>();
+        List<BuildingCard> buildingDeque = new ArrayList<>();
         List<BuildingCard> upperBuildings = new ArrayList<>();
         List<BuildingCard> lowerBuildings = new ArrayList<>();
 
@@ -81,12 +72,10 @@ public class DashboardFactory {
     // ── Turn order tile (leaderboard) ──────────────────────────────────────
 
     /**
-     * Builds the turn-order tile for {@code playerCount} players.
+     * Generates the turn-order leaderboard (PositionCards) for the session.
      *
-     * Slot bonuses confirmed by rulebook example (5-player):
-     * Giallo → slot 1 → +3 food; Rosso → slot 2 → +1 food; last slot → malus.
-     *
-     * BUG FIX: previous code had slot 0 = +1 food (wrong) and wrong malus logic.
+     * @param playerCount total number of players
+     * @return a list of PositionCards containing specific bonuses based on player count
      */
     public static List<PositionCard> buildLeaderboard(int playerCount) {
         List<PositionCard> deck = new ArrayList<>();
@@ -95,17 +84,73 @@ public class DashboardFactory {
         }
         return deck;
     }
-
-    private static PositionCard createPositionCard(int index, int total) {
+    /**
+     * Internal helper to assign specific bonuses or penalties to each leaderboard slot.
+     * <p>
+     * Rewards are scaled by player count:
+     * <ul>
+     * <li>1st Place: +1 food (2p), +2 food (3/4p), or +3 food (5p).</li>
+     * <li>2nd Place: Penalty (2p), Null (3/4p), or +1 food (5p).</li>
+     * <li>Last Place: Penalty of -1 food or -2 Prestige points.</li>
+     * </ul>
+     *
+     * @param index the slot index (0 = first to act)
+     * @param playerCount total players in the game
+     * @return a PositionCard with the calculated bonus/malus
+     */
+    private static PositionCard createPositionCard(int index, int playerCount) {
         if (index == 0) {
-            return new PositionCard(3, 0, null);   // first: +3 food (confirmed by example)
-        } else if (index == 1) {
-            return new PositionCard(1, 0, null);   // second: +1 food (confirmed by example)
-        } else if (index == total - 1) {
-            return new PositionCard(0, -2, null);  // last: malus −2 (pay 1 food or lose 2 PP)
-        } else {
-            return new PositionCard(0, 0, null);   // middle: no bonus
+            switch (playerCount) {
+                case 2:
+                    return new PositionCard(1, 0, null);
+                case 3:
+                case 4:
+                    return new PositionCard(2, 0, null);
+                case 5:
+                    return new PositionCard(3, 0, null);
+                default:
+                    return new PositionCard(0, 0, null);
+            }
+
         }
+        if (index == 1) {
+            switch (playerCount) {
+                case 2:
+                    return new PositionCard(-1, -2, null);
+                case 3:
+                    return new PositionCard(0, 0, null);
+                case 4:
+                case 5:
+                    return new PositionCard(1, 0, null);
+                default:
+                    return new PositionCard(0, 0, null);
+            }
+
+        }
+        if (index == 2) {
+            switch (playerCount) {
+                case 3:
+                    return new PositionCard(-1, -2, null);
+                case 4:
+                case 5:
+                    return new PositionCard(0, 0, null);
+                default:
+                    return new PositionCard(0, 0, null);
+            }
+        }
+
+        if (index == 3) {
+            if (playerCount == 4) return new PositionCard(-1, -2, null);
+            else return new PositionCard(0, 0, null);
+        }
+
+        if (index == 4 && playerCount == 5) {
+            return new PositionCard(-1, -2, null);
+        }
+
+
+        System.out.println("this is no player in connection");
+        return new PositionCard(0, 0, null);
     }
 
     // ── Offer track ────────────────────────────────────────────────────────
@@ -127,8 +172,7 @@ public class DashboardFactory {
             int foodAction    = def[4];
 
             if (playerCount >= minPlayers) {
-                slots.add(new OfferCard(null, foodAction, letterOrder,
-                                        picksFromLower, picksFromUpper));
+                slots.add(new OfferCard(null, foodAction, letterOrder, picksFromLower, picksFromUpper));
             }
         }
         return slots;
