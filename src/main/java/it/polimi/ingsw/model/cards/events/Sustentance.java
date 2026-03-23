@@ -8,6 +8,7 @@ import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.model.enums.EventCardType;
+import it.polimi.ingsw.utility.ConfigLoader;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -30,7 +31,6 @@ import java.util.Map;
  */
 public class Sustentance extends EventCard {
 
-    //TODO inserire in config
     private final int pointLostPerCharacter;
 
     public Sustentance(CardType cardType, Era era, EventCardType eventCardType, int pointLostPerCharacter) {
@@ -52,7 +52,7 @@ public class Sustentance extends EventCard {
 
     private static int foodNeeded(Player player) {
         int characters = player.getCharacterDeque().size();
-        int discount = player.countCharactersByType(CharacterType.PICKER) * 3;
+        int discount = player.countCharactersByType(CharacterType.PICKER) * ConfigLoader.getInt("picker.bonus", 0);
         discount += player.getBuildingDeque().stream()
                 .mapToInt(b -> b.getSustentanceDiscount(player.getCharacterDeque()))
                 .sum();

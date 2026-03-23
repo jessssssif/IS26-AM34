@@ -20,5 +20,4 @@ public class RitualShield extends BuildingCard {
     public boolean isRitualShield() {
         return true;
     }
-    //TODO ANTO
 }

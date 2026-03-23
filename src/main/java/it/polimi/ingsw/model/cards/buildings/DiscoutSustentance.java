@@ -32,7 +32,6 @@ public class DiscoutSustentance extends BuildingCard {
     /**
      * Returns 1 food discount per character of {@code targetType} during Sustentance.
      */
-    //TODO ANTO
     @Override
     public int getSustentanceDiscount(Collection<CharacterCard> cards) {
         return (int) cards.stream()

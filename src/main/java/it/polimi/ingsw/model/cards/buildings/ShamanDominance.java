@@ -4,6 +4,7 @@ import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
+import it.polimi.ingsw.utility.ConfigLoader;
 
 /**
  * ShamanDominance building.
@@ -16,9 +17,8 @@ public class ShamanDominance extends BuildingCard {
         super(type, era, name, cost);
     }
 
-    //TODO config for 3 stars
     @Override
     public int getShamanStarBonus() {
-        return 3;
+        return ConfigLoader.getInt("shaman.star.bonus", 0);
     }
 }

@@ -4,6 +4,7 @@ import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
+import it.polimi.ingsw.utility.ConfigLoader;
 
 /**
  * HuntBoost building.
@@ -16,14 +17,13 @@ public class HuntBoost extends BuildingCard {
         super(type, era, name, cost);
     }
 
-    //TODO config for 1 food and 1 prestige
     @Override
     public int getHuntFoodBonus() {
-        return 1;
+        return ConfigLoader.getInt("extra.food", 0);
     }
 
     @Override
     public int getHuntPrestigeBonus() {
-        return 1;
+        return ConfigLoader.getInt("extra.prestige", 0);
     }
 }

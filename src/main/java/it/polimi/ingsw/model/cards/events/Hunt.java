@@ -7,6 +7,7 @@ import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.model.enums.EventCardType;
+import it.polimi.ingsw.utility.ConfigLoader;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,8 +47,7 @@ public class Hunt extends EventCard {
 
         for (Player p : players) {
             int hunters = p.countCharactersByType(CharacterType.HUNTER);
-            //TODO config for 1 food
-            int food = hunters * (1 + p.getHuntFoodBonusFromBuildings());
+            int food = hunters * (ConfigLoader.getInt("extra.food", 0) + p.getHuntFoodBonusFromBuildings());
             int points = hunters * (this.prestige + p.getHuntPrestigeBonusFromBuildings());
             // notifies PlayerListener
             p.addFood(food);
