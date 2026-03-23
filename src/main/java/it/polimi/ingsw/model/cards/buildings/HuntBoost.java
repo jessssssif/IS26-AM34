@@ -16,6 +16,7 @@ public class HuntBoost extends BuildingCard {
         super(type, era, name, cost);
     }
 
+    //TODO config for 1 food and 1 prestige
     @Override
     public int getHuntFoodBonus() {
         return 1;

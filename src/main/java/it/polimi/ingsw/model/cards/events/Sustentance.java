@@ -53,10 +53,8 @@ public class Sustentance extends EventCard {
     private static int foodNeeded(Player player) {
         int characters = player.getCharacterDeque().size();
         int discount = player.countCharactersByType(CharacterType.PICKER) * 3;
-        discount += player.getCharacterDeque().stream()
-                .mapToInt(c -> player.getBuildingDeque().stream()
-                        .mapToInt(b -> b.getSustentanceDiscountPerCharacterOfType(c.getCharacterType()))
-                        .sum())
+        discount += player.getBuildingDeque().stream()
+                .mapToInt(b -> b.getSustentanceDiscount(player.getCharacterDeque()))
                 .sum();
         return Math.max(0, characters - discount);
     }

@@ -2,6 +2,7 @@ package it.polimi.ingsw.model.cards.events;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
+import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.EventCard;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
@@ -72,8 +73,8 @@ public class Ritual extends EventCard {
             for (Player w : winners) {
                 int award = gainPrestige;
                 // RitualBoost: double if this player is the sole winner
-                if (winners.size()==1 && w.hasRitualBoost()) {
-                    award *= 2;
+                for (BuildingCard b : w.getBuildingDeque()) {
+                    award = b.applyRitualBoost(award, winners.size() == 1);
                 }
                 w.addPrestige(award);
             }

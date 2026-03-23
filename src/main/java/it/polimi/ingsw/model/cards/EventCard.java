@@ -25,11 +25,6 @@ import java.util.List;
 *       Era I before Era II when two events of the same type appear.</li>
 *   <li>Sustentance: priority = 100 + Era.toNumber() — always after everything else.</li>
 * </ul>
-*
-* BUG FIX: previous base implementation returned {@code 0} for all non-Sustentance
-* events, making same-type era ordering undefined. Sustentance returned
-* {@code getEra().toNumber()} (1–3), which collided with the non-Sustentance
-* priority values once those were fixed to use era numbers.
 */
 public abstract class EventCard extends Card {
 

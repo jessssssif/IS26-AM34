@@ -5,6 +5,7 @@ import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
+import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
 
 import java.util.Collections;

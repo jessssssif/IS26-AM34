@@ -67,7 +67,6 @@ public class PlayerController {
      */
     public void pickCard(Player player, Card card, boolean fromUpperRow) throws Exception {
         //TODO card not pickable in the begin
-
         if (card.getCardType() == CardType.BUILDING) {
             BuildingCard buildingCard = (BuildingCard) card;
             if (!player.canAfford(buildingCard)) {
@@ -85,7 +84,6 @@ public class PlayerController {
             player.addCharacterCard(characterCard);
             // listener notified inside addCharacterCard
         }
-
         // Trigger on-pick effect (e.g. Hunter meal bonus; no-op for most cards)
         card.activateOnPickEffect(player);
 

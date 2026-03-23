@@ -81,7 +81,7 @@ class it.polimi.ingsw.model.cards.events.Sustentance {
 }
 
 
-class it.polimi.ingsw.model.cards.buildings.EventFactory {
+class it.polimi.ingsw.utility.factory.EventFactory {
 + {static} EventCard create(EventCardType,Era,JsonNode)
 }
 

@@ -1,16 +1,20 @@
 package it.polimi.ingsw.model.cards.buildings;
 
 import it.polimi.ingsw.model.cards.BuildingCard;
+import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
 
+import java.util.Collection;
+
 /**
+ *
  * DiscoutSustentance building.
  * During the Sustentance event, provides 1 food discount for each character
  * of {@code targetType} in the player's tribe.
- * Queried via {@link it.polimi.ingsw.model.Player#getFoodNeededForSustentance()}.
+ *
  */
 public class DiscoutSustentance extends BuildingCard {
 
@@ -28,8 +32,11 @@ public class DiscoutSustentance extends BuildingCard {
     /**
      * Returns 1 food discount per character of {@code targetType} during Sustentance.
      */
+    //TODO ANTO
     @Override
-    public int getSustentanceDiscountPerCharacterOfType(CharacterType type) {
-        return type == targetType ? 1 : 0;
+    public int getSustentanceDiscount(Collection<CharacterCard> cards) {
+        return (int) cards.stream()
+                .filter(c -> c.getCharacterType() == targetType)
+                .count();
     }
 }

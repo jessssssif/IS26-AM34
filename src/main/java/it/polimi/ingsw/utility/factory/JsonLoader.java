@@ -2,7 +2,6 @@ package it.polimi.ingsw.utility.factory;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.EventCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
-import it.polimi.ingsw.model.cards.buildings.EventFactory;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.model.enums.EventCardType;

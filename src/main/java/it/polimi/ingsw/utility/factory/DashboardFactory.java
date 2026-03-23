@@ -158,9 +158,6 @@ public class DashboardFactory {
     /**
      * Builds the offer track for {@code playerCount} players.
      * Tiles are filtered by minimum player count and ordered A–G (letterOrder ascending).
-     *
-     * BUG FIX: previous code put turn-order-tile food bonuses (1, 2) on OfferCards by mistake.
-     * Only tile A has food (3) as its action; all others have foodAction = 0.
      */
     public static List<OfferCard> buildOfferTrace(int playerCount) {
         List<OfferCard> slots = new ArrayList<>();

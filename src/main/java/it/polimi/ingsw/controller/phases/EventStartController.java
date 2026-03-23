@@ -38,8 +38,6 @@ public class EventStartController {
     /**
      * Breaks the circular dependency: called by GameStateController immediately
      * after RoundController is constructed.
-     *
-     * BUG FIX: this method was commented out, leaving roundController always null.
      */
     public void setRoundController(RoundController roundController) {
         this.roundController = roundController;
@@ -51,13 +49,10 @@ public class EventStartController {
      */
     public void handle() {
         System.out.println("[→ BROADCAST] {\"event\":\"ROUND_EVENTS_RESOLVING\"}");
-
         dashboard.resolveEvents(players);
-
         if (roundController != null) {
             roundController.resetForNewRound();
         }
-
         dashboardRefresh.handle();
     }
 }

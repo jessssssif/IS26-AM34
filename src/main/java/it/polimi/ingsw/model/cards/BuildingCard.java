@@ -1,10 +1,12 @@
 package it.polimi.ingsw.model.cards;
 
+import it.polimi.ingsw.controller.phases.RoundController;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
-import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
+
+import java.util.Collection;
 
 /**
  * Base class for all Building cards.
@@ -42,7 +44,6 @@ public class BuildingCard extends Card {
         // no-op for generic building; subclasses override
     }
 
-
     /**
      * Called by {@link Player#addCharacterCard} after every CharacterCard is added
      * to the owner's tribe (Observer pattern).
@@ -56,7 +57,6 @@ public class BuildingCard extends Card {
     public void onBuildingAdded(Player player) {
         // default: nessuna reazione
     }
-
     // ── End-game prestige ────────────────────────────────────────────────────
 
     /**
@@ -66,7 +66,6 @@ public class BuildingCard extends Card {
     public int calculateEndGamePrestige(Player player) {
         return 0;
     }
-
     // ── Runtime building-effect hooks (queried by event cards / Dashboard) ──
 
     /** Extra food per Hunter during Hunt. Default: {@code 0}. Overridden by HuntBoost. */
@@ -82,19 +81,24 @@ public class BuildingCard extends Card {
     public boolean isRitualShield() { return false; }
 
     /** Doubles PP for sole Ritual winner. Default: {@code false}. Overridden by RitualBoost. */
-    public boolean isRitualBoost() { return false; }
+    public int applyRitualBoost(int prestige, boolean isSoleWinner) {
+        return prestige; // nessun effetto
+    }
 
     /** Extra food per Artist during Paintings. Default: {@code 0}. Overridden by PaintingBoost. */
     public int getPaintingFoodPerArtist() { return 0; }
 
     /**
-     * Sustentance food discount per character of the given type. Default: {@code 0}.
+     * Sustentance food discount per character of the given type. Default: {@code null}.
      * Overridden by DiscoutSustentance.
      */
-    public int getSustentanceDiscountPerCharacterOfType(CharacterType type) { return 0; }
+    public int getSustentanceDiscount(Collection<CharacterCard> cards) { return 0; }
 
     /** Extra food when totem lands on a bonus slot. Default: {@code 0}. Overridden by TotemBonus. */
     public int getTotemBonusExtraFood() { return 0; }
+    public void extraPickCard(Player player, RoundController controller) {
+        // default: no post-resolution effect
+    }
 
     // ── Getters ──────────────────────────────────────────────────────────────
 

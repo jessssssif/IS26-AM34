@@ -263,7 +263,7 @@ public class Dashboard {
                         player.removePrestige(-malus); // perde 2 PP
                         if (listener != null) listener.onLastPositionPenalty(player);
                     }
-                } else {
+                } else if(foodBonus > 0) {
                     player.addFood(foodBonus + player.getTotemExtraFoodFromBuildings());
                     if (listener != null) listener.onTotemReturned(player, i, foodBonus);
                 }

@@ -16,6 +16,7 @@ public class PaintingBoost extends BuildingCard {
         super(type, era, name, cost);
     }
 
+    //TODO config for 1 food
     @Override
     public int getPaintingFoodPerArtist() {
         return 1;

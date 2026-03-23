@@ -82,6 +82,17 @@ public class JSONManager {
                     break;
                 }
 
+                case EXTRA_CARD_PICK: {
+                    String cardLabel = node.get("cardLabel").asText();
+                    Card card = resolveCard(cardLabel, true);
+                    if (card == null) {
+                        sendError(nickname, "Card not found: " + cardLabel);
+                        return;
+                    }
+                    gameStateController.handleExtraCardPick(nickname, card);
+                    break;
+                }
+
                 case END_TURN: {
                     gameStateController.handleTurnEnd(nickname);
                     break;

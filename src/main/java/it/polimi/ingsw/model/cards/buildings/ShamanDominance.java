@@ -16,6 +16,7 @@ public class ShamanDominance extends BuildingCard {
         super(type, era, name, cost);
     }
 
+    //TODO config for 3 stars
     @Override
     public int getShamanStarBonus() {
         return 3;

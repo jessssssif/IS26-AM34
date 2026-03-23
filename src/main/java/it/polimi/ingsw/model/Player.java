@@ -200,14 +200,6 @@ public class Player {
         return false;
     }
 
-    /** Returns {@code true} if the player owns a RitualBoost building. */
-    public boolean hasRitualBoost() {
-        for (BuildingCard b : buildingDeque) {
-            if (b.isRitualBoost()) return true;
-        }
-        return false;
-    }
-
     /**
      * Returns total extra food from PaintingBoost buildings during the Paintings event.
      * (1 extra food per Artist, per PaintingBoost building owned)

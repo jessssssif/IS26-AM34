@@ -3,6 +3,7 @@ package it.polimi.ingsw.controller.phases;
 import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
+import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
@@ -23,6 +24,7 @@ public class RoundController {
     private final Dashboard dashboard;
     private final PlayerController playerTurn;
     private final PhaseCallback onRoundEnded;
+    private Player extraTurnPlayer = null;
 
     // ── Phase tracking ────────────────────────────────────────────────────
     /** Counts how many players have completed Phase 1 (totem placement). */
@@ -57,10 +59,26 @@ public class RoundController {
     /**
      * Phase 1: handles totem placement for a player.
      * Order: determined by current leaderboard positions (top→bottom).
-     *
-     * BUG FIX: previous code called {@code getPlayersInOfferOrder} here,
-     * but during Phase 1 nobody is on the offer track yet.
      */
+    public void startExtraTurnAction(Player player) {
+        extraTurnPlayer = player;
+        System.out.println("[→ " + player.getNickname() + "] {\"event\":\"EXTRA_TURN_ACTION\"}");
+    }
+    // called by client when he picks the card for the extra turn action
+    public void handleExtraCardPick(String nickname, Card card) {
+        if (extraTurnPlayer == null || !extraTurnPlayer.getNickname().equals(nickname)) {
+            sendError(nickname, "Not your extra turn.");
+            return;
+        }
+        try {
+            //always upperRow
+            playerTurn.pickCard(extraTurnPlayer, card, true);
+            extraTurnPlayer = null;
+            startPhase2();
+        } catch (Exception e) {
+            sendError(nickname, e.getMessage());
+        }
+    }
     public void handleTotemPlacement(String nickname, OfferCard chosenOffer) {
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
@@ -87,7 +105,13 @@ public class RoundController {
             }
         } else {
             // All placed — transition to Phase 2
-            startPhase2();
+            //check for extra turn building before phase 2
+            for (Player p : players) {
+                p.getBuildingDeque().forEach(b -> b.extraPickCard(p, this));
+            }
+            if (extraTurnPlayer == null) {
+                startPhase2();
+            }
         }
     }
 
@@ -258,8 +282,6 @@ public class RoundController {
      * Phase 1 turn check: is it this player's turn to PLACE their totem?
      * Uses the leaderboard order (top→bottom), which is STILL populated
      * at the start of Phase 1 (slots cleared one by one as players place).
-     *
-     * BUG FIX: previous code used getPlayersInOfferOrder here — wrong phase.
      */
     private boolean isCurrentPlacementPlayer(Player player) {
         List<Player> order = dashboard.getPlayersInTurnOrder(players);

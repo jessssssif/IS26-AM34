@@ -46,9 +46,6 @@ public class EndGameController {
      * Called by {@link ChangeDashboardController} when {@code dashboard.isDeckEmpty()}.
      */
     public void handle() {
-
-        // Step 1: resolve all remaining events (upper + lower row)
-        // BUG FIX: was passing null — NPE in every event's activateEffect()
         dashboard.resolveFinalRoundEvents(players, listener);
 
         // Step 2: collect final scores
@@ -82,7 +79,6 @@ public class EndGameController {
                 .collect(Collectors.toList());
 
         // Step 4: notify listener and broadcast to clients
-        // BUG FIX: onGameEnded was never called
         listener.onGameEnded(finalScores);
 
         printWinnerJson(winners, finalScores);

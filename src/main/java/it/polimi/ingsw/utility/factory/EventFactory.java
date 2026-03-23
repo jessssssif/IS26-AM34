@@ -1,4 +1,4 @@
-package it.polimi.ingsw.model.cards.buildings;
+package it.polimi.ingsw.utility.factory;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import it.polimi.ingsw.model.cards.EventCard;

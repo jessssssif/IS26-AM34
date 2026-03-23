@@ -119,6 +119,9 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     public void handleTotemPlacement(String nickname, OfferCard chosenOffer) {
         roundController.handleTotemPlacement(nickname, chosenOffer);
     }
+    public void handleExtraCardPick(String nickname, Card card) {
+        roundController.handleExtraCardPick(nickname, card);
+    }
 
     /** Called when a player picks a card (step 2, possibly multiple times). */
     public void handleCardPick(String nickname, Card card, boolean fromUpperRow){

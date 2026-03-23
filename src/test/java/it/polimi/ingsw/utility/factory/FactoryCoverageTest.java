@@ -25,10 +25,10 @@ class FactoryCoverageTest {
         JsonNode ritual = mapper.readTree("{\"gainPrestige\":4,\"losePrestige\":2}");
         JsonNode sust = mapper.readTree("{\"pointLostPerCharacter\":2}");
 
-        EventCard e1 = it.polimi.ingsw.model.cards.buildings.EventFactory.create(EventCardType.HUNT, Era.I, hunt);
-        EventCard e2 = it.polimi.ingsw.model.cards.buildings.EventFactory.create(EventCardType.PAINTINGS, Era.I, paintings);
-        EventCard e3 = it.polimi.ingsw.model.cards.buildings.EventFactory.create(EventCardType.RITUAL, Era.I, ritual);
-        EventCard e4 = it.polimi.ingsw.model.cards.buildings.EventFactory.create(EventCardType.SUSTENANCE, Era.I, sust);
+        EventCard e1 = EventFactory.create(EventCardType.HUNT, Era.I, hunt);
+        EventCard e2 = EventFactory.create(EventCardType.PAINTINGS, Era.I, paintings);
+        EventCard e3 = EventFactory.create(EventCardType.RITUAL, Era.I, ritual);
+        EventCard e4 = EventFactory.create(EventCardType.SUSTENANCE, Era.I, sust);
 
         assertNotNull(e1);
         assertNotNull(e2);

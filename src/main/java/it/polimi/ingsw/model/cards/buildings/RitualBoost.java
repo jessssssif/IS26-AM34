@@ -18,7 +18,7 @@ public class RitualBoost extends BuildingCard {
     }
 
     @Override
-    public boolean isRitualBoost() {
-        return true;
+    public int applyRitualBoost(int prestige, boolean singleWinner){
+        return singleWinner ? prestige * 2 : prestige;
     }
 }

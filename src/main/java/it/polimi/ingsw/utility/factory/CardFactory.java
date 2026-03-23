@@ -13,16 +13,6 @@ import java.util.List;
 /**
  * Factory class responsible for initialising and constructing game card decks
  * and the player list.
- *
- * BUG FIX (multiple):
- * <ul>
- *   <li>{@code buildTribalDeck()} returned {@code null} — NPE at first use.</li>
- *   <li>{@code buildBuildingDecks()} returned void — unusable as a supplier.</li>
- *   <li>{@code createPlayers()} returned {@code null} and had wrong name
- *       ({@code buildPlayers} was referenced in PreparationController).</li>
- *   <li>No mention of player-count filtering for character cards.</li>
- * </ul>
- *
  * The actual card data comes from JSON files loaded by {@link JsonLoader}.
  * Stub implementations below build minimal lists so the game loop compiles
  * and runs end-to-end; replace with real JSON loading when data files exist.
@@ -47,8 +37,6 @@ public class CardFactory {
      * <li>Shuffles each Era group independently.</li>
      * <li>Stacks the deck in order (Era I → Era II → Era III) with Final Events (Era X) at the bottom.</li>
      * </ul>
-     *
-     * BUG FIX: was returning {@code null}.
      *
      * @param playerCount number of players (2–5)
      * @return mutable, ordered tribal deck (never null)
@@ -207,10 +195,6 @@ public class CardFactory {
      * Creates the list of players with sequential nicknames and no color
      * assigned yet (color is chosen during the preparation phase via
      * {@link it.polimi.ingsw.controller.phases.GameStartController}).
-     *
-     * BUG FIX: was returning {@code null}; method was named {@code createPlayers}
-     * but referenced as {@code buildPlayers} in PreparationController.
-     * Both names now supported (alias).
      *
      * @param playerCount number of players (2–5)
      * @return mutable list of players (never null)
