@@ -67,17 +67,4 @@ public class Paintings extends EventCard {
             listener.onPaintingsResolved(prestigeChanged);
         }
     }
-
-    public int getMaxArtists() {
-        return maxArtists;
-    }
-
-    public int getPrestigeLoss() {
-        return prestigeLoss;
-    }
-
-    public int getPrestigeGain() {
-        return prestigeGain;
-    }
-
 }

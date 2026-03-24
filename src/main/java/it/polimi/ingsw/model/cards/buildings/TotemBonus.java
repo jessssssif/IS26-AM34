@@ -6,8 +6,6 @@ import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.utility.ConfigLoader;
 
-import java.util.Collections;
-
 /**
  * TotemBonus building.
  * When this player's totem is returned to a slot on the turn order tile

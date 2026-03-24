@@ -3,11 +3,9 @@ package it.polimi.ingsw.controller.phases;
 import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
-import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
-import it.polimi.ingsw.model.enums.CardType;
 
 import java.util.List;
 /**

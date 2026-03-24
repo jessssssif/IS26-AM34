@@ -60,12 +60,4 @@ public class InvertorPair extends BuildingCard {
     public int getFood() {
         return food;
     }
-
-    public Map<InventorIcon, Integer> getIconCount() {
-        return iconCount;
-    }
-
-    public int getPairCompleted() {
-        return pairCompleted;
-    }
 }

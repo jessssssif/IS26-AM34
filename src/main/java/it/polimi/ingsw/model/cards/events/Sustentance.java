@@ -2,7 +2,6 @@ package it.polimi.ingsw.model.cards.events;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
-import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.EventCard;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
@@ -13,7 +12,6 @@ import it.polimi.ingsw.utility.ConfigLoader;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Sustentance (Sostentamento) event card.

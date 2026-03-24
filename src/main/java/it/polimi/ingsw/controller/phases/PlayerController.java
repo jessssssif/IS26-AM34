@@ -2,7 +2,6 @@ package it.polimi.ingsw.controller.phases;
 
 import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
-import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.CharacterCard;
@@ -98,6 +97,5 @@ public class PlayerController {
      */
     public void returnTotem(Player player) {
         dashboard.returnTotem(player);
-        // → DashBoardListener.onTotemReturned() or onLastPositionPenalty()
     }
 }

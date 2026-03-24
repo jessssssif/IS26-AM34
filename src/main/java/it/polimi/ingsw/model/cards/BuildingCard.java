@@ -1,6 +1,5 @@
 package it.polimi.ingsw.model.cards;
 
-import it.polimi.ingsw.controller.phases.RoundController;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;

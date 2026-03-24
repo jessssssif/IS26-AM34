@@ -2,12 +2,9 @@ package it.polimi.ingsw.model.dashboard;
 
 import it.polimi.ingsw.model.enums.CardChoice;
 import it.polimi.ingsw.model.enums.Color;
-
 import java.util.ArrayList;
 import java.util.List;
 
-
-//passare Listener
 public class OfferCard {
     private Color color;
     private final int food;

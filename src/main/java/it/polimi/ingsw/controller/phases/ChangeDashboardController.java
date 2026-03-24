@@ -1,7 +1,6 @@
 package it.polimi.ingsw.controller.phases;
 
 import it.polimi.ingsw.model.Player;
-import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 
 import java.util.List;
@@ -90,6 +89,4 @@ public class ChangeDashboardController {
             onNewRoundReady.run();
         }
     }
-
-    public int getCurrentRound() { return currentRound; }
 }

@@ -1,6 +1,5 @@
 package it.polimi.ingsw.model.cards.character;
 
-import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
@@ -17,5 +16,4 @@ public class Picker extends CharacterCard {
         super(cardType, era, characterType, playersNumber);
         this.discountOnFeedEvent = discountOnFeedEvent;
     }
-    public int getDiscountOnFeedEvent() { return discountOnFeedEvent; }
 }

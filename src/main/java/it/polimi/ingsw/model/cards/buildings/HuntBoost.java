@@ -1,8 +1,6 @@
 package it.polimi.ingsw.model.cards.buildings;
 
-import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
-import it.polimi.ingsw.model.cards.ExtraPickCallback;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;

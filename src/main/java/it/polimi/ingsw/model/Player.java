@@ -3,7 +3,6 @@ package it.polimi.ingsw.model;
 import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
-import it.polimi.ingsw.model.cards.character.Constructor;
 import it.polimi.ingsw.model.cards.character.Inventor;
 import it.polimi.ingsw.model.cards.character.Shaman;
 import it.polimi.ingsw.model.enums.CharacterType;

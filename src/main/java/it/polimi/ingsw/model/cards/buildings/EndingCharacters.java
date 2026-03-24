@@ -35,12 +35,4 @@ public class EndingCharacters extends BuildingCard {
         lastComputedPrestige = lastComputedMatchingCharacters * ppPerCharacter;
         return lastComputedPrestige;
     }
-
-    public int getLastComputedMatchingCharacters() {
-        return lastComputedMatchingCharacters;
-    }
-
-    public int getLastComputedPrestige() {
-        return lastComputedPrestige;
-    }
 }

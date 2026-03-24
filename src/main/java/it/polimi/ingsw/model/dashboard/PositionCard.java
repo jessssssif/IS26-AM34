@@ -21,14 +21,7 @@ public class PositionCard {
     }
 
     public int getFoodBonus() {return foodBonus;}
-
     public int getMalus() {return malus;}
-
     public Color getColor() {return color;}
-
-    public List<Player> getPlayerOrder() {return playerOrder;}
-
     public Color setColor(Color color) {this.color = color;return color;}
-
-    public List<Player> setPlayerOrder(List<Player> playerOrder) {this.playerOrder = playerOrder; return playerOrder;}
 }

@@ -42,5 +42,4 @@ public abstract class CharacterCard extends Card {
     public int getEndGamePrestige(Player player) {
         return 0;
     }
-    public int getPlayersNumber()           { return playersNumber; }
 }

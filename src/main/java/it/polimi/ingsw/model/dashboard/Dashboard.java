@@ -4,10 +4,8 @@ import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
-import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.EventCard;
 import it.polimi.ingsw.model.enums.*;
-import it.polimi.ingsw.utility.CardUtility;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -526,9 +524,5 @@ public class Dashboard {
     public OfferTrace getOfferTrace() { return offerTrace; }
     public List<PositionCard> getLeaderboard() { return leaderboard; }
     public List<Card> getDeque() { return deque; }
-    public List<BuildingCard> getBuildingDeque() { return buildingDeque; }
-    public List<BuildingCard> getUpperBuildingCard() { return upperBuildingCard; }
-    public List<BuildingCard> getLowerBuildingCard() { return lowerBuildingCard; }
-    public Era getLastKnownEra() { return lastKnownEra; }
     public DashBoardListener getListener() { return listener; }
 }

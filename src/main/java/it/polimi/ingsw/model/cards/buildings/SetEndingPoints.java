@@ -23,8 +23,4 @@ public class SetEndingPoints extends BuildingCard {
         lastComputedPrestige = FLAT_ENDGAME_PRESTIGE;
         return lastComputedPrestige;
     }
-
-    public int getLastComputedPrestige() {
-        return lastComputedPrestige;
-    }
 }

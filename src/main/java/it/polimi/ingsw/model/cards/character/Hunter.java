@@ -22,5 +22,4 @@ public class Hunter extends CharacterCard {
     public void activateOnPickEffect(Player player) {
         if (meal) player.triggerHunterMealBonus();
     }
-    public boolean hasMeal() { return meal; }
 }
