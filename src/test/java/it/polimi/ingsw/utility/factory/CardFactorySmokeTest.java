@@ -67,11 +67,8 @@ class CardFactoryTest {
     }
 
     @Test
-    void buildBuildingDecksGracefullyHandlesMissingJson() {
-        // Similarly, the catch block in buildBuildingDecks should return an empty ArrayList.
-        List<BuildingCard> deck = factory.buildBuildingDecks(4);
-
-        assertNotNull(deck, "Deck should never be null, even if JSON is missing");
-        assertTrue(deck.isEmpty(), "Deck should be empty when JSON loading fails");
+    void buildBuildingDecksThrowsWhenJsonIsMissing() {
+        assertThrows(IllegalStateException.class,
+                () -> factory.buildBuildingDecks(4));
     }
 }

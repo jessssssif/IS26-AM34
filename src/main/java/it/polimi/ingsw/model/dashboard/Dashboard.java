@@ -207,28 +207,31 @@ public class Dashboard {
          return pickableCards;
     }*/
 
-    /** Removes a card from the upper row. Notifies listener. */
-    public void removeCardFromUpper(Card card, Player player, DashBoardListener listener) {
-        upperRow.remove(card);
-        if (card.getCardType() == CardType.BUILDING){
-            OfferCard offerCard = getOfferCardForPlayer(player);
-            if(offerCard!=null) {
-                refreshPickableCards(player, offerCard , listener);
-            }
+    /** Removes a card from the upper (true) and lower row (false). Notifies listener. */
+    public void removeCard(Card card, Player player, boolean fromUpper, DashBoardListener listener) {
+        if (card.getCardType() == CardType.BUILDING) {
+            if (fromUpper) upperBuildingCard.remove(card);
+            else           lowerBuildingCard.remove(card);
+        } else {
+            if (fromUpper) upperRow.remove(card);
+            else           lowerRow.remove(card);
         }
-        if (listener != null) listener.onCardRemovedFromUpper(card);
-    }
 
-    /** Removes a card from the lower row. Notifies listener. */
-    public void removeCardFromLower(Card card, Player player, DashBoardListener listener) {
-        lowerRow.remove(card);
-        if (card.getCardType() == CardType.BUILDING){
+        boolean affectsPickability = card.getCardType() == CardType.BUILDING
+                || (card.getCardType() == CardType.CHARACTER
+                && card.givesDiscountOnBuildingPurchase() > 0);
+
+        if (affectsPickability) {
             OfferCard offerCard = getOfferCardForPlayer(player);
-            if(offerCard!=null) {
-                refreshPickableCards(player, offerCard , listener);
+            if (offerCard != null) {
+                refreshPickableCards(player, offerCard, listener);
             }
         }
-        if (listener != null) listener.onCardRemovedFromLower(card);
+
+        if (listener != null) {
+            if (fromUpper) listener.onCardRemovedFromUpper(card);
+            else           listener.onCardRemovedFromLower(card);
+        }
     }
 
     // ── Phase 3: Return totem ────────────────────────────────────────────────
@@ -263,8 +266,10 @@ public class Dashboard {
                         player.removePrestige(-malus); // perde 2 PP
                         if (listener != null) listener.onLastPositionPenalty(player);
                     }
-                } else if(foodBonus > 0) {
-                    player.addFood(foodBonus + player.getTotemExtraFoodFromBuildings());
+                } else {
+                    if(foodBonus > 0) {
+                        player.addFood(foodBonus + player.getTotemExtraFoodFromBuildings());
+                    }
                     if (listener != null) listener.onTotemReturned(player, i, foodBonus);
                 }
                 break;
@@ -295,9 +300,10 @@ public class Dashboard {
      * Notifies listener.
      */
     public void discardLowerRow(DashBoardListener listener) {
+        List<Card> discarded = new ArrayList<>(lowerRow);
         lowerRow.clear();
         if (listener != null) {
-            listener.onLowerRowDiscarded(lowerRow);
+            listener.onLowerRowDiscarded(discarded);
         }
     }
 
@@ -348,7 +354,7 @@ public class Dashboard {
 
     public void refillLowerRow(int numPlayers, DashBoardListener listener) {
         while (lowerRow.size() < numPlayers +1 && !deque.isEmpty()) {
-            Card carta = lowerRow.remove(0);
+            Card carta = deque.remove(0);
             if (carta.getCardType() == CardType.EVENT) {
                 upperRow.add(carta);
 
@@ -390,9 +396,7 @@ public class Dashboard {
     }
 
     public void setBuildingUpperRowAndLowerRow() {
-        if (!lowerBuildingCard.isEmpty()) {
-            lowerBuildingCard.clear();
-        }
+        lowerBuildingCard.clear();
 
         if(!upperBuildingCard.isEmpty()) {
             lowerBuildingCard.addAll(upperBuildingCard);
@@ -404,7 +408,6 @@ public class Dashboard {
             upperBuildingCard.add(topCard);
         }
     }
-
 
     // ── End game ─────────────────────────────────────────────────────────────
 
@@ -461,36 +464,31 @@ public class Dashboard {
 
     // STESSA FUNZIONALITà DELLA getPickableCardsFromUpper /lower --> Unisco in una unica funzione
     /** Upadates all card pikability flags for the current player **/
-  public void refreshPickableCards (Player player, OfferCard offerCard, DashBoardListener listener) {
-      if (offerCard == null) return;
+    public void refreshPickableCards(Player player, OfferCard offerCard, DashBoardListener listener) {
+        if (offerCard == null) return;
 
-      Map<Card, Boolean> upperPickable = new HashMap<>();
-      for (Card card : getUpperRowTotal()) {
+        List<Card> upperPickable = new ArrayList<>();
+        if (offerCard.getPicksFromUpper() > 0) {
+            for (Card card : getUpperRowTotal()) {
+                if (card.isPickable(player)) {
+                    upperPickable.add(card);
+                }
+            }
+        }
 
-          boolean pickable = false;
-          if (offerCard.getPicksFromUpper() > 0) {
-              pickable = card.isPickable(player);
-          }
-          upperPickable.put(card, pickable);
-      }
+        List<Card> lowerPickable = new ArrayList<>();
+        if (offerCard.getPicksFromLower() > 0) {
+            for (Card card : getLowerRowTotal()) {
+                if (card.isPickable(player)) {
+                    lowerPickable.add(card);
+                }
+            }
+        }
 
-      Map<Card, Boolean> lowerPickable = new HashMap<>();
-      for (Card card : getLowerRowTotal()) {
-
-          boolean pickable = false;
-
-          if (offerCard.getPicksFromLower() > 0) {
-              pickable = card.isPickable(player);
-          }
-
-          lowerPickable.put(card, pickable);
-      }
-
-
-      if (listener != null) {
-          listener.onRefreshPickableCard(getUpperRowTotal(), getLowerRowTotal());
-      }
-  }
+        if (listener != null) {
+            listener.onRefreshPickableCard(upperPickable, lowerPickable);
+        }
+    }
     /**
      * Sets the dashboard listener. Called once during setup by
      * {@link it.polimi.ingsw.controller.GameStateController}.

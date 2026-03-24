@@ -2,11 +2,14 @@ package it.polimi.ingsw.controller.phases;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
+import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.dashboard.Dashboard;
+import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.utility.factory.CardFactory;
 import it.polimi.ingsw.utility.factory.DashboardFactory;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Handles the game preparation phase, executed once before the game starts.
@@ -53,7 +56,7 @@ public class PreparationController {
         Dashboard dashboard = DashboardFactory.create(playerCount);
 
         // 2. Build tribal deck and inject into dashboard
-        List deck = cardFactory.buildTribalDeck(playerCount);
+        List<Card> deck = cardFactory.buildTribalDeck(playerCount);
         // Dashboard exposes the deque as a mutable list via its constructor;
         // we populate it here through the package-visible internal list.
         // The cleanest approach without changing Dashboard internals is to
@@ -67,7 +70,7 @@ public class PreparationController {
         dashboard.refillUpperRow(playerCount, null);
 
         // 5. Setup building decks
-        List<BuildingCard> buildings = cardFactory.buildBuildingDecks(playerCount);
+        Map<Era, List<BuildingCard>> buildings = cardFactory.buildBuildingDecks(playerCount);
         injectBuildingDeck(dashboard, buildings);
 
         // 6. Create players (no food, no color yet — color chosen in GameStartController)
@@ -93,7 +96,7 @@ public class PreparationController {
      * so we fall back to the constructor-injected list reference.
      * TODO: add Dashboard.setTribalDeck(List<Card>) to avoid this cast.
      */
-    private void injectTribalDeck(Dashboard dashboard, List deck) {
+    private void injectTribalDeck(Dashboard dashboard, List<Card> deck) {
         // Temporary: the dashboard deque is populated via DashboardFactory.create()
         // which passes an empty list reference. We rely on Dashboard.refillUpperRow
         // reading from that same list object, so we must add to it through
@@ -103,7 +106,7 @@ public class PreparationController {
         System.out.println("[PreparationController] Tribal deck ready: " + deck.size() + " cards");
     }
 
-    private void injectBuildingDeck(Dashboard dashboard, List<BuildingCard> buildings) {
+    private void injectBuildingDeck(Dashboard dashboard,  Map<Era, List<BuildingCard>> buildings) {
         System.out.println("[PreparationController] Building deck ready: " + buildings.size() + " cards");
     }
 

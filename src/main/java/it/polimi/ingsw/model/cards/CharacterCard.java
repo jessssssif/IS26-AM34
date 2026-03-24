@@ -34,7 +34,13 @@ public abstract class CharacterCard extends Card {
     public boolean isPickable(Player player) {
         return true;
     }
+    public boolean isAvailableFor(int playerCount) {
+        return this.playersNumber <= playerCount;
+    }
 
     public CharacterType getCharacterType() { return characterType; }
+    public int getEndGamePrestige(Player player) {
+        return 0;
+    }
     public int getPlayersNumber()           { return playersNumber; }
 }

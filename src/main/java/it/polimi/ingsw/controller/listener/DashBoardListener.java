@@ -26,6 +26,9 @@ public interface DashBoardListener {
     void onLowerRowRefilled(List<Card> newCards);
 
     // Risoluzione eventi
+
+    void onRefreshPickableCard(List<Card> upperCards, List<Card> lowerCards);
+
     /**
      * Chiamato da Hunt.activateEffect() al termine della risoluzione.
      * foodGained e prestigeGained contengono i delta per ogni player.
@@ -54,5 +57,4 @@ public interface DashBoardListener {
     // Era e fine partita
     void onNewEraStarted(Era newEra, List<BuildingCard> newEraBuildings);
     void onGameEnded(Map<Player, Integer> finalScores);
-    void onRefreshPickableCard (List<Card> UpperRowTotal, List<Card> LowerRowTotal);
 }

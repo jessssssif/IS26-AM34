@@ -89,9 +89,9 @@ public class PlayerController {
 
         // Remove from the appropriate row and notify listener
         if (fromUpperRow) {
-            dashboard.removeCardFromUpper(card, player, dashBoardListener);
+            dashboard.removeCard(card, player, true, dashBoardListener);
         } else {
-            dashboard.removeCardFromLower(card, player, dashBoardListener);
+            dashboard.removeCard(card, player, false, dashBoardListener);
         }
     }
 

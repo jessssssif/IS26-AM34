@@ -242,22 +242,22 @@ public class Player {
 
         // Constructors: printed end-game PP on each Constructor.
         for (CharacterCard c : characterDeque) {
-            if (c instanceof Constructor) {
-                total += ((Constructor) c).getEndGamePrestige();
-            }
+            total += c.getEndGamePrestige(this);
         }
 
         // Inventors: inventorCount * distinct invention icon count.
         long inventorCount = characterDeque.stream()
-                .filter(c -> c instanceof Inventor).count();
+                .filter(c -> c.getCharacterType() == CharacterType.INVENTOR)
+                .count();
         long distinctIcons = characterDeque.stream()
-                .filter(c -> c instanceof Inventor)
+                .filter(c -> c.getCharacterType() == CharacterType.INVENTOR)
                 .map(c -> ((Inventor) c).getIcon())
                 .distinct().count();
         total += (int) (inventorCount * distinctIcons);
 
         // Artists: 10 PP every 2 Artists.
         int artistCount = countCharactersByType(CharacterType.ARTIST);
+        //TODO config
         total += (artistCount / 2) * 10;
 
         // Buildings: delegate to each building and notify listener for MVC updates.

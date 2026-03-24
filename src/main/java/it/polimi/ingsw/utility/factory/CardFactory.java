@@ -3,12 +3,11 @@ package it.polimi.ingsw.utility.factory;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
+import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 /**
  * Factory class responsible for initialising and constructing game card decks
@@ -45,16 +44,8 @@ public class CardFactory {
         List<Card> deck = new ArrayList<>();
 
         try {
-            List<Card> characters = new ArrayList<>(
-                    loader.loadCharacters("/cards/characters.json"));
-            // filter by player count
-            characters.removeIf(c -> {
-                if (c instanceof it.polimi.ingsw.model.cards.CharacterCard) {
-                    return ((it.polimi.ingsw.model.cards.CharacterCard) c)
-                            .getPlayersNumber() > playerCount;
-                }
-                return false;
-            });
+            List<CharacterCard> characters = loader.loadCharacters("/cards/characters.json");
+            characters.removeIf(c -> !c.isAvailableFor(playerCount));
 
             List<Card> events = new ArrayList<>(
                     loader.loadEvents("/cards/events.json"));
@@ -136,18 +127,17 @@ public class CardFactory {
      * @throws IllegalStateException if there are not enough cards in the JSON to satisfy the rules
      */
 
-    public List<BuildingCard> buildBuildingDecks(int playerCount) {
+    public Map<Era, List<BuildingCard>> buildBuildingDecks(int playerCount){
         int rowIndex = playerCount - 2;
         if (rowIndex < 0 || rowIndex >= BUILDING_CARD_COUNTS.length) {
-            throw new IllegalArgumentException("il numero di giocatore sbagliato " + playerCount);
+            throw new IllegalArgumentException("number of players is wrong " + playerCount);
         }
 
         List<BuildingCard> allBuildings = new ArrayList<>();
         try {
             allBuildings.addAll(loader.loadBuildings("/cards/buildings.json"));
         } catch (Exception e) {
-            System.err.println("[CardFactory] Could not load building JSON — using empty deck: " + e.getMessage());
-            return new ArrayList<>();
+            throw new IllegalStateException("Impossibile caricare le carte edificio", e);
         }
 
         List<BuildingCard> era1 = new ArrayList<>();
@@ -164,10 +154,6 @@ public class CardFactory {
         Collections.shuffle(era2);
         Collections.shuffle(era3);
 
-
-        if (rowIndex < 0 || rowIndex >= BUILDING_CARD_COUNTS.length) {
-            throw new IllegalArgumentException("il numero di giocatore sbagliato " + playerCount);
-        }
         int countEra1 = BUILDING_CARD_COUNTS[rowIndex][0];
         int countEra2 = BUILDING_CARD_COUNTS[rowIndex][1];
         int countEra3 = BUILDING_CARD_COUNTS[rowIndex][2];
@@ -182,12 +168,11 @@ public class CardFactory {
             throw new IllegalStateException("Insufficient Era III building cards! Required: " + countEra3 + ", but only loaded: " + era3.size());
         }
 
-        List<BuildingCard> finalDeck = new ArrayList<>();
-        finalDeck.addAll(era1.subList(0, countEra1));
-        finalDeck.addAll(era2.subList(0, countEra2));
-        finalDeck.addAll(era3.subList(0, countEra3));
-
-        return finalDeck;
+        Map<Era, List<BuildingCard>> decks = new EnumMap<>(Era.class);
+        decks.put(Era.I,   new ArrayList<>(era1.subList(0, countEra1)));
+        decks.put(Era.II,  new ArrayList<>(era2.subList(0, countEra2)));
+        decks.put(Era.III, new ArrayList<>(era3.subList(0, countEra3)));
+        return decks;
     }
     // ── Players ───────────────────────────────────────────────────────────────
 

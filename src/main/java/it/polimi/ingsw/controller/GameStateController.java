@@ -255,10 +255,10 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     }
 
     @Override
-    public void onRefreshPickableCard(List<Card> upperCards, List<Card> lowerCards) {
+    public void onRefreshPickableCard(List<Card> upperPickable, List<Card> lowerPickable) {
         System.out.println("{\"event\":\"PICKABLE_UPDATED\","
-                + "\"upperCount\":" + upperCards.size()
-                + ",\"lowerCount\":" + lowerCards.size() + "}");
+                + "\"upperCount\":" + upperPickable.size()
+                + ",\"lowerCount\":" + lowerPickable.size() + "}");
     }
     
     // ── DashBoardListener — events ────────────────────────────────────────

@@ -21,11 +21,9 @@ public class EndingBoost extends BuildingCard {
 
     @Override
     public int calculateEndGamePrestige(Player player) {
-        lastComputedConstructorsPrestigeSum = player.getCharacterDeque().stream()
-                .filter(c -> c instanceof Constructor)
-                .mapToInt(c -> ((Constructor) c).getEndGamePrestige())
+        return player.getCharacterDeque().stream()
+                .mapToInt(c -> c.getEndGamePrestige(player))
                 .sum();
-        return lastComputedConstructorsPrestigeSum;
     }
 
     public int getLastComputedConstructorsPrestigeSum() {
