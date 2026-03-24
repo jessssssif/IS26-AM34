@@ -1,0 +1,199 @@
+package it.polimi.ingsw.model.dashboard;
+
+import it.polimi.ingsw.model.Player;
+import it.polimi.ingsw.model.cards.Card;
+import it.polimi.ingsw.model.cards.character.Hunter;
+import it.polimi.ingsw.model.cards.events.Hunt;
+import it.polimi.ingsw.model.enums.*;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class DashboardDeckTest {
+
+    private static Dashboard emptyDashboard() {
+        OfferTrace trace = new OfferTrace(List.of(
+                new OfferCard(null, 0, 1, 1, 0),
+                new OfferCard(null, 0, 2, 0, 1)
+        ));
+        return new Dashboard(
+                new ArrayList<>(), new ArrayList<>(), trace,
+                new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+                null, new ArrayList<>(), new ArrayList<>(), Era.I
+        );
+    }
+
+    // ── isDeckEmpty ───────────────────────────────────────────────────────────
+
+    @Test
+    void freshDashboardHasEmptyDeck() {
+        Dashboard d = emptyDashboard();
+        assertTrue(d.isDeckEmpty());
+    }
+
+    @Test
+    void isDeckEmptyFalseWhenCardsPresent() {
+        Dashboard d = emptyDashboard();
+        d.getDeque().add(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+        assertFalse(d.isDeckEmpty());
+    }
+
+    // ── refillLowerRow ────────────────────────────────────────────────────────
+
+    @Test
+    void refillLowerRowDrawsPlayersPlusOne() {
+        Dashboard d = emptyDashboard();
+        for (int i = 0; i < 10; i++)
+            d.getDeque().add(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+
+        d.refillLowerRow(2); // should draw 2+1=3 cards
+        assertEquals(3, d.getLowerRow().size());
+    }
+
+    @Test
+    void refillLowerRowMovesEventsToUpperRow() {
+        Dashboard d = emptyDashboard();
+        d.getDeque().add(new Hunt(CardType.EVENT, Era.I, EventCardType.HUNT, 1)); // event
+        d.getDeque().add(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+        d.getDeque().add(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+
+        d.refillLowerRow(1); // needs 2 cards in lower
+        assertEquals(2, d.getLowerRow().size()); // 2 characters in lower
+        assertEquals(1, d.getUpperRow().size()); // event moved to upper
+    }
+
+    @Test
+    void refillLowerRowDoesNotOverfillWhenDeckShort() {
+        Dashboard d = emptyDashboard();
+        d.getDeque().add(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+        d.refillLowerRow(5); // needs 6 cards but only 1 available
+        assertEquals(1, d.getLowerRow().size());
+    }
+
+    // ── refillUpperRow ────────────────────────────────────────────────────────
+
+    @Test
+    void refillUpperRowDrawsPlayersPlusFour() {
+        Dashboard d = emptyDashboard();
+        for (int i = 0; i < 10; i++)
+            d.getDeque().add(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+
+        d.refillUpperRow(2); // should draw 2+4=6 cards
+        assertEquals(6, d.getUpperRow().size());
+    }
+
+    @Test
+    void refillUpperRowPlacesEventsFirst() {
+        Dashboard d = emptyDashboard();
+        d.getDeque().add(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+        d.getDeque().add(new Hunt(CardType.EVENT, Era.I, EventCardType.HUNT, 1));
+        d.getDeque().add(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+
+        d.refillUpperRow(0); // needs 0+4=4 cards — only 3 available
+        assertEquals(CardType.EVENT, d.getUpperRow().get(0).getCardType());
+    }
+
+    // ── removeCard ────────────────────────────────────────────────────────────
+
+    @Test
+    void removeCardFromUpperRowDecreasesUpperRowSize() {
+        Dashboard d = emptyDashboard();
+        Card card = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
+        d.getUpperRow().add(card);
+
+        Player p = new Player("p", Color.RED);
+        p.setColor(Color.RED);
+        d.placeTotem(p, d.getOfferTrace().getOfferCards().get(0));
+
+        d.removeCard(card, p, true);
+        assertTrue(d.getUpperRow().isEmpty());
+    }
+
+    @Test
+    void removeCardFromLowerRowDecreasesLowerRowSize() {
+        Dashboard d = emptyDashboard();
+        Card card = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
+        d.getDeque().add(card);
+        d.refillLowerRow(0); // draws 1 card
+
+        Player p = new Player("p", Color.RED);
+        p.setColor(Color.RED);
+        d.placeTotem(p, d.getOfferTrace().getOfferCards().get(0));
+
+        d.removeCard(card, p, false);
+        assertTrue(d.getLowerRow().isEmpty());
+    }
+
+    // ── getPlayersInOfferOrder ────────────────────────────────────────────────
+
+    @Test
+    void offerOrderMatchesTotemPositions() {
+        OfferCard tileB = new OfferCard(null, 0, 1, 1, 0);
+        OfferCard tileC = new OfferCard(null, 0, 2, 0, 1);
+        OfferTrace trace = new OfferTrace(List.of(tileB, tileC));
+        List<PositionCard> lb = new ArrayList<>();
+        lb.add(new PositionCard(2, 0, null));
+        lb.add(new PositionCard(0, -2, null));
+
+        Dashboard d = new Dashboard(
+                new ArrayList<>(), new ArrayList<>(), trace, lb,
+                new ArrayList<>(), new ArrayList<>(), null,
+                new ArrayList<>(), new ArrayList<>(), Era.I
+        );
+
+        Player red  = new Player("r", Color.RED);
+        Player blue = new Player("b", Color.BLUE);
+        red.setColor(Color.RED);
+        blue.setColor(Color.BLUE);
+        d.initializeTurnOrderTile(List.of(red, blue));
+
+        d.placeTotem(blue, tileB); // blue first (leftmost)
+        d.placeTotem(red,  tileC); // red second
+
+        List<Player> order = d.getPlayersInOfferOrder(List.of(red, blue));
+        assertEquals(blue, order.get(0));
+        assertEquals(red,  order.get(1));
+    }
+
+    @Test
+    void offerOrderExcludesPlayersWithNoTotemOnTrack() {
+        OfferCard tileB = new OfferCard(null, 0, 1, 1, 0);
+        OfferTrace trace = new OfferTrace(List.of(tileB));
+        Dashboard d = new Dashboard(
+                new ArrayList<>(), new ArrayList<>(), trace,
+                new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+                null, new ArrayList<>(), new ArrayList<>(), Era.I
+        );
+
+        Player red  = new Player("r", Color.RED);
+        Player blue = new Player("b", Color.BLUE);
+        red.setColor(Color.RED);
+        blue.setColor(Color.BLUE);
+
+        // Only red places
+        d.placeTotem(red, tileB);
+
+        List<Player> order = d.getPlayersInOfferOrder(List.of(red, blue));
+        assertEquals(1, order.size());
+        assertEquals(red, order.get(0));
+    }
+
+    // ── getCurrentEra ─────────────────────────────────────────────────────────
+
+    @Test
+    void currentEraBasedOnHighestEraCardInUpperRow() {
+        Dashboard d = emptyDashboard();
+        d.getUpperRow().add(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+        d.getUpperRow().add(new Hunter(CardType.CHARACTER, Era.II, CharacterType.HUNTER, 2, false));
+        assertEquals(Era.II, d.getCurrentEra());
+    }
+
+    @Test
+    void currentEraIsEra1WhenUpperRowEmpty() {
+        Dashboard d = emptyDashboard();
+        assertEquals(Era.I, d.getCurrentEra());
+    }
+}

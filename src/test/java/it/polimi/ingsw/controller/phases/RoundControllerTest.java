@@ -56,7 +56,6 @@ class RoundControllerTest {
         RoundController round = new RoundController(
                 List.of(a, b),
                 dashboard,
-                new NoopDashBoardListener(),
                 roundEnded::incrementAndGet,
                 new NoopPlayerListener()
         );
@@ -109,7 +108,6 @@ class RoundControllerTest {
         RoundController round = new RoundController(
                 List.of(a, b),
                 dashboard,
-                new NoopDashBoardListener(),
                 () -> { },
                 new NoopPlayerListener()
         );

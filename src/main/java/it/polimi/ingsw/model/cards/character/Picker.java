@@ -16,4 +16,8 @@ public class Picker extends CharacterCard {
         super(cardType, era, characterType, playersNumber);
         this.discountOnFeedEvent = discountOnFeedEvent;
     }
+
+    public int getDiscountOnFeedEvent() {
+        return discountOnFeedEvent;
+    }
 }

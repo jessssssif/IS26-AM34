@@ -74,12 +74,13 @@ public class GameStateController implements DashBoardListener, PlayerListener {
                 this::onNewRoundReady,
                 endGameController::handle
         );
+
         this.eventStartController = new EventStartController(
                 players, dashboard, null, dashboardRefresh
         );
 
         this.roundController = new RoundController(
-                players, dashboard, this, eventStartController::handle, this
+                players, dashboard, eventStartController::handle, this
         );
 
         // Wire circular dep

@@ -14,7 +14,7 @@ import java.util.Collection;
  * passive discounts, event bonuses, or end-game prestige.
  *
  */
-public abstract class BuildingCard extends Card {
+public class BuildingCard extends Card {
 
     private final BuildingName name;
     private final int cost;

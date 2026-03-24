@@ -44,7 +44,6 @@ public class RoundController {
 
     public RoundController(List<Player> players,
                             Dashboard dashboard,
-                            DashBoardListener dashBoardListener,
                             PhaseCallback onRoundEnded,
                             PlayerListener playerListener) {
         this.players      = players;
