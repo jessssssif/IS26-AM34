@@ -69,7 +69,7 @@ class DashboardCoreFlowTest {
         Player withFood = new Player("a", Color.RED);
         withFood.setColor(Color.RED);
         withFood.addFood(3);
-        dashboard.returnTotem(withFood, null);
+        dashboard.returnTotem(withFood);
         assertEquals(2, withFood.getFood());
         assertEquals(0, withFood.getPrestige());
 
@@ -78,7 +78,7 @@ class DashboardCoreFlowTest {
         leaderboard.get(0).setColor(null);
         Player noFood = new Player("b", Color.BLUE);
         noFood.setColor(Color.BLUE);
-        dashboard.returnTotem(noFood, null);
+        dashboard.returnTotem(noFood);
         assertEquals(0, noFood.getFood());
         assertEquals(-2, noFood.getPrestige());
     }
@@ -119,7 +119,7 @@ class DashboardCoreFlowTest {
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
         p.addBuildingCard(new TotemBonus(CardType.BUILDING, Era.I, BuildingName.TOTEM_BONUS, 0));
-        dashboard.returnTotem(p, null);
+        dashboard.returnTotem(p);
         assertEquals(4, p.getFood()); // 3 slot bonus +1 building bonus
     }
 
@@ -140,7 +140,7 @@ class DashboardCoreFlowTest {
         p.setColor(Color.RED);
         p.addFood(1);
         p.addBuildingCard(new TotemBonus(CardType.BUILDING, Era.I, BuildingName.TOTEM_BONUS, 0));
-        dashboard.returnTotem(p, null);
+        dashboard.returnTotem(p);
 
         assertEquals(0, p.getFood()); // paid 1, no bonus
         assertEquals(0, p.getPrestige());

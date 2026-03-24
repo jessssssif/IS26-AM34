@@ -55,6 +55,4 @@ public abstract class EventCard extends Card {
      * @param listener the dashboard listener to notify with the resolution summary
      */
     public abstract void activateEffect(List<Player> players, DashBoardListener listener);
-
-    public EventCardType getEventCardType() { return eventCardType; }
 }

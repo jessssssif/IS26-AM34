@@ -24,14 +24,11 @@ import it.polimi.ingsw.model.enums.CardType;
 public class PlayerController {
 
     private final Dashboard dashboard;
-    private final DashBoardListener dashBoardListener;
     private final PlayerListener playerListener;
 
     public PlayerController(Dashboard dashboard,
-                            DashBoardListener dashBoardListener,
                             PlayerListener playerListener) {
         this.dashboard         = dashboard;
-        this.dashBoardListener = dashBoardListener;
         this.playerListener    = playerListener;
     }
 
@@ -46,8 +43,7 @@ public class PlayerController {
             System.err.println("[PlayerController] Tile already occupied — " + player.getNickname());
             return;
         }
-        dashboard.placeTotem(player, chosenOffer, dashBoardListener);
-        // → DashBoardListener.onTotemPlaced()
+        dashboard.placeTotem(player, chosenOffer);
     }
 
     // ── Step 2 ───────────────────────────────────────────────────────────────
@@ -70,7 +66,6 @@ public class PlayerController {
         if (card.getCardType() == CardType.BUILDING) {
             BuildingCard buildingCard = (BuildingCard) card;
             if (!player.canAfford(buildingCard)) {
-                //TODO exception message not good for client
                 throw new Exception("Player " + player.getNickname()
                         + " cannot afford building card (cost "
                         + player.getEffectiveCost(buildingCard) + ", food "
@@ -89,9 +84,9 @@ public class PlayerController {
 
         // Remove from the appropriate row and notify listener
         if (fromUpperRow) {
-            dashboard.removeCard(card, player, true, dashBoardListener);
+            dashboard.removeCard(card, player, true);
         } else {
-            dashboard.removeCard(card, player, false, dashBoardListener);
+            dashboard.removeCard(card, player, false);
         }
     }
 
@@ -102,7 +97,7 @@ public class PlayerController {
      * Food bonus or last-slot penalty is applied inside {@link Dashboard#returnTotem}.
      */
     public void returnTotem(Player player) {
-        dashboard.returnTotem(player, dashBoardListener);
+        dashboard.returnTotem(player);
         // → DashBoardListener.onTotemReturned() or onLastPositionPenalty()
     }
 }

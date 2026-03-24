@@ -17,5 +17,7 @@ public class PaintingBoost extends BuildingCard {
     }
 
     @Override
-    public int getPaintingFoodPerArtist() {return ConfigLoader.getInt("extra.food", 0);}
+    public int getPaintingFoodPerArtist() {
+        return ConfigLoader.getInt("painting.food.per.artist", 1);
+    }
 }

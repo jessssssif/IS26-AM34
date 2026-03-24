@@ -46,13 +46,13 @@ public class EndGameController {
      * Called by {@link ChangeDashboardController} when {@code dashboard.isDeckEmpty()}.
      */
     public void handle() {
-        dashboard.resolveFinalRoundEvents(players, listener);
+        dashboard.resolveFinalRoundEvents(players);
 
         // Step 2: collect final scores
         Map<Player, Integer> finalScores = new LinkedHashMap<>();
         for (Player p : players) {
-            int endGamePP = p.calculateEndGamePrestige();
-            p.addPrestige(endGamePP);
+            int endGamePrestige = p.calculateEndGamePrestige();
+            p.addPrestige(endGamePrestige);
             finalScores.put(p, p.getPrestige());
         }
 

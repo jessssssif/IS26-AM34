@@ -30,33 +30,21 @@ public class Ending6Character extends BuildingCard {
             charactersPickedAfterBuilding.put(t, 0);
         }
     }
-
-    @Override
-    public void onBuildingAdded(Player player) {
-        // Intentionally no pre-population: only cards picked after acquisition count.
-    }
-
-    @Override
-    public void onCharacterAdded(Player player, CharacterCard card) {
-        charactersPickedAfterBuilding.merge(card.getCharacterType(), 1, Integer::sum);
-    }
-
     @Override
     public int calculateEndGamePrestige(Player player) {
-        lastComputedSets = Collections.min(charactersPickedAfterBuilding.values());
+        Map<CharacterType, Integer> counts = new EnumMap<>(CharacterType.class);
+        for (CharacterType t : CharacterType.values()) {
+            counts.put(t, 0);
+        }
+        for (CharacterCard c : player.getCharacterDeque()) {
+            counts.merge(c.getCharacterType(), 1, Integer::sum);
+        }
+        lastComputedSets = Collections.min(counts.values());
         lastComputedPrestige = lastComputedSets * POINTS_PER_SET;
         return lastComputedPrestige;
     }
 
     public int getLastComputedSets() {
         return lastComputedSets;
-    }
-
-    public int getLastComputedPrestige() {
-        return lastComputedPrestige;
-    }
-
-    public Map<CharacterType, Integer> getCharactersPickedAfterBuilding() {
-        return Collections.unmodifiableMap(charactersPickedAfterBuilding);
     }
 }

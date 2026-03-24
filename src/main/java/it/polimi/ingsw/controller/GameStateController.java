@@ -24,29 +24,17 @@ import java.util.Map;
  * PreparationController  (build dashboard, deal rows, create players)
  *      ↓
  * GameStartController    (all clients choose color concurrently)
- *      ↓ (all colors chosen, random turn order set,
- *         first player notified to place totem)
+ *      ↓ (all colors chosen, random turn order set)
  *
  * ──── ROUND LOOP ────────────────────────────────────────────────────────────
- * Phase 1 – Placement (ActionController, turn-tile order)
- *   Each player in leaderboard order places their totem on a free offer tile.
- *   ActionController sends PLACE_YOUR_TOTEM after each placement.
- *
- * Phase 2 – Actions (ActionController, offer-track order, left→right)
- *   Each player resolves their tile:
- *     - Tile A (5p): receive 3 food
- *     - Other tiles: pick N cards from upper/lower row per tile definition
- *   After all picks: player sends END_TURN → totem returned to leaderboard.
- *      ↓ (all players done)
- *
- * EventStartController   (resolve events in lower row; Sustentance last)
- *      ↓
- * ChangeDashboardController
- *   discard lower → move upper to lower → refill upper → era check
- *   → broadcast PICKABLE_STATE to all players for new round
- *      ↓ (deck empty → end game)
- * EndGameController      (final events + scoring + winner)
- * 
+ * Phase 1 – Placement (turn-tile order, top → bottom)
+ * Phase 2 – Actions   (offer-track order, left → right)
+ * ExtraTurn check     (after all totems returned, before end-of-round)
+ * EventStartController (resolve lower row events; Sustentance last)
+ * ChangeDashboardController (refresh rows, era check, deck-empty check)
+ *      ↓ (deck empty)
+ * EndGameController    (final events + scoring + winner)
+ * </pre>
  */
 public class GameStateController implements DashBoardListener, PlayerListener {
     private final List<Player> players;
@@ -57,7 +45,6 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     private final EventStartController eventStartController;
     private final ChangeDashboardController dashboardRefresh;
     private final EndGameController endGameController;
-    private final PreparationController preparationController;
 
     // ── Static factory ────────────────────────────────────────────────────
 
@@ -79,11 +66,11 @@ public class GameStateController implements DashBoardListener, PlayerListener {
         for (Player p : players) {
             p.setListener(this);
         }
-        this.preparationController = new PreparationController(players.size());
+
         this.endGameController = new EndGameController(players, dashboard, this);
 
         this.dashboardRefresh = new ChangeDashboardController(
-                players, dashboard, this,
+                players, dashboard,
                 this::onNewRoundReady,
                 endGameController::handle
         );
@@ -110,38 +97,34 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     // ENTRY POINTS — called by the network / JSON layer
     // ═══════════════════════════════════════════════════════════════════════
 
-    /** Called when a player chooses their totem color. */
     public void handleColorChoice(String nickname, Color color) {
         gameStartController.handleColorChoice(nickname, color);
     }
 
-    /** Called when a player places their totem on an offer tile (step 1). */
     public void handleTotemPlacement(String nickname, OfferCard chosenOffer) {
         roundController.handleTotemPlacement(nickname, chosenOffer);
     }
+
     public void handleExtraCardPick(String nickname, Card card) {
         roundController.handleExtraCardPick(nickname, card);
     }
 
-    /** Called when a player picks a card (step 2, possibly multiple times). */
-    public void handleCardPick(String nickname, Card card, boolean fromUpperRow){
+    public void handleCardPick(String nickname, Card card, boolean fromUpperRow) {
         roundController.handleCardPick(nickname, card, fromUpperRow);
     }
 
-    /** Called when a player signals they are done picking cards (step 3). */
     public void handleTurnEnd(String nickname) {
         roundController.handleTurnEnd(nickname);
     }
 
     // ── Internal callbacks ────────────────────────────────────────────────
-    
+
     private void onGameStarted() {
-        // Phase 1 already kicked off by GameStartController — no extra broadcast needed.
+        // Turn order already set by GameStartController; first player notified there.
     }
 
     private void onNewRoundReady() {
         System.out.println("{\"event\":\"NEW_ROUND_READY\"}");
-
         List<Player> order = dashboard.getPlayersInTurnOrder(players);
         if (!order.isEmpty()) {
             Player first = order.get(0);
@@ -193,16 +176,14 @@ public class GameStateController implements DashBoardListener, PlayerListener {
 
     @Override
     public void onTotemPlaced(Player player, OfferCard offerCard) {
-        System.out.println(""
-                + "{\"event\":\"TOTEM_PLACED\","
+        System.out.println("{\"event\":\"TOTEM_PLACED\","
                 + "\"nickname\":\"" + player.getNickname()
                 + "\",\"tileIndex\":" + offerCard.getLetterOrder() + "}");
     }
 
     @Override
     public void onTotemReturned(Player player, int positionInOrderTile, int foodBonus) {
-        System.out.println(""
-                + "{\"event\":\"TOTEM_RETURNED\","
+        System.out.println("{\"event\":\"TOTEM_RETURNED\","
                 + "\"nickname\":\"" + player.getNickname()
                 + "\",\"position\":" + positionInOrderTile
                 + ",\"foodBonus\":" + foodBonus + "}");
@@ -210,48 +191,42 @@ public class GameStateController implements DashBoardListener, PlayerListener {
 
     @Override
     public void onLastPositionPenalty(Player player) {
-        System.out.println(""
-                + "{\"event\":\"LAST_POSITION_PENALTY\","
+        System.out.println("{\"event\":\"LAST_POSITION_PENALTY\","
                 + "\"nickname\":\"" + player.getNickname()
                 + "\",\"prestige\":" + player.getPrestige() + "}");
     }
-    
+
     // ── DashBoardListener — rows ──────────────────────────────────────────
 
     @Override
     public void onCardRemovedFromUpper(Card card) {
-        System.out.println(""
-                + "{\"event\":\"CARD_REMOVED_UPPER\",\"card\":\"" + card.getCardType() + "\"}");
+        System.out.println("{\"event\":\"CARD_REMOVED_UPPER\",\"card\":\"" + card.getCardType() + "\"}");
     }
 
     @Override
     public void onCardRemovedFromLower(Card card) {
-        System.out.println(""
-                + "{\"event\":\"CARD_REMOVED_LOWER\",\"card\":\"" + card.getCardType() + "\"}");
+        System.out.println("{\"event\":\"CARD_REMOVED_LOWER\",\"card\":\"" + card.getCardType() + "\"}");
     }
 
     @Override
     public void onUpperRowMovedToLower(List<Card> movedCards) {
-        System.out.println(""
-                + "{\"event\":\"UPPER_MOVED_TO_LOWER\",\"count\":" + movedCards.size() + "}");
+        System.out.println("{\"event\":\"UPPER_MOVED_TO_LOWER\",\"count\":" + movedCards.size() + "}");
     }
 
     @Override
     public void onLowerRowDiscarded(List<Card> discardedCards) {
-        System.out.println(""
-                + "{\"event\":\"LOWER_DISCARDED\",\"count\":" + discardedCards.size() + "}");
+        System.out.println("{\"event\":\"LOWER_DISCARDED\",\"count\":" + discardedCards.size() + "}");
     }
 
     @Override
     public void onUpperRowRefilled(List<Card> newCards) {
-        System.out.println(""
-                + "{\"event\":\"UPPER_REFILLED\",\"count\":" + newCards.size() + "}");
+        System.out.println("{\"event\":\"UPPER_REFILLED\",\"count\":" + newCards.size() + "}");
     }
 
     @Override
     public void onLowerRowRefilled(List<Card> newCards) {
-        System.out.println(""
-                + "{\"event\":\"UPPER_REFILLED\",\"count\":" + newCards.size() + "}");
+        // Fixed: was incorrectly broadcasting "UPPER_REFILLED"
+        System.out.println("{\"event\":\"LOWER_REFILLED\",\"count\":" + newCards.size() + "}");
     }
 
     @Override
@@ -260,7 +235,7 @@ public class GameStateController implements DashBoardListener, PlayerListener {
                 + "\"upperCount\":" + upperPickable.size()
                 + ",\"lowerCount\":" + lowerPickable.size() + "}");
     }
-    
+
     // ── DashBoardListener — events ────────────────────────────────────────
 
     @Override

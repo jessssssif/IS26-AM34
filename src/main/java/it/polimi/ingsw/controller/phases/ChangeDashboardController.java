@@ -22,7 +22,6 @@ public class ChangeDashboardController {
 
     private final List<Player> players;
     private final Dashboard dashboard;
-    private final DashBoardListener listener;
     private final Runnable onNewRoundReady;
     private final Runnable onGameOver;
     private RoundController roundController;  // set after construction for pickable broadcast
@@ -31,12 +30,10 @@ public class ChangeDashboardController {
 
     public ChangeDashboardController(List<Player> players,
                                      Dashboard dashboard,
-                                     DashBoardListener listener,
                                      Runnable onNewRoundReady,
                                      Runnable onGameOver) {
         this.players = players;
         this.dashboard = dashboard;
-        this.listener = listener;
         this.onNewRoundReady = onNewRoundReady;
         this.onGameOver = onGameOver;
     }
@@ -60,16 +57,16 @@ public class ChangeDashboardController {
                 + currentRound + "}");
 
         // 1. Discard lower row
-        dashboard.discardLowerRow(listener);
+        dashboard.discardLowerRow();
 
         // 2. Move upper → lower
-        dashboard.moveUpperToLower(listener);
+        dashboard.moveUpperToLower();
 
         // 3. Refill upper row
-        dashboard.refillUpperRow(players.size(), listener);
+        dashboard.refillUpperRow(players.size());
 
         // 4. Era check
-        dashboard.checkAndHandleNewEra(listener);
+        dashboard.checkAndHandleNewEra();
 
         // 5. Broadcast updated pickable state for ALL players so every client
         //    can update card lock states before the next round's picks start.
@@ -95,6 +92,4 @@ public class ChangeDashboardController {
     }
 
     public int getCurrentRound() { return currentRound; }
-
-    public Player getCurrentPlayer() { return players.get(currentRound % players.size()); }
 }

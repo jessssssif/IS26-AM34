@@ -15,7 +15,7 @@ import java.util.Collection;
  * passive discounts, event bonuses, or end-game prestige.
  *
  */
-public class BuildingCard extends Card {
+public abstract class BuildingCard extends Card {
 
     private final BuildingName name;
     private final int cost;
@@ -96,7 +96,7 @@ public class BuildingCard extends Card {
 
     /** Extra food when totem lands on a bonus slot. Default: {@code 0}. Overridden by TotemBonus. */
     public int getTotemBonusExtraFood() { return 0; }
-    public void extraPickCard(Player player, RoundController controller) {
+    public void extraPickCard(Player player, ExtraPickCallback callback) {
         // default: no post-resolution effect
     }
 

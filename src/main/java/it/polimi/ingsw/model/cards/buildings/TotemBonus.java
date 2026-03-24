@@ -24,6 +24,6 @@ public class TotemBonus extends BuildingCard {
     }
     @Override
     public int getTotemBonusExtraFood() {
-        return ConfigLoader.getInt("extra.food", 0);
+        return ConfigLoader.getInt("totem.extra.food", 1);
     }
 }

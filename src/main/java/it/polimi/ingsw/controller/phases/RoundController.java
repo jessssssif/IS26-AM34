@@ -7,16 +7,17 @@ import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
+import it.polimi.ingsw.model.enums.CardType;
 
 import java.util.List;
-
 /**
  * Manages the action phase of a round: cycles through all players
  * in offer-track order (left to right) and delegates each turn
  * to {@link PlayerController}.
  *
- * When all players have completed their turn, the {@code onRoundEnded}
- * callback is triggered.
+ * When all players have completed their turn, ExtraTurn buildings are resolved
+ * (per rulebook: after all totems returned, before end-of-round events), then
+ * the {@code onRoundEnded} callback is triggered.
  */
 public class RoundController {
 
@@ -51,7 +52,7 @@ public class RoundController {
         this.players      = players;
         this.dashboard    = dashboard;
         this.onRoundEnded = onRoundEnded;
-        this.playerTurn   = new PlayerController(dashboard, dashBoardListener, playerListener);
+        this.playerTurn   = new PlayerController(dashboard, playerListener);
     }
 
     // ── Public entry points ───────────────────────────────────────────────
@@ -74,11 +75,16 @@ public class RoundController {
             //always upperRow
             playerTurn.pickCard(extraTurnPlayer, card, true);
             extraTurnPlayer = null;
-            startPhase2();
+            onRoundEnded.execute();
         } catch (Exception e) {
             sendError(nickname, e.getMessage());
         }
     }
+
+    /**
+     * Phase 1: handles totem placement for a player.
+     * Order: determined by current leaderboard positions (top → bottom).
+     */
     public void handleTotemPlacement(String nickname, OfferCard chosenOffer) {
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
@@ -104,14 +110,7 @@ public class RoundController {
                         + "{\"event\":\"PLACE_YOUR_TOTEM\"}");
             }
         } else {
-            // All placed — transition to Phase 2
-            //check for extra turn building before phase 2
-            for (Player p : players) {
-                p.getBuildingDeque().forEach(b -> b.extraPickCard(p, this));
-            }
-            if (extraTurnPlayer == null) {
-                startPhase2();
-            }
+            startPhase2();
         }
     }
 
@@ -159,17 +158,6 @@ public class RoundController {
                     + "\",\"food\":" + player.getFood()
                     + ",\"prestige\":" + player.getPrestige() + "}");
 
-            // After each pick: broadcast updated pickable state
-            //broadcastPickableState(player);
-
-            // If player has used all picks, auto-advance (no need to call handleTurnEnd)
-            if (currentPlayerUpperPicks >= tile.getPicksFromUpper()
-                    && currentPlayerLowerPicks >= tile.getPicksFromLower()) {
-                // Player could still call handleTurnEnd explicitly;
-                // if they don't, the server should NOT auto-end (network may reorder).
-                // For now: client must always send END_TURN.
-            }
-
         } catch (Exception e) {
             sendError(nickname, e.getMessage());
         }
@@ -187,6 +175,22 @@ public class RoundController {
             sendError(nickname, "Not your turn.");
             return;
         }
+        //TODO capire se utile
+        // Mandatory pick enforcement
+//        OfferCard tile = dashboard.getOfferCardForPlayer(player);
+//        if (tile != null) {
+//            boolean upperSatisfied = currentPlayerUpperPicks >= tile.getPicksFromUpper()
+//                    || dashboard.getUpperRowTotal().stream()
+//                    .noneMatch(c -> c.getCardType() == CardType.CHARACTER);
+//            boolean lowerSatisfied = currentPlayerLowerPicks >= tile.getPicksFromLower()
+//                    || dashboard.getLowerRowTotal().stream()
+//                    .noneMatch(c -> c.getCardType() == CardType.CHARACTER);
+//            if (!upperSatisfied || !lowerSatisfied) {
+//                sendError(nickname,
+//                        "You must pick all available Character cards before ending your turn.");
+//                return;
+//            }
+//        }
 
         playerTurn.returnTotem(player);
 
@@ -260,7 +264,10 @@ public class RoundController {
         currentPlayerLowerPicks = 0;
 
         if (actionsResolvedThisRound >= players.size()) {
-            onRoundEnded.execute();
+            // All players have resolved their actions.
+            // Check ExtraTurn buildings NOW — after all totems returned, before end-of-round.
+            // (Rulebook appendix: "dopo aver risolto tutte le azioni ... e prima della fase Fine del Round")
+            checkExtraTurns();
         } else {
             if (actionsResolvedThisRound < actionOrder.size()) {
                 Player next = actionOrder.get(actionsResolvedThisRound);
@@ -268,6 +275,22 @@ public class RoundController {
                 notifyYourTurn(next);
             }
         }
+    }
+
+    /**
+     * Checks all players for ExtraTurn buildings.
+     * If any player is granted an extra pick, flow pauses here until
+     * handleExtraCardPick is called for that player, which then calls onRoundEnded.
+     * If no extra turn is triggered, proceeds directly to onRoundEnded.
+     */
+    private void checkExtraTurns() {
+        for (Player p : players) {
+            p.getBuildingDeque().forEach(b -> b.extraPickCard(p, this::startExtraTurnAction));
+        }
+        if (extraTurnPlayer == null) {
+            onRoundEnded.execute();
+        }
+        // If extraTurnPlayer != null, flow resumes via handleExtraCardPick → onRoundEnded
     }
 
     private void notifyYourTurn(Player player) {

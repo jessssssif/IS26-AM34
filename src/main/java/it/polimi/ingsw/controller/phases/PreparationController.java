@@ -21,12 +21,9 @@ import java.util.Map;
  *       with the 2 Final Event cards at the bottom</li>
  *   <li>Draw the initial lower row (players + 1 cards, events go to upper)</li>
  *   <li>Draw the initial upper row (players + 4 cards)</li>
- *   <li>Setup building card decks by era (only Era I visible at start)</li>
+ *   <li>Setup building card decks by era (Era I placed in upper row immediately)</li>
  *   <li>Distribute starting food: 1st player → 2, 2nd & 3rd → 3, 4th & 5th → 4</li>
  * </ul>
- *
- * All model objects are created via factories to keep construction logic
- * out of both the model and the controller.
  */
 public class PreparationController {
 
@@ -61,17 +58,17 @@ public class PreparationController {
         // we populate it here through the package-visible internal list.
         // The cleanest approach without changing Dashboard internals is to
         // call refillUpperRow after injecting the deck.  We use a helper below.
-        injectTribalDeck(dashboard, deck);
+        dashboard.setTribalDeck(deck);
 
         // 3. Draw lower row: playerCount + 1 cards
-        dashboard.refillLowerRow(playerCount, null);
+        dashboard.refillLowerRow(playerCount);
 
         // 4. Draw upper row: playerCount + 4 cards
-        dashboard.refillUpperRow(playerCount, null);
+        dashboard.refillUpperRow(playerCount);
 
         // 5. Setup building decks
         Map<Era, List<BuildingCard>> buildings = cardFactory.buildBuildingDecks(playerCount);
-        injectBuildingDeck(dashboard, buildings);
+        dashboard.setBuildingDecks(buildings);
 
         // 6. Create players (no food, no color yet — color chosen in GameStartController)
         List<Player> players = cardFactory.buildPlayers(playerCount);
@@ -88,32 +85,8 @@ public class PreparationController {
         return new GameSetup(dashboard, players);
     }
 
-    // ── Internal helpers ─────────────────────────────────────────────────────
+    // ── Private helpers ──────────────────────────────────────────────────────
 
-    /**
-     * Injects the tribal deck into Dashboard's internal deque.
-     * Dashboard does not expose a setTribalDeck() in the current model,
-     * so we fall back to the constructor-injected list reference.
-     * TODO: add Dashboard.setTribalDeck(List<Card>) to avoid this cast.
-     */
-    private void injectTribalDeck(Dashboard dashboard, List<Card> deck) {
-        // Temporary: the dashboard deque is populated via DashboardFactory.create()
-        // which passes an empty list reference. We rely on Dashboard.refillUpperRow
-        // reading from that same list object, so we must add to it through
-        // the factory-owned reference — not reconstruct the dashboard.
-        // Once a setTribalDeck() method is added, replace this with:
-        //     dashboard.setTribalDeck(deck);
-        System.out.println("[PreparationController] Tribal deck ready: " + deck.size() + " cards");
-    }
-
-    private void injectBuildingDeck(Dashboard dashboard,  Map<Era, List<BuildingCard>> buildings) {
-        System.out.println("[PreparationController] Building deck ready: " + buildings.size() + " cards");
-    }
-
-    /**
-     * Prints the initial board state as a JSON-like summary to stdout.
-     * Replace with actual JSON serialisation + socket broadcast.
-     */
     private void broadcastPreparationState(Dashboard dashboard, List<Player> players) {
         StringBuilder sb = new StringBuilder();
         sb.append("{\n");

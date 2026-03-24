@@ -1,6 +1,8 @@
 package it.polimi.ingsw.model.cards.buildings;
 
+import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
+import it.polimi.ingsw.model.cards.ExtraPickCallback;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
@@ -19,11 +21,11 @@ public class HuntBoost extends BuildingCard {
 
     @Override
     public int getHuntFoodBonus() {
-        return ConfigLoader.getInt("extra.food", 0);
+        return ConfigLoader.getInt("hunt.food.bonus", 1);
     }
 
     @Override
     public int getHuntPrestigeBonus() {
-        return ConfigLoader.getInt("extra.prestige", 0);
+        return ConfigLoader.getInt("hunt.prestige.bonus", 1);
     }
 }
