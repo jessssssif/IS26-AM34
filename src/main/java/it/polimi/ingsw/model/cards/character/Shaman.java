@@ -2,6 +2,7 @@ package it.polimi.ingsw.model.cards.character;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.CharacterCard;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
@@ -13,11 +14,14 @@ import it.polimi.ingsw.model.enums.Era;
  */
 public class Shaman extends CharacterCard {
     private final int stars;
-    public Shaman(CardType cardType, Era era, CharacterType characterType, int playersNumber, int stars) {
-        super(cardType, era, characterType, playersNumber);
+
+    public Shaman(Era era, CardType cardType, CharacterType characterType, int playersNumber, int stars) {
+        super(era, cardType, characterType, playersNumber);
         this.stars = stars;
     }
-    public int getStars() {
-        return stars;
-    }
+
+    @Override
+    public int getStars() { return stars; }
+    @Override
+    public boolean isShaman() { return true; }
 }

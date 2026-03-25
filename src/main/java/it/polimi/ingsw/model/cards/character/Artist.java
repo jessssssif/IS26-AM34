@@ -1,9 +1,12 @@
 package it.polimi.ingsw.model.cards.character;
 
 import it.polimi.ingsw.model.cards.CharacterCard;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
+
+import java.util.List;
 
 /**
  * Artist character card.
@@ -11,7 +14,15 @@ import it.polimi.ingsw.model.enums.Era;
  * At end of game: 10 PP per every 2 Artists.
  */
 public class Artist extends CharacterCard {
-    public Artist(CardType cardType, Era era, CharacterType characterType, int playersNumber) {
-        super(cardType, era, characterType, playersNumber);
+    public Artist(Era era, CardType cardType, CharacterType characterType, int playersNumber) {
+        super(era, cardType, characterType, playersNumber);
+    }
+
+    @Override
+    public boolean isArtist() { return true; }
+    public static int countIn(List<CharacterCard> cards) {
+        return (int) cards.stream()
+                .filter(CharacterCard::isHunter)
+                .count();
     }
 }

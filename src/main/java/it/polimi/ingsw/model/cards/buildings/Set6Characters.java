@@ -4,6 +4,7 @@ import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.BuildingName;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
@@ -30,13 +31,11 @@ public class Set6Characters extends BuildingCard {
     /** How many complete sets have been rewarded so far. */
     private int setsCompleted = 0;
 
-    public Set6Characters(Era era, int food, int cost) {
-        super(CardType.BUILDING, era, BuildingName.SET6CHARACTER, cost);
+    public Set6Characters(Era era, CardType cardType, BuildingName name, int cost, int food) {
+        super(era, cardType, name, cost);
         this.food = food;
-        for (CharacterType t : CharacterType.values()) {
-            characterCount.put(t, 0);
-        }
     }
+
     /**
      * Called once by {@link Player#addBuildingCard} right after this building is added.
      * Pre-populates {@code characterCount} and {@code setsCompleted} with the current

@@ -2,9 +2,12 @@ package it.polimi.ingsw.model.cards.character;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.CharacterCard;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
+
+import java.util.List;
 
 /**
  * Hunter character card.
@@ -15,11 +18,19 @@ import it.polimi.ingsw.model.enums.Era;
  */
 public class Hunter extends CharacterCard {
     private final boolean meal;
-    public Hunter(CardType cardType, Era era, CharacterType characterType, int playersNumber, boolean meal) {
-        super(cardType, era, characterType, playersNumber);
+
+    public Hunter(Era era, CardType cardType, CharacterType characterType, int playersNumber, boolean meal) {
+        super(era, cardType, characterType, playersNumber);
         this.meal = meal;
     }
+
     public void activateOnPickEffect(Player player) {
         if (meal) player.triggerHunterMealBonus();
     }
+    public static int countIn(List<CharacterCard> cards) {
+        return (int) cards.stream()
+                .filter(CharacterCard::isHunter)
+                .count();
+    }
+    public boolean isHunter() { return true; }
 }

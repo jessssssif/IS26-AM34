@@ -29,13 +29,11 @@ public class JSONManager {
 
     private final GameStateController gameStateController;
     private final Dashboard dashboard;   // needed to resolve OfferCard / Card references from index
-    private final List<Card> allVisibleCards;   // upper+lower snapshot, refreshed externally
     private final ObjectMapper mapper = new ObjectMapper();
 
     public JSONManager(GameStateController gameStateController, Dashboard dashboard) {
         this.gameStateController = gameStateController;
         this.dashboard           = dashboard;
-        this.allVisibleCards     = null; // populated on first use via dashboard
     }
 
     /**
@@ -71,22 +69,21 @@ public class JSONManager {
                 }
 
                 case PICK_CARD: {
-                    String  cardLabel    = node.get("cardLabel").asText();
-                    boolean fromUpperRow = node.get("fromUpperRow").asBoolean();
-                    Card card = resolveCard(cardLabel, fromUpperRow);
-                    if (card == null) {
-                        sendError(nickname, "Card not found: " + cardLabel);
-                        return;
-                    }
-                    gameStateController.handleCardPick(nickname, card, fromUpperRow);
+                    String cardType  = node.get("cardType").asText();   // "BUILDING", "CHARACTER", "EVENT"
+                    String cardName  = node.get("cardName").asText();   // "HUNT_BOOST", "HUNTER", ecc.
+                    boolean fromUpper = node.get("fromUpperRow").asBoolean();
+                    Card card = resolveCard(cardType, cardName, fromUpper);
+                    if (card == null) { sendError(nickname, "Card not found"); return; }
+                    gameStateController.handleCardPick(nickname, card, fromUpper);
                     break;
                 }
 
                 case EXTRA_CARD_PICK: {
-                    String cardLabel = node.get("cardLabel").asText();
-                    Card card = resolveCard(cardLabel, true);
+                    String cardType = node.get("cardType").asText();
+                    String cardName = node.get("cardName").asText();
+                    Card card = resolveCard(cardType, cardName, true);
                     if (card == null) {
-                        sendError(nickname, "Card not found: " + cardLabel);
+                        sendError(nickname, "Card not found: " + cardName);
                         return;
                     }
                     gameStateController.handleExtraCardPick(nickname, card);
@@ -124,18 +121,15 @@ public class JSONManager {
      * Finds a card by its label in the current visible rows.
      * Returns null if no match found.
      */
-    private Card resolveCard(String label, boolean fromUpperRow) {
-        List<Card> row = fromUpperRow
+    private Card resolveCard(String cardType, String cardName, boolean fromUpper) {
+        List<Card> row = fromUpper
                 ? dashboard.getUpperRowTotal()
                 : dashboard.getLowerRowTotal();
-        for (Card card : row) {
-            String typeLabel = card.getCardType().name();
-            String objectLabel = card.toString();
-            if (typeLabel.equalsIgnoreCase(label) || objectLabel.equalsIgnoreCase(label)) {
-                return card;
-            }
-        }
-        return null;
+        return row.stream()
+                .filter(c -> c.getCardType().name().equals(cardType)
+                        && c.toString().equals(cardName))
+                .findFirst()
+                .orElse(null);
     }
 
     private void sendError(String nickname, String message) {

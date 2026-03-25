@@ -28,7 +28,7 @@ class RoundControllerMandatoryPickTest {
      */
     @Test
     void turnEndRejectedWhenCharacterPickStillAvailable() {
-        Card upper = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
+        Card upper = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
 
         OfferCard tileC = new OfferCard(null, 0, 2, 0, 1); // 1 upper pick
         OfferTrace trace = new OfferTrace(List.of(tileC));
@@ -64,7 +64,7 @@ class RoundControllerMandatoryPickTest {
     void turnEndAllowedWhenUpperRowHasNoCharacters() {
         // Upper row has only an event card — not pickable, so mandatory pick rule doesn't apply
         Card event = new it.polimi.ingsw.model.cards.events.Hunt(
-                CardType.EVENT, Era.I, EventCardType.HUNT, 1);
+                Era.I, EventCardType.HUNT, 1);
 
         OfferCard tileC = new OfferCard(null, 0, 2, 0, 1);
         OfferTrace trace = new OfferTrace(List.of(tileC));
@@ -96,7 +96,7 @@ class RoundControllerMandatoryPickTest {
 
     @Test
     void turnEndAllowedWhenPickLimitAlreadyReached() throws Exception {
-        Card upper = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
+        Card upper = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
 
         OfferCard tileC = new OfferCard(null, 0, 2, 0, 1); // 1 upper pick
         OfferTrace trace = new OfferTrace(List.of(tileC));

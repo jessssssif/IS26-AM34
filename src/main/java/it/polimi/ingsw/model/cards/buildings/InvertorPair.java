@@ -3,7 +3,6 @@ package it.polimi.ingsw.model.cards.buildings;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
-import it.polimi.ingsw.model.cards.character.Inventor;
 import it.polimi.ingsw.model.enums.*;
 
 import java.util.EnumMap;
@@ -21,8 +20,8 @@ public class InvertorPair extends BuildingCard {
     private final Map<InventorIcon, Integer> iconCount = new EnumMap<>(InventorIcon.class);
     private int pairCompleted = 0;
 
-    public InvertorPair(CardType type, Era era, BuildingName name, int food, int cost) {
-        super(type, era, name, cost);
+    public InvertorPair(Era era, CardType cardType, BuildingName name, int cost, int food) {
+        super(era, cardType, name, cost);
         this.food = food;
     }
 
@@ -34,9 +33,9 @@ public class InvertorPair extends BuildingCard {
     @Override
     public void onBuildingAdded(Player player) {
         for (CharacterCard c : player.getCharacterDeque()) {
-            if (c.getCharacterType() == CharacterType.INVENTOR) {
-                Inventor inv = (Inventor) c;
-                iconCount.merge(inv.getIcon(), 1, Integer::sum);
+            InventorIcon icon = c.getIcon();
+            if (icon != null) {
+                iconCount.merge(icon, 1, Integer::sum);
             }
         }
     }
@@ -47,9 +46,9 @@ public class InvertorPair extends BuildingCard {
      */
     @Override
     public void onCharacterAdded(Player player, CharacterCard card) {
-        if (card.getCharacterType() == CharacterType.INVENTOR) {
-            Inventor inventor = (Inventor) card;
-            int newCount = iconCount.merge(inventor.getIcon(), 1, Integer::sum);
+        InventorIcon icon = card.getIcon();
+        if (icon != null) {
+            int newCount = iconCount.merge(icon, 1, Integer::sum);
             if (newCount % 2 == 0) {
                 pairCompleted++;
                 player.addFood(food);

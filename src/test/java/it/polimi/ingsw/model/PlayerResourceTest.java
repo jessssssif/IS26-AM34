@@ -2,7 +2,7 @@ package it.polimi.ingsw.model;
 
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.cards.character.Shaman;
-import it.polimi.ingsw.model.enums.CardType;
+
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
@@ -53,10 +53,10 @@ class PlayerResourceTest {
     void hunterWithMealIconGrantsFoodPerHunterInTribe() {
         Player p = new Player("p", Color.BLUE);
         // Add 2 plain Hunters first
-        p.addCharacterCard(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
-        p.addCharacterCard(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
         // Add 1 Hunter with meal icon — triggers bonus for all 3 hunters
-        p.addCharacterCard(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, true));
+        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, true));
 
         // triggerHunterMealBonus is called inside activateOnPickEffect
         assertEquals(3, p.getFood()); // 3 hunters × 1 food
@@ -65,7 +65,7 @@ class PlayerResourceTest {
     @Test
     void hunterWithoutMealIconGivesNoFood() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
         assertEquals(0, p.getFood());
     }
 
@@ -74,8 +74,8 @@ class PlayerResourceTest {
     @Test
     void countShamanStarsSumsAllShamansInTribe() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Shaman(CardType.CHARACTER, Era.I, CharacterType.SHAMAN, 2, 2));
-        p.addCharacterCard(new Shaman(CardType.CHARACTER, Era.I, CharacterType.SHAMAN, 2, 3));
+        p.addCharacterCard(new Shaman(Era.I, CharacterType.SHAMAN, 2, 2));
+        p.addCharacterCard(new Shaman(Era.I, CharacterType.SHAMAN, 2, 3));
         assertEquals(5, p.countShamanStars());
     }
 
@@ -90,9 +90,9 @@ class PlayerResourceTest {
     @Test
     void countCharactersByTypeCountsOnlyMatchingType() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
-        p.addCharacterCard(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
-        p.addCharacterCard(new Shaman(CardType.CHARACTER, Era.I, CharacterType.SHAMAN, 2, 1));
+        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Shaman(Era.I, CharacterType.SHAMAN, 2, 1));
 
         assertEquals(2, p.countCharactersByType(CharacterType.HUNTER));
         assertEquals(1, p.countCharactersByType(CharacterType.SHAMAN));

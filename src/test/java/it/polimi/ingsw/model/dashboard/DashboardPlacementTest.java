@@ -3,7 +3,7 @@ package it.polimi.ingsw.model.dashboard;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.character.Hunter;
-import it.polimi.ingsw.model.enums.CardType;
+
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
@@ -82,8 +82,8 @@ class DashboardPlacementTest {
 
     @Test
     void discardLowerRowClearsAllCards() {
-        Card c1 = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
-        Card c2 = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
+        Card c1 = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
+        Card c2 = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
         dashboard.getLowerRow(); // ensure immutable view
         dashboard.getDeque().add(c1);
         dashboard.getDeque().add(c2);
@@ -98,7 +98,7 @@ class DashboardPlacementTest {
 
     @Test
     void moveUpperToLowerTransfersCardsWhenLowerIsEmpty() {
-        Card c = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
+        Card c = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
         dashboard.getUpperRow().add(c);
 
         dashboard.moveUpperToLower();
@@ -110,8 +110,8 @@ class DashboardPlacementTest {
 
     @Test
     void moveUpperToLowerDoesNothingWhenLowerIsNotEmpty() {
-        Card upper = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
-        Card lower = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
+        Card upper = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
+        Card lower = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
         dashboard.getUpperRow().add(upper);
         dashboard.getDeque().add(lower);
         dashboard.refillLowerRow(0); // fill lower with 1 card

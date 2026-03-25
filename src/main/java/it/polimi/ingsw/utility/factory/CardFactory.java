@@ -127,53 +127,38 @@ public class CardFactory {
      * @throws IllegalStateException if there are not enough cards in the JSON to satisfy the rules
      */
 
-    public Map<Era, List<BuildingCard>> buildBuildingDecks(int playerCount){
+    public Map<Era, List<BuildingCard>> buildBuildingDecks(int playerCount) {
         int rowIndex = playerCount - 2;
-        if (rowIndex < 0 || rowIndex >= BUILDING_CARD_COUNTS.length) {
-            throw new IllegalArgumentException("number of players is wrong " + playerCount);
-        }
+        if (rowIndex < 0 || rowIndex >= BUILDING_CARD_COUNTS.length)
+            throw new IllegalArgumentException("number of players is wrong: " + playerCount);
 
-        List<BuildingCard> allBuildings = new ArrayList<>();
+        List<BuildingCard> allBuildings;
         try {
-            allBuildings.addAll(loader.loadBuildings("/cards/buildings.json"));
+            allBuildings = loader.loadBuildings("/cards/buildings.json");
         } catch (Exception e) {
             throw new IllegalStateException("Impossibile caricare le carte edificio", e);
         }
 
-        List<BuildingCard> era1 = new ArrayList<>();
-        List<BuildingCard> era2 = new ArrayList<>();
-        List<BuildingCard> era3 = new ArrayList<>();
+        Map<Era, List<BuildingCard>> byEra = new EnumMap<>(Era.class);
+        for (Era era : Era.values()) byEra.put(era, new ArrayList<>());
+        for (BuildingCard b : allBuildings) byEra.get(b.getEra()).add(b);
 
-                 for (BuildingCard b : allBuildings) {
-            if (b.getEra() == Era.I) era1.add(b);
-            else if (b.getEra() == Era.II) era2.add(b);
-            else if (b.getEra() == Era.III) era3.add(b);
-        }
-
-        Collections.shuffle(era1);
-        Collections.shuffle(era2);
-        Collections.shuffle(era3);
-
-        int countEra1 = BUILDING_CARD_COUNTS[rowIndex][0];
-        int countEra2 = BUILDING_CARD_COUNTS[rowIndex][1];
-        int countEra3 = BUILDING_CARD_COUNTS[rowIndex][2];
-
-        if (era1.size() < countEra1) {
-            throw new IllegalStateException("Insufficient Era I building cards! Required: " + countEra1 + ", but only loaded: " + era1.size());
-        }
-        if (era2.size() < countEra2) {
-            throw new IllegalStateException("Insufficient Era II building cards! Required: " + countEra2 + ", but only loaded: " + era2.size());
-        }
-        if (era3.size() < countEra3) {
-            throw new IllegalStateException("Insufficient Era III building cards! Required: " + countEra3 + ", but only loaded: " + era3.size());
-        }
+        Era[] playableEras = {Era.I, Era.II, Era.III};
+        int[] counts = BUILDING_CARD_COUNTS[rowIndex];
 
         Map<Era, List<BuildingCard>> decks = new EnumMap<>(Era.class);
-        decks.put(Era.I,   new ArrayList<>(era1.subList(0, countEra1)));
-        decks.put(Era.II,  new ArrayList<>(era2.subList(0, countEra2)));
-        decks.put(Era.III, new ArrayList<>(era3.subList(0, countEra3)));
+        for (int i = 0; i < playableEras.length; i++) {
+            Era era = playableEras[i];
+            List<BuildingCard> pool = byEra.get(era);
+            Collections.shuffle(pool);
+            if (pool.size() < counts[i])
+                throw new IllegalStateException("Not enough " + era + " buildings: need "
+                        + counts[i] + ", have " + pool.size());
+            decks.put(era, new ArrayList<>(pool.subList(0, counts[i])));
+        }
         return decks;
     }
+
     // ── Players ───────────────────────────────────────────────────────────────
 
     /**

@@ -1,6 +1,7 @@
 package it.polimi.ingsw.model.cards.character;
 
 import it.polimi.ingsw.model.cards.CharacterCard;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
@@ -13,9 +14,16 @@ import it.polimi.ingsw.model.enums.InventorIcon;
  */
 public class Inventor extends CharacterCard {
     private final InventorIcon icon;
-    public Inventor(CardType cardType, Era era, CharacterType characterType, int playersNumber, InventorIcon icon) {
-        super(cardType, era, characterType, playersNumber);
+
+    public Inventor(Era era, CardType cardType, CharacterType characterType, int playersNumber, InventorIcon icon) {
+        super(era, cardType, characterType, playersNumber);
         this.icon = icon;
     }
-    public InventorIcon getIcon() { return icon; }
+
+    @Override
+    public InventorIcon getIcon() {
+        return icon;
+    }
+    @Override
+    public boolean isInventor() { return true; }
 }

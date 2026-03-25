@@ -2,7 +2,7 @@ package it.polimi.ingsw.model.dashboard;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.EventCard;
-import it.polimi.ingsw.model.enums.CardType;
+
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.model.enums.EventCardType;
@@ -59,7 +59,7 @@ class FinalRoundEventsTest {
         private final AtomicInteger activations;
 
         private TrackingEvent(Era era, EventCardType type, AtomicInteger activations) {
-            super(CardType.EVENT, era, type);
+            super(era, type);
             this.activations = activations;
         }
 

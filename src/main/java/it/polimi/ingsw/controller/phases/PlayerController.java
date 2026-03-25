@@ -7,7 +7,7 @@ import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
-import it.polimi.ingsw.model.enums.CardType;
+
 
 /**
  * Handles a single player's turn within a round.
@@ -62,7 +62,7 @@ public class PlayerController {
      */
     public void pickCard(Player player, Card card, boolean fromUpperRow) throws Exception {
         //TODO card not pickable in the begin
-        if (card.getCardType() == CardType.BUILDING) {
+        if (card.isBuildingCard()) {
             BuildingCard buildingCard = (BuildingCard) card;
             if (!player.canAfford(buildingCard)) {
                 throw new Exception("Player " + player.getNickname()
@@ -73,7 +73,7 @@ public class PlayerController {
             player.addBuildingCard(buildingCard);
             // food deducted inside addBuildingCard; listener notified there
 
-        }  else if (card.getCardType() == CardType.CHARACTER) {
+        }  else if (card.isCharacterCard()) {
             CharacterCard characterCard = (CharacterCard) card;
             player.addCharacterCard(characterCard);
             // listener notified inside addCharacterCard

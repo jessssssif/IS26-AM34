@@ -2,6 +2,7 @@ package it.polimi.ingsw.model.cards;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.enums.BuildingName;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
 
@@ -19,12 +20,14 @@ public class BuildingCard extends Card {
     private final BuildingName name;
     private final int cost;
 
-    public BuildingCard(CardType type, Era era, BuildingName name, int cost) {
-        super(type, era);
+    public BuildingCard(Era era, CardType cardType, BuildingName name, int cost) {
+        super(era, cardType);
         this.name = name;
         this.cost = cost;
     }
 
+    @Override
+    public boolean isBuildingCard() { return true; }
     /**
      * Returns {@code true} iff the player can afford this building
      * after applying all Constructor discounts.
@@ -101,7 +104,10 @@ public class BuildingCard extends Card {
 
     // ── Getters ──────────────────────────────────────────────────────────────
 
-    public BuildingName getName() { return name; }
-
+    public BuildingName getName() {
+        return name;
+    }
     public int getCost() { return cost; }
+    @Override
+    public String toString() { return name.name(); }
 }

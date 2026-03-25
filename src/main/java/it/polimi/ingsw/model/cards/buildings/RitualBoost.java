@@ -2,6 +2,7 @@ package it.polimi.ingsw.model.cards.buildings;
 
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.enums.BuildingName;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
 
@@ -12,9 +13,8 @@ import it.polimi.ingsw.model.enums.Era;
  * If PP are shared with another player (tie for most stars), this building has no effect.
  */
 public class RitualBoost extends BuildingCard {
-
-    public RitualBoost(CardType type, Era era, BuildingName name, int cost) {
-        super(type, era, name, cost);
+    public RitualBoost(Era era, CardType cardType, BuildingName name, int cost) {
+        super(era, cardType, name, cost);
     }
 
     @Override

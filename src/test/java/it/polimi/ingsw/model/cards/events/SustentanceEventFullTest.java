@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SustentanceEventFullTest {
 
-    private static final Sustentance SUSTENTANCE = new Sustentance(CardType.EVENT, Era.I, EventCardType.SUSTENANCE, 2);
+    private static final Sustentance SUSTENTANCE = new Sustentance(Era.I, EventCardType.SUSTENANCE, 2);
 
     @Test
     void exactFoodPaidNoPrestigeLoss() {
@@ -75,7 +75,7 @@ class SustentanceEventFullTest {
         Player p = new Player("p", Color.RED);
         p.addFood(0);
         // 1 Picker = 3 food discount; 3 characters - 3 discount = 0 to pay
-        p.addCharacterCard(new Picker(CardType.CHARACTER, Era.I, CharacterType.PICKER, 2, 3));
+        p.addCharacterCard(new Picker(Era.I, CharacterType.PICKER, 2, 3));
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
         p.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
 
@@ -116,13 +116,13 @@ class SustentanceEventFullTest {
 
     @Test
     void pointLostPerCharacterPreserved() {
-        Sustentance s = new Sustentance(CardType.EVENT, Era.I, EventCardType.SUSTENANCE, 3);
+        Sustentance s = new Sustentance(Era.I, EventCardType.SUSTENANCE, 3);
         assertEquals(3, s.getPointLostPerCharacter());
     }
 
     private static final class TestCharacter extends CharacterCard {
         TestCharacter(CharacterType type) {
-            super(CardType.CHARACTER, Era.I, type, 2);
+            super(Era.I, type, 2);
         }
     }
 }

@@ -8,7 +8,7 @@ import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
 import it.polimi.ingsw.model.dashboard.OfferTrace;
 import it.polimi.ingsw.model.dashboard.PositionCard;
-import it.polimi.ingsw.model.enums.CardType;
+
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
 import org.junit.jupiter.api.Test;

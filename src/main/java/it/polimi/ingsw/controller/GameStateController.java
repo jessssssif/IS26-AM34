@@ -148,7 +148,7 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     @Override
     public void onBuildingCardAdded(Player player, BuildingCard card, int actualCost) {
         System.out.println("[→ " + player.getNickname() + "] "
-                + "{\"event\":\"BUILDING_ADDED\",\"card\":\"" + card.getCardType()
+                + "{\"event\":\"BUILDING_ADDED\",\"card\":\"" + card.isBuildingCard()
                 + "\",\"costPaid\":" + actualCost
                 + ",\"food\":" + player.getFood() + "}");
     }

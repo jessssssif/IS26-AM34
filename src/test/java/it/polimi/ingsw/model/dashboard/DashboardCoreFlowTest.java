@@ -4,7 +4,7 @@ import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.cards.buildings.TotemBonus;
-import it.polimi.ingsw.model.enums.CardType;
+
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
@@ -28,7 +28,7 @@ class DashboardCoreFlowTest {
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
 
-        Card upperCharacter = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
+        Card upperCharacter = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
         dashboard.getUpperRow().add(upperCharacter);
 
         OfferCard upperOnly = new OfferCard(null, 0, 99, 0, 1);
@@ -45,7 +45,7 @@ class DashboardCoreFlowTest {
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
 
-        Card upperCharacter = new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false);
+        Card upperCharacter = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
         dashboard.getUpperRow().add(upperCharacter);
 
         OfferCard upperOnly = new OfferCard(null, 0, 99, 0, 1);

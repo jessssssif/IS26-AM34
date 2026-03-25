@@ -1,9 +1,12 @@
 package it.polimi.ingsw.model.cards.character;
 
 import it.polimi.ingsw.model.cards.CharacterCard;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
+
+import java.util.List;
 
 /**
  * Picker character card.
@@ -12,12 +15,20 @@ import it.polimi.ingsw.model.enums.Era;
  */
 public class Picker extends CharacterCard {
     private final int discountOnFeedEvent;
-    public Picker(CardType cardType, Era era, CharacterType characterType, int playersNumber, int discountOnFeedEvent) {
-        super(cardType, era, characterType, playersNumber);
+
+    public Picker(Era era, CardType cardType, CharacterType characterType, int playersNumber, int discountOnFeedEvent) {
+        super(era, cardType, characterType, playersNumber);
         this.discountOnFeedEvent = discountOnFeedEvent;
     }
 
     public int getDiscountOnFeedEvent() {
         return discountOnFeedEvent;
+    }
+    @Override
+    public boolean isPicker() { return true; }
+    public static int countIn(List<CharacterCard> cards) {
+        return (int) cards.stream()
+                .filter(CharacterCard::isPicker)
+                .count();
     }
 }

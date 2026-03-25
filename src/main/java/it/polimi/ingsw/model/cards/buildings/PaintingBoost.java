@@ -2,6 +2,7 @@ package it.polimi.ingsw.model.cards.buildings;
 
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.enums.BuildingName;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.utility.ConfigLoader;
@@ -11,9 +12,8 @@ import it.polimi.ingsw.utility.ConfigLoader;
  * During the Paintings event, this player gains 1 additional food per Artist in their tribe.
  */
 public class PaintingBoost extends BuildingCard {
-
-    public PaintingBoost(CardType type, Era era, BuildingName name, int cost) {
-        super(type, era, name, cost);
+    public PaintingBoost(Era era, CardType cardType, BuildingName name, int cost) {
+        super(era, cardType, name, cost);
     }
 
     @Override

@@ -16,10 +16,10 @@ import it.polimi.ingsw.utility.ConfigLoader;
  * {@link it.polimi.ingsw.model.Player#getTotemExtraFoodFromBuildings()}.
  */
 public class TotemBonus extends BuildingCard {
-
-    public TotemBonus(CardType type, Era era, BuildingName name, int cost) {
-        super(type, era, name, cost);
+    public TotemBonus(Era era, CardType cardType, BuildingName name, int cost) {
+        super(era, cardType, name, cost);
     }
+
     @Override
     public int getTotemBonusExtraFood() {
         return ConfigLoader.getInt("totem.extra.food", 1);

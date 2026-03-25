@@ -2,6 +2,7 @@ package it.polimi.ingsw.model.cards;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.model.enums.EventCardType;
@@ -30,11 +31,13 @@ public abstract class EventCard extends Card {
 
     private final EventCardType eventCardType;
 
-    protected EventCard(CardType cardType, Era era, EventCardType eventCardType) {
-        super(cardType, era);
+    public EventCard(Era era, CardType cardType, EventCardType eventCardType) {
+        super(era, cardType);
         this.eventCardType = eventCardType;
     }
 
+    @Override
+    public boolean isEventCard() { return true; }
     /** Event cards can never be picked by a player. */
     @Override
     public final boolean isPickable(Player player) {
@@ -55,4 +58,10 @@ public abstract class EventCard extends Card {
      * @param listener the dashboard listener to notify with the resolution summary
      */
     public abstract void activateEffect(List<Player> players, DashBoardListener listener);
+
+    public EventCardType getEventCardType() {
+        return eventCardType;
+    }
+    @Override
+    public String toString() { return eventCardType.name(); }
 }

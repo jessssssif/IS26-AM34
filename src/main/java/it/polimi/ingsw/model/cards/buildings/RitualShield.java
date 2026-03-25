@@ -2,6 +2,7 @@ package it.polimi.ingsw.model.cards.buildings;
 
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.enums.BuildingName;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
 
@@ -11,9 +12,8 @@ import it.polimi.ingsw.model.enums.Era;
  * even if they have the fewest star icons.
  */
 public class RitualShield extends BuildingCard {
-
-    public RitualShield(CardType type, Era era, BuildingName name, int cost) {
-        super(type, era, name, cost);
+    public RitualShield(Era era, CardType cardType, BuildingName name, int cost) {
+        super(era, cardType, name, cost);
     }
 
     @Override

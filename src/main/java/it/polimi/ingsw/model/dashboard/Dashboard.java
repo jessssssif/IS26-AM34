@@ -77,20 +77,22 @@ public class Dashboard {
         this.buildingDeque.clear();
         this.upperBuildingCard.clear();
         this.lowerBuildingCard.clear();
-        // Add Era I first so index-0 draws are always Era I cards
-        for (Era era : new Era[]{Era.I, Era.II, Era.III}) {
-            List<BuildingCard> cards = decksByEra.getOrDefault(era, Collections.emptyList());
-            this.buildingDeque.addAll(cards);
+
+        for (Era era : Era.values()) {
+            buildingDeque.addAll(decksByEra.getOrDefault(era, Collections.emptyList()));
         }
-        // Place Era I buildings into the upper row immediately (rulebook step 6a)
-        while (!buildingDeque.isEmpty() && buildingDeque.get(0).getEra() == Era.I) {
-            upperBuildingCard.add(buildingDeque.remove(0));
+
+        if (!buildingDeque.isEmpty()) {
+            Era firstEra = buildingDeque.get(0).getEra();
+            while (!buildingDeque.isEmpty() && buildingDeque.get(0).getEra() == firstEra) {
+                upperBuildingCard.add(buildingDeque.remove(0));
+            }
         }
+
         if (listener != null) {
             listener.onUpperRowRefilled(getUpperRowTotal());
         }
     }
-
     // ── Turn order / totem setup ─────────────────────────────────────────────
 
     /**
@@ -245,7 +247,7 @@ public class Dashboard {
 
     /** Removes a card from the upper (true) and lower row (false). Notifies listener. */
     public void removeCard(Card card, Player player, boolean fromUpper) {
-        if (card.getCardType() == CardType.BUILDING) {
+        if (card.isBuildingCard()) {
             if (fromUpper) upperBuildingCard.remove(card);
             else lowerBuildingCard.remove(card);
         } else {
@@ -253,8 +255,8 @@ public class Dashboard {
             else lowerRow.remove(card);
         }
 
-        boolean affectsPickability = card.getCardType() == CardType.BUILDING
-                || (card.getCardType() == CardType.CHARACTER
+        boolean affectsPickability = card.isBuildingCard()
+                || (card.isCharacterCard()
                 && card.givesDiscountOnBuildingPurchase() > 0);
 
         if (affectsPickability) {
@@ -320,16 +322,18 @@ public class Dashboard {
      * same event type → Era I before Era II; Sustentance always last.
      */
     public void resolveEvents(List<Player> players) {
-        List<EventCard> events = getLowerRow().stream()
-                .filter(c -> c.getCardType() == CardType.EVENT)
-                .map(c -> (EventCard) c)
-                .sorted(Comparator.comparingInt(EventCard::getPriority))
-                .collect(Collectors.toList());
-        for (EventCard event : events) {
+        for (EventCard event : extractEvents(getLowerRow())) {
             event.activateEffect(players, listener);
         }
     }
-
+    //ottenere solo eventi e ordinarli per priorità
+    private List<EventCard> extractEvents(List<Card> row) {
+        return row.stream()
+                .filter(Card::isEventCard)
+                .map(c -> (EventCard) c)
+                .sorted(Comparator.comparingInt(EventCard::getPriority))
+                .collect(Collectors.toList());
+    }
     /**
      * Discards all Character and Event cards from the lower row.
      * Building cards remain. Notifies listener.
@@ -360,20 +364,10 @@ public class Dashboard {
      * Draws (numPlayers + 4) cards from the tribal deck and adds them to the
      * upper row. Events are moved to the front. Notifies listener.
      */
+    //TODO CONFIG
     public void refillUpperRow(int numPlayers) {
         while (upperRow.size() < numPlayers + 4 && !deque.isEmpty()) {
             upperRow.add(deque.remove(0));
-        }
-        // Reorder: events first, then characters
-        int eventInsertPos = 0;
-        for (int i = 0; i < upperRow.size(); i++) {
-            Card card = upperRow.get(i);
-            if (card.getCardType() == CardType.EVENT) {
-                upperRow.remove(i);
-                upperRow.add(eventInsertPos, card);
-                eventInsertPos++;
-                i--;
-            }
         }
         if (listener != null) {
             listener.onUpperRowRefilled(new ArrayList<>(upperRow));
@@ -388,7 +382,7 @@ public class Dashboard {
     public void refillLowerRow(int numPlayers) {
         while (lowerRow.size() < numPlayers + 1 && !deque.isEmpty()) {
             Card card = deque.remove(0);
-            if (card.getCardType() == CardType.EVENT) {
+            if (card.isEventCard()) {
                 upperRow.add(card);
                 if (listener != null) {
                     listener.onUpperRowRefilled(new ArrayList<>(upperRow));
@@ -411,7 +405,7 @@ public class Dashboard {
         if (calculatedEra != null && calculatedEra.compareTo(lastKnownEra) > 0) {
             this.lastKnownEra = calculatedEra;
             List<BuildingCard> newEraBuildings = new ArrayList<>();
-            if (calculatedEra == Era.II || calculatedEra == Era.III) {
+            if (calculatedEra.requiresBuildingUpdate()) {
                 setBuildingUpperRowAndLowerRow();
                 newEraBuildings = new ArrayList<>(lowerBuildingCard);
             }
@@ -442,12 +436,9 @@ public class Dashboard {
      */
     public void resolveFinalRoundEvents(List<Player> players) {
         if (deque.isEmpty()) {
-            List<EventCard> events = Stream.concat(lowerRow.stream(), upperRow.stream())
-                    .filter(c -> c.getCardType() == CardType.EVENT)
-                    .map(c -> (EventCard) c)
-                    .sorted(Comparator.comparingInt(EventCard::getPriority))
-                    .collect(Collectors.toList());
-            for (EventCard event : events) {
+            List<Card> allVisible = new ArrayList<>(lowerRow);
+            allVisible.addAll(upperRow);
+            for (EventCard event : extractEvents(allVisible)) {
                 event.activateEffect(players, listener);
             }
         }

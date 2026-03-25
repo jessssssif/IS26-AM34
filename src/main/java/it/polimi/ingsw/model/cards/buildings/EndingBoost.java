@@ -3,18 +3,18 @@ package it.polimi.ingsw.model.cards.buildings;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.enums.BuildingName;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.Era;
 
 /**
  * EndingBoost building.
- * At end of game, grants extra PP equal to the sum of all Constructor end-game PP values
- * (effectively doubling the Constructor PP, since the Constructors also contribute their own PP).
+ * At end of game, grants extra Prestige equal to the sum of all Constructor end-game PP values
+ * (effectively doubling the Constructor Prestige, since the Constructors also contribute their own PP).
  */
 public class EndingBoost extends BuildingCard {
-
-    public EndingBoost(CardType type, Era era, BuildingName name, int cost) {
-        super(type, era, name, cost);
+    public EndingBoost(Era era, CardType cardType, BuildingName name, int cost) {
+        super(era, cardType, name, cost);
     }
 
     @Override

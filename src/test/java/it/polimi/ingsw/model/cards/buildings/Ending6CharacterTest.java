@@ -5,7 +5,7 @@ import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.BuildingName;
-import it.polimi.ingsw.model.enums.CardType;
+
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
@@ -69,7 +69,7 @@ class Ending6CharacterTest {
 
     private static final class TestCharacter extends CharacterCard {
         private TestCharacter(CharacterType type) {
-            super(CardType.CHARACTER, Era.I, type, 2);
+            super(Era.I, type, 2);
         }
     }
 

@@ -3,7 +3,7 @@ package it.polimi.ingsw.model;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.character.Constructor;
 import it.polimi.ingsw.model.enums.BuildingName;
-import it.polimi.ingsw.model.enums.CardType;
+
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
@@ -18,8 +18,8 @@ class PlayerCoreRulesTest {
     @Test
     void constructorDiscountComesFromConstructorsAndCostFloorsAtZero() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Constructor(CardType.CHARACTER, Era.I, CharacterType.CONSTRUCTOR, 2, 2, 1));
-        p.addCharacterCard(new Constructor(CardType.CHARACTER, Era.I, CharacterType.CONSTRUCTOR, 2, 3, 1));
+        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 2, 1));
+        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 3, 1));
 
         BuildingCard expensive = new BuildingCard(CardType.BUILDING, Era.I, BuildingName.EXTRA_TURN, 4);
         BuildingCard cheap = new BuildingCard(CardType.BUILDING, Era.I, BuildingName.EXTRA_TURN, 2);
@@ -33,7 +33,7 @@ class PlayerCoreRulesTest {
     void affordabilityUsesEffectiveBuildingCost() {
         Player p = new Player("p", Color.BLUE);
         p.addFood(1);
-        p.addCharacterCard(new Constructor(CardType.CHARACTER, Era.I, CharacterType.CONSTRUCTOR, 2, 1, 0));
+        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 1, 0));
 
         BuildingCard b = new BuildingCard(CardType.BUILDING, Era.I, BuildingName.HUNT_BOOST, 2);
         assertTrue(p.canAfford(b));

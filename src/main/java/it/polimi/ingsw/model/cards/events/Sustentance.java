@@ -3,6 +3,8 @@ package it.polimi.ingsw.model.cards.events;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.EventCard;
+import it.polimi.ingsw.model.cards.character.Picker;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
@@ -31,8 +33,8 @@ public class Sustentance extends EventCard {
 
     private final int pointLostPerCharacter;
 
-    public Sustentance(CardType cardType, Era era, EventCardType eventCardType, int pointLostPerCharacter) {
-        super(cardType, era, eventCardType);
+    public Sustentance(Era era, CardType cardType, EventCardType eventCardType, int pointLostPerCharacter) {
+        super(era, cardType, eventCardType);
         this.pointLostPerCharacter = pointLostPerCharacter;
     }
 
@@ -50,7 +52,7 @@ public class Sustentance extends EventCard {
 
     private static int foodNeeded(Player player) {
         int characters = player.getCharacterDeque().size();
-        int discount = player.countCharactersByType(CharacterType.PICKER) * ConfigLoader.getInt("picker.bonus", 0);
+        int discount = Picker.countIn(player.getCharacterDeque()) * ConfigLoader.getInt("picker.bonus", 0);
         discount += player.getBuildingDeque().stream()
                 .mapToInt(b -> b.getSustentanceDiscount(player.getCharacterDeque()))
                 .sum();

@@ -13,8 +13,9 @@ import it.polimi.ingsw.utility.ConfigLoader;
  */
 public class ShamanDominance extends BuildingCard {
 
-    public ShamanDominance(CardType type, Era era, BuildingName name, int cost) {
-        super(type, era, name, cost);
+
+    public ShamanDominance(Era era, CardType cardType, BuildingName name, int cost) {
+        super(era, cardType, name, cost);
     }
 
     @Override

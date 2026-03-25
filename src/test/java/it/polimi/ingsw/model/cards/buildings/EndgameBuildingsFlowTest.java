@@ -6,7 +6,7 @@ import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.character.Constructor;
 import it.polimi.ingsw.model.enums.BuildingName;
-import it.polimi.ingsw.model.enums.CardType;
+
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
@@ -23,8 +23,8 @@ class EndgameBuildingsFlowTest {
         player.setListener(listener);
 
         // Base character scoring contributors.
-        player.addCharacterCard(new Constructor(CardType.CHARACTER, Era.I, CharacterType.CONSTRUCTOR, 2, 0, 3));
-        player.addCharacterCard(new Constructor(CardType.CHARACTER, Era.I, CharacterType.CONSTRUCTOR, 2, 0, 4));
+        player.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 0, 3));
+        player.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 0, 4));
         player.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
         player.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
         player.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
@@ -33,7 +33,7 @@ class EndgameBuildingsFlowTest {
         // Buildings with end-game effects.
         player.addBuildingCard(new EndingBoost(CardType.BUILDING, Era.I, BuildingName.ENDING_BOOST, 0));
         player.addBuildingCard(new EndingCharacters(
-                CardType.BUILDING, Era.I, BuildingName.ENDING_CHARACTERS, 0, CharacterType.HUNTER, 2));
+                CardType.BUILDING, Era.I, BuildingName.ENDING_CHARACTERS, 0, CharacterType.HUNTER, 2, matcher));
         player.addBuildingCard(new SetEndingPoints(CardType.BUILDING, Era.I, BuildingName.SET_ENDING_POINTS, 0));
 
         int total = player.calculateEndGamePrestige();
@@ -47,7 +47,7 @@ class EndgameBuildingsFlowTest {
 
     private static final class TestCharacter extends CharacterCard {
         private TestCharacter(CharacterType type) {
-            super(CardType.CHARACTER, Era.I, type, 2);
+            super(Era.I, type, 2);
         }
     }
 

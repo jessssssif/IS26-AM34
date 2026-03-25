@@ -3,7 +3,7 @@ package it.polimi.ingsw.model.dashboard;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.events.Hunt;
 import it.polimi.ingsw.model.cards.events.Sustentance;
-import it.polimi.ingsw.model.enums.CardType;
+
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.model.enums.EventCardType;
@@ -80,7 +80,7 @@ class EventOrderingTest {
         private List<String> sink;
 
         private TrackingEvent(Era era, EventCardType type, int tag) {
-            super(CardType.EVENT, era, type, 0);
+            super(era, type, 0);
             this.tag = tag;
         }
 
@@ -98,7 +98,7 @@ class EventOrderingTest {
         private List<String> sink;
 
         private TrackingSustenance(Era era, int tag) {
-            super(CardType.EVENT, era, EventCardType.SUSTENANCE, 1);
+            super(era, EventCardType.SUSTENANCE, 1);
             this.tag = tag;
         }
 

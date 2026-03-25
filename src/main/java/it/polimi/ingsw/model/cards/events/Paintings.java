@@ -2,7 +2,10 @@ package it.polimi.ingsw.model.cards.events;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
+import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.EventCard;
+import it.polimi.ingsw.model.cards.character.Artist;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
@@ -34,8 +37,9 @@ public class Paintings extends EventCard {
 
     /** prestige gained per Artist if the player is above maxArtists. */
     private final int prestigeGain;
-    public Paintings(CardType cardType, Era era, EventCardType eventCardType, int maxArtists, int prestigeLoss, int prestigeGain) {
-        super(cardType, era, eventCardType);
+
+    public Paintings(Era era, CardType cardType, EventCardType eventCardType, int maxArtists, int prestigeLoss, int prestigeGain) {
+        super(era, cardType, eventCardType);
         this.maxArtists = maxArtists;
         this.prestigeLoss = prestigeLoss;
         this.prestigeGain = prestigeGain;
@@ -45,7 +49,7 @@ public class Paintings extends EventCard {
     public void activateEffect(List<Player> players, DashBoardListener listener) {
         Map<Player, Integer> prestigeChanged = new LinkedHashMap<>();
         for (Player p : players) {
-            int artists = p.countCharactersByType(CharacterType.ARTIST);
+            int artists = Artist.countIn(p.getCharacterDeque());
             int delta = 0;
             if (artists <= maxArtists) {
                 // too few artists: lose prestige

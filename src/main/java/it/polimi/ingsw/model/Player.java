@@ -3,14 +3,13 @@ package it.polimi.ingsw.model;
 import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
-import it.polimi.ingsw.model.cards.character.Inventor;
-import it.polimi.ingsw.model.cards.character.Shaman;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Represents a player in the game.
@@ -145,20 +144,13 @@ public class Player {
      * when a Hunter with the meal icon is picked.
      */
     public void triggerHunterMealBonus() {
-        int hunters = countCharactersByType(CharacterType.HUNTER);
+        int hunters = (int) characterDeque.stream()
+                .filter(CharacterCard::isHunter)
+                .count();
         addFood(hunters);
     }
 
     // ── Event-resolution queries ─────────────────────────────────────────────
-
-    /** Counts characters of the given type in the tribe. */
-    public int countCharactersByType(CharacterType type) {
-        int count = 0;
-        for (CharacterCard c : characterDeque) {
-            if (c.getCharacterType() == type) count++;
-        }
-        return count;
-    }
 
     /**
      * Returns the total Shaman star icons in the tribe,
@@ -167,9 +159,7 @@ public class Player {
     public int countShamanStars() {
         int stars = 0;
         for (CharacterCard c : characterDeque) {
-            if (c.getCharacterType() == CharacterType.SHAMAN) {
-                stars += ((Shaman) c).getStars();
-            }
+            stars += c.getStars();
         }
         for (BuildingCard b : buildingDeque) {
             stars += b.getShamanStarBonus();
@@ -206,7 +196,10 @@ public class Player {
     public int getPaintingFoodBonusFromBuildings() {
         int bonus = 0;
         for (BuildingCard b : buildingDeque) {
-            bonus += b.getPaintingFoodPerArtist() * countCharactersByType(CharacterType.ARTIST);
+            int artists = (int) characterDeque.stream()
+                    .filter(CharacterCard::isArtist)
+                    .count();
+            bonus += b.getPaintingFoodPerArtist() * artists;
         }
         return bonus;
     }
@@ -235,7 +228,6 @@ public class Player {
      *   <li>Each Building: its {@code calculateEndGamePrestige(player)} value</li>
      * </ul>
      */
-    // ATTENZIONE ISTANCEOF
     public int calculateEndGamePrestige() {
         int total = 0;
 
@@ -245,26 +237,30 @@ public class Player {
         }
 
         // Inventors: inventorCount * distinct invention icon count.
+        // sfrutto il fatto che getInventorIcon() restituisce null per non-Inventors, così filtro direttamente i non null
         long inventorCount = characterDeque.stream()
-                .filter(c -> c.getCharacterType() == CharacterType.INVENTOR)
+                .map(CharacterCard::getIcon)
+                .filter(Objects::nonNull)
                 .count();
         long distinctIcons = characterDeque.stream()
-                .filter(c -> c.getCharacterType() == CharacterType.INVENTOR)
-                .map(c -> ((Inventor) c).getIcon())
+                .map(CharacterCard::getIcon)
+                .filter(Objects::nonNull)
                 .distinct().count();
         total += (int) (inventorCount * distinctIcons);
 
-        // Artists: 10 PP every 2 Artists.
-        int artistCount = countCharactersByType(CharacterType.ARTIST);
+        // Artists: 10 Prestige every 2 Artists.
+        int artistCount = (int) characterDeque.stream()
+                .filter(CharacterCard::isArtist)
+                .count();
         //TODO config
         total += (artistCount / 2) * 10;
 
         // Buildings: delegate to each building and notify listener for MVC updates.
         for (BuildingCard b : buildingDeque) {
-            int buildingPP = b.calculateEndGamePrestige(this);
-            total += buildingPP;
+            int buildingPrestige = b.calculateEndGamePrestige(this);
+            total += buildingPrestige;
             if (listener != null) {
-                listener.onEndGameBuildingEffectComputed(this, b, buildingPP);
+                listener.onEndGameBuildingEffectComputed(this, b, buildingPrestige);
             }
         }
         return total;

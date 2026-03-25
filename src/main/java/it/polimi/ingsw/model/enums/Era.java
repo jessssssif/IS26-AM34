@@ -11,4 +11,10 @@ public enum Era {
     public int toNumber() {
         return number;
     }
+    public boolean requiresBuildingUpdate() {
+        return this == II || this == III;
+    }
+    public boolean isInitiallyVisible() {
+        return this == I;
+    }
 }

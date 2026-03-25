@@ -4,6 +4,7 @@ import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.BuildingName;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
@@ -20,16 +21,13 @@ import java.util.Map;
 public class Ending6Character extends BuildingCard {
     private static final int POINTS_PER_SET = 6;
     /** Counts only characters acquired after this building is acquired. */
-    private final Map<CharacterType, Integer> charactersPickedAfterBuilding = new EnumMap<>(CharacterType.class);
     private int lastComputedSets = 0;
     private int lastComputedPrestige = 0;
 
-    public Ending6Character(CardType type, Era era, BuildingName name, int cost) {
-        super(type, era, name, cost);
-        for (CharacterType t : CharacterType.values()) {
-            charactersPickedAfterBuilding.put(t, 0);
-        }
+    public Ending6Character(Era era, CardType cardType, BuildingName name, int cost) {
+        super(era, cardType, name, cost);
     }
+
     @Override
     public int calculateEndGamePrestige(Player player) {
         Map<CharacterType, Integer> counts = new EnumMap<>(CharacterType.class);

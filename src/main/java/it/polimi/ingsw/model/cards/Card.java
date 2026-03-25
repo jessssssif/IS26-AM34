@@ -15,15 +15,13 @@ import it.polimi.ingsw.model.enums.Era;
  * or deferred to event resolution / end of game.
  */
 public abstract class Card {
-
-    private final CardType cardType;
     private final Era era;
+    private final CardType cardType;
 
-    protected Card(CardType cardType, Era era) {
-        this.cardType = cardType;
+    public Card(Era era, CardType cardType) {
         this.era = era;
+        this.cardType = cardType;
     }
-
 
     /**
      * Returns whether this card can currently be picked by {@code player}.
@@ -52,11 +50,6 @@ public abstract class Card {
      * @param player the player who picked the card
      */
 
-    /**
-     * Returns the food discount this card provides on building purchases.
-     * Default is {@code 0}; overridden by Constructors.
-     */
-
     public void activateOnPickEffect(Player player) {
         // no-op by default
     }
@@ -67,6 +60,10 @@ public abstract class Card {
     public int givesDiscountOnBuildingPurchase() {
         return 0;
     }
+
+    public boolean isBuildingCard() { return false; }
+    public boolean isCharacterCard() { return false; }
+    public boolean isEventCard() { return false; }
 
     public CardType getCardType() {
         return cardType;

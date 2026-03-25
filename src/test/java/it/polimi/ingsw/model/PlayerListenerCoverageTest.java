@@ -6,7 +6,7 @@ import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.buildings.SetEndingPoints;
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.enums.BuildingName;
-import it.polimi.ingsw.model.enums.CardType;
+
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
@@ -23,7 +23,7 @@ class PlayerListenerCoverageTest {
         p.setListener(listener);
 
         p.addFood(5);
-        p.addCharacterCard(new Hunter(CardType.CHARACTER, Era.I, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
         p.addBuildingCard(new SetEndingPoints(CardType.BUILDING, Era.I, BuildingName.SET_ENDING_POINTS, 2));
         p.removeFood(1);
         p.addPrestige(2);

@@ -5,7 +5,7 @@ import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.buildings.DiscoutSustentance;
 import it.polimi.ingsw.model.cards.character.Picker;
 import it.polimi.ingsw.model.enums.BuildingName;
-import it.polimi.ingsw.model.enums.CardType;
+
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
@@ -25,7 +25,7 @@ class SustentanceEventTest {
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
         p.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
 
-        Sustentance s = new Sustentance(CardType.EVENT, Era.I, EventCardType.SUSTENANCE, 2);
+        Sustentance s = new Sustentance(Era.I, EventCardType.SUSTENANCE, 2);
         s.activateEffect(List.of(p), null);
 
         assertEquals(0, p.getFood());     // must pay the available food
@@ -36,13 +36,13 @@ class SustentanceEventTest {
     void appliesPickerAndBuildingTypeDiscounts() {
         Player p = new Player("p", Color.BLUE);
         p.addFood(0);
-        p.addCharacterCard(new Picker(CardType.CHARACTER, Era.I, CharacterType.PICKER, 2, 3));
+        p.addCharacterCard(new Picker(Era.I, CharacterType.PICKER, 2, 3));
         p.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
         p.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
         p.addBuildingCard(new DiscoutSustentance(
                 CardType.BUILDING, Era.I, BuildingName.DISCOUNT_SUSTENTANCE, 0, CharacterType.ARTIST));
 
-        Sustentance s = new Sustentance(CardType.EVENT, Era.I, EventCardType.SUSTENANCE, 3);
+        Sustentance s = new Sustentance(Era.I, EventCardType.SUSTENANCE, 3);
         s.activateEffect(List.of(p), null);
 
         // food needed: characters(3) - picker(3) - artistBuilding(2) => 0
@@ -52,7 +52,7 @@ class SustentanceEventTest {
 
     private static final class TestCharacter extends CharacterCard {
         private TestCharacter(CharacterType type) {
-            super(CardType.CHARACTER, Era.I, type, 2);
+            super(Era.I, type, 2);
         }
     }
 }

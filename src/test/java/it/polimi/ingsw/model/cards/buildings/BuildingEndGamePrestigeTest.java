@@ -3,6 +3,7 @@ package it.polimi.ingsw.model.cards.buildings;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.character.Constructor;
 import it.polimi.ingsw.model.enums.*;
+import it.polimi.ingsw.model.cards.CharacterCard;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,13 +24,13 @@ class BuildingEndGamePrestigeTest {
     @Test
     void endingCharactersScoresPPPerMatchingType() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Constructor(CardType.CHARACTER, Era.I, CharacterType.CONSTRUCTOR, 2, 0, 0));
-        p.addCharacterCard(new Constructor(CardType.CHARACTER, Era.I, CharacterType.CONSTRUCTOR, 2, 0, 0));
+        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 0, 0));
+        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 0, 0));
 
         EndingCharacters b = new EndingCharacters(
                 CardType.BUILDING, Era.I, BuildingName.ENDING_CHARACTERS, 0,
-                CharacterType.CONSTRUCTOR, 3);
-        assertEquals(6, b.calculateEndGamePrestige(p)); // 2 constructors × 3 PP
+                3, CharacterCard::isConstructor);
+        assertEquals(6, b.calculateEndGamePrestige(p));
     }
 
     @Test
@@ -37,7 +38,7 @@ class BuildingEndGamePrestigeTest {
         Player p = new Player("p", Color.RED);
         EndingCharacters b = new EndingCharacters(
                 CardType.BUILDING, Era.I, BuildingName.ENDING_CHARACTERS, 0,
-                CharacterType.HUNTER, 5);
+                5, CharacterCard::isHunter);
         assertEquals(0, b.calculateEndGamePrestige(p));
     }
 
@@ -46,8 +47,8 @@ class BuildingEndGamePrestigeTest {
     @Test
     void endingBoostSumsConstructorEndGamePP() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Constructor(CardType.CHARACTER, Era.I, CharacterType.CONSTRUCTOR, 2, 0, 3));
-        p.addCharacterCard(new Constructor(CardType.CHARACTER, Era.I, CharacterType.CONSTRUCTOR, 2, 0, 4));
+        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 0, 3));
+        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 0, 4));
 
         EndingBoost b = new EndingBoost(CardType.BUILDING, Era.I, BuildingName.ENDING_BOOST, 0);
         // EndingBoost sums getEndGamePrestige() of all character cards (returns 0 for non-Constructors)
@@ -89,8 +90,8 @@ class BuildingEndGamePrestigeTest {
     @Test
     void discoutSustentanceCountsTargetTypeOnly() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Constructor(CardType.CHARACTER, Era.I, CharacterType.CONSTRUCTOR, 2, 0, 0));
-        p.addCharacterCard(new Constructor(CardType.CHARACTER, Era.I, CharacterType.CONSTRUCTOR, 2, 0, 0));
+        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 0, 0));
+        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 0, 0));
 
         DiscoutSustentance b = new DiscoutSustentance(
                 CardType.BUILDING, Era.I, BuildingName.DISCOUNT_SUSTENTANCE, 0,

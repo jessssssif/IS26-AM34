@@ -2,10 +2,14 @@ package it.polimi.ingsw.model.cards.buildings;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
+import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.BuildingName;
+
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
+
+import java.util.function.Predicate;
 
 /**
  * EndingCharacters building.
@@ -14,25 +18,22 @@ import it.polimi.ingsw.model.enums.Era;
  */
 public class EndingCharacters extends BuildingCard {
 
-    /** The character type that scores PP at end of game. */
-    private final CharacterType targetType;
-
     /** PP awarded per character of {@code targetType}. */
-    private final int ppPerCharacter;
-    private int lastComputedMatchingCharacters = 0;
-    private int lastComputedPrestige = 0;
+    private final int prestigePerCharacter;
+    /** Character type */
+    private final Predicate<CharacterCard> matcher;
 
-    public EndingCharacters(CardType type, Era era, BuildingName name,
-                            int cost, CharacterType targetType, int ppPerCharacter) {
-        super(type, era, name, cost);
-        this.targetType = targetType;
-        this.ppPerCharacter = ppPerCharacter;
+    public EndingCharacters(Era era, CardType cardType, BuildingName name, int cost, int prestigePerCharacter, Predicate<CharacterCard> matcher) {
+        super(era, cardType, name, cost);
+        this.prestigePerCharacter = prestigePerCharacter;
+        this.matcher = matcher;
     }
 
     @Override
     public int calculateEndGamePrestige(Player player) {
-        lastComputedMatchingCharacters = player.countCharactersByType(targetType);
-        lastComputedPrestige = lastComputedMatchingCharacters * ppPerCharacter;
-        return lastComputedPrestige;
+        long count = player.getCharacterDeque().stream()
+                .filter(matcher)
+                .count();
+        return (int) count * prestigePerCharacter;
     }
 }
