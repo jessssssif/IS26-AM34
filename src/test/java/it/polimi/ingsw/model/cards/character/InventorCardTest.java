@@ -11,7 +11,7 @@ class InventorCardTest {
     @Test
     void singleInventorSingleIconScoresOne() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
         // 1 inventor × 1 distinct icon = 1 PP
         assertEquals(1, p.calculateEndGamePrestige());
     }
@@ -19,8 +19,8 @@ class InventorCardTest {
     @Test
     void twoInventorsSameIconScoresTwo() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
         // 2 inventors × 1 distinct icon = 2 PP
         assertEquals(2, p.calculateEndGamePrestige());
     }
@@ -28,8 +28,8 @@ class InventorCardTest {
     @Test
     void twoInventorsDifferentIconsScoresFour() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.DOLL));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.DOLL));
         // 2 inventors × 2 distinct icons = 4 PP
         assertEquals(4, p.calculateEndGamePrestige());
     }
@@ -37,9 +37,9 @@ class InventorCardTest {
     @Test
     void threeInventorsTwoDistinctIconsScoresNine() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.DOLL));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.DOLL));
         // 3 inventors × 2 distinct icons = 6 PP
         assertEquals(6, p.calculateEndGamePrestige());
     }
@@ -52,7 +52,7 @@ class InventorCardTest {
 
     @Test
     void inventorIconGetterPreservesValue() {
-        Inventor inv = new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.DOLL);
+        Inventor inv = new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.DOLL);
         assertEquals(InventorIcon.DOLL, inv.getIcon());
     }
 }

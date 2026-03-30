@@ -1,13 +1,15 @@
 package it.polimi.ingsw.controller.phases;
 
+import it.polimi.ingsw.controller.listener.EventHandler;
+import it.polimi.ingsw.controller.listener.EventHandlerImpl;
 import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
-import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
 
 import java.util.List;
+
 /**
  * Manages the action phase of a round: cycles through all players
  * in offer-track order (left to right) and delegates each turn
@@ -23,54 +25,67 @@ public class RoundController {
     private final Dashboard dashboard;
     private final PlayerController playerTurn;
     private final PhaseCallback onRoundEnded;
+    private final EventHandler eventHandler;
+
     private Player extraTurnPlayer = null;
 
     // ── Phase tracking ────────────────────────────────────────────────────
+
     /** Counts how many players have completed Phase 1 (totem placement). */
     private int placementsThisRound = 0;
 
     /** Counts how many players have completed Phase 2 (action + return). */
     private int actionsResolvedThisRound = 0;
 
-    /**
-     * Tracks how many cards the current Phase-2 player has picked so far
-     * from each row. Reset when a new Phase-2 turn begins.
-     * Key: playerNickname → [pickedFromUpper, pickedFromLower]
-     */
-    private int currentPlayerUpperPicks  = 0;
-    private int currentPlayerLowerPicks  = 0;
+    private int currentPlayerUpperPicks = 0;
+    private int currentPlayerLowerPicks = 0;
+
     /** Fixed left-to-right offer-track order captured at Phase-2 start. */
     private List<Player> actionOrder = List.of();
 
+    // ── Constructors ──────────────────────────────────────────────────────
+
+    /** Backward-compatible constructor — creates a default {@link EventHandlerImpl}. */
     public RoundController(List<Player> players,
-                            Dashboard dashboard,
-                            PhaseCallback onRoundEnded,
-                            PlayerListener playerListener) {
+                           Dashboard dashboard,
+                           PhaseCallback onRoundEnded,
+                           PlayerListener playerListener) {
+        this(players, dashboard, onRoundEnded, playerListener, new EventHandlerImpl());
+    }
+
+    public RoundController(List<Player> players,
+                           Dashboard dashboard,
+                           PhaseCallback onRoundEnded,
+                           PlayerListener playerListener,
+                           EventHandler eventHandler) {
         this.players      = players;
         this.dashboard    = dashboard;
         this.onRoundEnded = onRoundEnded;
+        this.eventHandler = eventHandler;
         this.playerTurn   = new PlayerController(dashboard, playerListener);
     }
 
     // ── Public entry points ───────────────────────────────────────────────
 
     /**
-     * Phase 1: handles totem placement for a player.
-     * Order: determined by current leaderboard positions (top→bottom).
+     * Notifies a player that they have an extra pick (ExtraTurn building).
+     * Called by {@link it.polimi.ingsw.model.cards.buildings.ExtraTurn}.
      */
     public void startExtraTurnAction(Player player) {
         extraTurnPlayer = player;
-        System.out.println("[→ " + player.getNickname() + "] {\"event\":\"EXTRA_TURN_ACTION\"}");
+        eventHandler.AddEvent("event",     "EXTRA_TURN_ACTION");
+        eventHandler.AddEvent("recipient", player.getNickname());
+        eventHandler.SendAllEvents();
     }
-    // called by client when he picks the card for the extra turn action
+
+    /** Called by client when they pick the card for the extra turn. */
     public void handleExtraCardPick(String nickname, Card card) {
         if (extraTurnPlayer == null || !extraTurnPlayer.getNickname().equals(nickname)) {
             sendError(nickname, "Not your extra turn.");
             return;
         }
         try {
-            //always upperRow
-            playerTurn.pickCard(extraTurnPlayer, card, true);
+            playerTurn.pickCard(extraTurnPlayer, card, true);  // always upper row
             extraTurnPlayer = null;
             onRoundEnded.execute();
         } catch (Exception e) {
@@ -79,8 +94,8 @@ public class RoundController {
     }
 
     /**
-     * Phase 1: handles totem placement for a player.
-     * Order: determined by current leaderboard positions (top → bottom).
+     * Phase 1: handles totem placement.
+     * Order: leaderboard (top → bottom).
      */
     public void handleTotemPlacement(String nickname, OfferCard chosenOffer) {
         Player player = findByNickname(nickname);
@@ -94,17 +109,21 @@ public class RoundController {
         playerTurn.placeTotem(player, chosenOffer);
         placementsThisRound++;
 
-        System.out.println("[→ BROADCAST] {\"event\":\"TOTEM_PLACED\","
-                + "\"nickname\":\"" + nickname
-                + "\",\"tileIndex\":" + chosenOffer.getLetterOrder() + "}");
+        // Broadcast: totem placed (model listener already fired onTotemPlaced,
+        // but that is a model-state event; this is a phase-flow confirmation)
+        eventHandler.AddEvent("event",     "TOTEM_PLACED");
+        eventHandler.AddEvent("nickname",  nickname);
+        eventHandler.AddEvent("tileIndex", chosenOffer.getLetterOrder());
+        eventHandler.SendAllEvents();
 
         if (placementsThisRound < players.size()) {
-            // Notify next player to place
+            // Prompt the next player in leaderboard order
             List<Player> order = dashboard.getPlayersInTurnOrder(players);
             if (!order.isEmpty()) {
                 Player next = order.get(0);
-                System.out.println("[→ " + next.getNickname() + "] "
-                        + "{\"event\":\"PLACE_YOUR_TOTEM\"}");
+                eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
+                eventHandler.AddEvent("recipient", next.getNickname());
+                eventHandler.SendAllEvents();
             }
         } else {
             startPhase2();
@@ -112,9 +131,9 @@ public class RoundController {
     }
 
     /**
-     * Phase 2: handles a card pick for a player.
-     * Order: offer-track order (left→right).
-     * Enforces pick limits per tile (picksFromUpper / picksFromLower).
+     * Phase 2: handles a card pick.
+     * Order: offer-track order (left → right).
+     * Enforces pick limits per tile.
      */
     public void handleCardPick(String nickname, Card card, boolean fromUpperRow) {
         Player player = findByNickname(nickname);
@@ -131,7 +150,6 @@ public class RoundController {
             return;
         }
 
-        // Enforce pick limits
         if (fromUpperRow && currentPlayerUpperPicks >= tile.getPicksFromUpper()) {
             sendError(nickname, "You have already picked the maximum "
                     + tile.getPicksFromUpper() + " card(s) from the upper row.");
@@ -149,11 +167,12 @@ public class RoundController {
             if (fromUpperRow) currentPlayerUpperPicks++;
             else              currentPlayerLowerPicks++;
 
-            System.out.println("[→ " + nickname + "] "
-                    + "{\"event\":\"CARD_PICKED\","
-                    + "\"card\":\"" + card.getCardType()
-                    + "\",\"food\":" + player.getFood()
-                    + ",\"prestige\":" + player.getPrestige() + "}");
+            eventHandler.AddEvent("event",     "CARD_PICKED");
+            eventHandler.AddEvent("recipient", nickname);
+            eventHandler.AddEvent("card",      card.getCardType().name());
+            eventHandler.AddEvent("food",      player.getFood());
+            eventHandler.AddEvent("prestige",  player.getPrestige());
+            eventHandler.SendAllEvents();
 
         } catch (Exception e) {
             sendError(nickname, e.getMessage());
@@ -172,28 +191,29 @@ public class RoundController {
             sendError(nickname, "Not your turn.");
             return;
         }
-        //TODO capire se utile
-        // Mandatory pick enforcement
-//        OfferCard tile = dashboard.getOfferCardForPlayer(player);
-//        if (tile != null) {
-//            boolean upperSatisfied = currentPlayerUpperPicks >= tile.getPicksFromUpper()
-//                    || dashboard.getUpperRowTotal().stream()
-//                    .noneMatch(c -> c.getCardType() == CardType.CHARACTER);
-//            boolean lowerSatisfied = currentPlayerLowerPicks >= tile.getPicksFromLower()
-//                    || dashboard.getLowerRowTotal().stream()
-//                    .noneMatch(c -> c.getCardType() == CardType.CHARACTER);
-//            if (!upperSatisfied || !lowerSatisfied) {
-//                sendError(nickname,
-//                        "You must pick all available Character cards before ending your turn.");
-//                return;
-//            }
-//        }
+
+        // Mandatory pick enforcement (rulebook p.4):
+        // "Se, invece, ci sono ancora carte Personaggio disponibili, dovete prenderle."
+        // If picks remain on the tile AND character cards are available in the row → must pick.
+        // Buildings are always optional, but do NOT exempt from picking characters.
+        OfferCard tile = dashboard.getOfferCardForPlayer(player);
+        if (tile != null) {
+            boolean upperViolation = currentPlayerUpperPicks < tile.getPicksFromUpper()
+                    && dashboard.getUpperRowTotal().stream().anyMatch(Card::isCharacterCard);
+            boolean lowerViolation = currentPlayerLowerPicks < tile.getPicksFromLower()
+                    && dashboard.getLowerRowTotal().stream().anyMatch(Card::isCharacterCard);
+            if (upperViolation || lowerViolation) {
+                sendError(nickname, "You must pick all available Character cards before ending your turn.");
+                return;
+            }
+        }
 
         playerTurn.returnTotem(player);
 
-        System.out.println("[→ " + nickname + "] "
-                + "{\"event\":\"TURN_ENDED\","
-                + "\"food\":" + player.getFood() + "}");
+        eventHandler.AddEvent("event",     "TURN_ENDED");
+        eventHandler.AddEvent("recipient", nickname);
+        eventHandler.AddEvent("food",      player.getFood());
+        eventHandler.SendAllEvents();
 
         advanceAction();
     }
@@ -203,37 +223,20 @@ public class RoundController {
      * Called by {@link EventStartController} after event resolution.
      */
     public void resetForNewRound() {
-        placementsThisRound       = 0;
-        actionsResolvedThisRound  = 0;
-        currentPlayerUpperPicks   = 0;
-        currentPlayerLowerPicks   = 0;
-        actionOrder               = List.of();
+        placementsThisRound      = 0;
+        actionsResolvedThisRound = 0;
+        currentPlayerUpperPicks  = 0;
+        currentPlayerLowerPicks  = 0;
+        actionOrder              = List.of();
     }
-
-   /* *//**
-     * Broadcasts the pickable state for all visible cards to a player.
-     * Called after every pick and after every dashboard refresh.
-     *//*
-    public void broadcastPickableState(Player player) {
-        List<CardPickableState> states = dashboard.getPickableStates(player);
-        String cardsJson = states.stream()
-                .map(s -> "{\"label\":\"" + s.card.getLabel()
-                        + "\",\"pickable\":" + s.pickable
-                        + ",\"row\":\"" + (s.fromUpperRow ? "UPPER" : "LOWER") + "\"}")
-                .collect(Collectors.joining(",", "[", "]"));
-
-        System.out.println("[→ " + player.getNickname() + "] "
-                + "{\"event\":\"PICKABLE_STATE\",\"cards\":" + cardsJson + "}");
-    }*/
 
     // ── Private helpers ───────────────────────────────────────────────────
 
-    /**
-     * Transition from Phase 1 to Phase 2.
-     * Notifies the first player in offer-track order to begin their action.
-     */
+    /** Transition from Phase 1 to Phase 2. */
     private void startPhase2() {
-        System.out.println("[→ BROADCAST] {\"event\":\"ALL_TOTEMS_PLACED\"}");
+        eventHandler.AddEvent("event", "ALL_TOTEMS_PLACED");
+        eventHandler.SendAllEvents();
+
         actionOrder = dashboard.getPlayersInOfferOrder(players);
         if (!actionOrder.isEmpty()) {
             Player first = actionOrder.get(0);
@@ -243,15 +246,14 @@ public class RoundController {
     }
 
     /**
-     * Applies the offer tile's food action (tile A only: 3 food).
-     * All other tiles have foodAction = 0.
+     * Applies the food bonus from the offer tile (tile A: 3 food in 5-player games).
+     * All other tiles have food = 0.
      */
     private void applyOfferTileFood(Player player) {
         OfferCard tile = dashboard.getOfferCardForPlayer(player);
         if (tile != null && tile.getFood() > 0) {
             player.addFood(tile.getFood());
-            System.out.println("[→ " + player.getNickname() + "] "
-                    + "{\"event\":\"TILE_FOOD\",\"food\":" + player.getFood() + "}");
+            // onFoodChanged listener will fire automatically via Player → PlayerListener
         }
     }
 
@@ -261,9 +263,7 @@ public class RoundController {
         currentPlayerLowerPicks = 0;
 
         if (actionsResolvedThisRound >= players.size()) {
-            // All players have resolved their actions.
-            // Check ExtraTurn buildings NOW — after all totems returned, before end-of-round.
-            // (Rulebook appendix: "dopo aver risolto tutte le azioni ... e prima della fase Fine del Round")
+            // All players resolved — check ExtraTurn buildings before end-of-round events
             checkExtraTurns();
         } else {
             if (actionsResolvedThisRound < actionOrder.size()) {
@@ -275,10 +275,9 @@ public class RoundController {
     }
 
     /**
-     * Checks all players for ExtraTurn buildings.
-     * If any player is granted an extra pick, flow pauses here until
-     * handleExtraCardPick is called for that player, which then calls onRoundEnded.
-     * If no extra turn is triggered, proceeds directly to onRoundEnded.
+     * Checks all players for ExtraTurn buildings (rulebook appendix).
+     * If any player is granted an extra pick, flow pauses until
+     * {@link #handleExtraCardPick} is called; otherwise proceeds to onRoundEnded.
      */
     private void checkExtraTurns() {
         for (Player p : players) {
@@ -291,28 +290,18 @@ public class RoundController {
     }
 
     private void notifyYourTurn(Player player) {
-        System.out.println("[→ " + player.getNickname() + "] "
-                + "{\"event\":\"YOUR_TURN\","
-                + "\"food\":" + player.getFood()
-                + ",\"prestige\":" + player.getPrestige() + "}");
-        //broadcastPickableState(player);
+        eventHandler.AddEvent("event",     "YOUR_TURN");
+        eventHandler.AddEvent("recipient", player.getNickname());
+        eventHandler.AddEvent("food",      player.getFood());
+        eventHandler.AddEvent("prestige",  player.getPrestige());
+        eventHandler.SendAllEvents();
     }
 
-    /**
-     * Phase 1 turn check: is it this player's turn to PLACE their totem?
-     * Uses the leaderboard order (top→bottom), which is STILL populated
-     * at the start of Phase 1 (slots cleared one by one as players place).
-     */
     private boolean isCurrentPlacementPlayer(Player player) {
         List<Player> order = dashboard.getPlayersInTurnOrder(players);
-        if (order.isEmpty()) return false;
-        return order.get(0).equals(player);
+        return !order.isEmpty() && order.get(0).equals(player);
     }
 
-    /**
-     * Phase 2 turn check: is it this player's turn to RESOLVE their action?
-     * Uses the offer-track order (left→right).
-     */
     private boolean isCurrentActionPlayer(Player player) {
         if (actionsResolvedThisRound >= actionOrder.size()) return false;
         return actionOrder.get(actionsResolvedThisRound).equals(player);
@@ -326,7 +315,9 @@ public class RoundController {
     }
 
     private void sendError(String nickname, String message) {
-        System.out.println("[→ " + nickname + "] "
-                + "{\"event\":\"ERROR\",\"message\":\"" + message + "\"}");
+        eventHandler.AddEvent("event",     "ERROR");
+        eventHandler.AddEvent("recipient", nickname);
+        eventHandler.AddEvent("message",   message);
+        eventHandler.SendAllEvents();
     }
 }

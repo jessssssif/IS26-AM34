@@ -64,6 +64,11 @@
     "cost": 3,
     "targetType": "INVENTOR"
   },
+  {
+    "name": "HUNT_BOOST",
+    "era": "II",
+    "cost": 5
+  },
 
   {
     "name": "ENDING6CHARACTER",
@@ -99,5 +104,15 @@
     "era": "III",
     "cost": 5,
     "food": 5
+  },
+  {
+    "name": "PAINTING_BOOST",
+    "era": "III",
+    "cost": 4
+  },
+  {
+    "name": "RITUAL_SHIELD",
+    "era": "III",
+    "cost": 4
   }
 ]

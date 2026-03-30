@@ -1,4 +1,4 @@
-package it.polimi.ingsw.utility.factory;
+package it.polimi.ingsw.utility.json;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.EventCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
@@ -8,6 +8,9 @@ import it.polimi.ingsw.model.enums.EventCardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import it.polimi.ingsw.utility.factory.BuildingFactory;
+import it.polimi.ingsw.utility.factory.CharacterFactory;
+import it.polimi.ingsw.utility.factory.EventFactory;
 
 import java.io.InputStream;
 import java.util.ArrayList;

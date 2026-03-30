@@ -3,26 +3,24 @@ package it.polimi.ingsw.model;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.character.Constructor;
 import it.polimi.ingsw.model.enums.BuildingName;
-
+import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class PlayerCoreRulesTest {
 
     @Test
     void constructorDiscountComesFromConstructorsAndCostFloorsAtZero() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 2, 1));
-        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 3, 1));
+        p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 2, 1));
+        p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 3, 1));
 
-        BuildingCard expensive = new BuildingCard(CardType.BUILDING, Era.I, BuildingName.EXTRA_TURN, 4);
-        BuildingCard cheap = new BuildingCard(CardType.BUILDING, Era.I, BuildingName.EXTRA_TURN, 2);
+        BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 4);
+        BuildingCard cheap     = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 2);
 
         assertEquals(5, p.getTotalConstructorDiscount());
         assertEquals(0, p.getEffectiveCost(expensive));
@@ -33,13 +31,30 @@ class PlayerCoreRulesTest {
     void affordabilityUsesEffectiveBuildingCost() {
         Player p = new Player("p", Color.BLUE);
         p.addFood(1);
-        p.addCharacterCard(new Constructor(Era.I, CharacterType.CONSTRUCTOR, 2, 1, 0));
+        p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 1, 0));
 
-        BuildingCard b = new BuildingCard(CardType.BUILDING, Era.I, BuildingName.HUNT_BOOST, 2);
-        assertTrue(p.canAfford(b));
+        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 2);
+        assertTrue(p.canAfford(b));  // effective cost = 2 - 1 = 1
 
         Player q = new Player("q", Color.BLACK);
         q.addFood(1);
-        assertFalse(q.canAfford(b));
+        assertFalse(q.canAfford(b)); // no discount, costs 2 but only has 1
+    }
+
+    @Test
+    void addBuildingCardDeductsFoodAndBecomesUnaffordable() {
+        Player p = new Player("p", Color.RED);
+        p.addFood(4);
+
+        BuildingCard first  = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
+        BuildingCard second = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 2);
+
+        assertTrue(p.canAfford(first));
+        assertTrue(p.canAfford(second));
+
+        p.addBuildingCard(first); // spends 3 food → food = 1
+
+        assertFalse(p.canAfford(second)); // 2 > 1
+        assertEquals(1, p.getFood());
     }
 }

@@ -12,47 +12,47 @@ class InvertorPairTest {
     @Test
     void completingPairAfterAcquisitionGrantsFood() {
         Player p = new Player("p", Color.RED);
-        InvertorPair b = new InvertorPair(CardType.BUILDING, Era.I, BuildingName.INVENTOR_PAIR, 3, 0);
+        InvertorPair b = new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
         p.addBuildingCard(b);
 
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
-        assertEquals(0, p.getFood()); // first of icon — no pair yet
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
+        assertEquals(0, p.getFood());
 
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
-        assertEquals(3, p.getFood()); // pair complete
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
+        assertEquals(3, p.getFood());
     }
 
     @Test
     void differentIconsDoNotFormPair() {
         Player p = new Player("p", Color.RED);
-        InvertorPair b = new InvertorPair(CardType.BUILDING, Era.I, BuildingName.INVENTOR_PAIR, 3, 0);
+        InvertorPair b = new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
         p.addBuildingCard(b);
 
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.DOLL));
-        assertEquals(0, p.getFood()); // different icons — no pair
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.DOLL));
+        assertEquals(0, p.getFood());
     }
 
     @Test
     void preExistingPairNotRewardedAtAcquisition() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
 
-        InvertorPair b = new InvertorPair(CardType.BUILDING, Era.I, BuildingName.INVENTOR_PAIR, 3, 0);
-        p.addBuildingCard(b); // pair already existed — must not reward
+        InvertorPair b = new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
+        p.addBuildingCard(b);
         assertEquals(0, p.getFood());
     }
 
     @Test
     void thirdInventorWithSameIconDoesNotTriggerSecondPair() {
         Player p = new Player("p", Color.RED);
-        InvertorPair b = new InvertorPair(CardType.BUILDING, Era.I, BuildingName.INVENTOR_PAIR, 3, 0);
+        InvertorPair b = new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
         p.addBuildingCard(b);
 
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BREAD));
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BREAD)); // pair
-        p.addCharacterCard(new Inventor(Era.I, CharacterType.INVENTOR, 2, InventorIcon.BREAD)); // odd — no new pair
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BREAD));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BREAD));
+        p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BREAD));
         assertEquals(3, p.getFood());
     }
 }

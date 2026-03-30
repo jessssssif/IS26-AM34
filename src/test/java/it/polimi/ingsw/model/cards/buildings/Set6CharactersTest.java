@@ -2,7 +2,8 @@ package it.polimi.ingsw.model.cards.buildings;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.CharacterCard;
-
+import it.polimi.ingsw.model.enums.BuildingName;
+import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
@@ -17,8 +18,8 @@ class Set6CharactersTest {
         Player p = new Player("p", Color.RED);
         addFullSet(p);
 
-        Set6Characters b = new Set6Characters(Era.I, 5, 0);
-        p.addBuildingCard(b); // pre-existing set must NOT trigger reward
+        Set6Characters b = new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5);
+        p.addBuildingCard(b);
 
         assertEquals(0, p.getFood());
     }
@@ -26,17 +27,17 @@ class Set6CharactersTest {
     @Test
     void completingNewSetAfterAcquisitionGrantsFood() {
         Player p = new Player("p", Color.RED);
-        Set6Characters b = new Set6Characters(Era.I, 5, 0);
+        Set6Characters b = new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5);
         p.addBuildingCard(b);
 
-        addFullSet(p); // complete one set post-acquisition
+        addFullSet(p);
         assertEquals(5, p.getFood());
     }
 
     @Test
     void twoSetsGrantFoodTwice() {
         Player p = new Player("p", Color.RED);
-        Set6Characters b = new Set6Characters(Era.I, 5, 0);
+        Set6Characters b = new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5);
         p.addBuildingCard(b);
 
         addFullSet(p);
@@ -47,10 +48,9 @@ class Set6CharactersTest {
     @Test
     void partialSetDoesNotTriggerFood() {
         Player p = new Player("p", Color.RED);
-        Set6Characters b = new Set6Characters(Era.I, 5, 0);
+        Set6Characters b = new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5);
         p.addBuildingCard(b);
 
-        // Only 5 of 6 types
         for (CharacterType t : new CharacterType[]{
             CharacterType.HUNTER, CharacterType.SHAMAN, CharacterType.ARTIST,
             CharacterType.CONSTRUCTOR, CharacterType.INVENTOR}) {
@@ -67,7 +67,7 @@ class Set6CharactersTest {
 
     private static final class TestCharacter extends CharacterCard {
         TestCharacter(CharacterType type) {
-            super(Era.I, type, 2);
+            super(Era.I, CardType.CHARACTER, type, 2);
         }
     }
 }

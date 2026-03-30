@@ -2,6 +2,8 @@ package it.polimi.ingsw.utility.json;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import it.polimi.ingsw.controller.listener.EventHandler;
+import it.polimi.ingsw.controller.listener.EventHandlerImpl;
 import it.polimi.ingsw.controller.GameStateController;
 import it.polimi.ingsw.model.Command;
 import it.polimi.ingsw.model.cards.Card;
@@ -30,10 +32,17 @@ public class JSONManager {
     private final GameStateController gameStateController;
     private final Dashboard dashboard;   // needed to resolve OfferCard / Card references from index
     private final ObjectMapper mapper = new ObjectMapper();
+    private final EventHandler eventHandler;
 
     public JSONManager(GameStateController gameStateController, Dashboard dashboard) {
+        this(gameStateController, dashboard, new EventHandlerImpl());
+    }
+
+    public JSONManager(GameStateController gameStateController, Dashboard dashboard,
+                       EventHandler eventHandler) {
         this.gameStateController = gameStateController;
         this.dashboard           = dashboard;
+        this.eventHandler        = eventHandler;
     }
 
     /**
@@ -133,7 +142,9 @@ public class JSONManager {
     }
 
     private void sendError(String nickname, String message) {
-        System.out.println("[→ " + nickname + "] "
-                + "{\"event\":\"ERROR\",\"message\":\"" + message + "\"}");
+        eventHandler.AddEvent("event",     "ERROR");
+        eventHandler.AddEvent("recipient", nickname);
+        eventHandler.AddEvent("message",   message);
+        eventHandler.SendAllEvents();
     }
 }

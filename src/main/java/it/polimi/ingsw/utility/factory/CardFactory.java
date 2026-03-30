@@ -5,6 +5,7 @@ import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.Era;
+import it.polimi.ingsw.utility.json.JsonLoader;
 
 import java.util.*;
 

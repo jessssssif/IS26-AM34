@@ -6,6 +6,7 @@ import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.EventCard;
 import it.polimi.ingsw.model.enums.*;
+import it.polimi.ingsw.utility.ConfigLoader;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -364,9 +365,8 @@ public class Dashboard {
      * Draws (numPlayers + 4) cards from the tribal deck and adds them to the
      * upper row. Events are moved to the front. Notifies listener.
      */
-    //TODO CONFIG
     public void refillUpperRow(int numPlayers) {
-        while (upperRow.size() < numPlayers + 4 && !deque.isEmpty()) {
+        while (upperRow.size() < numPlayers + ConfigLoader.getInt("default.upper.row", 4) && !deque.isEmpty()) {
             upperRow.add(deque.remove(0));
         }
         if (listener != null) {
@@ -380,7 +380,7 @@ public class Dashboard {
      * Notifies listener.
      */
     public void refillLowerRow(int numPlayers) {
-        while (lowerRow.size() < numPlayers + 1 && !deque.isEmpty()) {
+        while (lowerRow.size() < numPlayers + ConfigLoader.getInt("default.lower.row", 1) && !deque.isEmpty()) {
             Card card = deque.remove(0);
             if (card.isEventCard()) {
                 upperRow.add(card);

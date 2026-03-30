@@ -9,6 +9,7 @@ import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.model.enums.EventCardType;
+import it.polimi.ingsw.utility.json.JsonLoader;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;

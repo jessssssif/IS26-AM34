@@ -1,5 +1,7 @@
 package it.polimi.ingsw.controller;
 
+import it.polimi.ingsw.controller.listener.EventHandler;
+import it.polimi.ingsw.controller.listener.EventHandlerImpl;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.controller.listener.PlayerListener;
@@ -12,7 +14,9 @@ import it.polimi.ingsw.model.dashboard.OfferCard;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -35,11 +39,24 @@ import java.util.Map;
  *      ↓ (deck empty)
  * EndGameController    (final events + scoring + winner)
  * </pre>
+ *
+ * <h3>Output strategy</h3>
+ * All state changes are funnelled through {@link EventHandler}:
+ * each listener callback calls {@code eventHandler.AddEvent(key, value)}
+ * for every field of the outgoing message, then calls
+ * {@code eventHandler.SendAllEvents()} to flush a single serialised JSON
+ * object to the transport layer.
+ *
+ * Player-directed messages include a {@code "recipient"} field with the
+ * target nickname; broadcast messages omit it.
  */
 public class GameStateController implements DashBoardListener, PlayerListener {
+
     private final List<Player> players;
     private final Dashboard dashboard;
 
+    /** Single observer that serialises and dispatches outgoing events. */
+    private final EventHandler eventHandler;
     private final GameStartController gameStartController;
     private final RoundController roundController;
     private final EventStartController eventStartController;
@@ -49,48 +66,67 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     // ── Static factory ────────────────────────────────────────────────────
 
     /**
-     * Runs preparation controller ready to accept
-     * COLOR_CHOICE messages from connecting clients.
+     * Convenience factory: builds the game from scratch and returns a fully
+     * wired controller ready to accept COLOR_CHOICE messages.
+     * Uses a default {@link EventHandlerImpl}.
      */
     public static GameStateController prepare(int playerCount) {
-        PreparationController prep  = new PreparationController(playerCount);
+        PreparationController prep = new PreparationController(playerCount);
         PreparationController.GameSetup setup = prep.prepare();
         return new GameStateController(setup.players, setup.dashboard);
     }
-    public GameStateController(List<Player> players, Dashboard dashboard) {
-        this.players = players;
-        this.dashboard = dashboard;
 
-        // Wire listener before constructing so any model mutation during setup is correctly observed.
+    /**
+     * Constructor that creates a default {@link EventHandlerImpl}.
+     * Kept for backward compatibility with existing tests and callers.
+     */
+    public GameStateController(List<Player> players, Dashboard dashboard) {
+        this(players, dashboard, new EventHandlerImpl());
+    }
+
+    /**
+     * Full constructor.  Pass a custom {@link EventHandler} for testing or to
+     * plug in a real network transport.
+     */
+    public GameStateController(List<Player> players, Dashboard dashboard,
+                               EventHandler eventHandler) {
+        this.players      = players;
+        this.dashboard    = dashboard;
+        this.eventHandler = eventHandler;
+
+        // Wire listeners before constructing phase controllers so any mutation
+        // during setup is correctly observed.
         dashboard.setListener(this);
         for (Player p : players) {
             p.setListener(this);
         }
 
-        this.endGameController = new EndGameController(players, dashboard, this);
+        this.endGameController = new EndGameController(
+                players, dashboard, this, eventHandler);
 
         this.dashboardRefresh = new ChangeDashboardController(
                 players, dashboard,
                 this::onNewRoundReady,
-                endGameController::handle
+                endGameController::handle,
+                eventHandler
         );
 
         this.eventStartController = new EventStartController(
-                players, dashboard, null, dashboardRefresh
+                players, dashboard, null, dashboardRefresh, eventHandler
         );
 
         this.roundController = new RoundController(
-                players, dashboard, eventStartController::handle, this
+                players, dashboard, eventStartController::handle, this, eventHandler
         );
 
-        // Wire circular dep
+        // Wire circular dependency
         eventStartController.setRoundController(roundController);
 
-        // Wire actionController into dashboardRefresh for post-refresh pickable broadcast
+        // Wire roundController into dashboardRefresh for post-refresh pickable broadcast
         dashboardRefresh.setRoundController(roundController);
 
         this.gameStartController = new GameStartController(
-                players, dashboard, this::onGameStarted
+                players, dashboard, this::onGameStarted, eventHandler
         );
     }
 
@@ -125,14 +161,19 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     }
 
     private void onNewRoundReady() {
-        System.out.println("{\"event\":\"NEW_ROUND_READY\"}");
+        // Broadcast: new round started
+        eventHandler.AddEvent("event", "NEW_ROUND_READY");
+        eventHandler.SendAllEvents();
+
+        // Directed: prompt the first player to place their totem
         List<Player> order = dashboard.getPlayersInTurnOrder(players);
         if (!order.isEmpty()) {
             Player first = order.get(0);
-            System.out.println("[→ " + first.getNickname() + "] "
-                    + "{\"event\":\"PLACE_YOUR_TOTEM\","
-                    + "\"food\":" + first.getFood()
-                    + ",\"prestige\":" + first.getPrestige() + "}");
+            eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
+            eventHandler.AddEvent("recipient", first.getNickname());
+            eventHandler.AddEvent("food",      first.getFood());
+            eventHandler.AddEvent("prestige",  first.getPrestige());
+            eventHandler.SendAllEvents();
         }
     }
 
@@ -140,162 +181,214 @@ public class GameStateController implements DashBoardListener, PlayerListener {
 
     @Override
     public void onCharacterCardAdded(Player player, CharacterCard card) {
-        System.out.println("[→ " + player.getNickname() + "] "
-                + "{\"event\":\"CHARACTER_ADDED\",\"card\":\"" + card.getCharacterType()
-                + "\",\"food\":" + player.getFood() + "}");
+        eventHandler.AddEvent("event",     "CHARACTER_ADDED");
+        eventHandler.AddEvent("recipient", player.getNickname());
+        eventHandler.AddEvent("card",      card.getCharacterType().name());
+        eventHandler.AddEvent("food",      player.getFood());
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onBuildingCardAdded(Player player, BuildingCard card, int actualCost) {
-        System.out.println("[→ " + player.getNickname() + "] "
-                + "{\"event\":\"BUILDING_ADDED\",\"card\":\"" + card.isBuildingCard()
-                + "\",\"costPaid\":" + actualCost
-                + ",\"food\":" + player.getFood() + "}");
+        eventHandler.AddEvent("event",     "BUILDING_ADDED");
+        eventHandler.AddEvent("recipient", player.getNickname());
+        eventHandler.AddEvent("card",      card.getName().name());
+        eventHandler.AddEvent("costPaid",  actualCost);
+        eventHandler.AddEvent("food",      player.getFood());
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onFoodChanged(Player player, int newFood) {
-        System.out.println("[→ " + player.getNickname() + "] "
-                + "{\"event\":\"FOOD_CHANGED\",\"food\":" + newFood + "}");
+        eventHandler.AddEvent("event",     "FOOD_CHANGED");
+        eventHandler.AddEvent("recipient", player.getNickname());
+        eventHandler.AddEvent("food",      newFood);
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onPrestigeChanged(Player player, int newPrestige) {
-        System.out.println("[→ " + player.getNickname() + "] "
-                + "{\"event\":\"PRESTIGE_CHANGED\",\"prestige\":" + newPrestige + "}");
+        eventHandler.AddEvent("event",     "PRESTIGE_CHANGED");
+        eventHandler.AddEvent("recipient", player.getNickname());
+        eventHandler.AddEvent("prestige",  newPrestige);
+        eventHandler.SendAllEvents();
     }
 
     @Override
-    public void onEndGameBuildingEffectComputed(Player player, BuildingCard building, int computedPrestige) {
-        System.out.println("[→ " + player.getNickname() + "] "
-                + "{\"event\":\"ENDGAME_BUILDING_EFFECT\","
-                + "\"building\":\"" + building.getName() + "\","
-                + "\"computedPrestige\":" + computedPrestige + "}");
+    public void onEndGameBuildingEffectComputed(Player player, BuildingCard building,
+                                                int computedPrestige) {
+        eventHandler.AddEvent("event",            "ENDGAME_BUILDING_EFFECT");
+        eventHandler.AddEvent("recipient",        player.getNickname());
+        eventHandler.AddEvent("building",         building.getName().name());
+        eventHandler.AddEvent("computedPrestige", computedPrestige);
+        eventHandler.SendAllEvents();
     }
 
     // ── DashBoardListener — totem ─────────────────────────────────────────
 
     @Override
     public void onTotemPlaced(Player player, OfferCard offerCard) {
-        System.out.println("{\"event\":\"TOTEM_PLACED\","
-                + "\"nickname\":\"" + player.getNickname()
-                + "\",\"tileIndex\":" + offerCard.getLetterOrder() + "}");
+        eventHandler.AddEvent("event",     "TOTEM_PLACED");
+        eventHandler.AddEvent("nickname",  player.getNickname());
+        eventHandler.AddEvent("tileIndex", offerCard.getLetterOrder());
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onTotemReturned(Player player, int positionInOrderTile, int foodBonus) {
-        System.out.println("{\"event\":\"TOTEM_RETURNED\","
-                + "\"nickname\":\"" + player.getNickname()
-                + "\",\"position\":" + positionInOrderTile
-                + ",\"foodBonus\":" + foodBonus + "}");
+        eventHandler.AddEvent("event",     "TOTEM_RETURNED");
+        eventHandler.AddEvent("nickname",  player.getNickname());
+        eventHandler.AddEvent("position",  positionInOrderTile);
+        eventHandler.AddEvent("foodBonus", foodBonus);
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onLastPositionPenalty(Player player) {
-        System.out.println("{\"event\":\"LAST_POSITION_PENALTY\","
-                + "\"nickname\":\"" + player.getNickname()
-                + "\",\"prestige\":" + player.getPrestige() + "}");
+        eventHandler.AddEvent("event",    "LAST_POSITION_PENALTY");
+        eventHandler.AddEvent("nickname", player.getNickname());
+        eventHandler.AddEvent("prestige", player.getPrestige());
+        eventHandler.SendAllEvents();
     }
 
     // ── DashBoardListener — rows ──────────────────────────────────────────
 
     @Override
     public void onCardRemovedFromUpper(Card card) {
-        System.out.println("{\"event\":\"CARD_REMOVED_UPPER\",\"card\":\"" + card.getCardType() + "\"}");
+        eventHandler.AddEvent("event", "CARD_REMOVED_UPPER");
+        eventHandler.AddEvent("card",  card.getCardType().name());
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onCardRemovedFromLower(Card card) {
-        System.out.println("{\"event\":\"CARD_REMOVED_LOWER\",\"card\":\"" + card.getCardType() + "\"}");
+        eventHandler.AddEvent("event", "CARD_REMOVED_LOWER");
+        eventHandler.AddEvent("card",  card.getCardType().name());
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onUpperRowMovedToLower(List<Card> movedCards) {
-        System.out.println("{\"event\":\"UPPER_MOVED_TO_LOWER\",\"count\":" + movedCards.size() + "}");
+        eventHandler.AddEvent("event", "UPPER_MOVED_TO_LOWER");
+        eventHandler.AddEvent("count", movedCards.size());
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onLowerRowDiscarded(List<Card> discardedCards) {
-        System.out.println("{\"event\":\"LOWER_DISCARDED\",\"count\":" + discardedCards.size() + "}");
+        eventHandler.AddEvent("event", "LOWER_DISCARDED");
+        eventHandler.AddEvent("count", discardedCards.size());
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onUpperRowRefilled(List<Card> newCards) {
-        System.out.println("{\"event\":\"UPPER_REFILLED\",\"count\":" + newCards.size() + "}");
+        eventHandler.AddEvent("event", "UPPER_REFILLED");
+        eventHandler.AddEvent("count", newCards.size());
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onLowerRowRefilled(List<Card> newCards) {
-        // Fixed: was incorrectly broadcasting "UPPER_REFILLED"
-        System.out.println("{\"event\":\"LOWER_REFILLED\",\"count\":" + newCards.size() + "}");
+        eventHandler.AddEvent("event", "LOWER_REFILLED");
+        eventHandler.AddEvent("count", newCards.size());
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onRefreshPickableCard(List<Card> upperPickable, List<Card> lowerPickable) {
-        System.out.println("{\"event\":\"PICKABLE_UPDATED\","
-                + "\"upperCount\":" + upperPickable.size()
-                + ",\"lowerCount\":" + lowerPickable.size() + "}");
+        eventHandler.AddEvent("event",      "PICKABLE_UPDATED");
+        eventHandler.AddEvent("upperCount", upperPickable.size());
+        eventHandler.AddEvent("lowerCount", lowerPickable.size());
+        eventHandler.SendAllEvents();
     }
 
-    // ── DashBoardListener — events ────────────────────────────────────────
+    // ── DashBoardListener — game events ───────────────────────────────────
 
     @Override
     public void onHuntResolved(Map<Player, Integer> foodGained,
                                Map<Player, Integer> prestigeGained) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("{\"event\":\"HUNT_RESOLVED\",\"results\":[");
-        boolean first = true;
+        List<Map<String, Object>> results = new ArrayList<>();
         for (Player p : foodGained.keySet()) {
-            if (!first) sb.append(",");
-            sb.append("{\"nickname\":\"").append(p.getNickname())
-                    .append("\",\"food\":").append(foodGained.getOrDefault(p, 0))
-                    .append(",\"prestige\":").append(prestigeGained.getOrDefault(p, 0))
-                    .append("}");
-            first = false;
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("nickname", p.getNickname());
+            entry.put("food",     foodGained.getOrDefault(p, 0));
+            entry.put("prestige", prestigeGained.getOrDefault(p, 0));
+            results.add(entry);
         }
-        sb.append("]}");
-        System.out.println(sb);
+        eventHandler.AddEvent("event",   "HUNT_RESOLVED");
+        eventHandler.AddEvent("results", results);
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onRitualResolved(List<Player> winners, List<Player> losers,
                                  int gainPrestige, int losePrestige) {
-        System.out.println("{\"event\":\"RITUAL_RESOLVED\","
-                + "\"gainPrestige\":" + gainPrestige
-                + ",\"losePrestige\":" + losePrestige + "}");
+        List<String> winnerNames = new ArrayList<>();
+        for (Player p : winners) winnerNames.add(p.getNickname());
+        List<String> loserNames = new ArrayList<>();
+        for (Player p : losers)  loserNames.add(p.getNickname());
+
+        eventHandler.AddEvent("event",        "RITUAL_RESOLVED");
+        eventHandler.AddEvent("winners",      winnerNames);
+        eventHandler.AddEvent("losers",       loserNames);
+        eventHandler.AddEvent("gainPrestige", gainPrestige);
+        eventHandler.AddEvent("losePrestige", losePrestige);
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onPaintingsResolved(Map<Player, Integer> prestigeChanged) {
-        System.out.println("{\"event\":\"PAINTINGS_RESOLVED\","
-                + "\"changes\":" + prestigeChanged.size() + "}");
+        List<Map<String, Object>> changes = new ArrayList<>();
+        for (Map.Entry<Player, Integer> e : prestigeChanged.entrySet()) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("nickname",      e.getKey().getNickname());
+            entry.put("prestigeDelta", e.getValue());
+            changes.add(entry);
+        }
+        eventHandler.AddEvent("event",   "PAINTINGS_RESOLVED");
+        eventHandler.AddEvent("changes", changes);
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onSustentanceResolved(HashMap<Player, Integer> foodPaid,
                                       HashMap<Player, Integer> prestigeLost) {
-        System.out.println("{\"event\":\"SUSTENTANCE_RESOLVED\"}");
+        List<Map<String, Object>> results = new ArrayList<>();
+        for (Player p : foodPaid.keySet()) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("nickname",     p.getNickname());
+            entry.put("foodPaid",     foodPaid.getOrDefault(p, 0));
+            entry.put("prestigeLost", prestigeLost.getOrDefault(p, 0));
+            results.add(entry);
+        }
+        eventHandler.AddEvent("event",   "SUSTENTANCE_RESOLVED");
+        eventHandler.AddEvent("results", results);
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onNewEraStarted(Era newEra, List<BuildingCard> newEraBuildings) {
-        System.out.println("{\"event\":\"NEW_ERA\","
-                + "\"era\":\"" + newEra.name()
-                + "\",\"newBuildings\":" + newEraBuildings.size() + "}");
+        List<String> buildingNames = new ArrayList<>();
+        for (BuildingCard b : newEraBuildings) buildingNames.add(b.getName().name());
+
+        eventHandler.AddEvent("event",        "NEW_ERA");
+        eventHandler.AddEvent("era",          newEra.name());
+        eventHandler.AddEvent("newBuildings", buildingNames);
+        eventHandler.SendAllEvents();
     }
 
     @Override
     public void onGameEnded(Map<Player, Integer> finalScores) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("{\"event\":\"GAME_ENDED\",\"scores\":[");
-        boolean first = true;
+        List<Map<String, Object>> scores = new ArrayList<>();
         for (Map.Entry<Player, Integer> e : finalScores.entrySet()) {
-            if (!first) sb.append(",");
-            sb.append("{\"nickname\":\"").append(e.getKey().getNickname())
-                    .append("\",\"prestige\":").append(e.getValue()).append("}");
-            first = false;
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("nickname", e.getKey().getNickname());
+            entry.put("prestige", e.getValue());
+            scores.add(entry);
         }
-        sb.append("]}");
-        System.out.println(sb);
+        eventHandler.AddEvent("event",  "GAME_ENDED");
+        eventHandler.AddEvent("scores", scores);
+        eventHandler.SendAllEvents();
     }
 }

@@ -11,7 +11,7 @@ class ArtistCardTest {
     @Test
     void oneArtistScoresZero() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         // 1 artist → 0 complete pairs → 0 PP
         assertEquals(0, p.calculateEndGamePrestige());
     }
@@ -19,8 +19,8 @@ class ArtistCardTest {
     @Test
     void twoArtistsScoresTen() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
-        p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         assertEquals(10, p.calculateEndGamePrestige());
     }
 
@@ -28,7 +28,7 @@ class ArtistCardTest {
     void threeArtistsScoresTen() {
         Player p = new Player("p", Color.RED);
         for (int i = 0; i < 3; i++)
-            p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
+            p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         // 3 artists → 1 complete pair → 10 PP
         assertEquals(10, p.calculateEndGamePrestige());
     }
@@ -37,7 +37,7 @@ class ArtistCardTest {
     void fourArtistsScoresTwenty() {
         Player p = new Player("p", Color.RED);
         for (int i = 0; i < 4; i++)
-            p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
+            p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         assertEquals(20, p.calculateEndGamePrestige());
     }
 

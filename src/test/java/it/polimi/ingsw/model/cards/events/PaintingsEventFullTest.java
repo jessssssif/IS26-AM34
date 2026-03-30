@@ -15,8 +15,7 @@ class PaintingsEventFullTest {
     @Test
     void zeroArtistsLosesPrestige() {
         Player p = new Player("p", Color.RED);
-        // threshold 1 → 0 artists means <= threshold → lose 3 PP
-        Paintings paintings = new Paintings(Era.I, EventCardType.PAINTINGS, 1, 3, 2);
+        Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
         paintings.activateEffect(List.of(p), null);
         assertEquals(-3, p.getPrestige());
     }
@@ -24,9 +23,8 @@ class PaintingsEventFullTest {
     @Test
     void atThresholdLosesPrestige() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
-        // threshold 1 → 1 artist = threshold → lose
-        Paintings paintings = new Paintings(Era.I, EventCardType.PAINTINGS, 1, 3, 2);
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
         paintings.activateEffect(List.of(p), null);
         assertEquals(-3, p.getPrestige());
     }
@@ -34,10 +32,9 @@ class PaintingsEventFullTest {
     @Test
     void aboveThresholdGainsPrestigePerArtist() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
-        p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
-        // threshold 1 → 2 artists > threshold → gain 2×2 = 4 PP
-        Paintings paintings = new Paintings(Era.I, EventCardType.PAINTINGS, 1, 3, 2);
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
         paintings.activateEffect(List.of(p), null);
         assertEquals(4, p.getPrestige());
     }
@@ -45,41 +42,39 @@ class PaintingsEventFullTest {
     @Test
     void paintingBoostGrantsOneFoodPerArtistOnlyAboveThreshold() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
-        p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
-        p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
-        p.addBuildingCard(new PaintingBoost(CardType.BUILDING, Era.I, BuildingName.PAINTING_BOOST, 0));
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingName.PAINTING_BOOST, 0));
 
-        Paintings paintings = new Paintings(Era.I, EventCardType.PAINTINGS, 1, 3, 2);
+        Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
         paintings.activateEffect(List.of(p), null);
 
-        assertEquals(6, p.getPrestige()); // 3 × 2
-        assertEquals(3, p.getFood());     // 1 food per artist
+        assertEquals(6, p.getPrestige());
+        assertEquals(3, p.getFood());
     }
 
     @Test
     void paintingBoostDoesNotApplyWhenLosingPrestige() {
         Player p = new Player("p", Color.RED);
-        // 1 artist, threshold 1 → loser → no food
-        p.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
-        p.addBuildingCard(new PaintingBoost(CardType.BUILDING, Era.I, BuildingName.PAINTING_BOOST, 0));
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingName.PAINTING_BOOST, 0));
 
-        Paintings paintings = new Paintings(Era.I, EventCardType.PAINTINGS, 1, 3, 2);
+        Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
         paintings.activateEffect(List.of(p), null);
 
         assertEquals(-3, p.getPrestige());
-        assertEquals(0, p.getFood()); // no food when losing
+        assertEquals(0, p.getFood());
     }
 
     @Test
     void multiplePlayersResolvedIndependently() {
         Player winner = new Player("w", Color.RED);
         Player loser  = new Player("l", Color.BLUE);
-        winner.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
-        winner.addCharacterCard(new Artist(Era.I, CharacterType.ARTIST, 2));
-        // loser has 0 artists
+        winner.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        winner.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
 
-        Paintings paintings = new Paintings(Era.I, EventCardType.PAINTINGS, 1, 3, 2);
+        Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
         paintings.activateEffect(List.of(winner, loser), null);
 
         assertEquals(4, winner.getPrestige());
@@ -88,7 +83,7 @@ class PaintingsEventFullTest {
 
     @Test
     void paintingsFieldsPreserved() {
-        Paintings p = new Paintings(Era.I, EventCardType.PAINTINGS, 2, 5, 3);
+        Paintings p = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 2, 5, 3);
         assertEquals(2, p.getMaxArtists());
         assertEquals(5, p.getPrestigeLoss());
         assertEquals(3, p.getPrestigeGain());

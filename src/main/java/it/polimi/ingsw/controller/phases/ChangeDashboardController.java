@@ -1,5 +1,7 @@
 package it.polimi.ingsw.controller.phases;
 
+import it.polimi.ingsw.controller.listener.EventHandler;
+import it.polimi.ingsw.controller.listener.EventHandlerImpl;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 
@@ -23,28 +25,43 @@ public class ChangeDashboardController {
     private final Dashboard dashboard;
     private final Runnable onNewRoundReady;
     private final Runnable onGameOver;
-    private RoundController roundController;  // set after construction for pickable broadcast
+    private final EventHandler eventHandler;
 
+    private RoundController roundController;  // set post-construction (circular dep)
     private int currentRound = 0;
 
+    // ── Constructors ──────────────────────────────────────────────────────
+
+    /** Backward-compatible constructor — creates a default {@link EventHandlerImpl}. */
     public ChangeDashboardController(List<Player> players,
                                      Dashboard dashboard,
                                      Runnable onNewRoundReady,
                                      Runnable onGameOver) {
-        this.players = players;
-        this.dashboard = dashboard;
+        this(players, dashboard, onNewRoundReady, onGameOver, new EventHandlerImpl());
+    }
+
+    public ChangeDashboardController(List<Player> players,
+                                     Dashboard dashboard,
+                                     Runnable onNewRoundReady,
+                                     Runnable onGameOver,
+                                     EventHandler eventHandler) {
+        this.players        = players;
+        this.dashboard      = dashboard;
         this.onNewRoundReady = onNewRoundReady;
-        this.onGameOver = onGameOver;
+        this.onGameOver     = onGameOver;
+        this.eventHandler   = eventHandler;
     }
 
     /**
      * Wires the roundController so this class can trigger the pickable broadcast
      * after refreshing the dashboard.
-     * Call this from GameStateController after all controllers are constructed.
+     * Called by GameStateController after all controllers are constructed.
      */
     public void setRoundController(RoundController roundController) {
         this.roundController = roundController;
     }
+
+    // ── Main action ───────────────────────────────────────────────────────
 
     /**
      * Executes the full board refresh sequence.
@@ -52,8 +69,10 @@ public class ChangeDashboardController {
      */
     public void handle() {
         currentRound++;
-        System.out.println("[→ BROADCAST] {\"event\":\"DASHBOARD_REFRESH\",\"round\":"
-                + currentRound + "}");
+
+        eventHandler.AddEvent("event", "DASHBOARD_REFRESH");
+        eventHandler.AddEvent("round", currentRound);
+        eventHandler.SendAllEvents();
 
         // 1. Discard lower row
         dashboard.discardLowerRow();
@@ -64,28 +83,18 @@ public class ChangeDashboardController {
         // 3. Refill upper row
         dashboard.refillUpperRow(players.size());
 
-        // 4. Era check
+        // 4. Era check (fires onNewEraStarted listener if a new era is revealed)
         dashboard.checkAndHandleNewEra();
 
-        // 5. Broadcast updated pickable state for ALL players so every client
-        //    can update card lock states before the next round's picks start.
-        //    This is the post-dashboard-refresh isPickable notification mentioned
-        //    in the requirements.
-        
-        
-    /*    if (roundController != null) {
-            for (Player p : players) {
-                roundController.broadcastPickableState(p);
-            }
-        }*/
-
-        // 6. Game-over check
+        // 5. Game-over or new-round
         if (dashboard.isDeckEmpty()) {
-            System.out.println("[→ BROADCAST] {\"event\":\"GAME_OVER\"}");
+            eventHandler.AddEvent("event", "GAME_OVER");
+            eventHandler.SendAllEvents();
             onGameOver.run();
         } else {
-            System.out.println("[→ BROADCAST] {\"event\":\"ROUND_STARTED\",\"round\":"
-                    + currentRound + "}");
+            eventHandler.AddEvent("event", "ROUND_STARTED");
+            eventHandler.AddEvent("round", currentRound);
+            eventHandler.SendAllEvents();
             onNewRoundReady.run();
         }
     }

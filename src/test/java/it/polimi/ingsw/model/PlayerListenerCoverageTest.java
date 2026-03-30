@@ -6,7 +6,7 @@ import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.buildings.SetEndingPoints;
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.enums.BuildingName;
-
+import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
@@ -23,8 +23,8 @@ class PlayerListenerCoverageTest {
         p.setListener(listener);
 
         p.addFood(5);
-        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        p.addBuildingCard(new SetEndingPoints(CardType.BUILDING, Era.I, BuildingName.SET_ENDING_POINTS, 2));
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        p.addBuildingCard(new SetEndingPoints(Era.I, CardType.BUILDING, BuildingName.SET_ENDING_POINTS, 2));
         p.removeFood(1);
         p.addPrestige(2);
         p.removePrestige(1);
@@ -38,11 +38,7 @@ class PlayerListenerCoverageTest {
     }
 
     private static final class CountingListener implements PlayerListener {
-        int characterAdded;
-        int buildingAdded;
-        int foodChanged;
-        int prestigeChanged;
-        int endgameComputed;
+        int characterAdded, buildingAdded, foodChanged, prestigeChanged, endgameComputed;
 
         @Override public void onCharacterCardAdded(Player player, CharacterCard card) { characterAdded++; }
         @Override public void onBuildingCardAdded(Player player, BuildingCard card, int actualCost) { buildingAdded++; }

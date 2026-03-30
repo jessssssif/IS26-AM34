@@ -18,8 +18,7 @@ class DashboardReturnTotemTest {
         return new Dashboard(
                 new ArrayList<>(), new ArrayList<>(), trace, leaderboard,
                 new ArrayList<>(), new ArrayList<>(), null,
-                new ArrayList<>(), new ArrayList<>(), Era.I
-        );
+                new ArrayList<>(), new ArrayList<>(), Era.I);
     }
 
     @Test
@@ -40,7 +39,7 @@ class DashboardReturnTotemTest {
     @Test
     void lastSlotWithFoodPaysOneFood() {
         List<PositionCard> lb = new ArrayList<>();
-        lb.add(new PositionCard(0, -2, null)); // only slot = last slot
+        lb.add(new PositionCard(0, -2, null));
         Dashboard d = dashboardWith(lb);
 
         Player p = new Player("p", Color.RED);
@@ -59,7 +58,7 @@ class DashboardReturnTotemTest {
         Dashboard d = dashboardWith(lb);
 
         Player p = new Player("p", Color.RED);
-        p.setColor(Color.RED); // food = 0
+        p.setColor(Color.RED);
         d.returnTotem(p);
 
         assertEquals(0, p.getFood());
@@ -84,12 +83,12 @@ class DashboardReturnTotemTest {
     @Test
     void totemBonusBuildingAddsExtraFoodOnBonusSlot() {
         List<PositionCard> lb = new ArrayList<>();
-        lb.add(new PositionCard(2, 0, null)); // bonus slot
+        lb.add(new PositionCard(2, 0, null));
         Dashboard d = dashboardWith(lb);
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
-        p.addBuildingCard(new TotemBonus(CardType.BUILDING, Era.I, BuildingName.TOTEM_BONUS, 0));
+        p.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 0));
         d.returnTotem(p);
 
         assertEquals(3, p.getFood()); // 2 slot bonus + 1 building
@@ -98,16 +97,16 @@ class DashboardReturnTotemTest {
     @Test
     void totemBonusBuildingHasNoEffectOnLastSlot() {
         List<PositionCard> lb = new ArrayList<>();
-        lb.add(new PositionCard(0, -2, null)); // last slot
+        lb.add(new PositionCard(0, -2, null));
         Dashboard d = dashboardWith(lb);
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
         p.addFood(1);
-        p.addBuildingCard(new TotemBonus(CardType.BUILDING, Era.I, BuildingName.TOTEM_BONUS, 0));
+        p.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 0));
         d.returnTotem(p);
 
-        assertEquals(0, p.getFood()); // paid 1, no bonus
+        assertEquals(0, p.getFood());
         assertEquals(0, p.getPrestige());
     }
 
@@ -119,10 +118,8 @@ class DashboardReturnTotemTest {
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
-        // totem is on the offer track (occupied by RED in setUp)
         d.returnTotem(p);
 
-        // After returning, offer track slot should be empty
         assertNull(d.getOfferTrace().getOfferCards().get(0).getColor());
     }
 }

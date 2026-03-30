@@ -16,7 +16,7 @@ public class BuildingFactory {
         switch (name) {
             case SET6CHARACTER:
                 return new Set6Characters(
-                        era,  CardType.BUILDING, BuildingName.SET6CHARACTER, node.get("food").asInt(), node.get("cost").asInt());
+                        era, CardType.BUILDING, BuildingName.SET6CHARACTER, node.get("cost").asInt(), node.get("food").asInt());
             case DISCOUNT_SUSTENTANCE:
                 return new DiscoutSustentance(
                         era, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE,
@@ -47,7 +47,7 @@ public class BuildingFactory {
             case INVENTOR_PAIR:
                 return new InvertorPair(
                         era, CardType.BUILDING, BuildingName.INVENTOR_PAIR,
-                        node.get("food").asInt(), node.get("cost").asInt());
+                        node.get("cost").asInt(), node.get("food").asInt());
             case PAINTING_BOOST:
                 return new PaintingBoost(
                         era, CardType.BUILDING, BuildingName.PAINTING_BOOST,

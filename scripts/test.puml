@@ -190,7 +190,7 @@ class it.polimi.ingsw.model.cards.buildings.InvertorPair {
 }
 
 
-class it.polimi.ingsw.utility.factory.JsonLoader {
+class it.polimi.ingsw.utility.json.JsonLoader {
 - ObjectMapper mapper
 + List<CharacterCard> loadCharacters(String)
 + List<BuildingCard> loadBuildings(String)

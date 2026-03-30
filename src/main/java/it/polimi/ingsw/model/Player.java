@@ -5,6 +5,7 @@ import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
+import it.polimi.ingsw.utility.ConfigLoader;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -252,8 +253,7 @@ public class Player {
         int artistCount = (int) characterDeque.stream()
                 .filter(CharacterCard::isArtist)
                 .count();
-        //TODO config
-        total += (artistCount / 2) * 10;
+        total += (artistCount / 2) * ConfigLoader.getInt("painting.prestige.per.couple", 10);;
 
         // Buildings: delegate to each building and notify listener for MVC updates.
         for (BuildingCard b : buildingDeque) {

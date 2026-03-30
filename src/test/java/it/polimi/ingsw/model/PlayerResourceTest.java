@@ -1,11 +1,9 @@
 package it.polimi.ingsw.model;
 
+import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.cards.character.Shaman;
-
-import it.polimi.ingsw.model.enums.CharacterType;
-import it.polimi.ingsw.model.enums.Color;
-import it.polimi.ingsw.model.enums.Era;
+import it.polimi.ingsw.model.enums.*;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -18,7 +16,7 @@ class PlayerResourceTest {
     void removeFoodClampsAtZero() {
         Player p = new Player("p", Color.RED);
         p.addFood(3);
-        p.removeFood(10); // remove more than available
+        p.removeFood(10);
         assertEquals(0, p.getFood());
     }
 
@@ -52,20 +50,16 @@ class PlayerResourceTest {
     @Test
     void hunterWithMealIconGrantsFoodPerHunterInTribe() {
         Player p = new Player("p", Color.BLUE);
-        // Add 2 plain Hunters first
-        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        // Add 1 Hunter with meal icon — triggers bonus for all 3 hunters
-        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, true));
-
-        // triggerHunterMealBonus is called inside activateOnPickEffect
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, true));
         assertEquals(3, p.getFood()); // 3 hunters × 1 food
     }
 
     @Test
     void hunterWithoutMealIconGivesNoFood() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         assertEquals(0, p.getFood());
     }
 
@@ -74,8 +68,8 @@ class PlayerResourceTest {
     @Test
     void countShamanStarsSumsAllShamansInTribe() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Shaman(Era.I, CharacterType.SHAMAN, 2, 2));
-        p.addCharacterCard(new Shaman(Era.I, CharacterType.SHAMAN, 2, 3));
+        p.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
+        p.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
         assertEquals(5, p.countShamanStars());
     }
 
@@ -85,17 +79,21 @@ class PlayerResourceTest {
         assertEquals(0, p.countShamanStars());
     }
 
-    // ── countCharactersByType ────────────────────────────────────────────────
+    // ── Character type counting via polymorphic predicates ───────────────────
 
     @Test
-    void countCharactersByTypeCountsOnlyMatchingType() {
+    void characterTypeCountingViaPolymorphicPredicates() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        p.addCharacterCard(new Shaman(Era.I, CharacterType.SHAMAN, 2, 1));
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
 
-        assertEquals(2, p.countCharactersByType(CharacterType.HUNTER));
-        assertEquals(1, p.countCharactersByType(CharacterType.SHAMAN));
-        assertEquals(0, p.countCharactersByType(CharacterType.ARTIST));
+        long hunters = p.getCharacterDeque().stream().filter(CharacterCard::isHunter).count();
+        long shamans = p.getCharacterDeque().stream().filter(CharacterCard::isShaman).count();
+        long artists = p.getCharacterDeque().stream().filter(CharacterCard::isArtist).count();
+
+        assertEquals(2, hunters);
+        assertEquals(1, shamans);
+        assertEquals(0, artists);
     }
 }

@@ -9,6 +9,7 @@ import it.polimi.ingsw.model.dashboard.OfferCard;
 import it.polimi.ingsw.model.dashboard.OfferTrace;
 import it.polimi.ingsw.model.dashboard.PositionCard;
 
+import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
@@ -24,8 +25,8 @@ class JSONManagerTest {
     @Test
     void deserializeHandlesAllCommandBranchesAndErrorPaths() {
         Dashboard dashboard = new Dashboard(
-                new ArrayList<>(List.of(new Hunter(Era.I, CharacterType.HUNTER, 2, false))),
-                new ArrayList<>(List.of(new Hunter(Era.I, CharacterType.HUNTER, 2, false))),
+                new ArrayList<>(List.of(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false))),
+                new ArrayList<>(List.of(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false))),
                 new OfferTrace(List.of(new OfferCard(null, 0, 1, 1, 0))),
                 List.of(new PositionCard(3, 0, null), new PositionCard(0, -2, null)),
                 new ArrayList<>(), new ArrayList<>(), null, new ArrayList<>(), new ArrayList<>(), Era.I

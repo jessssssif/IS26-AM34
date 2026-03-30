@@ -149,7 +149,7 @@ public class DashboardFactory {
         }
 
 
-        System.out.println("this is no player in connection");
+        System.err.println("[DashboardFactory] Unexpected state: no PositionCard matched for index=" + index + ", playerCount=" + playerCount);
         return new PositionCard(0, 0, null);
     }
 

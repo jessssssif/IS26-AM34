@@ -36,9 +36,9 @@ class ExtraTurnBuildingTimingTest {
         // Two players; one owns ExtraTurn.
         // After both complete normal actions, round should NOT end until extra pick is resolved.
 
-        Card upperCard = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
-        Card lowerCard = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
-        Card extraCard = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
+        Card upperCard = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card lowerCard = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card extraCard = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
 
         OfferCard tileC = new OfferCard(null, 0, 2, 0, 1); // 1 upper
         OfferCard tileB = new OfferCard(null, 0, 1, 1, 0); // 1 lower
@@ -62,7 +62,7 @@ class ExtraTurnBuildingTimingTest {
         dashboard.initializeTurnOrderTile(List.of(a, b));
 
         // Player A owns ExtraTurn building
-        a.addBuildingCard(new ExtraTurn(CardType.BUILDING, Era.I, BuildingName.EXTRA_TURN, 0));
+        a.addBuildingCard(new ExtraTurn(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 0));
 
         AtomicInteger roundEnded = new AtomicInteger();
         RoundController ctrl = new RoundController(
@@ -94,8 +94,8 @@ class ExtraTurnBuildingTimingTest {
 
     @Test
     void noExtraTurnBuildingRoundEndsImmediately() {
-        Card upper = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
-        Card lower = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
+        Card upper = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card lower = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
 
         OfferCard tileC = new OfferCard(null, 0, 2, 0, 1);
         OfferCard tileB = new OfferCard(null, 0, 1, 1, 0);

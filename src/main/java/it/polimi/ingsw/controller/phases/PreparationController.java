@@ -1,5 +1,7 @@
 package it.polimi.ingsw.controller.phases;
 
+import it.polimi.ingsw.controller.listener.EventHandler;
+import it.polimi.ingsw.controller.listener.EventHandlerImpl;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
@@ -8,6 +10,8 @@ import it.polimi.ingsw.model.enums.Era;
 import it.polimi.ingsw.utility.factory.CardFactory;
 import it.polimi.ingsw.utility.factory.DashboardFactory;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -32,14 +36,24 @@ public class PreparationController {
     private final int playerCount;
     private final DashboardFactory dashboardFactory;
     private final CardFactory cardFactory;
+    private final EventHandler eventHandler;
 
     /**
      * @param playerCount number of connected players (2–5)
      */
     public PreparationController(int playerCount) {
+        this(playerCount, new EventHandlerImpl());
+    }
+
+    /**
+     * @param playerCount  number of connected players (2–5)
+     * @param eventHandler handler used to broadcast the preparation result
+     */
+    public PreparationController(int playerCount, EventHandler eventHandler) {
         this.playerCount      = playerCount;
         this.dashboardFactory = new DashboardFactory();
         this.cardFactory      = new CardFactory();
+        this.eventHandler     = eventHandler;
     }
 
     /**
@@ -83,22 +97,20 @@ public class PreparationController {
     // ── Private helpers ──────────────────────────────────────────────────────
 
     private void broadcastPreparationState(Dashboard dashboard, List<Player> players) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("{\n");
-        sb.append("  \"event\": \"PREPARATION_COMPLETE\",\n");
-        sb.append("  \"playerCount\": ").append(playerCount).append(",\n");
-        sb.append("  \"players\": [");
-        for (int i = 0; i < players.size(); i++) {
-            Player p = players.get(i);
-            sb.append("{\"nickname\":\"").append(p.getNickname())
-                    .append("\",\"food\":").append(p.getFood()).append("}");
-            if (i < players.size() - 1) sb.append(",");
+        List<Map<String, Object>> playerList = new ArrayList<>();
+        for (Player p : players) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("nickname", p.getNickname());
+            entry.put("food",     p.getFood());
+            playerList.add(entry);
         }
-        sb.append("],\n");
-        sb.append("  \"upperRow\": ").append(dashboard.getUpperRow().size()).append(" cards,\n");
-        sb.append("  \"lowerRow\": ").append(dashboard.getLowerRow().size()).append(" cards\n");
-        sb.append("}");
-        System.out.println("[→ BROADCAST] " + sb);
+
+        eventHandler.AddEvent("event",       "PREPARATION_COMPLETE");
+        eventHandler.AddEvent("playerCount", playerCount);
+        eventHandler.AddEvent("players",     playerList);
+        eventHandler.AddEvent("upperRow",    dashboard.getUpperRow().size());
+        eventHandler.AddEvent("lowerRow",    dashboard.getLowerRow().size());
+        eventHandler.SendAllEvents();
     }
 
     // ── GameSetup record ─────────────────────────────────────────────────────

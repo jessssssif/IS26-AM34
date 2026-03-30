@@ -1,9 +1,12 @@
 package it.polimi.ingsw.controller.phases;
 
+import it.polimi.ingsw.controller.listener.EventHandler;
+import it.polimi.ingsw.controller.listener.EventHandlerImpl;
 import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,34 +21,41 @@ import java.util.stream.Collectors;
  *   <li>Add end-game prestige to each player:
  *       Constructors PP + Inventors PP + Artists PP + Building PP</li>
  *   <li>Determine winner: highest total PP.
- *       Tiebreaker: most food. If still tied, victory is shared.</li>
- *   <li>Notify via {@link DashBoardListener#onGameEnded} and print winner JSON.</li>
+ *       Tiebreaker: most food. If still tied → shared victory.</li>
+ *   <li>Notify via {@link DashBoardListener#onGameEnded} and broadcast winner JSON.</li>
  * </ol>
- *
  */
 public class EndGameController {
 
     private final List<Player> players;
     private final Dashboard dashboard;
     private final DashBoardListener listener;
+    private final EventHandler eventHandler;
 
-    /**
-     * @param players   all players
-     * @param dashboard the game dashboard
-     * @param listener  DashBoardListener (GameStateController) — must not be null
-     */
+    // ── Constructors ──────────────────────────────────────────────────────
+
+    /** Backward-compatible constructor — creates a default {@link EventHandlerImpl}. */
     public EndGameController(List<Player> players, Dashboard dashboard,
                              DashBoardListener listener) {
-        this.players   = players;
-        this.dashboard = dashboard;
-        this.listener  = listener;
+        this(players, dashboard, listener, new EventHandlerImpl());
     }
+
+    public EndGameController(List<Player> players, Dashboard dashboard,
+                             DashBoardListener listener, EventHandler eventHandler) {
+        this.players      = players;
+        this.dashboard    = dashboard;
+        this.listener     = listener;
+        this.eventHandler = eventHandler;
+    }
+
+    // ── Main action ───────────────────────────────────────────────────────
 
     /**
      * Executes the full end-of-game sequence.
      * Called by {@link ChangeDashboardController} when {@code dashboard.isDeckEmpty()}.
      */
     public void handle() {
+        // Step 1: resolve final-round events (upper + lower rows; Sustentance last)
         dashboard.resolveFinalRoundEvents(players);
 
         // Step 2: collect final scores
@@ -67,7 +77,6 @@ public class EndGameController {
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toList());
 
-        // Among those tied on PP, the one with most food wins; if still tied → shared victory
         int maxFood = topScorers.stream()
                 .mapToInt(Player::getFood)
                 .max()
@@ -78,27 +87,22 @@ public class EndGameController {
                 .map(Player::getNickname)
                 .collect(Collectors.toList());
 
-        // Step 4: notify listener and broadcast to clients
+        // Step 4: notify listener (fires GameStateController.onGameEnded → eventHandler)
         listener.onGameEnded(finalScores);
 
-        printWinnerJson(winners, finalScores);
-    }
+        // Step 5: broadcast winner summary (separate from the per-player score event)
+        List<Map<String, Object>> scoreList = new ArrayList<>();
+        for (Map.Entry<Player, Integer> e : finalScores.entrySet()) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("nickname", e.getKey().getNickname());
+            entry.put("prestige", e.getValue());
+            entry.put("food",     e.getKey().getFood());
+            scoreList.add(entry);
+        }
 
-    // ── Private helpers ──────────────────────────────────────────────────────
-
-    private void printWinnerJson(List<String> winners, Map<Player, Integer> scores) {
-        String winnersJson = winners.stream()
-                .map(n -> "\"" + n + "\"")
-                .collect(Collectors.joining(",", "[", "]"));
-
-        String scoresJson = scores.entrySet().stream()
-                .map(e -> "{\"nickname\":\"" + e.getKey().getNickname()
-                        + "\",\"prestige\":" + e.getValue()
-                        + ",\"food\":" + e.getKey().getFood() + "}")
-                .collect(Collectors.joining(",", "[", "]"));
-
-        System.out.println("[→ BROADCAST] {\"event\":\"GAME_ENDED\","
-                + "\"winners\":" + winnersJson
-                + ",\"scores\":" + scoresJson + "}");
+        eventHandler.AddEvent("event",   "GAME_ENDED");
+        eventHandler.AddEvent("winners", winners);
+        eventHandler.AddEvent("scores",  scoreList);
+        eventHandler.SendAllEvents();
     }
 }

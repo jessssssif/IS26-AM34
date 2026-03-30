@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SustentanceEventFullTest {
 
-    private static final Sustentance SUSTENTANCE = new Sustentance(Era.I, EventCardType.SUSTENANCE, 2);
+    private static final Sustentance SUSTENTANCE = new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 2);
 
     @Test
     void exactFoodPaidNoPrestigeLoss() {
@@ -39,7 +39,7 @@ class SustentanceEventFullTest {
         SUSTENTANCE.activateEffect(List.of(p), null);
 
         assertEquals(0, p.getFood());
-        assertEquals(-6, p.getPrestige()); // 3 unfed × 2 PP
+        assertEquals(-6, p.getPrestige());
     }
 
     @Test
@@ -53,12 +53,11 @@ class SustentanceEventFullTest {
         SUSTENTANCE.activateEffect(List.of(p), null);
 
         assertEquals(0, p.getFood());
-        assertEquals(-4, p.getPrestige()); // 1 paid, 2 unfed × 2 PP
+        assertEquals(-4, p.getPrestige());
     }
 
     @Test
     void cannotSkipFoodToPreservePP() {
-        // Per rulebook: you MUST pay food first, then lose PP for remainder
         Player p = new Player("p", Color.RED);
         p.addFood(1);
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
@@ -66,39 +65,35 @@ class SustentanceEventFullTest {
 
         SUSTENTANCE.activateEffect(List.of(p), null);
 
-        assertEquals(0, p.getFood()); // food paid first
-        assertEquals(-2, p.getPrestige()); // only 1 unfed
+        assertEquals(0, p.getFood());
+        assertEquals(-2, p.getPrestige());
     }
 
     @Test
     void pickerReducesFoodNeeded() {
         Player p = new Player("p", Color.RED);
-        p.addFood(0);
-        // 1 Picker = 3 food discount; 3 characters - 3 discount = 0 to pay
-        p.addCharacterCard(new Picker(Era.I, CharacterType.PICKER, 2, 3));
+        p.addCharacterCard(new Picker(Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3));
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
         p.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
 
         SUSTENTANCE.activateEffect(List.of(p), null);
 
         assertEquals(0, p.getFood());
-        assertEquals(0, p.getPrestige()); // no unfed
+        assertEquals(0, p.getPrestige());
     }
 
     @Test
     void buildingTypeDiscountReducesFoodNeeded() {
         Player p = new Player("p", Color.RED);
-        p.addFood(0);
         p.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
         p.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
-        // building discounts 1 food per Artist → 2 food discount
         p.addBuildingCard(new DiscoutSustentance(
-                CardType.BUILDING, Era.I, BuildingName.DISCOUNT_SUSTENTANCE, 0, CharacterType.ARTIST));
+                Era.I, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 0, CharacterCard::isArtist));
 
         SUSTENTANCE.activateEffect(List.of(p), null);
 
-        // 3 characters - 2 artist discount = 1 to pay, but food is 0 → 1 unfed
+        // 3 chars - 2 artist discount = 1 to pay, food=0 → 1 unfed
         assertEquals(0, p.getFood());
         assertEquals(-2, p.getPrestige());
     }
@@ -116,13 +111,11 @@ class SustentanceEventFullTest {
 
     @Test
     void pointLostPerCharacterPreserved() {
-        Sustentance s = new Sustentance(Era.I, EventCardType.SUSTENANCE, 3);
+        Sustentance s = new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 3);
         assertEquals(3, s.getPointLostPerCharacter());
     }
 
     private static final class TestCharacter extends CharacterCard {
-        TestCharacter(CharacterType type) {
-            super(Era.I, type, 2);
-        }
+        TestCharacter(CharacterType type) { super(Era.I, CardType.CHARACTER, type, 2); }
     }
 }

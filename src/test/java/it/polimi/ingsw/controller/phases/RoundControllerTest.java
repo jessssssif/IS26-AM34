@@ -12,6 +12,7 @@ import it.polimi.ingsw.model.dashboard.OfferCard;
 import it.polimi.ingsw.model.dashboard.OfferTrace;
 import it.polimi.ingsw.model.dashboard.PositionCard;
 
+import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
@@ -31,8 +32,8 @@ class RoundControllerTest {
     void resolvesTwoPlayerRoundAndCallsRoundEnded() throws Exception {
         List<Card> upper = new ArrayList<>();
         List<Card> lower = new ArrayList<>();
-        upper.add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        lower.add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+        upper.add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        lower.add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         List<OfferCard> offers = List.of(
                 new OfferCard(null, 0, 1, 1, 0), // B
                 new OfferCard(null, 0, 2, 0, 1)  // C
@@ -85,7 +86,7 @@ class RoundControllerTest {
     void tileAFoodActionIsAppliedAtPhase2Start() {
         List<Card> upper = new ArrayList<>();
         List<Card> lower = new ArrayList<>();
-        upper.add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+        upper.add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         List<OfferCard> offers = List.of(
                 new OfferCard(null, 3, 0, 0, 0), // A: +3 food
                 new OfferCard(null, 0, 1, 1, 0)  // B

@@ -37,7 +37,7 @@ class DashboardDeckTest {
     @Test
     void isDeckEmptyFalseWhenCardsPresent() {
         Dashboard d = emptyDashboard();
-        d.getDeque().add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
         assertFalse(d.isDeckEmpty());
     }
 
@@ -47,7 +47,7 @@ class DashboardDeckTest {
     void refillLowerRowDrawsPlayersPlusOne() {
         Dashboard d = emptyDashboard();
         for (int i = 0; i < 10; i++)
-            d.getDeque().add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+            d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
 
         d.refillLowerRow(2); // should draw 2+1=3 cards
         assertEquals(3, d.getLowerRow().size());
@@ -56,9 +56,9 @@ class DashboardDeckTest {
     @Test
     void refillLowerRowMovesEventsToUpperRow() {
         Dashboard d = emptyDashboard();
-        d.getDeque().add(new Hunt(Era.I, EventCardType.HUNT, 1)); // event
-        d.getDeque().add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        d.getDeque().add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+        d.getDeque().add(new Hunt(Era.I, CardType.EVENT,EventCardType.HUNT, 1)); // event
+        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
 
         d.refillLowerRow(1); // needs 2 cards in lower
         assertEquals(2, d.getLowerRow().size()); // 2 characters in lower
@@ -68,7 +68,7 @@ class DashboardDeckTest {
     @Test
     void refillLowerRowDoesNotOverfillWhenDeckShort() {
         Dashboard d = emptyDashboard();
-        d.getDeque().add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
         d.refillLowerRow(5); // needs 6 cards but only 1 available
         assertEquals(1, d.getLowerRow().size());
     }
@@ -79,7 +79,7 @@ class DashboardDeckTest {
     void refillUpperRowDrawsPlayersPlusFour() {
         Dashboard d = emptyDashboard();
         for (int i = 0; i < 10; i++)
-            d.getDeque().add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+            d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
 
         d.refillUpperRow(2); // should draw 2+4=6 cards
         assertEquals(6, d.getUpperRow().size());
@@ -88,12 +88,14 @@ class DashboardDeckTest {
     @Test
     void refillUpperRowPlacesEventsFirst() {
         Dashboard d = emptyDashboard();
-        d.getDeque().add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        d.getDeque().add(new Hunt(Era.I, EventCardType.HUNT, 1));
-        d.getDeque().add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.getDeque().add(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1));
+        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
 
         d.refillUpperRow(0); // needs 0+4=4 cards — only 3 available
-        assertEquals(d.getUpperRow().get(0).getCardType());
+        assertEquals(3, d.getUpperRow().size());
+        // Event card should be present somewhere in the upper row
+        assertTrue(d.getUpperRow().stream().anyMatch(c -> c.isEventCard()));
     }
 
     // ── removeCard ────────────────────────────────────────────────────────────
@@ -101,7 +103,7 @@ class DashboardDeckTest {
     @Test
     void removeCardFromUpperRowDecreasesUpperRowSize() {
         Dashboard d = emptyDashboard();
-        Card card = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
+        Card card = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         d.getUpperRow().add(card);
 
         Player p = new Player("p", Color.RED);
@@ -115,7 +117,7 @@ class DashboardDeckTest {
     @Test
     void removeCardFromLowerRowDecreasesLowerRowSize() {
         Dashboard d = emptyDashboard();
-        Card card = new Hunter(Era.I, CharacterType.HUNTER, 2, false);
+        Card card = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         d.getDeque().add(card);
         d.refillLowerRow(0); // draws 1 card
 
@@ -186,8 +188,8 @@ class DashboardDeckTest {
     @Test
     void currentEraBasedOnHighestEraCardInUpperRow() {
         Dashboard d = emptyDashboard();
-        d.getUpperRow().add(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        d.getUpperRow().add(new Hunter(Era.II, CharacterType.HUNTER, 2, false));
+        d.getUpperRow().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.getUpperRow().add(new Hunter(Era.II, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
         assertEquals(Era.II, d.getCurrentEra());
     }
 

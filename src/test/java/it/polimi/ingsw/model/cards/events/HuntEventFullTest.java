@@ -15,7 +15,7 @@ class HuntEventFullTest {
     @Test
     void noHuntersGivesNothingToAnyPlayer() {
         Player p = new Player("p", Color.RED);
-        Hunt hunt = new Hunt(Era.I, EventCardType.HUNT, 2);
+        Hunt hunt = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 2);
         hunt.activateEffect(List.of(p), null);
         assertEquals(0, p.getFood());
         assertEquals(0, p.getPrestige());
@@ -24,38 +24,37 @@ class HuntEventFullTest {
     @Test
     void twoHuntersOnePrestigePerHunter() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
-        Hunt hunt = new Hunt(Era.I, EventCardType.HUNT, 1);
+        Hunt hunt = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);
         hunt.activateEffect(List.of(p), null);
 
-        assertEquals(2, p.getFood());     // 2 hunters × 1 base food
-        assertEquals(2, p.getPrestige()); // 2 hunters × 1 base prestige
+        assertEquals(2, p.getFood());
+        assertEquals(2, p.getPrestige());
     }
 
     @Test
     void huntBoostAddsExtraFoodAndPrestigePerHunter() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        p.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        p.addBuildingCard(new HuntBoost(CardType.BUILDING, Era.I, BuildingName.HUNT_BOOST, 0));
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        p.addBuildingCard(new HuntBoost(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 0));
 
-        Hunt hunt = new Hunt(Era.I, EventCardType.HUNT, 2);
+        Hunt hunt = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 2);
         hunt.activateEffect(List.of(p), null);
 
-        assertEquals(4, p.getFood());     // 2 × (1 base + 1 boost)
-        assertEquals(6, p.getPrestige()); // 2 × (2 base + 1 boost)
+        assertEquals(4, p.getFood());
+        assertEquals(6, p.getPrestige());
     }
 
     @Test
     void huntResolvedForMultiplePlayers() {
         Player a = new Player("a", Color.RED);
         Player b = new Player("b", Color.BLUE);
-        a.addCharacterCard(new Hunter(Era.I, CharacterType.HUNTER, 2, false));
-        // b has no hunters
+        a.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
-        Hunt hunt = new Hunt(Era.I, EventCardType.HUNT, 1);
+        Hunt hunt = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);
         hunt.activateEffect(List.of(a, b), null);
 
         assertEquals(1, a.getFood());
@@ -64,7 +63,7 @@ class HuntEventFullTest {
 
     @Test
     void huntPrestigeValueOnCardIsPreserved() {
-        Hunt hunt = new Hunt(Era.I, EventCardType.HUNT, 3);
+        Hunt hunt = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 3);
         assertEquals(3, hunt.getPrestige());
     }
 }
