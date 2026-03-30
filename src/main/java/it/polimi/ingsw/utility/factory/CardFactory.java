@@ -4,7 +4,6 @@ import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.CharacterCard;
-import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
 
 import java.util.*;
@@ -88,7 +87,7 @@ public class CardFactory {
             deck.addAll(finalEvents);
 
         } catch (Exception e) {
-            System.err.println("[CardFactory] Could not load card JSON — using empty deck: " + e.getMessage());
+            throw new IllegalStateException("Could not load tribal cards from JSON", e);
         }
 
         return deck;
@@ -136,7 +135,7 @@ public class CardFactory {
         try {
             allBuildings = loader.loadBuildings("/cards/buildings.json");
         } catch (Exception e) {
-            throw new IllegalStateException("Impossibile caricare le carte edificio", e);
+            throw new IllegalStateException("Could not load building cards from JSON", e);
         }
 
         Map<Era, List<BuildingCard>> byEra = new EnumMap<>(Era.class);

@@ -23,6 +23,7 @@ public class GameStartController {
     private final List<Player> players;
     private final Dashboard dashboard;
     private final Runnable onGameStarted;
+    private final List<Integer> STARTING_FOOD = List.of(2, 3, 3, 4, 4);
 
     private final Set<Color> assignedColors = new HashSet<>();
 
@@ -60,6 +61,10 @@ public class GameStartController {
         List<Player> shuffled = new ArrayList<>(players);
         Collections.shuffle(shuffled);
         dashboard.initializeTurnOrderTile(shuffled);
+        // 7. Distribute starting food
+        for (int i = 0; i < shuffled.size(); i++) {
+            shuffled.get(i).addFood(STARTING_FOOD.get(i));
+        }
 
         // TODO: view.notifyTurnOrderDefined(shuffled.stream()
         //         .map(Player::getNickname).collect(Collectors.toList()));

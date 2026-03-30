@@ -21,10 +21,10 @@
   { "type": "CONSTRUCTOR", "era": "I",   "playersNumber": 3, "discount": 2, "prestige": 1 },
   { "type": "CONSTRUCTOR", "era": "I",   "playersNumber": 4, "discount": 1, "prestige": 4 },
 
-  { "type": "INVENTOR",    "era": "I",   "playersNumber": 2, "icon": "WHEEL"   },
-  { "type": "INVENTOR",    "era": "I",   "playersNumber": 2, "icon": "FIRE"    },
-  { "type": "INVENTOR",    "era": "I",   "playersNumber": 3, "icon": "BREAD"   },
-  { "type": "INVENTOR",    "era": "I",   "playersNumber": 4, "icon": "BOAT"    },
+  { "type": "INVENTOR",    "era": "I",   "playersNumber": 2, "icon": "BREAD"   },
+  { "type": "INVENTOR",    "era": "I",   "playersNumber": 2, "icon": "BOAT"    },
+  { "type": "INVENTOR",    "era": "I",   "playersNumber": 3, "icon": "WEAPON"   },
+  { "type": "INVENTOR",    "era": "I",   "playersNumber": 4, "icon": "HOOK"    },
 
   { "type": "PICKER",      "era": "I",   "playersNumber": 2, "discountOnFeedEvent": 3 },
   { "type": "PICKER",      "era": "I",   "playersNumber": 3, "discountOnFeedEvent": 3 },

@@ -73,11 +73,6 @@ public class PreparationController {
         // 6. Create players (no food, no color yet — color chosen in GameStartController)
         List<Player> players = cardFactory.buildPlayers(playerCount);
 
-        // 7. Distribute starting food
-        for (int i = 0; i < players.size(); i++) {
-            players.get(i).addFood(STARTING_FOOD[i]);
-        }
-
         // Broadcast preparation result to all connecting clients via JSON print.
         // The real network layer will replace this with actual socket sends.
         broadcastPreparationState(dashboard, players);
