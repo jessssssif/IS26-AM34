@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class EventCardPriorityTest {
 
     // ── Hunt priorities ───────────────────────────────────────────────────────
-
     @Test
     void huntEra1HasPriority1() {
         Hunt h = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);

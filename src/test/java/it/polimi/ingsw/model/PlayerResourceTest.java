@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class PlayerResourceTest {
 
     // ── Food ─────────────────────────────────────────────────────────────────
-
     @Test
     void removeFoodClampsAtZero() {
         Player p = new Player("p", Color.RED);

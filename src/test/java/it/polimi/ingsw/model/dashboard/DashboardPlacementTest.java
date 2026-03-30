@@ -17,17 +17,15 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DashboardPlacementTest {
-
     private Dashboard dashboard;
     private OfferCard tileB;
-    private OfferCard tileC;
     private Player red;
     private Player blue;
 
     @BeforeEach
     void setUp() {
         tileB = new OfferCard(null, 0, 1, 1, 0);
-        tileC = new OfferCard(null, 0, 2, 0, 1);
+        OfferCard tileC = new OfferCard(null, 0, 2, 0, 1);
         OfferTrace trace = new OfferTrace(List.of(tileB, tileC));
 
         List<PositionCard> leaderboard = new ArrayList<>();
@@ -85,7 +83,6 @@ class DashboardPlacementTest {
     void discardLowerRowClearsAllCards() {
         Card c1 = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         Card c2 = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
-        dashboard.getLowerRow(); // ensure immutable view
         dashboard.getDeque().add(c1);
         dashboard.getDeque().add(c2);
         dashboard.refillLowerRow(1); // fills with 2 cards (1 player + 1)

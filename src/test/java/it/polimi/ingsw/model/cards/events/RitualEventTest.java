@@ -13,7 +13,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class RitualEventTest {
-
     @Test
     void allPlayersTied_gainThenLoseAppliedToEveryone() {
         Player a = new Player("a", Color.RED);

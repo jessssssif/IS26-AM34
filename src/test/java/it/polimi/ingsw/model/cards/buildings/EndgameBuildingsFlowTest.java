@@ -20,12 +20,12 @@ class EndgameBuildingsFlowTest {
 
     /**
      * Full end-game scoring flow:
-     * - 2 Constructors (pp=3, pp=4) → 7 PP from characters
-     * - 2 Artists                   → 10 PP (1 pair × 10)
-     * - 2 Hunters                   → 0 end-game PP
-     * - EndingBoost                 → +7 PP  (mirrors constructor total)
-     * - EndingCharacters (HUNTER×2) → +4 PP  (2 × 2 PP per hunter)
-     * - SetEndingPoints             → +25 PP
+     * - 2 Constructors (presige=3, prestige=4) → 7 Prestige from characters
+     * - 2 Artists                   → 10 Prestige (1 pair × 10)
+     * - 2 Hunters                   → 0 end-game Prestige
+     * - EndingBoost                 → +7 Prestige (mirrors constructor total)
+     * - EndingCharacters (HUNTER×2) → +4 Prestige (2 × 2 Prestige per hunter)
+     * - SetEndingPoints             → +25 Prestige
      * Total: 17 + 7 + 4 + 25 = 53
      */
     @Test
@@ -51,12 +51,6 @@ class EndgameBuildingsFlowTest {
 
         assertEquals(53, total);
         assertEquals(3, listener.endgameBuildingEvents);
-    }
-
-    private static final class TestCharacter extends CharacterCard {
-        private TestCharacter(CharacterType type) {
-            super(Era.I, CardType.CHARACTER, type, 2);
-        }
     }
 
     private static final class CapturingListener implements PlayerListener {

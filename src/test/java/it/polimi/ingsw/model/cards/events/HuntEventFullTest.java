@@ -11,7 +11,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HuntEventFullTest {
-
     @Test
     void noHuntersGivesNothingToAnyPlayer() {
         Player p = new Player("p", Color.RED);

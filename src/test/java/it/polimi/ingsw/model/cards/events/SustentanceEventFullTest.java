@@ -13,7 +13,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SustentanceEventFullTest {
-
     private static final Sustentance SUSTENTANCE = new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 2);
 
     @Test

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PickerCardTest {
-
     @Test
     void discountOnFeedEventIsThree() {
         Picker p = new Picker(Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3);

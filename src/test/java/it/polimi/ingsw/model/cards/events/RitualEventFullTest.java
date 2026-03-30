@@ -13,7 +13,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RitualEventFullTest {
-
     @Test
     void clearWinnerGainsAndClearLoserLoses() {
         Player winner = new Player("w", Color.RED);

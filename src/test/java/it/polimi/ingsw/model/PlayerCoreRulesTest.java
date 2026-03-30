@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PlayerCoreRulesTest {
-
     @Test
     void constructorDiscountComesFromConstructorsAndCostFloorsAtZero() {
         Player p = new Player("p", Color.RED);

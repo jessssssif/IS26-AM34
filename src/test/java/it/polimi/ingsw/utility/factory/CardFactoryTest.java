@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * dynamic deck filtering, ordering, and resilient failure handling.
  */
 class CardFactoryTest {
-
     private CardFactory factory;
 
     @BeforeEach
@@ -195,6 +194,6 @@ class CardFactoryTest {
     @DisplayName("Sanity check: Default constructor coverage")
     void defaultConstructorCoverage() {
         // Verify default instantiation succeeds without exceptions
-        assertNotNull(new CardFactory());
+        new CardFactory();
     }
 }

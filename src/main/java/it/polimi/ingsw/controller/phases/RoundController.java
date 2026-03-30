@@ -14,7 +14,6 @@ import java.util.List;
  * Manages the action phase of a round: cycles through all players
  * in offer-track order (left to right) and delegates each turn
  * to {@link PlayerController}.
- *
  * When all players have completed their turn, ExtraTurn buildings are resolved
  * (per rulebook: after all totems returned, before end-of-round events), then
  * the {@code onRoundEnded} callback is triggered.
@@ -76,6 +75,10 @@ public class RoundController {
         eventHandler.AddEvent("event",     "EXTRA_TURN_ACTION");
         eventHandler.AddEvent("recipient", player.getNickname());
         eventHandler.SendAllEvents();
+
+        // Refresh: extra turn grants 1 upper pick from the upper row.
+        // All affordable buildings and characters show as pickable.
+        dashboard.refreshPickableCards(player, 1, 0);
     }
 
     /** Called by client when they pick the card for the extra turn. */
@@ -139,7 +142,7 @@ public class RoundController {
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
 
-        if (!isCurrentActionPlayer(player)) {
+        if (isCurrentActionPlayer(player)) {
             sendError(nickname, "Not your turn to pick cards.");
             return;
         }
@@ -174,6 +177,15 @@ public class RoundController {
             eventHandler.AddEvent("prestige",  player.getPrestige());
             eventHandler.SendAllEvents();
 
+            // Refresh pickability: a pick was consumed (remaining count changed)
+            // or food changed (buying a building may make others unaffordable).
+            OfferCard tile2 = dashboard.getOfferCardForPlayer(player);
+            if (tile2 != null) {
+                int remainingUpper = tile2.getPicksFromUpper() - currentPlayerUpperPicks;
+                int remainingLower = tile2.getPicksFromLower() - currentPlayerLowerPicks;
+                dashboard.refreshPickableCards(player, remainingUpper, remainingLower);
+            }
+
         } catch (Exception e) {
             sendError(nickname, e.getMessage());
         }
@@ -187,7 +199,7 @@ public class RoundController {
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
 
-        if (!isCurrentActionPlayer(player)) {
+        if (isCurrentActionPlayer(player)) {
             sendError(nickname, "Not your turn.");
             return;
         }
@@ -295,6 +307,15 @@ public class RoundController {
         eventHandler.AddEvent("food",      player.getFood());
         eventHandler.AddEvent("prestige",  player.getPrestige());
         eventHandler.SendAllEvents();
+
+        // Refresh pickable state at the start of every action turn so the client
+        // knows which cards are enabled/disabled before the player acts.
+        OfferCard tile = dashboard.getOfferCardForPlayer(player);
+        if (tile != null) {
+            int remainingUpper = tile.getPicksFromUpper() - currentPlayerUpperPicks;
+            int remainingLower = tile.getPicksFromLower() - currentPlayerLowerPicks;
+            dashboard.refreshPickableCards(player, remainingUpper, remainingLower);
+        }
     }
 
     private boolean isCurrentPlacementPlayer(Player player) {
@@ -303,8 +324,8 @@ public class RoundController {
     }
 
     private boolean isCurrentActionPlayer(Player player) {
-        if (actionsResolvedThisRound >= actionOrder.size()) return false;
-        return actionOrder.get(actionsResolvedThisRound).equals(player);
+        if (actionsResolvedThisRound >= actionOrder.size()) return true;
+        return !actionOrder.get(actionsResolvedThisRound).equals(player);
     }
 
     private Player findByNickname(String nickname) {

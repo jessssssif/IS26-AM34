@@ -1,14 +1,13 @@
 package it.polimi.ingsw.model.cards.buildings;
 
 import it.polimi.ingsw.model.Player;
-import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.*;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Ending6Character grants 6 PP per complete set of all 6 character types at end game.
+ * Ending6Character grants 6 Prestige per complete set of all 6 character types at end game.
  * Unlike Set6Characters (which only counts post-acquisition for food),
  * Ending6Character counts ALL characters in the tribe at the time of calculateEndGamePrestige().
  */

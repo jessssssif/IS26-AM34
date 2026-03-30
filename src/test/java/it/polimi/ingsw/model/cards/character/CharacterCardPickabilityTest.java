@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CharacterCardPickabilityTest {
-
     @Test
     void hunterIsAlwaysPickable() {
         Player p = new Player("p", Color.RED);

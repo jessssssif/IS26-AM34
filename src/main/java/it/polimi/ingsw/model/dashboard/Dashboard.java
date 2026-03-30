@@ -10,21 +10,17 @@ import it.polimi.ingsw.utility.ConfigLoader;
 
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Represents the central game board (dashboard).
- *
  * Holds the upper row, lower row, offer track, turn order tile, building decks,
  * and the tribal deck. All state-changing operations notify {@link #listener}.
- *
  * Design: the listener is set once by GameStateController and is used internally
  * by all methods. No method accepts a listener parameter — all notifications
  * go through the single registered observer.
- *
- * @invariant The tribal deck ({@code deque}) must not contain Building cards —
- *            buildings live in {@code buildingDeque} and are placed directly
- *            into the rows at era boundaries.
+ * The tribal deck ({@code deque}) must not contain Building cards —
+ * buildings live in {@code buildingDeque} and are placed directly
+ * into the rows at era boundaries.
  */
 public class Dashboard {
 
@@ -35,9 +31,9 @@ public class Dashboard {
     private final List<Card> deque;
     private final List<BuildingCard> buildingDeque;
 
-    private List<BuildingCard> upperBuildingCard;
-    private List<BuildingCard> lowerBuildingCard;
-    private Era lastKnownEra = Era.I;
+    private final List<BuildingCard> upperBuildingCard;
+    private final List<BuildingCard> lowerBuildingCard;
+    private Era lastKnownEra;
 
     /** Single observer for all dashboard-level model changes. */
     private DashBoardListener listener;
@@ -69,9 +65,7 @@ public class Dashboard {
     /**
      * Injects the building decks (Era I, II, III) and immediately places
      * Era I buildings into the upper row (step 6a of setup).
-     *
      * Era II and III decks stay in {@code buildingDeque} until era transitions.
-     *
      * @param decksByEra map returned by CardFactory.buildBuildingDecks()
      */
     public void setBuildingDecks(Map<Era, List<BuildingCard>> decksByEra) {
@@ -100,7 +94,7 @@ public class Dashboard {
      * Initialises the turn order tile with the given color player order (randomly
      * shuffled by GameStartController). Defines the turn order for the first round.
      */
-    public void initializeTurnOrderTile(List<Player> orderedPlayers) {;
+    public void initializeTurnOrderTile(List<Player> orderedPlayers) {
         for (int i = 0; i < leaderboard.size() && i < orderedPlayers.size(); i++) {
             leaderboard.get(i).setColor(orderedPlayers.get(i).getColor());
         }
@@ -188,63 +182,6 @@ public class Dashboard {
             }
         }
     }
-    // ── Phase 2: Card picks ──────────────────────────────────────────────────
-// TODO DA DECIDERE QUALE SCEGLIERE :
-    // DUPLICAZIONE DEL METODO REFRESH
-    // USO RFRESH NEL METODO "removeCardFromUpper / Lower "
-    // DA DECISIONE :  EVENTUALE DI CANCELLARE UNA DELLE DUE DUBLICAZIONI.
-
-    /** Returns the cards pickable from the upper row for a given offer tile. */
-   /*  public List<Card> getPickableCardsFromUpper(OfferCard offerCard, Player player) {
-        List<Card> pickableCards = new ArrayList<>();
-        if (offerCard.getPicksFromUpper() > 0) {
-            for (Card card : getUpperRowTotal()) {
-                if (card.getCardType() != CardType.EVENT && card.isPickable(player)) {
-                    if (card.getCardType() == CardType.BUILDING) {
-                        BuildingCard building = (BuildingCard) card;
-                        int playerFood = player.getFood();
-                        int finalCost = Math.max(0, building.getCost() - player.getTotalConstructorDiscount());
-
-                        if (playerFood >= finalCost) {
-                            pickableCards.add(card);
-                        }
-                    } else if (card.isPickable(player)) {
-                        pickableCards.add(card);
-                    }
-                }
-            }
-        } else {
-            System.err.println(" You can't take the card from upper row");
-        }
-        return pickableCards;
-    }*/
-
-    /** Returns the cards pickable from the lower row for a given offer tile. */
-    /* public List<Card> getPickableCardsFromLower(OfferCard offerCard, Player player) {
-        List<Card> pickableCards = new ArrayList<>();
-
-        if (offerCard.getPicksFromLower() > 0) {
-            for (Card card : getLowerRowTotal()) {
-                if (card.getCardType() != CardType.EVENT && card.isPickable(player)) {
-                    //TODO building card con costo maggiore di cibo restituisce false}
-                    if (card.getCardType() == CardType.BUILDING) {
-                        BuildingCard building = (BuildingCard) card;
-                        int playerFood = player.getFood();
-                        int finalCost = Math.max(0, building.getCost() - player.getTotalConstructorDiscount());
-
-                        if (playerFood >= finalCost) {
-                            pickableCards.add(card);
-                        }
-                    } else if (card.isPickable(player)) {
-                        pickableCards.add(card);
-                    }
-                }
-            }
-        } else {
-            System.err.println(" You can't take the card from the lower row");
-        }
-         return pickableCards;
-    }*/
 
     /** Removes a card from the upper (true) and lower row (false). Notifies listener. */
     public void removeCard(Card card, Player player, boolean fromUpper) {
@@ -275,7 +212,6 @@ public class Dashboard {
 
     // ── Phase 3: Return totem ────────────────────────────────────────────────
 
-
     /**
      * Removes the player's totem from the offer track and places it in the first
      * free slot on the turn order tile. Applies food bonus or last-slot penalty.
@@ -290,7 +226,7 @@ public class Dashboard {
                 break;
             }
         }
-        int foodBonus = 0;
+        int foodBonus;
         for (int i = 0; i < leaderboard.size(); i++) {
             PositionCard slot = leaderboard.get(i);
             if (slot.getColor() == null) {
@@ -479,19 +415,23 @@ public class Dashboard {
     }
 
     // STESSA FUNZIONALITà DELLA getPickableCardsFromUpper /lower --> Unisco in una unica funzione
-    /** Upadates all card pikability flags for the current player **/
-    public void refreshPickableCards(Player player, OfferCard offerCard) {
-        if (offerCard == null) return;
-
+    /**
+     * Updates all card pickability flags for the current player.
+     *
+     * @param player              the active player
+     * @param remainingUpperPicks picks still available from the upper row (tile limit - already used)
+     * @param remainingLowerPicks picks still available from the lower row
+     */
+    public void refreshPickableCards(Player player, int remainingUpperPicks, int remainingLowerPicks) {
         List<Card> upperPickable = new ArrayList<>();
-        if (offerCard.getPicksFromUpper() > 0) {
+        if (remainingUpperPicks > 0) {
             for (Card card : getUpperRowTotal()) {
                 if (card.isPickable(player)) upperPickable.add(card);
             }
         }
 
         List<Card> lowerPickable = new ArrayList<>();
-        if (offerCard.getPicksFromLower() > 0) {
+        if (remainingLowerPicks > 0) {
             for (Card card : getLowerRowTotal()) {
                 if (card.isPickable(player)) lowerPickable.add(card);
             }
@@ -500,6 +440,18 @@ public class Dashboard {
         if (listener != null) {
             listener.onRefreshPickableCard(upperPickable, lowerPickable);
         }
+    }
+
+    /**
+     * Backward-compatible overload used by {@code removeCard} when remaining
+     * picks are unknown — assumes any row with picks &gt; 0 on the tile still has
+     * picks available.  Prefer the 3-arg overload from the controller.
+     */
+    public void refreshPickableCards(Player player, OfferCard offerCard) {
+        if (offerCard == null) return;
+        refreshPickableCards(player,
+                offerCard.getPicksFromUpper(),
+                offerCard.getPicksFromLower());
     }
 
     /**

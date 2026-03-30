@@ -9,7 +9,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class OfferCardTest {
-
     @Test
     void totalPicksSumsUpperAndLower() {
         OfferCard tile = new OfferCard(null, 0, 3, 2, 1); // 1 upper + 2 lower

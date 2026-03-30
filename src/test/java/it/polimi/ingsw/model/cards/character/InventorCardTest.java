@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class InventorCardTest {
-
     @Test
     void singleInventorSingleIconScoresOne() {
         Player p = new Player("p", Color.RED);

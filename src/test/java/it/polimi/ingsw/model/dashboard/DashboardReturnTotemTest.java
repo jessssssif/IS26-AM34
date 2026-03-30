@@ -11,7 +11,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DashboardReturnTotemTest {
-
     private Dashboard dashboardWith(List<PositionCard> leaderboard) {
         OfferCard occupied = new OfferCard(Color.RED, 0, 0, 0, 0);
         OfferTrace trace = new OfferTrace(List.of(occupied));

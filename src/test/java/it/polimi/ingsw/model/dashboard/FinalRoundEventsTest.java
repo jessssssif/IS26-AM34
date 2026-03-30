@@ -16,7 +16,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FinalRoundEventsTest {
-
     @Test
     void resolvesUpperAndLowerEventsOnlyWhenDeckIsEmpty() {
         AtomicInteger activations = new AtomicInteger();

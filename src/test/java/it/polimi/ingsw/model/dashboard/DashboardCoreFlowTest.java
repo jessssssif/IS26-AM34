@@ -14,7 +14,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DashboardCoreFlowTest {
-
     @Test
     void refreshPickableCardsMarksUpperCorrectly() {
         Dashboard dashboard = DashboardFactory.create(2);

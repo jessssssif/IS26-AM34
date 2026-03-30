@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ShamanDominanceTest {
-
     @Test
     void testGetShamanStarBonus() {
         ShamanDominance card = new ShamanDominance(null, null, null, 0);

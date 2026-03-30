@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * (Leaderboard, Offer Track) based on the dynamic player count.
  */
 class DashboardFactoryTest {
-
     @ParameterizedTest(name = "Dashboard assembly for {0} players")
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Should successfully initialize all core Dashboard components without nulls")

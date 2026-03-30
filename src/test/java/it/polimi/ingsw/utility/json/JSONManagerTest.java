@@ -2,7 +2,6 @@ package it.polimi.ingsw.utility.json;
 
 import it.polimi.ingsw.controller.GameStateController;
 import it.polimi.ingsw.model.Player;
-import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
@@ -21,7 +20,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 class JSONManagerTest {
-
     @Test
     void deserializeHandlesAllCommandBranchesAndErrorPaths() {
         Dashboard dashboard = new Dashboard(

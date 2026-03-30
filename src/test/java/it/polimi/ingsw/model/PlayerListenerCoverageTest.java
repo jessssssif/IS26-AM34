@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PlayerListenerCoverageTest {
-
     @Test
     void listenerReceivesCardResourceAndEndgameCallbacks() {
         Player p = new Player("p", Color.RED);

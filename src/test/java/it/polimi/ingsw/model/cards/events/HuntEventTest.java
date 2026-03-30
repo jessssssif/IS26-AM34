@@ -11,7 +11,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class HuntEventTest {
-
     @Test
     void appliesBaseAndBuildingBonusesPerHunter() {
         Player player = new Player("p1", Color.RED);

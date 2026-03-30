@@ -11,7 +11,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PaintingsEventTest {
-
     @Test
     void belowOrEqualThresholdLosesPrestige() {
         Player p = new Player("p", Color.RED);

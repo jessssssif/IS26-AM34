@@ -22,7 +22,6 @@ import java.util.Map;
 
 /**
  * Central coordinator for the MESOS game.
- *
  * <h3>Full game flow</h3>
  * <pre>
  * PreparationController  (build dashboard, deal rows, create players)
@@ -46,7 +45,6 @@ import java.util.Map;
  * for every field of the outgoing message, then calls
  * {@code eventHandler.SendAllEvents()} to flush a single serialised JSON
  * object to the transport layer.
- *
  * Player-directed messages include a {@code "recipient"} field with the
  * target nickname; broadcast messages omit it.
  */
@@ -59,22 +57,8 @@ public class GameStateController implements DashBoardListener, PlayerListener {
     private final EventHandler eventHandler;
     private final GameStartController gameStartController;
     private final RoundController roundController;
-    private final EventStartController eventStartController;
-    private final ChangeDashboardController dashboardRefresh;
-    private final EndGameController endGameController;
 
     // ── Static factory ────────────────────────────────────────────────────
-
-    /**
-     * Convenience factory: builds the game from scratch and returns a fully
-     * wired controller ready to accept COLOR_CHOICE messages.
-     * Uses a default {@link EventHandlerImpl}.
-     */
-    public static GameStateController prepare(int playerCount) {
-        PreparationController prep = new PreparationController(playerCount);
-        PreparationController.GameSetup setup = prep.prepare();
-        return new GameStateController(setup.players, setup.dashboard);
-    }
 
     /**
      * Constructor that creates a default {@link EventHandlerImpl}.
@@ -101,17 +85,17 @@ public class GameStateController implements DashBoardListener, PlayerListener {
             p.setListener(this);
         }
 
-        this.endGameController = new EndGameController(
+        EndGameController endGameController = new EndGameController(
                 players, dashboard, this, eventHandler);
 
-        this.dashboardRefresh = new ChangeDashboardController(
+        ChangeDashboardController dashboardRefresh = new ChangeDashboardController(
                 players, dashboard,
                 this::onNewRoundReady,
                 endGameController::handle,
                 eventHandler
         );
 
-        this.eventStartController = new EventStartController(
+        EventStartController eventStartController = new EventStartController(
                 players, dashboard, null, dashboardRefresh, eventHandler
         );
 
@@ -297,9 +281,17 @@ public class GameStateController implements DashBoardListener, PlayerListener {
 
     @Override
     public void onRefreshPickableCard(List<Card> upperPickable, List<Card> lowerPickable) {
-        eventHandler.AddEvent("event",      "PICKABLE_UPDATED");
-        eventHandler.AddEvent("upperCount", upperPickable.size());
-        eventHandler.AddEvent("lowerCount", lowerPickable.size());
+        // Collect pickable card names for upper row
+        List<String> upperNames = new ArrayList<>();
+        for (Card c : upperPickable) upperNames.add(c.toString());
+
+        // Collect pickable card names for lower row
+        List<String> lowerNames = new ArrayList<>();
+        for (Card c : lowerPickable) lowerNames.add(c.toString());
+
+        eventHandler.AddEvent("event",  "PICKABLE_UPDATED");
+        eventHandler.AddEvent("upper",  upperNames);
+        eventHandler.AddEvent("lower",  lowerNames);
         eventHandler.SendAllEvents();
     }
 

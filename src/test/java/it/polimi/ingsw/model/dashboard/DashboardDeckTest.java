@@ -14,7 +14,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DashboardDeckTest {
-
     private static Dashboard emptyDashboard() {
         OfferTrace trace = new OfferTrace(List.of(
                 new OfferCard(null, 0, 1, 1, 0),
@@ -96,7 +95,7 @@ class DashboardDeckTest {
         d.refillUpperRow(0); // needs 0+4=4 cards — only 3 available
         assertEquals(3, d.getUpperRow().size());
         // Event card should be present somewhere in the upper row
-        assertTrue(d.getUpperRow().stream().anyMatch(c -> c.isEventCard()));
+        assertTrue(d.getUpperRow().stream().anyMatch(Card::isEventCard));
     }
 
     // ── removeCard ────────────────────────────────────────────────────────────

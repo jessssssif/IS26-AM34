@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FactoryCoverageTest {
-
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Test

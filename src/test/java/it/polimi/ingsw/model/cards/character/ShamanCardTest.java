@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShamanCardTest {
-
     @Test
     void starsGetterReturnsCorrectValue() {
         Shaman s1 = new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1);

@@ -16,7 +16,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EventOrderingTest {
-
     @Test
     void sameTypeEventsResolveByEraAndSustentanceAlwaysLast() {
         TrackingEvent huntII = new TrackingEvent(Era.II, EventCardType.HUNT, 2);

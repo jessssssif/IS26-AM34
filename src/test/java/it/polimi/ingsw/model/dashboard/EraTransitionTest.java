@@ -11,10 +11,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Regolamento pag.7 — Inizio della Nuova Era:
- * 1. (Solo Era III) Scarta gli Edifici eventualmente presenti nella fila inferiore.
- * 2. Sposta gli Edifici dalla fila superiore → fila inferiore.
- * 3. Piazza gli Edifici dell'Era appena iniziata nella fila superiore.
+ * Rulebook p.7 — Start of a New Era:
+ * 1. (Era III only) Discard any Buildings currently in the bottom row.
+ * 2. Move the Buildings from the top row → to the bottom row.
+ * 3. Place the Buildings of the newly started Era in the top row.
  */
 class EraTransitionTest {
 
@@ -88,7 +88,7 @@ class EraTransitionTest {
         // No transition: Era I building stays in upper
         assertTrue(d.getUpperRowTotal().contains(eraIBuilding));
         assertTrue(d.getLowerRowTotal().isEmpty() ||
-                !d.getLowerRowTotal().stream().anyMatch(c -> c instanceof BuildingCard));
+                d.getLowerRowTotal().stream().noneMatch(c -> c instanceof BuildingCard));
     }
 
     @Test

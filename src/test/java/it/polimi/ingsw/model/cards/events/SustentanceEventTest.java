@@ -12,7 +12,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class SustentanceEventTest {
-
     @Test
     void paysFoodFirstThenLosesPrestigeForUnfedCharacters() {
         Player p = new Player("p", Color.RED);

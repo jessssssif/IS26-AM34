@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PositionCardTest {
-
     @Test
     void foodBonusGetterReturnsInitialValue() {
         PositionCard pc = new PositionCard(3, 0, null);
