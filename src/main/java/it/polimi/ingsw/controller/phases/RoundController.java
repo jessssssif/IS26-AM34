@@ -1,8 +1,9 @@
 package it.polimi.ingsw.controller.phases;
 
+import it.polimi.ingsw.utility.exceptions.CardPickException;
+
 import it.polimi.ingsw.controller.listener.EventHandler;
 import it.polimi.ingsw.controller.listener.EventHandlerImpl;
-import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.dashboard.Dashboard;
@@ -47,21 +48,19 @@ public class RoundController {
     /** Backward-compatible constructor — creates a default {@link EventHandlerImpl}. */
     public RoundController(List<Player> players,
                            Dashboard dashboard,
-                           PhaseCallback onRoundEnded,
-                           PlayerListener playerListener) {
-        this(players, dashboard, onRoundEnded, playerListener, new EventHandlerImpl());
+                           PhaseCallback onRoundEnded) {
+        this(players, dashboard, onRoundEnded, new EventHandlerImpl());
     }
 
     public RoundController(List<Player> players,
                            Dashboard dashboard,
                            PhaseCallback onRoundEnded,
-                           PlayerListener playerListener,
                            EventHandler eventHandler) {
         this.players      = players;
         this.dashboard    = dashboard;
         this.onRoundEnded = onRoundEnded;
         this.eventHandler = eventHandler;
-        this.playerTurn   = new PlayerController(dashboard, playerListener);
+        this.playerTurn   = new PlayerController(dashboard);
     }
 
     // ── Public entry points ───────────────────────────────────────────────
@@ -91,7 +90,7 @@ public class RoundController {
             playerTurn.pickCard(extraTurnPlayer, card, true);  // always upper row
             extraTurnPlayer = null;
             onRoundEnded.execute();
-        } catch (Exception e) {
+        } catch (CardPickException e) {
             sendError(nickname, e.getMessage());
         }
     }
@@ -186,7 +185,7 @@ public class RoundController {
                 dashboard.refreshPickableCards(player, remainingUpper, remainingLower);
             }
 
-        } catch (Exception e) {
+        } catch (CardPickException e) {
             sendError(nickname, e.getMessage());
         }
     }

@@ -1,10 +1,7 @@
 package it.polimi.ingsw.controller.phases;
 
-import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
-import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
-import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.buildings.ExtraTurn;
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.dashboard.Dashboard;
@@ -25,7 +22,6 @@ class ExtraTurnBuildingTimingTest {
     /**
      * The ExtraTurn building must fire AFTER all players complete their actions
      * (totems returned), but BEFORE end-of-round events.
-     *
      * Rulebook appendix:
      * "In questo e nei successivi round, dopo aver risolto tutte le azioni
      *  (una volta che tutti i Totem sono tornati sulla tessera Ordine di Turno)
@@ -67,8 +63,7 @@ class ExtraTurnBuildingTimingTest {
         AtomicInteger roundEnded = new AtomicInteger();
         RoundController ctrl = new RoundController(
                 List.of(a, b), dashboard,
-                roundEnded::incrementAndGet,
-                new NoopPlayerListener()
+                roundEnded::incrementAndGet
         );
 
         // Phase 1: both place totems
@@ -121,8 +116,7 @@ class ExtraTurnBuildingTimingTest {
         AtomicInteger roundEnded = new AtomicInteger();
         RoundController ctrl = new RoundController(
                 List.of(a, b), dashboard,
-                roundEnded::incrementAndGet,
-                new NoopPlayerListener()
+                roundEnded::incrementAndGet
         );
 
         ctrl.handleTotemPlacement("a", tileB);
@@ -133,13 +127,5 @@ class ExtraTurnBuildingTimingTest {
         ctrl.handleTurnEnd("b");
 
         assertEquals(1, roundEnded.get()); // ends immediately, no ExtraTurn
-    }
-
-    private static final class NoopPlayerListener implements PlayerListener {
-        @Override public void onCharacterCardAdded(Player p, CharacterCard c) { }
-        @Override public void onBuildingCardAdded(Player p, BuildingCard b, int cost) { }
-        @Override public void onFoodChanged(Player p, int food) { }
-        @Override public void onPrestigeChanged(Player p, int pp) { }
-        @Override public void onEndGameBuildingEffectComputed(Player p, BuildingCard b, int pp) { }
     }
 }

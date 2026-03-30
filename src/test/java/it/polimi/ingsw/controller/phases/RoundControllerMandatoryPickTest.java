@@ -1,10 +1,8 @@
 package it.polimi.ingsw.controller.phases;
 
-import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
-import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.cards.events.Hunt;
 import it.polimi.ingsw.model.dashboard.Dashboard;
@@ -23,12 +21,10 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Rulebook p.4:
  * "Se, invece, ci sono ancora carte Personaggio disponibili, dovete prenderle."
- *
  * Mandatory pick applies ONLY when:
  *   - the player has remaining picks on their offer tile, AND
  *   - the applicable row contains Character cards, AND
  *   - the row contains NO Building cards (buildings are always optional).
- *
  * If buildings are also present in the row, the player may end their turn freely.
  */
 class RoundControllerMandatoryPickTest {
@@ -47,7 +43,7 @@ class RoundControllerMandatoryPickTest {
                 List.of(new PositionCard(0, -2, null))
         );
 
-        Player p = playerOn(dashboard, tileC);
+        Player p = playerOn(dashboard);
         AtomicInteger roundEnded = new AtomicInteger();
         RoundController ctrl = ctrl(List.of(p), dashboard, roundEnded);
 
@@ -73,7 +69,7 @@ class RoundControllerMandatoryPickTest {
                 List.of(new PositionCard(0, -2, null))
         );
 
-        Player p = playerOn(dashboard, tileC);
+        Player p = playerOn(dashboard);
         AtomicInteger roundEnded = new AtomicInteger();
         RoundController ctrl = ctrl(List.of(p), dashboard, roundEnded);
 
@@ -97,7 +93,7 @@ class RoundControllerMandatoryPickTest {
                 new ArrayList<>(List.of(new PositionCard(0, -2, null)))
         );
 
-        Player p = playerOn(dashboard, tileC);
+        Player p = playerOn(dashboard);
         AtomicInteger roundEnded = new AtomicInteger();
         RoundController ctrl = ctrl(List.of(p), dashboard, roundEnded);
 
@@ -121,7 +117,7 @@ class RoundControllerMandatoryPickTest {
                 new ArrayList<>(List.of(new PositionCard(0, -2, null)))
         );
 
-        Player p = playerOn(dashboard, tileC);
+        Player p = playerOn(dashboard);
         AtomicInteger roundEnded = new AtomicInteger();
         RoundController ctrl = ctrl(List.of(p), dashboard, roundEnded);
 
@@ -146,7 +142,7 @@ class RoundControllerMandatoryPickTest {
                 new ArrayList<>(List.of(new PositionCard(0, -2, null)))
         );
 
-        Player p = playerOn(dashboard, tileB);
+        Player p = playerOn(dashboard);
         AtomicInteger roundEnded = new AtomicInteger();
         RoundController ctrl = ctrl(List.of(p), dashboard, roundEnded);
 
@@ -167,7 +163,7 @@ class RoundControllerMandatoryPickTest {
         );
     }
 
-    private Player playerOn(Dashboard dashboard, OfferCard tile) {
+    private Player playerOn(Dashboard dashboard) {
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
         dashboard.initializeTurnOrderTile(List.of(p));
@@ -175,14 +171,6 @@ class RoundControllerMandatoryPickTest {
     }
 
     private RoundController ctrl(List<Player> players, Dashboard dashboard, AtomicInteger roundEnded) {
-        return new RoundController(players, dashboard, roundEnded::incrementAndGet, new NoopListener());
-    }
-
-    private static final class NoopListener implements PlayerListener {
-        @Override public void onCharacterCardAdded(Player p, CharacterCard c) { }
-        @Override public void onBuildingCardAdded(Player p, BuildingCard b, int cost) { }
-        @Override public void onFoodChanged(Player p, int food) { }
-        @Override public void onPrestigeChanged(Player p, int pp) { }
-        @Override public void onEndGameBuildingEffectComputed(Player p, BuildingCard b, int pp) { }
+        return new RoundController(players, dashboard, roundEnded::incrementAndGet);
     }
 }

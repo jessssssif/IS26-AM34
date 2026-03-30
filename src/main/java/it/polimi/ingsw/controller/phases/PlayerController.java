@@ -1,41 +1,36 @@
 package it.polimi.ingsw.controller.phases;
 
-import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
-
+import it.polimi.ingsw.utility.exceptions.CardPickException;
 
 /**
  * Handles a single player's turn within a round.
  *
- * A turn consists of:
  * <ol>
  *   <li><b>Place totem</b>: the player picks a free offer tile</li>
  *   <li><b>Pick cards</b>: the player takes cards as allowed by their offer tile</li>
  *   <li><b>Return totem</b>: the totem goes back to the turn order tile</li>
  * </ol>
- *
  */
 public class PlayerController {
 
     private final Dashboard dashboard;
-    private final PlayerListener playerListener;
 
-    public PlayerController(Dashboard dashboard,
-                            PlayerListener playerListener) {
-        this.dashboard         = dashboard;
-        this.playerListener    = playerListener;
+    public PlayerController(Dashboard dashboard) {
+        this.dashboard = dashboard;
     }
 
     // ── Step 1 ───────────────────────────────────────────────────────────────
 
     /**
      * Places the player's totem on the chosen free offer tile.
-     * Silently returns if the tile is already occupied.
+     * Silently logs and returns if the tile is already occupied —
+     * RoundController validates availability before invoking this.
      */
     public void placeTotem(Player player, OfferCard chosenOffer) {
         if (!dashboard.isOfferCardFree(chosenOffer)) {
@@ -49,44 +44,31 @@ public class PlayerController {
 
     /**
      * Picks a single card from a row and adds it to the player's tribe.
-     * May be called multiple times if the offer tile allows multiple picks.
      *
-     * Guards:
-     * <ul>
-     *   <li>Card must be CHARACTER or BUILDING (EventCards are always rejected).</li>
-     *   <li>BuildingCards: player must have enough food (canAfford).</li>
-     * </ul>
-     *
-     * After adding the card its on-pick effect is triggered (e.g. Hunter meal bonus).
-     *
+     * @param player       the acting player (must not be null)
+     * @param card         the card to pick (must not be null)
+     * @param fromUpperRow {@code true} if the card comes from the upper row
+     * @throws CardPickException if player or card is null, the player cannot
+     *                           afford a building, or the card type is unsupported
      */
-    public void pickCard(Player player, Card card, boolean fromUpperRow) throws Exception {
-        //TODO card not pickable in the begin
+    public void pickCard(Player player, Card card, boolean fromUpperRow)
+            throws CardPickException {
+
+        validateArguments(player, card);
+
         if (card.isBuildingCard()) {
-            BuildingCard buildingCard = (BuildingCard) card;
-            if (!player.canAfford(buildingCard)) {
-                throw new Exception("Player " + player.getNickname()
-                        + " cannot afford building card (cost "
-                        + player.getEffectiveCost(buildingCard) + ", food "
-                        + player.getFood() + ").");
-            }
-            player.addBuildingCard(buildingCard);
-            // food deducted inside addBuildingCard; listener notified there
-
-        }  else if (card.isCharacterCard()) {
-            CharacterCard characterCard = (CharacterCard) card;
-            player.addCharacterCard(characterCard);
-            // listener notified inside addCharacterCard
-        }
-        // Trigger on-pick effect (e.g. Hunter meal bonus; no-op for most cards)
-        card.activateOnPickEffect(player);
-
-        // Remove from the appropriate row and notify listener
-        if (fromUpperRow) {
-            dashboard.removeCard(card, player, true);
+            acquireBuilding(player, (BuildingCard) card);
+        } else if (card.isCharacterCard()) {
+            acquireCharacter(player, (CharacterCard) card);
         } else {
-            dashboard.removeCard(card, player, false);
+            throw new CardPickException(
+                    CardPickException.Reason.UNSUPPORTED_CARD_TYPE,
+                    "Card type not supported for picking: " + card.getCardType()
+            );
         }
+
+        card.activateOnPickEffect(player);
+        dashboard.removeCard(card, player, fromUpperRow);
     }
 
     // ── Step 3 ───────────────────────────────────────────────────────────────
@@ -97,5 +79,34 @@ public class PlayerController {
      */
     public void returnTotem(Player player) {
         dashboard.returnTotem(player);
+    }
+
+    // ── Private helpers ───────────────────────────────────────────────────────
+
+    private void validateArguments(Player player, Card card) throws CardPickException {
+        if (player == null || card == null) {
+            throw new CardPickException(
+                    CardPickException.Reason.NULL_ARGUMENT,
+                    "player and card must not be null"
+            );
+        }
+    }
+
+    private void acquireBuilding(Player player, BuildingCard building)
+            throws CardPickException {
+        if (!player.canAfford(building)) {
+            throw new CardPickException(
+                    CardPickException.Reason.INSUFFICIENT_FOOD,
+                    "Player " + player.getNickname()
+                            + " cannot afford building (cost "
+                            + player.getEffectiveCost(building)
+                            + ", food " + player.getFood() + ")"
+            );
+        }
+        player.addBuildingCard(building);
+    }
+
+    private void acquireCharacter(Player player, CharacterCard character) {
+        player.addCharacterCard(character);
     }
 }

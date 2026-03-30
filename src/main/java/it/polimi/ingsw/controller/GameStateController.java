@@ -100,7 +100,7 @@ public class GameStateController implements DashBoardListener, PlayerListener {
         );
 
         this.roundController = new RoundController(
-                players, dashboard, eventStartController::handle, this, eventHandler
+                players, dashboard, eventStartController::handle, eventHandler
         );
 
         // Wire circular dependency

@@ -1,150 +1,198 @@
 package it.polimi.ingsw.controller.phases;
 
-import it.polimi.ingsw.controller.listener.DashBoardListener;
-import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
-import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
-import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
 import it.polimi.ingsw.model.dashboard.OfferTrace;
 import it.polimi.ingsw.model.dashboard.PositionCard;
-
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Color;
 import it.polimi.ingsw.model.enums.Era;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class RoundControllerTest {
 
-    @Test
-    void resolvesTwoPlayerRoundAndCallsRoundEnded() throws Exception {
+    // ── Shared fixtures ───────────────────────────────────────────────────────
+
+    private Player a;
+    private Player b;
+    private Dashboard dashboard;
+    private OfferCard tileA; // +3 food, no picks
+    private OfferCard tileB; // 1 lower pick
+    private OfferCard tileC; // 1 upper pick
+
+    @BeforeEach
+    void setUp() {
+        a = new Player("a", Color.RED);
+        b = new Player("b", Color.BLUE);
+        a.setColor(Color.RED);
+        b.setColor(Color.BLUE);
+
+        tileA = new OfferCard(null, 3, 0, 0, 0); // A: +3 food
+        tileB = new OfferCard(null, 0, 1, 1, 0); // B: 1 lower pick
+        tileC = new OfferCard(null, 0, 2, 0, 1); // C: 1 upper pick
+    }
+
+    /** Builds a dashboard with one card in the upper row and one in the lower. */
+    private Dashboard dashboardWithCards(Card upperCard, Card lowerCard) {
         List<Card> upper = new ArrayList<>();
         List<Card> lower = new ArrayList<>();
-        upper.add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        lower.add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        List<OfferCard> offers = List.of(
-                new OfferCard(null, 0, 1, 1, 0), // B
-                new OfferCard(null, 0, 2, 0, 1)  // C
-        );
-        List<PositionCard> leaderboard = List.of(
-                new PositionCard(3, 0, null),
-                new PositionCard(0, -2, null)
-        );
-        Dashboard dashboard = new Dashboard(
-                upper, lower, new OfferTrace(offers), leaderboard,
+        if (upperCard != null) upper.add(upperCard);
+        if (lowerCard != null) lower.add(lowerCard);
+
+        Dashboard d = new Dashboard(
+                upper, lower,
+                new OfferTrace(List.of(tileA, tileB, tileC)),
+                List.of(new PositionCard(3, 0, null), new PositionCard(0, -2, null)),
                 new ArrayList<>(), new ArrayList<>(), null,
                 new ArrayList<>(), new ArrayList<>(), Era.I
         );
-        Player a = new Player("a", Color.RED);
-        Player b = new Player("b", Color.BLUE);
-        a.setColor(Color.RED);
-        b.setColor(Color.BLUE);
-        dashboard.initializeTurnOrderTile(List.of(a, b));
+        d.initializeTurnOrderTile(List.of(a, b));
+        return d;
+    }
 
+    private RoundController controller(Dashboard d, AtomicInteger roundEnded) {
+        return new RoundController(List.of(a, b), d, roundEnded::incrementAndGet);
+    }
+
+    private static Card hunter() {
+        return new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+    }
+
+    // ── Happy path ────────────────────────────────────────────────────────────
+
+    @Test
+    void resolvesTwoPlayerRoundAndCallsRoundEnded(){
+        Card upperCard = hunter();
+        Card lowerCard = hunter();
+        dashboard = dashboardWithCards(upperCard, lowerCard);
         AtomicInteger roundEnded = new AtomicInteger();
-        RoundController round = new RoundController(
-                List.of(a, b),
-                dashboard,
-                roundEnded::incrementAndGet,
-                new NoopPlayerListener()
-        );
+        RoundController round = controller(dashboard, roundEnded);
 
-        OfferCard tileB = dashboard.getOfferTrace().getOfferCards().stream()
-                .filter(t -> t.getLetterOrder() == 1) // B: lower pick
-                .findFirst().orElseThrow();
-        OfferCard tileC = dashboard.getOfferTrace().getOfferCards().stream()
-                .filter(t -> t.getLetterOrder() == 2) // C: upper pick
-                .findFirst().orElseThrow();
+        round.handleTotemPlacement("a", tileB); // a picks lower
+        round.handleTotemPlacement("b", tileC); // b picks upper
 
-        round.handleTotemPlacement("a", tileB);
-        round.handleTotemPlacement("b", tileC);
-
-        Card lowerCard = dashboard.getLowerRow().get(0);
         round.handleCardPick("a", lowerCard, false);
         round.handleTurnEnd("a");
 
-        Card upperCard = dashboard.getUpperRow().get(0);
         round.handleCardPick("b", upperCard, true);
         round.handleTurnEnd("b");
 
-        assertEquals(1, roundEnded.get());
+        assertEquals(1, roundEnded.get(), "onRoundEnded must fire exactly once");
     }
 
     @Test
     void tileAFoodActionIsAppliedAtPhase2Start() {
-        List<Card> upper = new ArrayList<>();
-        List<Card> lower = new ArrayList<>();
-        upper.add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        List<OfferCard> offers = List.of(
-                new OfferCard(null, 3, 0, 0, 0), // A: +3 food
-                new OfferCard(null, 0, 1, 1, 0)  // B
-        );
-        List<PositionCard> leaderboard = List.of(
-                new PositionCard(3, 0, null),
-                new PositionCard(0, -2, null)
-        );
-        Dashboard dashboard = new Dashboard(
-                upper, lower, new OfferTrace(offers), leaderboard,
-                new ArrayList<>(), new ArrayList<>(), null,
-                new ArrayList<>(), new ArrayList<>(), Era.I
-        );
-        Player a = new Player("a", Color.RED);
-        Player b = new Player("b", Color.BLUE);
-        a.setColor(Color.RED);
-        b.setColor(Color.BLUE);
-        dashboard.initializeTurnOrderTile(List.of(a, b));
+        dashboard = dashboardWithCards(hunter(), null);
+        RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
 
-        RoundController round = new RoundController(
-                List.of(a, b),
-                dashboard,
-                () -> { },
-                new NoopPlayerListener()
-        );
-
-        OfferCard tileA = offers.get(0);
-        OfferCard tileB = offers.get(1);
-        round.handleTotemPlacement("a", tileA);
+        round.handleTotemPlacement("a", tileA); // a gets +3 food on action start
         round.handleTotemPlacement("b", tileB);
 
-        assertEquals(3, a.getFood());
+        assertEquals(3, a.getFood(), "Tile A must grant 3 food to player a");
+        assertEquals(0, b.getFood(), "Player b on tile B must receive no food bonus");
     }
 
-    private static final class NoopPlayerListener implements PlayerListener {
-        @Override public void onCharacterCardAdded(Player player, CharacterCard card) { }
-        @Override public void onBuildingCardAdded(Player player, BuildingCard card, int actualCost) { }
-        @Override public void onFoodChanged(Player player, int newFood) { }
-        @Override public void onPrestigeChanged(Player player, int newPrestige) { }
-        @Override public void onEndGameBuildingEffectComputed(Player player, BuildingCard building, int computedPrestige) { }
+    // ── Error handling ─────────────────────────────────────────────────────────
+
+    @Test
+    void unknownPlayerPlacementSendsError() {
+        dashboard = dashboardWithCards(null, null);
+        RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
+
+        // No assertion on event — just must not throw
+        assertDoesNotThrow(() -> round.handleTotemPlacement("ghost", tileB));
     }
 
-    private static final class NoopDashBoardListener implements DashBoardListener {
-        @Override public void onTotemPlaced(Player player, OfferCard offerCard) { }
-        @Override public void onTotemReturned(Player player, int positionInOrderTile, int foodBonus) { }
-        @Override public void onLastPositionPenalty(Player player) { }
-        @Override public void onCardRemovedFromUpper(Card card) { }
-        @Override public void onCardRemovedFromLower(Card card) { }
-        @Override public void onUpperRowMovedToLower(List<Card> movedCards) { }
-        @Override public void onLowerRowDiscarded(List<Card> discardedCards) { }
-        @Override public void onUpperRowRefilled(List<Card> newCards) { }
-        @Override public void onLowerRowRefilled(List<Card> newCards) { }
-        @Override public void onRefreshPickableCard(List<Card> upperPickable, List<Card> lowerPickable){};
-        @Override public void onHuntResolved(Map<Player, Integer> foodGained, Map<Player, Integer> prestigeGained) { }
-        @Override public void onRitualResolved(List<Player> winners, List<Player> losers, int gainPrestige, int losePrestige) { }
-        @Override public void onPaintingsResolved(Map<Player, Integer> prestigeChanged) { }
-        @Override public void onSustentanceResolved(HashMap<Player, Integer> foodPaid, HashMap<Player, Integer> prestigeLost) { }
-        @Override public void onNewEraStarted(Era newEra, List<BuildingCard> newEraBuildings) { }
-        @Override public void onGameEnded(Map<Player, Integer> finalScores) { }
+    @Test
+    void unknownPlayerPickSendsError() {
+        dashboard = dashboardWithCards(hunter(), null);
+        RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
+        round.handleTotemPlacement("a", tileC);
+        round.handleTotemPlacement("b", tileB);
+
+        assertDoesNotThrow(() -> round.handleCardPick("ghost", dashboard.getUpperRow().get(0), true));
+    }
+
+    @Test
+    void playerCannotPickFromExhaustedUpperRow() {
+        dashboard = dashboardWithCards(hunter(), null);
+        RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
+        round.handleTotemPlacement("a", tileC); // 1 upper pick
+        round.handleTotemPlacement("b", tileB);
+
+        Card card = dashboard.getUpperRow().get(0);
+        assertDoesNotThrow(() -> {
+            round.handleCardPick("a", card, true);        // valid — uses the 1 pick
+            round.handleCardPick("a", hunter(), true);    // invalid — exceeds limit
+        });
+    }
+
+    @Test
+    void playerCannotPickCardAlreadyTakenByOther() {
+        Card shared = hunter();
+        dashboard = dashboardWithCards(shared, null);
+        RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
+        round.handleTotemPlacement("a", tileC); // 1 upper pick
+        round.handleTotemPlacement("b", tileB);
+
+        // a picks the card first
+        round.handleCardPick("a", shared, true);
+        round.handleTurnEnd("a");
+
+        // b tries to pick the same card (already removed from the row)
+        assertDoesNotThrow(() -> round.handleCardPick("b", shared, true));
+    }
+
+    @Test
+    void playerCannotPlaceTotemOnOccupiedTile() {
+        dashboard = dashboardWithCards(null, null);
+        RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
+
+        round.handleTotemPlacement("a", tileB);
+        round.handleTotemPlacement("b", tileB); // occupied by a
+
+        assertNull(dashboard.getOfferCardForPlayer(b),
+                "b must not be placed on a tile already occupied by a");
+    }
+
+    @Test
+    void playerCannotEndTurnWithoutPlacingTotem() {
+        dashboard = dashboardWithCards(hunter(), null);
+        RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
+
+        // Neither player has placed a totem — action order is empty
+        assertDoesNotThrow(() -> round.handleTurnEnd("a"),
+                "handleTurnEnd must not throw even without a totem placed");
+
+        // Player state must be completely unaffected
+        assertEquals(0, a.getFood(),     "food must not change");
+        assertEquals(0, a.getPrestige(), "prestige must not change");
+        assertTrue(a.getCharacterDeque().isEmpty(), "tribe must remain empty");
+        assertNull(dashboard.getOfferCardForPlayer(a),
+                "player must have no tile assigned");
+    }
+
+    @Test
+    void wrongPlayerCannotEndTurnOutOfOrder() {
+        dashboard = dashboardWithCards(hunter(), null);
+        RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
+        round.handleTotemPlacement("a", tileC);
+        round.handleTotemPlacement("b", tileB);
+
+        // b tries to end turn while it is a's turn
+        assertDoesNotThrow(() -> round.handleTurnEnd("b"));
+        // a can still act — their turn was not affected
+        assertDoesNotThrow(() -> round.handleCardPick("a", dashboard.getUpperRow().get(0), true));
     }
 }

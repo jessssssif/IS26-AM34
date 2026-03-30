@@ -1,10 +1,8 @@
 package it.polimi.ingsw.controller.phases;
 
-import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
-import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
@@ -68,7 +66,7 @@ class TurnLegalityTest {
 
         roundEnded = new AtomicInteger();
         ctrl = new RoundController(List.of(alice, bob), dashboard,
-                roundEnded::incrementAndGet, new NoopListener());
+                roundEnded::incrementAndGet);
     }
 
     // ── Totem placement order ──────────────────────────────────────────────
@@ -221,15 +219,5 @@ class TurnLegalityTest {
         ctrl.handleTotemPlacement("bob", tileC);
         ctrl.handleCardPick("ghost", upperCard, true);
         assertTrue(dashboard.getUpperRowTotal().contains(upperCard));
-    }
-
-    // ── Helpers ───────────────────────────────────────────────────────────
-
-    private static final class NoopListener implements PlayerListener {
-        @Override public void onCharacterCardAdded(Player p, CharacterCard c) { }
-        @Override public void onBuildingCardAdded(Player p, BuildingCard b, int cost) { }
-        @Override public void onFoodChanged(Player p, int food) { }
-        @Override public void onPrestigeChanged(Player p, int pp) { }
-        @Override public void onEndGameBuildingEffectComputed(Player p, BuildingCard b, int pp) { }
     }
 }
