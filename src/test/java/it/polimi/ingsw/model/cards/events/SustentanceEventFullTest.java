@@ -85,9 +85,13 @@ class SustentanceEventFullTest {
     @Test
     void buildingTypeDiscountReducesFoodNeeded() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
-        p.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
-        p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
+        // Must use real Artist cards — TestCharacter doesn't override isArtist()
+        p.addCharacterCard(new it.polimi.ingsw.model.cards.character.Artist(
+                Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        p.addCharacterCard(new it.polimi.ingsw.model.cards.character.Artist(
+                Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        p.addCharacterCard(new it.polimi.ingsw.model.cards.character.Hunter(
+                Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addBuildingCard(new DiscoutSustentance(
                 Era.I, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 0, CharacterCard::isArtist));
 
@@ -113,6 +117,52 @@ class SustentanceEventFullTest {
     void pointLostPerCharacterPreserved() {
         Sustentance s = new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 3);
         assertEquals(3, s.getPointLostPerCharacter());
+    }
+
+    // ── Picker stacking (regolamento pag.5: "ogni Raccoglitore → sconto 3 Cibi") ──
+
+    @Test
+    void singlePickerReducesFoodNeededByThree() {
+        Player p = new Player("p", Color.RED);
+        // 4 chars (3 hunters + 1 picker): needs 4, picker -3 → 1 needed, food=0 → 1 unfed
+        for (int i = 0; i < 3; i++)
+            p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Picker(Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3));
+
+        SUSTENTANCE.activateEffect(List.of(p), null);
+
+        assertEquals(-2, p.getPrestige(), "1 unfed × 2 PP = -2");
+    }
+
+    @Test
+    void twoPickersStackDiscount() {
+        Player p = new Player("p", Color.RED);
+        // 8 chars (6 hunters + 2 pickers): needs 8, 2 pickers -6 → 2 needed, food=2 → all fed
+        for (int i = 0; i < 6; i++)
+            p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Picker(Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3));
+        p.addCharacterCard(new Picker(Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3));
+        p.addFood(2);
+
+        SUSTENTANCE.activateEffect(List.of(p), null);
+
+        assertEquals(0, p.getFood(),    "All 2 food paid");
+        assertEquals(0, p.getPrestige(),"All fed → no PP loss");
+    }
+
+    @Test
+    void pickerDiscountCannotReduceFoodNeededBelowZero() {
+        Player p = new Player("p", Color.RED);
+        // 1 char + 2 pickers: max(0, 1 - 6) = 0 food needed
+        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        p.addCharacterCard(new Picker(Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3));
+        p.addCharacterCard(new Picker(Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3));
+        p.addFood(5);
+
+        SUSTENTANCE.activateEffect(List.of(p), null);
+
+        assertEquals(5, p.getFood(),    "No food paid when discount covers all characters");
+        assertEquals(0, p.getPrestige(),"No unfed characters");
     }
 
     private static final class TestCharacter extends CharacterCard {

@@ -2,6 +2,7 @@ package it.polimi.ingsw.model.dashboard;
 
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.Card;
+import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.cards.events.Hunt;
 import it.polimi.ingsw.model.enums.*;
@@ -197,5 +198,85 @@ class DashboardDeckTest {
     void currentEraIsEra1WhenUpperRowEmpty() {
         Dashboard d = emptyDashboard();
         assertEquals(Era.I, d.getCurrentEra());
+    }
+
+    // ── Fine del round — righe (regolamento pag.6, passi 2-4) ────────────────
+
+    @Test
+    void discardLowerRowRemovesAllCharactersAndEvents() {
+        Dashboard d = emptyDashboard();
+        d.getLowerRow().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        d.getLowerRow().add(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1));
+
+        d.discardLowerRow();
+
+        assertTrue(d.getLowerRow().isEmpty());
+    }
+
+    @Test
+    void discardLowerRowDoesNotAffectLowerBuildingRow() {
+        // Buildings in lowerBuildingCard must survive discardLowerRow
+        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 3);
+        Dashboard d = new Dashboard(
+                new ArrayList<>(),
+                new ArrayList<>(List.of(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false))),
+                new OfferTrace(List.of()), new ArrayList<>(),
+                new ArrayList<>(), new ArrayList<>(), null,
+                new ArrayList<>(),
+                new ArrayList<>(List.of(b)),
+                Era.I
+        );
+
+        d.discardLowerRow();
+
+        assertTrue(d.getLowerRowTotal().contains(b), "Lower buildings must survive discardLowerRow");
+    }
+
+    @Test
+    void moveUpperToLowerMovesCharactersLeavingBuildingsInPlace() {
+        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 3);
+        Card character = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+
+        Dashboard d = new Dashboard(
+                new ArrayList<>(List.of(character)),
+                new ArrayList<>(),
+                new OfferTrace(List.of()), new ArrayList<>(),
+                new ArrayList<>(), new ArrayList<>(), null,
+                new ArrayList<>(List.of(building)),
+                new ArrayList<>(),
+                Era.I
+        );
+
+        d.moveUpperToLower();
+
+        assertTrue(d.getLowerRow().contains(character), "Character must move to lower row");
+        assertFalse(d.getUpperRow().contains(character), "Character must leave upper row");
+        assertTrue(d.getUpperRowTotal().contains(building), "Building must stay in upper building row");
+    }
+
+    @Test
+    void fullEndOfRoundRotatesRowsCorrectly() {
+        // Lower: old character (will be discarded)
+        // Upper: character from last round (will move to lower)
+        // Deck: new card (will fill upper)
+        Card lowerOld = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card upperOld = new Hunter(Era.II, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card deckNew  = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+
+        Dashboard d = new Dashboard(
+                new ArrayList<>(List.of(upperOld)),
+                new ArrayList<>(List.of(lowerOld)),
+                new OfferTrace(List.of()), new ArrayList<>(),
+                new ArrayList<>(List.of(deckNew)), new ArrayList<>(), null,
+                new ArrayList<>(), new ArrayList<>(), Era.I
+        );
+
+        d.discardLowerRow();
+        d.moveUpperToLower();
+        d.refillUpperRow(0); // 0+4=4 target, only 1 card in deck
+
+        assertFalse(d.getLowerRow().contains(lowerOld), "Old lower card must be discarded");
+        assertTrue(d.getLowerRow().contains(upperOld),  "Old upper card must now be in lower");
+        assertTrue(d.getUpperRow().contains(deckNew),   "New deck card must fill upper");
     }
 }

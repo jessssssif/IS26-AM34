@@ -453,7 +453,7 @@ public class Dashboard {
 
     /** Returns an unmodifiable view of the lower row. */
     public List<Card> getLowerRow() {
-        return List.copyOf(lowerRow);
+        return lowerRow;
     }
 
     public Era getCurrentEra() {

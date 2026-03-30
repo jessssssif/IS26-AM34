@@ -50,9 +50,13 @@ class PlayerResourceTest {
     @Test
     void hunterWithMealIconGrantsFoodPerHunterInTribe() {
         Player p = new Player("p", Color.BLUE);
-        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, true));
+        // addCharacterCard doesn't call activateOnPickEffect — that's PlayerController's job.
+        Hunter h1 = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Hunter h2 = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Hunter h3 = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, true);
+        p.addCharacterCard(h1); h1.activateOnPickEffect(p); // no meal → no food
+        p.addCharacterCard(h2); h2.activateOnPickEffect(p); // no meal → no food
+        p.addCharacterCard(h3); h3.activateOnPickEffect(p); // meal=true → 3 food (3 hunters)
         assertEquals(3, p.getFood()); // 3 hunters × 1 food
     }
 

@@ -22,7 +22,7 @@ public class Artist extends CharacterCard {
     public boolean isArtist() { return true; }
     public static int countIn(List<CharacterCard> cards) {
         return (int) cards.stream()
-                .filter(CharacterCard::isHunter)
+                .filter(CharacterCard::isArtist)
                 .count();
     }
 }

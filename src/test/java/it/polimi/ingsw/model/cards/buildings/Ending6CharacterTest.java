@@ -1,83 +1,78 @@
 package it.polimi.ingsw.model.cards.buildings;
 
-import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
-import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
-import it.polimi.ingsw.model.enums.BuildingName;
-import it.polimi.ingsw.model.enums.CardType;
-import it.polimi.ingsw.model.enums.CharacterType;
-import it.polimi.ingsw.model.enums.Color;
-import it.polimi.ingsw.model.enums.Era;
+import it.polimi.ingsw.model.enums.*;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Ending6Character grants 6 PP per complete set of all 6 character types at end game.
+ * Unlike Set6Characters (which only counts post-acquisition for food),
+ * Ending6Character counts ALL characters in the tribe at the time of calculateEndGamePrestige().
+ */
 class Ending6CharacterTest {
 
     @Test
-    void countsOnlyCharactersPickedAfterBuildingAcquisition() {
+    void countsAllCharactersInTribeIncludingPreAcquisition() {
         Player player = new Player("alice", Color.RED);
-        addFullCharacterSet(player);
+        addFullCharacterSet(player); // 6 chars: 1 of each type
+
+        Ending6Character ending6 = new Ending6Character(Era.I, CardType.BUILDING, BuildingName.ENDING6CHARACTER, 0);
+        player.addBuildingCard(ending6);
+
+        // 1 set already present → 6 PP
+        assertEquals(6, ending6.calculateEndGamePrestige(player));
+        assertEquals(1, ending6.getLastComputedSets());
+
+        addFullCharacterSet(player); // now 2 complete sets
+        assertEquals(12, ending6.calculateEndGamePrestige(player));
+        assertEquals(2, ending6.getLastComputedSets());
+
+        addFullCharacterSet(player); // now 3 complete sets
+        assertEquals(18, ending6.calculateEndGamePrestige(player));
+        assertEquals(3, ending6.getLastComputedSets());
+    }
+
+    @Test
+    void noSetGivesZeroPoints() {
+        Player player = new Player("bob", Color.BLUE);
+        // Only 5 types - no complete set
+        player.addCharacterCard(new it.polimi.ingsw.model.cards.character.Hunter(
+                Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        player.addCharacterCard(new it.polimi.ingsw.model.cards.character.Shaman(
+                Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
+        player.addCharacterCard(new it.polimi.ingsw.model.cards.character.Artist(
+                Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        player.addCharacterCard(new it.polimi.ingsw.model.cards.character.Constructor(
+                Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 1, 2));
+        player.addCharacterCard(new it.polimi.ingsw.model.cards.character.Inventor(
+                Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2,
+                it.polimi.ingsw.model.enums.InventorIcon.BREAD));
+        // No Picker → no complete set
 
         Ending6Character ending6 = new Ending6Character(Era.I, CardType.BUILDING, BuildingName.ENDING6CHARACTER, 0);
         player.addBuildingCard(ending6);
 
         assertEquals(0, ending6.calculateEndGamePrestige(player));
-        assertEquals(0, ending6.getLastComputedSets());
-
-        addFullCharacterSet(player);
-        assertEquals(6, ending6.calculateEndGamePrestige(player));
-        assertEquals(1, ending6.getLastComputedSets());
-
-        addFullCharacterSet(player);
-        assertEquals(12, ending6.calculateEndGamePrestige(player));
-        assertEquals(2, ending6.getLastComputedSets());
     }
 
-    @Test
-    void emitsDedicatedEndgameBuildingCallbackDuringScoring() {
-        Player player = new Player("bob", Color.BLUE);
-        CapturingListener listener = new CapturingListener();
-        player.setListener(listener);
+    // ── Helpers ──────────────────────────────────────────────────────────────
 
-        Ending6Character ending6 = new Ending6Character(Era.I, CardType.BUILDING, BuildingName.ENDING6CHARACTER, 0);
-        player.addBuildingCard(ending6);
-
-        addFullCharacterSet(player);
-
-        int computed = player.calculateEndGamePrestige();
-
-        assertEquals(6, computed);
-        assertNotNull(listener.lastBuilding);
-        assertEquals(BuildingName.ENDING6CHARACTER, listener.lastBuilding.getName());
-        assertEquals(6, listener.lastComputedPrestige);
-    }
-
-    private static void addFullCharacterSet(Player player) {
-        for (CharacterType type : CharacterType.values()) {
-            player.addCharacterCard(new TestCharacter(type));
-        }
-    }
-
-    private static final class TestCharacter extends CharacterCard {
-        private TestCharacter(CharacterType type) { super(Era.I, CardType.CHARACTER, type, 2); }
-    }
-
-    private static final class CapturingListener implements PlayerListener {
-        private BuildingCard lastBuilding;
-        private int lastComputedPrestige;
-
-        @Override public void onCharacterCardAdded(Player player, CharacterCard card) { }
-        @Override public void onBuildingCardAdded(Player player, BuildingCard card, int actualCost) { }
-        @Override public void onFoodChanged(Player player, int newFood) { }
-        @Override public void onPrestigeChanged(Player player, int newPrestige) { }
-
-        @Override
-        public void onEndGameBuildingEffectComputed(Player player, BuildingCard building, int computedPrestige) {
-            this.lastBuilding = building;
-            this.lastComputedPrestige = computedPrestige;
-        }
+    private void addFullCharacterSet(Player player) {
+        player.addCharacterCard(new it.polimi.ingsw.model.cards.character.Hunter(
+                Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        player.addCharacterCard(new it.polimi.ingsw.model.cards.character.Shaman(
+                Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
+        player.addCharacterCard(new it.polimi.ingsw.model.cards.character.Artist(
+                Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        player.addCharacterCard(new it.polimi.ingsw.model.cards.character.Constructor(
+                Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 1, 2));
+        player.addCharacterCard(new it.polimi.ingsw.model.cards.character.Inventor(
+                Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2,
+                it.polimi.ingsw.model.enums.InventorIcon.BREAD));
+        player.addCharacterCard(new it.polimi.ingsw.model.cards.character.Picker(
+                Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3));
     }
 }

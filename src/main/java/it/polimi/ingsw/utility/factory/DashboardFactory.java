@@ -149,7 +149,9 @@ public class DashboardFactory {
         }
 
 
-        System.err.println("[DashboardFactory] Unexpected state: no PositionCard matched for index=" + index + ", playerCount=" + playerCount);
+        if (playerCount >= 2 && playerCount <= 5) {
+            System.err.println("[DashboardFactory] Unexpected state: no PositionCard matched for index=" + index + ", playerCount=" + playerCount);
+        }
         return new PositionCard(0, 0, null);
     }
 

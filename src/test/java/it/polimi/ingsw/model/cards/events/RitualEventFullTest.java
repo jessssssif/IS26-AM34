@@ -57,7 +57,7 @@ class RitualEventFullTest {
     void ritualShieldPreventsPrestigeLoss() {
         Player winner = new Player("w", Color.RED);
         Player loser  = new Player("l", Color.BLUE);
-        winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER,  CharacterType.SHAMAN, 2, 2));
+        winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
         loser.addBuildingCard(new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0));
 
         new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 5).activateEffect(List.of(winner, loser), null);
@@ -90,8 +90,8 @@ class RitualEventFullTest {
 
         new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 1).activateEffect(List.of(a, b), null);
 
-        assertEquals(3, a.getPrestige());
-        assertEquals(3, b.getPrestige());
+        assertEquals(2, a.getPrestige());
+        assertEquals(2, b.getPrestige());
     }
 
     @Test

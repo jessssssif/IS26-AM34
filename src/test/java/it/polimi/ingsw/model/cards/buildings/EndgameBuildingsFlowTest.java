@@ -4,7 +4,9 @@ import it.polimi.ingsw.controller.listener.PlayerListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.CharacterCard;
+import it.polimi.ingsw.model.cards.character.Artist;
 import it.polimi.ingsw.model.cards.character.Constructor;
+import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.enums.BuildingName;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
@@ -34,10 +36,11 @@ class EndgameBuildingsFlowTest {
 
         player.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 3));
         player.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 4));
-        player.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
-        player.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
-        player.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
-        player.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
+        // Must use real Artist/Hunter — TestCharacter doesn't override isArtist()/isHunter()
+        player.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        player.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        player.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        player.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
         player.addBuildingCard(new EndingBoost(Era.I, CardType.BUILDING, BuildingName.ENDING_BOOST, 0));
         player.addBuildingCard(new EndingCharacters(Era.I, CardType.BUILDING, BuildingName.ENDING_CHARACTERS, 0,

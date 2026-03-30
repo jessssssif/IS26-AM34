@@ -37,8 +37,8 @@ class ChangeDashboardControllerTest {
         // 0 players → refillUpperRow draws 0+4=4 cards; add 5 so 1 remains after the draw.
         for (int i = 0; i < 5; i++) {
             dashboard.getDeque().add(new it.polimi.ingsw.model.cards.character.Hunter(
-                    it.polimi.ingsw.model.enums.CardType.CHARACTER,
                     it.polimi.ingsw.model.enums.Era.I,
+                    it.polimi.ingsw.model.enums.CardType.CHARACTER,
                     it.polimi.ingsw.model.enums.CharacterType.HUNTER,
                     2,
                     false

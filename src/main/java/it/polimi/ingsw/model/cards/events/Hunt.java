@@ -48,7 +48,7 @@ public class Hunt extends EventCard {
 
         for (Player p : players) {
             int hunters = Hunter.countIn(p.getCharacterDeque());
-            int food = hunters * (ConfigLoader.getInt("extra.food", 0) + p.getHuntFoodBonusFromBuildings());
+            int food = hunters * (1 + p.getHuntFoodBonusFromBuildings());
             int points = hunters * (this.prestige + p.getHuntPrestigeBonusFromBuildings());
             // notifies PlayerListener
             p.addFood(food);

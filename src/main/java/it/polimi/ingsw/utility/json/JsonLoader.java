@@ -55,7 +55,7 @@ public class JsonLoader {
     }
 
     private JsonNode load(String path) throws Exception {
-        InputStream is = getClass().getClassLoader().getResourceAsStream(path);
+        InputStream is = getClass().getResourceAsStream(path);
         return mapper.readTree(is);
     }
 }

@@ -34,6 +34,10 @@ public class Set6Characters extends BuildingCard {
     public Set6Characters(Era era, CardType cardType, BuildingName name, int cost, int food) {
         super(era, cardType, name, cost);
         this.food = food;
+        // Initialize all types to 0 so missing types correctly prevent set completion
+        for (CharacterType t : CharacterType.values()) {
+            characterCount.put(t, 0);
+        }
     }
 
     /**
@@ -47,7 +51,7 @@ public class Set6Characters extends BuildingCard {
             characterCount.merge(c.getCharacterType(), 1, Integer::sum);
         }
         // Calcola quanti set erano già completati al momento dell'acquisizione
-        setsCompleted = Collections.min(characterCount.values());
+        setsCompleted = characterCount.isEmpty() ? 0 : Collections.min(characterCount.values());
     }
     /**
      * Called by {@link Player#addCharacterCard} for every building owned.
