@@ -461,11 +461,14 @@ public class Dashboard {
         this.listener = listener;
     }
 
-    // ── Getters ──────────────────────────────────────────────────────────────
+    // ── Getters ─────────────────────────────────────────────────────────────
 
     public List<Card> getUpperRow() { return upperRow; }
     public OfferTrace getOfferTrace() { return offerTrace; }
     public List<PositionCard> getLeaderboard() { return leaderboard; }
     public List<Card> getDeque() { return deque; }
     public DashBoardListener getListener() { return listener; }
+    public List<BuildingCard> getLowerBuildingCard() { return lowerBuildingCard;}
+    public List<BuildingCard> getUpperBuildingCard() {return upperBuildingCard;}
+    public List<BuildingCard> getBuildingDeque() { return buildingDeque; }
 }

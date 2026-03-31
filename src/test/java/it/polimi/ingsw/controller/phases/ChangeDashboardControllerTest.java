@@ -10,7 +10,29 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * Unit tests for {@link ChangeDashboardController}.
+ *
+ * This test class verifies the behavior of the dashboard refresh sequence
+ * after each round in the game. It specifically checks if the controller
+ * correctly triggers the appropriate callbacks depending on the state of
+ * the tribal deck.
+ *Comportamenti principali testati:
+ *  <li>Callback di fine partita quando il mazzo tribale è vuoto.</li>
+ *  <li>Callback di nuovo round quando il mazzo tribale contiene ancora carte.</li>
+ *
+ *La coverage include i principali branch condizionali in
+ *{@link ChangeDashboardController#handle()}.
+ */
+
 class ChangeDashboardControllerTest {
+
+/**
+ * This ensures the controller correctly handles the end-of-game scenario.
+ * Tests that when the tribal deck is empty, the game-over callback is triggered,
+ * and the new-round callback is not called.
+ *
+ */
 
     @Test
     void callsOnGameOverWhenDeckIsEmpty() {
@@ -31,6 +53,13 @@ class ChangeDashboardControllerTest {
         assertEquals(1, gameOverCalls.get());
     }
 
+
+/**
+ * Ensures the controller correctly handles the scenario where a new round
+ * hould begin.
+ * Tests that when the tribal deck still contains cards, the new-round callback
+ * is triggered, and the game-over callback is not called.
+ */
     @Test
     void callsOnNewRoundWhenDeckNotEmpty() {
         Dashboard dashboard = DashboardFactory.create(2);

@@ -15,7 +15,43 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+
+
+/**
+ *
+ * Unit tests for verifying the correct ordering and resolution of Event cards
+ * in the Dashboard class, according to the rules of Crenio Mesos.
+ *
+ * Specifically, these tests check:
+ * 1. Events of the same type resolve in order of Era (lower → higher).
+ * 2. Sustentance events always resolve last.
+ * 3. Final round resolution respects the ordering across upper and lower rows.
+ *
+ * Tested Dashboard methods:
+ * - {@link Dashboard#resolveEvents(List)}
+ * - {@link Dashboard#resolveFinalRoundEvents(List)}
+ *
+ * Test Methods :
+ * {@link #sameTypeEventsResolveByEraAndSustentanceAlwaysLast()}:
+ * {@link #finalRoundOrderingAcrossUpperAndLowerStillKeepsSustentanceLast()}:
+ *
+ */
+
+
 class EventOrderingTest {
+
+    /**
+     * Verifies that events of the same type (e.g., Hunt) are resolved by Era,
+     * and Sustentance events are always resolved last.
+     * Uses helper classes TrackingEvent and TrackingSustenance to capture
+     * the activation order.
+     *
+     * Tested method:
+     * - {@link Dashboard#resolveEvents(List)}
+     *
+     */
+
+
     @Test
     void sameTypeEventsResolveByEraAndSustentanceAlwaysLast() {
         TrackingEvent huntII = new TrackingEvent(Era.II, EventCardType.HUNT, 2);
@@ -44,6 +80,16 @@ class EventOrderingTest {
 
         assertEquals(List.of("HUNT-I", "HUNT-II", "SUST-I"), order);
     }
+
+    /**
+     * Verifies that during the final round, events from both upper and lower rows
+     * are resolved correctly, with Sustentance events always last.
+     *
+     * Tested method:
+     * - {@link Dashboard#resolveFinalRoundEvents(List)}
+
+     */
+
 
     @Test
     void finalRoundOrderingAcrossUpperAndLowerStillKeepsSustentanceLast() {

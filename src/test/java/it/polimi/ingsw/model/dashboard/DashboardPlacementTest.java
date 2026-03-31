@@ -16,6 +16,20 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Test class for player placement and offer track interactions in {@link Dashboard}.
+ * Verifies methods such as:
+ * - {@link Dashboard#placeTotem(Player, OfferCard)}
+ * - {@link Dashboard#isOfferCardFree(OfferCard)}
+ * - {@link Dashboard#getOfferCardForPlayer(Player)}
+ * - {@link Dashboard#discardLowerRow()}
+ * - {@link Dashboard#moveUpperToLower()}
+ * - {@link Dashboard#getPlayersInTurnOrder(List)}
+ *
+ * These tests ensure correct totem placement, offer tile occupancy, card row management,
+ * and leaderboard turn order.
+ */
+
 class DashboardPlacementTest {
     private Dashboard dashboard;
     private OfferCard tileB;
@@ -47,10 +61,17 @@ class DashboardPlacementTest {
 
     // ── placeTotem / isOfferCardFree ──────────────────────────────────────────
 
+    /**
+     * Checks that an offer tile is free before any player places a totem on it.
+     */
     @Test
     void tileFreeBeforePlacement() {
         assertTrue(dashboard.isOfferCardFree(tileB));
     }
+
+    /**
+     * Checks that an offer tile is free before any player places a totem on it.
+     */
 
     @Test
     void tileOccupiedAfterPlacement() {
@@ -58,16 +79,62 @@ class DashboardPlacementTest {
         assertFalse(dashboard.isOfferCardFree(tileB));
     }
 
+    /**
+     * Verifies that placing a totem on a free offer tile sets the player's color
+     * on the tile and marks it as occupied.
+     */
+
+    @Test
+    void placeTotemOnFreeTileWorksCorrectly() {
+        OfferCard freeTile = new OfferCard(null, 0, 0, 1, 1);
+        OfferTrace trace = new OfferTrace(List.of(freeTile));
+        List<PositionCard> leaderboard = new ArrayList<>();
+        leaderboard.add(new PositionCard(0, 0, null));
+
+        Dashboard d = new Dashboard(
+                new ArrayList<>(), new ArrayList<>(), trace, leaderboard,
+                new ArrayList<>(), new ArrayList<>(), null,
+                new ArrayList<>(), new ArrayList<>(), Era.I
+        );
+        Player player = new Player("A", Color.RED);
+        player.setColor(Color.RED);
+
+
+        assertTrue(d.isOfferCardFree(freeTile)); // initially be free
+        d.placeTotem(player, freeTile); // Player on the tile
+        assertEquals(Color.RED, freeTile.getColor()); // tile color = player color
+        assertFalse(d.isOfferCardFree(freeTile)); // tile occupied
+        assertEquals(freeTile, d.getOfferCardForPlayer(player));
+    }
+
+
+
+    /**
+     * Ensures {@link Dashboard#getOfferCardForPlayer(Player)} returns the correct offer tile
+     * for a player who has placed their totem.
+     */
+
     @Test
     void getOfferCardForPlayerReturnsCorrectTile() {
         dashboard.placeTotem(red, tileB);
         assertEquals(tileB, dashboard.getOfferCardForPlayer(red));
     }
 
+
+    /**
+     * Ensures {@link Dashboard#getOfferCardForPlayer(Player)} returns null
+     * for a player who has not placed a totem.
+     */
+
     @Test
     void getOfferCardForPlayerReturnsNullWhenNotPlaced() {
         assertNull(dashboard.getOfferCardForPlayer(red));
     }
+
+
+    /**
+     * Checks that placing a totem on an already occupied tile has no effect.
+     */
 
     @Test
     void placingOnOccupiedTileHasNoEffect() {
@@ -78,6 +145,11 @@ class DashboardPlacementTest {
     }
 
     // ── discardLowerRow ───────────────────────────────────────────────────────
+
+
+    /**
+     * Ensures {@link Dashboard#discardLowerRow()} removes all cards from the lower row.
+     */
 
     @Test
     void discardLowerRowClearsAllCards() {
@@ -94,6 +166,15 @@ class DashboardPlacementTest {
 
     // ── moveUpperToLower ──────────────────────────────────────────────────────
 
+
+
+    /**
+     * Ensures {@link Dashboard#moveUpperToLower()} transfers cards from the upper row to
+     * the lower row only when the lower row is empty.
+     */
+
+
+
     @Test
     void moveUpperToLowerTransfersCardsWhenLowerIsEmpty() {
         Card c = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
@@ -105,6 +186,11 @@ class DashboardPlacementTest {
         assertEquals(1, dashboard.getLowerRow().size());
         assertSame(c, dashboard.getLowerRow().get(0));
     }
+
+
+    /**
+     * Ensures {@link Dashboard#moveUpperToLower()} does nothing if the lower row is not empty.
+     */
 
     @Test
     void moveUpperToLowerDoesNothingWhenLowerIsNotEmpty() {
@@ -121,14 +207,57 @@ class DashboardPlacementTest {
         assertFalse(dashboard.getUpperRow().isEmpty());
     }
 
+
+    /**
+     * Verifies that moveUpperToLower() does nothing when the upper row is empty.
+     */
+    @Test
+    void moveUpperToLowerUpperRowEmptyDoesNothing() {
+
+        List<Card> upperRowEmpty = new ArrayList<>();
+        List<Card> lowerRowEmpty = new ArrayList<>();
+
+        Dashboard d = new Dashboard(
+                upperRowEmpty,
+                lowerRowEmpty,
+                null,
+                new ArrayList<>(),
+                new ArrayList<>(),
+                new ArrayList<>(),
+                null,
+                new ArrayList<>(),
+                new ArrayList<>(),
+                Era.I
+        );
+
+        //Attempt to move upper to lower
+        d.moveUpperToLower();
+
+        assertTrue(d.getUpperRow().isEmpty(), "Upper row remains empty / La riga superiore resta vuota");
+        assertTrue(d.getLowerRow().isEmpty(), "Lower row remains empty / La riga inferiore resta vuota");
+    }
+
+
     // ── getPlayersInTurnOrder ─────────────────────────────────────────────────
 
+
+
+    /**
+     * Checks that {@link Dashboard#getPlayersInTurnOrder(List)} returns players
+     * ordered according to the leaderboard slots.
+     */
     @Test
     void turnOrderReflectsLeaderboardSlots() {
         List<Player> order = dashboard.getPlayersInTurnOrder(List.of(red, blue));
         assertEquals(red,  order.get(0));
         assertEquals(blue, order.get(1));
     }
+
+
+    /**
+     * Ensures unplaced leaderboard slots are excluded from the turn order.
+     */
+
 
     @Test
     void turnOrderExcludesUnplacedSlots() {

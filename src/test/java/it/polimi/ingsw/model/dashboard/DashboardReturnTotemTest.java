@@ -10,6 +10,17 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Test class for verifying the correct behavior of {@link Dashboard#returnTotem(Player)}.
+ * It checks:
+ *  <li>Bonus and malus application when a totem is returned to leaderboard slots.</li>
+ *  <li>Interaction with player resources (food, prestige).</li>
+ *  <li>Effects of TotemBonus building cards.</li>
+ *  <li>Correct removal of the player's color from the offer track.</li>
+ */
+
+
+
 class DashboardReturnTotemTest {
     private Dashboard dashboardWith(List<PositionCard> leaderboard) {
         OfferCard occupied = new OfferCard(Color.RED, 0, 0, 0, 0);
@@ -19,6 +30,12 @@ class DashboardReturnTotemTest {
                 new ArrayList<>(), new ArrayList<>(), null,
                 new ArrayList<>(), new ArrayList<>(), Era.I);
     }
+
+
+    /**
+     * Ensures that returning a totem to the first slot with a food bonus
+     * grants the player the correct amount of food and no prestige loss.
+     */
 
     @Test
     void firstSlotWithFoodBonusGrantsFood() {
@@ -35,6 +52,12 @@ class DashboardReturnTotemTest {
         assertEquals(0, p.getPrestige());
     }
 
+
+    /**
+     * Ensures that returning a totem to the last slot with a food malus
+     * reduces the player's food by one if they have enough food.
+     */
+
     @Test
     void lastSlotWithFoodPaysOneFood() {
         List<PositionCard> lb = new ArrayList<>();
@@ -50,6 +73,12 @@ class DashboardReturnTotemTest {
         assertEquals(0, p.getPrestige());
     }
 
+
+    /**
+     * Ensures that returning a totem to the last slot with a food malus
+     * reduces the player's prestige by two if they have no food.
+     */
+
     @Test
     void lastSlotWithNoFoodLosesTwoPrestige() {
         List<PositionCard> lb = new ArrayList<>();
@@ -63,6 +92,12 @@ class DashboardReturnTotemTest {
         assertEquals(0, p.getFood());
         assertEquals(-2, p.getPrestige());
     }
+
+
+    /**
+     * Ensures that returning a totem to a slot with no bonus or malus
+     * does not modify the player's food or prestige.
+     */
 
     @Test
     void slotWithNoFoodBonusAndNoMalusGrantsNothing() {
@@ -79,6 +114,12 @@ class DashboardReturnTotemTest {
         assertEquals(0, p.getPrestige());
     }
 
+
+    /**
+     * Ensures that having a TotemBonus building card grants additional food
+     * when returning a totem to a slot with a food bonus.
+     */
+
     @Test
     void totemBonusBuildingAddsExtraFoodOnBonusSlot() {
         List<PositionCard> lb = new ArrayList<>();
@@ -92,6 +133,12 @@ class DashboardReturnTotemTest {
 
         assertEquals(3, p.getFood()); // 2 slot bonus + 1 building
     }
+
+    /**
+     * Ensures that a TotemBonus building card does not apply its bonus
+     * when returning a totem to a slot with a food malus.
+     */
+
 
     @Test
     void totemBonusBuildingHasNoEffectOnLastSlot() {
@@ -108,6 +155,10 @@ class DashboardReturnTotemTest {
         assertEquals(0, p.getFood());
         assertEquals(0, p.getPrestige());
     }
+
+    /**
+     * Ensures that returning a totem removes the player's color from the offer track.
+     */
 
     @Test
     void returnTotemRemovesColorFromOfferTrack() {

@@ -44,6 +44,12 @@ class EraTransitionTest {
 
     // ── Era I → Era II ────────────────────────────────────────────────────────
 
+    /**
+     * Tests that when an Era II card appears, the Dashboard correctly:
+     * - Moves Era I buildings from upper to lower row
+     * - Places Era II buildings in the upper row
+     */
+
     @Test
     void eraIToIIMovesUpperBuildingsToLowerAndPlacesEraIIBuildings() {
         BuildingCard eraIBuilding  = building(Era.I);
@@ -70,6 +76,9 @@ class EraTransitionTest {
                 "Era II buildings must appear in the upper building row at Era II start");
     }
 
+    /**
+     * Ensures that no era transition occurs if no new Era card is present in the upper row.
+     */
     @Test
     void eraIToIIDoesNotTriggerWhenNoNewEraCardAppears() {
         BuildingCard eraIBuilding = building(Era.I);
@@ -90,6 +99,11 @@ class EraTransitionTest {
         assertTrue(d.getLowerRowTotal().isEmpty() ||
                 d.getLowerRowTotal().stream().noneMatch(c -> c instanceof BuildingCard));
     }
+
+
+    /**
+     * Checks that an era transition does not fire twice for the same Era.
+     */
 
     @Test
     void eraTransitionDoesNotFireTwiceForSameEra() {
@@ -115,6 +129,14 @@ class EraTransitionTest {
     }
 
     // ── Era II → Era III ──────────────────────────────────────────────────────
+
+
+    /**
+     * Tests that at the start of Era III:
+     * - Previous lower-row buildings (unsold Era I) are discarded
+     * - Upper-row Era II buildings are moved to the lower row
+     * - Era III buildings from the deque are placed in the upper row
+     */
 
     @Test
     void eraIIToIIIDiscardsPreviousLowerBuildingsAndPromodesEraIIThenPlacesEraIII() {
