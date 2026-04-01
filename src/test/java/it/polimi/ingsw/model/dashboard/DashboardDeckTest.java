@@ -20,10 +20,13 @@ import it.polimi.ingsw.model.enums.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for the {@link Dashboard} class focusing on deck and row management.
@@ -129,12 +132,11 @@ class DashboardDeckTest {
      */
     @Test
     void testSetBuildingDecks() {
-
-
-
         Dashboard d = emptyDashboard();
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
 
-            // --- Creo deck per ogni Era ---
+        // --- Creo deck per ogni Era ---
             BuildingCard b1 = new DiscoutSustentance(Era.I,CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 3, character -> character.getCharacterType() == CharacterType.INVENTOR);
             BuildingCard b2 = new HuntBoost(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 2);
             BuildingCard b3 = new RitualShield(Era.II, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
@@ -158,11 +160,10 @@ class DashboardDeckTest {
             // lowerBuildingCard rimane vuoto
             assertEquals(0, d.getLowerBuildingCard().size(), "lowerBuildingCard is ");
 
+            verify(listener).onUpperRowRefilled(anyList());
+
 
     }
-
-
-
 
 
 
@@ -176,11 +177,17 @@ class DashboardDeckTest {
     @Test
     void refillLowerRowDrawsPlayersPlusOne() {
         Dashboard d = emptyDashboard();
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         for (int i = 0; i < 10; i++)
             d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
 
         d.refillLowerRow(2); // should draw 2+1=3 cards
         assertEquals(3, d.getLowerRow().size());
+
+        verify(listener).onLowerRowRefilled(anyList());
+
     }
 
     /**
@@ -190,6 +197,9 @@ class DashboardDeckTest {
     @Test
     void refillLowerRowMovesEventsToUpperRow() {
         Dashboard d = emptyDashboard();
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         d.getDeque().add(new Hunt(Era.I, CardType.EVENT,EventCardType.HUNT, 1)); // event
         d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
         d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
@@ -197,6 +207,11 @@ class DashboardDeckTest {
         d.refillLowerRow(1); // needs 2 cards in lower
         assertEquals(2, d.getLowerRow().size()); // 2 characters in lower
         assertEquals(1, d.getUpperRow().size()); // event moved to upper
+
+        // Listener
+        verify(listener, atLeastOnce()).onUpperRowRefilled(anyList());
+        verify(listener).onLowerRowRefilled(anyList());
+
     }
 
     /**
@@ -207,9 +222,14 @@ class DashboardDeckTest {
     @Test
     void refillLowerRowDoesNotOverfillWhenDeckShort() {
         Dashboard d = emptyDashboard();
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
         d.refillLowerRow(5); // needs 6 cards but only 1 available
         assertEquals(1, d.getLowerRow().size());
+
+        verify(listener, times(1)).onLowerRowRefilled(anyList());
     }
 
     // ── refillUpperRow ────────────────────────────────────────────────────────
@@ -222,11 +242,18 @@ class DashboardDeckTest {
     @Test
     void refillUpperRowDrawsPlayersPlusFour() {
         Dashboard d = emptyDashboard();
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         for (int i = 0; i < 10; i++)
             d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
 
         d.refillUpperRow(2); // should draw 2+4=6 cards
         assertEquals(6, d.getUpperRow().size());
+
+        // Listener
+        verify(listener).onUpperRowRefilled(anyList());
+
     }
 
 
@@ -237,6 +264,8 @@ class DashboardDeckTest {
     @Test
     void refillUpperRowStopsWhenDeckIsEmpty() {
         Dashboard d = emptyDashboard();
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
 
         d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.PICKER, 3, false));
         d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 3, false));
@@ -248,6 +277,9 @@ class DashboardDeckTest {
         // It should stop at 3 (deck empty), not try to reach 7
         assertEquals(3, d.getUpperRow().size());
         assertTrue(d.getDeque().isEmpty());  // Deck must be empty
+
+        verify(listener).onUpperRowRefilled(anyList());
+
     }
 
 
@@ -256,6 +288,7 @@ class DashboardDeckTest {
      * Tests that refillUpperRow adds new cards without exceeding numPlayers + 4
      * total, keeping existing event cards in the upper row. Listener is notified for new cards.
      */
+
     @Test
     void refillUpperRowIfExistingEvents() {
         // Upper row already has 2 events
@@ -267,8 +300,11 @@ class DashboardDeckTest {
         Dashboard d = new Dashboard(
                 upperRow, new ArrayList<>(), null,
                 new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
-                null, new ArrayList<>(), new ArrayList<>(), Era.I
+                null , new ArrayList<>(), new ArrayList<>(), Era.I
         );
+
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
 
 
         // Add 5 cards to deck
@@ -283,6 +319,8 @@ class DashboardDeckTest {
 
         // Ensure events remain
         assertTrue(d.getUpperRow().stream().filter(Card::isEventCard).count() == 2, "Existing events preserved / Eventi esistenti preservati");
+
+        verify(listener, times(1)).onUpperRowRefilled(anyList());
     }
 
 
@@ -294,6 +332,7 @@ class DashboardDeckTest {
     @Test
     void refillUpperRowPlacesEventsFirst() {
         Dashboard d = emptyDashboard();
+
         d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
         d.getDeque().add(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1));
         d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
@@ -314,6 +353,10 @@ class DashboardDeckTest {
     @Test
     void removeCardFromUpperRowDecreasesUpperRowSize() {
         Dashboard d = emptyDashboard();
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
+
         Card card = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         d.getUpperRow().add(card);
 
@@ -323,6 +366,8 @@ class DashboardDeckTest {
 
         d.removeCard(card, p, true);
         assertTrue(d.getUpperRow().isEmpty());
+
+        verify(listener).onCardRemovedFromUpper(card);
     }
 
 
@@ -333,6 +378,9 @@ class DashboardDeckTest {
     @Test
     void removeCardFromLowerRowDecreasesLowerRowSize() {
         Dashboard d = emptyDashboard();
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         Card card = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         d.getDeque().add(card);
         d.refillLowerRow(0); // draws 1 card
@@ -343,6 +391,8 @@ class DashboardDeckTest {
 
         d.removeCard(card, p, false);
         assertTrue(d.getLowerRow().isEmpty());
+
+        verify(listener).onCardRemovedFromLower(card);
     }
 
     // ── getPlayersInOfferOrder ────────────────────────────────────────────────
@@ -445,12 +495,15 @@ class DashboardDeckTest {
     @Test
     void discardLowerRowRemovesAllCharactersAndEvents() {
         Dashboard d = emptyDashboard();
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
         d.getLowerRow().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.getLowerRow().add(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1));
 
         d.discardLowerRow();
 
         assertTrue(d.getLowerRow().isEmpty());
+        verify(listener).onLowerRowDiscarded(anyList());
     }
 
     /**
@@ -496,12 +549,15 @@ class DashboardDeckTest {
                 new ArrayList<>(),
                 Era.I
         );
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
 
         d.moveUpperToLower();
 
         assertTrue(d.getLowerRow().contains(character), "Character must move to lower row");
         assertFalse(d.getUpperRow().contains(character), "Character must leave upper row");
         assertTrue(d.getUpperRowTotal().contains(building), "Building must stay in upper building row");
+        verify(listener).onUpperRowMovedToLower(anyList());
     }
 
     /**
@@ -525,6 +581,9 @@ class DashboardDeckTest {
                 new ArrayList<>(), new ArrayList<>(), Era.I
         );
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         d.discardLowerRow();
         d.moveUpperToLower();
         d.refillUpperRow(0); // 0+4=4 target, only 1 card in deck
@@ -532,5 +591,9 @@ class DashboardDeckTest {
         assertFalse(d.getLowerRow().contains(lowerOld), "Old lower card must be discarded");
         assertTrue(d.getLowerRow().contains(upperOld),  "Old upper card must now be in lower");
         assertTrue(d.getUpperRow().contains(deckNew),   "New deck card must fill upper");
+
+        verify(listener, times(1)).onLowerRowDiscarded(anyList());
+        verify(listener, times(1)).onUpperRowMovedToLower(anyList());
+        verify(listener, times(1)).onUpperRowRefilled(anyList());
     }
 }

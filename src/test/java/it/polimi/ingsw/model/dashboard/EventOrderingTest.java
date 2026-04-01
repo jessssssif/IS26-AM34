@@ -1,5 +1,6 @@
 package it.polimi.ingsw.model.dashboard;
 
+import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.events.Hunt;
 import it.polimi.ingsw.model.cards.events.Sustentance;
@@ -14,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-
+import static org.mockito.Mockito.mock;
 
 
 /**
@@ -76,6 +77,9 @@ class EventOrderingTest {
                 Era.I
         );
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        dashboard.setListener(listener);
+
         dashboard.resolveEvents(List.of(new Player("p", Color.RED)));
 
         assertEquals(List.of("HUNT-I", "HUNT-II", "SUST-I"), order);
@@ -114,6 +118,9 @@ class EventOrderingTest {
                 new ArrayList<>(),
                 Era.I
         );
+
+        DashBoardListener listener = mock(DashBoardListener.class);
+        dashboard.setListener(listener);
 
         // resolveFinalRoundEvents now takes only (players) — listener is stored on Dashboard
         dashboard.resolveFinalRoundEvents(List.of(new Player("p", Color.BLUE)));

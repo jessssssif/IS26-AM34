@@ -1,14 +1,18 @@
 package it.polimi.ingsw.model.dashboard;
 
+import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.enums.*;
 import org.junit.jupiter.api.Test;
+import org.mockito.verification.VerificationMode;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 /**
  * Rulebook p.7 — Start of a New Era:
@@ -63,6 +67,9 @@ class EraTransitionTest {
                 Era.I
         );
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         // Simulate an Era II character appearing in the upper row
         d.getUpperRow().add(new Hunter(Era.II, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
@@ -74,6 +81,8 @@ class EraTransitionTest {
         // Era II buildings → upper row
         assertTrue(d.getUpperRowTotal().contains(eraIIBuilding),
                 "Era II buildings must appear in the upper building row at Era II start");
+
+        verify(listener).onNewEraStarted(eq(Era.II), anyList());
     }
 
     /**
@@ -90,6 +99,9 @@ class EraTransitionTest {
                 Era.I
         );
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         // Only Era I cards in upper row
         d.getUpperRow().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.checkAndHandleNewEra();
@@ -98,7 +110,10 @@ class EraTransitionTest {
         assertTrue(d.getUpperRowTotal().contains(eraIBuilding));
         assertTrue(d.getLowerRowTotal().isEmpty() ||
                 d.getLowerRowTotal().stream().noneMatch(c -> c instanceof BuildingCard));
+
+        verify(listener, never()).onNewEraStarted(any(), anyList()); // not call
     }
+
 
 
     /**
@@ -117,6 +132,10 @@ class EraTransitionTest {
                 Era.I
         );
 
+
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         d.getUpperRow().add(new Hunter(Era.II, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.checkAndHandleNewEra(); // first call → transitions to Era II
         d.checkAndHandleNewEra(); // second call → must NOT re-run
@@ -126,6 +145,8 @@ class EraTransitionTest {
                 .filter(c -> c instanceof BuildingCard && c.getEra() == Era.I)
                 .count();
         assertEquals(1, eraIBuildingsInLower, "Era transition must not fire twice for the same era");
+
+        verify(listener, times(1)).onNewEraStarted(eq(Era.II), anyList());
     }
 
     // ── Era II → Era III ──────────────────────────────────────────────────────
@@ -152,6 +173,9 @@ class EraTransitionTest {
                 Era.II
         );
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         d.getUpperRow().add(new Hunter(Era.III, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.checkAndHandleNewEra();
 
@@ -167,5 +191,7 @@ class EraTransitionTest {
         // Era III buildings → upper
         assertTrue(d.getUpperRowTotal().contains(eraIIIBuilding),
                 "Era III buildings must appear in upper row at Era III start");
+
+        verify(listener).onNewEraStarted(eq(Era.III), anyList());
     }
 }

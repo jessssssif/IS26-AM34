@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.*;
 
 /**
  *
@@ -52,108 +54,53 @@ class DashboardCoreFlowTest {
      * - refreshPickableCards(Player, OfferCard)
      */
 
-        private static class TestListener implements DashBoardListener {
-            List<Card> upperPickable = new ArrayList<>();
-            List<Card> lowerPickable = new ArrayList<>();
+    @Test
+    void testRefreshPickableCardsWithMockListener() {
+        DashBoardListener listener = mock(DashBoardListener.class);
+        Dashboard dashboard = DashboardFactory.create(2);
+        dashboard.setListener(listener);
 
+        Player p = new Player("A", Color.BLUE);
+
+        // ── Configuro le carte ──
+        Card upper1 = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card upper2 = new Artist(Era.II, CardType.CHARACTER, CharacterType.ARTIST, 1);
+        Card upper3 = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, true) {
             @Override
-            public void onRefreshPickableCard(List<Card> upperCards, List<Card> lowerCards) {
-                upperPickable.clear();
-                upperPickable.addAll(upperCards);
-                lowerPickable.clear();
-                lowerPickable.addAll(lowerCards);
-            }
+            public boolean isPickable(Player p) { return false; }
+        };
+        dashboard.getUpperRow().addAll(List.of(upper1, upper2, upper3));
 
-            // Gli altri metodi non servono per questo test, li lasciamo vuoti
-            public void onTotemPlaced(Player player, OfferCard offerCard) {}
-            public void onTotemReturned(Player player, int positionInOrderTile, int foodBonus) {}
-            public void onLastPositionPenalty(Player player) {}
-            public void onCardRemovedFromUpper(Card card) {}
-            public void onCardRemovedFromLower(Card card) {}
-            public void onUpperRowMovedToLower(List<Card> movedCards) {}
-            public void onLowerRowDiscarded(List<Card> discardedCards) {}
-            public void onUpperRowRefilled(List<Card> newCards) {}
-            public void onLowerRowRefilled(List<Card> newCards) {}
-            public void onHuntResolved(Map<Player, Integer> foodGained, Map<Player, Integer> prestigeGained) {}
-            public void onRitualResolved(List<Player> winners, List<Player> losers, int gainPrestige, int losePrestige) {}
-            public void onPaintingsResolved(Map<Player, Integer> prestigeChanged) {}
-            public void onSustentanceResolved(HashMap<Player, Integer> foodPaid, HashMap<Player, Integer> prestigeLost) {}
-            public void onNewEraStarted(Era newEra, List<BuildingCard> newEraBuildings) {}
-            public void onGameEnded(Map<Player, Integer> finalScores) {}
-        }
+        Card lower1 = new Inventor(Era.III, CardType.CHARACTER, CharacterType.INVENTOR, 3, InventorIcon.BOAT);
+        Card lower2 = new Inventor(Era.II, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT) {
+            @Override public boolean isPickable(Player p) { return false; }
+        };
+        dashboard.getLowerRow().addAll(List.of(lower1, lower2));
 
-        @Test
-        void testRefreshPickableCardsWithListener() {
-            Dashboard dashboard = DashboardFactory.create(2);
-            TestListener listener = new TestListener();
-            dashboard.setListener(listener); // Imposto il listener
-            Player p = new Player("A", Color.BLUE);
+        // ── Caso 1: picks = 2 upper, 1 lower ──
+        dashboard.refreshPickableCards(p, 2, 1);
 
-            // -------------------------
-            // Configuro le carte
-            // -------------------------
-            Card upper1 = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
-            Card upper2 = new Artist(Era.II, CardType.CHARACTER, CharacterType.ARTIST, 1);
-            Card upper3 = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, true) {
-                @Override
-                public boolean isPickable(Player p) {
-                    return false;
-                }// non pickable
-            };
-            dashboard.getUpperRow().addAll(List.of(upper1, upper2, upper3));
+        verify(listener).onRefreshPickableCard(argThat(list -> list.containsAll(List.of(upper1, upper2)) && list.size() == 2),
+                argThat(list -> list.contains(lower1) && list.size() == 1));
 
-            Card lower1 = new Inventor(Era.III, CardType.CHARACTER, CharacterType.INVENTOR, 3, InventorIcon.BOAT);
-            Card lower2 = new Inventor(Era.II, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT) {
-                @Override public boolean isPickable(Player p) { return false; }
-            };
-            dashboard.getLowerRow().addAll(List.of(lower1, lower2));
+        // ── Caso 2: picks = 0 → nessuna carta pickable ──
+        dashboard.refreshPickableCards(p, 0, 0);
+        verify(listener, atLeastOnce()).onRefreshPickableCard(eq(List.of()), eq(List.of()));
 
-            // -------------------------
-            // Caso 1: refreshPickableCards(Player, upper=2, lower=1)
-            // -------------------------
-            dashboard.refreshPickableCards(p, 2, 1);
+        // ── Caso 3: overload con OfferCard ──
+        OfferCard offer = new OfferCard(Color.BLUE, 0, 1, 1, 2); // upper=2, lower=1
+        dashboard.refreshPickableCards(p, offer);
 
-            assertEquals(2, listener.upperPickable.size());
-            assertTrue(listener.upperPickable.contains(upper1));
-            assertTrue(listener.upperPickable.contains(upper2));
-            assertFalse(listener.upperPickable.contains(upper3));
+        verify(listener, atLeastOnce()).onRefreshPickableCard(argThat(list -> list.containsAll(List.of(upper1, upper2)) && list.size() == 2),
+                argThat(list -> list.contains(lower1) && list.size() == 1));
 
-            assertEquals(1, listener.lowerPickable.size());
-            assertTrue(listener.lowerPickable.contains(lower1));
-            assertFalse(listener.lowerPickable.contains(lower2));
+        // ── Caso 4: OfferCard null → non deve lanciare eccezioni ──
+        assertDoesNotThrow(() -> dashboard.refreshPickableCards(p, (OfferCard) null));
+        verify(listener, atLeastOnce()).onRefreshPickableCard(eq(List.of()), eq(List.of()));
+    }
 
-            listener.upperPickable.clear();
-            listener.lowerPickable.clear();
 
-            // -------------------------
-            // Caso 2: picks = 0 → nessuna carta pickable
-            // -------------------------
-            dashboard.refreshPickableCards(p, 0, 0);
-            assertTrue(listener.upperPickable.isEmpty());
-            assertTrue(listener.lowerPickable.isEmpty());
 
-            // -------------------------
-            // Caso 3: overload con OfferCard
-            // -------------------------
-            OfferCard offer = new OfferCard(Color.BLUE, 0, 1, 1, 2); // upper=2, lower=1
-            dashboard.refreshPickableCards(p, offer);
-
-            assertEquals(2, listener.upperPickable.size());
-            assertEquals(1, listener.lowerPickable.size());
-            assertTrue(listener.upperPickable.contains(upper1));
-            assertTrue(listener.upperPickable.contains(upper2));
-            assertTrue(listener.lowerPickable.contains(lower1));
-
-            listener.upperPickable.clear();
-            listener.lowerPickable.clear();
-
-            // -------------------------
-            // Caso 4: OfferCard null → non deve lanciare eccezioni
-            // -------------------------
-            assertDoesNotThrow(() -> dashboard.refreshPickableCards(p, (OfferCard) null));
-            assertTrue(listener.upperPickable.isEmpty());
-            assertTrue(listener.lowerPickable.isEmpty());
-        }
 
 
 

@@ -1,5 +1,6 @@
 package it.polimi.ingsw.model.dashboard;
 
+import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.character.Hunter;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 /**
  * Test class for player placement and offer track interactions in {@link Dashboard}.
@@ -75,8 +77,12 @@ class DashboardPlacementTest {
 
     @Test
     void tileOccupiedAfterPlacement() {
+        DashBoardListener listener = mock(DashBoardListener.class);
+        dashboard.setListener(listener);
         dashboard.placeTotem(red, tileB);
         assertFalse(dashboard.isOfferCardFree(tileB));
+
+        verify(listener, times(1)).onTotemPlaced(red, tileB);
     }
 
     /**
@@ -99,9 +105,12 @@ class DashboardPlacementTest {
         Player player = new Player("A", Color.RED);
         player.setColor(Color.RED);
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
 
         assertTrue(d.isOfferCardFree(freeTile)); // initially be free
         d.placeTotem(player, freeTile); // Player on the tile
+        verify(listener).onTotemPlaced(player, freeTile);
         assertEquals(Color.RED, freeTile.getColor()); // tile color = player color
         assertFalse(d.isOfferCardFree(freeTile)); // tile occupied
         assertEquals(freeTile, d.getOfferCardForPlayer(player));
@@ -138,10 +147,15 @@ class DashboardPlacementTest {
 
     @Test
     void placingOnOccupiedTileHasNoEffect() {
+        DashBoardListener listener = mock(DashBoardListener.class);
+        dashboard.setListener(listener);
         dashboard.placeTotem(red, tileB);
         dashboard.placeTotem(blue, tileB); // should be silently rejected
         assertEquals(Color.RED, tileB.getColor()); // still red
         assertNull(dashboard.getOfferCardForPlayer(blue)); // blue not placed
+
+        verify(listener, times(1)).onTotemPlaced(red, tileB);
+        verify(listener, never()).onTotemPlaced(blue, tileB); // never call for blue
     }
 
     // ── discardLowerRow ───────────────────────────────────────────────────────
@@ -153,6 +167,8 @@ class DashboardPlacementTest {
 
     @Test
     void discardLowerRowClearsAllCards() {
+        DashBoardListener listener = mock(DashBoardListener.class);
+        dashboard.setListener(listener);
         Card c1 = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         Card c2 = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         dashboard.getDeque().add(c1);
@@ -162,6 +178,8 @@ class DashboardPlacementTest {
         assertEquals(2, dashboard.getLowerRow().size());
         dashboard.discardLowerRow();
         assertTrue(dashboard.getLowerRow().isEmpty());
+
+        verify(listener).onLowerRowDiscarded(anyList());
     }
 
     // ── moveUpperToLower ──────────────────────────────────────────────────────
@@ -177,6 +195,8 @@ class DashboardPlacementTest {
 
     @Test
     void moveUpperToLowerTransfersCardsWhenLowerIsEmpty() {
+        DashBoardListener listener = mock(DashBoardListener.class);
+        dashboard.setListener(listener);
         Card c = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         dashboard.getUpperRow().add(c);
 
@@ -185,6 +205,8 @@ class DashboardPlacementTest {
         assertTrue(dashboard.getUpperRow().isEmpty());
         assertEquals(1, dashboard.getLowerRow().size());
         assertSame(c, dashboard.getLowerRow().get(0));
+
+        verify(listener).onUpperRowMovedToLower(anyList());
     }
 
 
@@ -194,6 +216,8 @@ class DashboardPlacementTest {
 
     @Test
     void moveUpperToLowerDoesNothingWhenLowerIsNotEmpty() {
+        DashBoardListener listener = mock(DashBoardListener.class);
+        dashboard.setListener(listener);
         Card upper = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         Card lower = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         dashboard.getUpperRow().add(upper);
@@ -205,6 +229,8 @@ class DashboardPlacementTest {
         // Lower was not empty so move should not happen
         assertEquals(lowerSizeBefore, dashboard.getLowerRow().size());
         assertFalse(dashboard.getUpperRow().isEmpty());
+
+        verify(listener, never()).onUpperRowMovedToLower(anyList());
     }
 
 
@@ -230,11 +256,17 @@ class DashboardPlacementTest {
                 Era.I
         );
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
+
         //Attempt to move upper to lower
         d.moveUpperToLower();
 
         assertTrue(d.getUpperRow().isEmpty(), "Upper row remains empty / La riga superiore resta vuota");
         assertTrue(d.getLowerRow().isEmpty(), "Lower row remains empty / La riga inferiore resta vuota");
+
+        verify(listener, never()).onUpperRowMovedToLower(anyList());
     }
 
 

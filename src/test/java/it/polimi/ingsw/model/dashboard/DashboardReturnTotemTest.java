@@ -1,5 +1,6 @@
 package it.polimi.ingsw.model.dashboard;
 
+import it.polimi.ingsw.controller.listener.DashBoardListener;
 import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.buildings.TotemBonus;
 import it.polimi.ingsw.model.enums.*;
@@ -9,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 /**
  * Test class for verifying the correct behavior of {@link Dashboard#returnTotem(Player)}.
@@ -44,12 +47,17 @@ class DashboardReturnTotemTest {
         lb.add(new PositionCard(0, -2, null));
         Dashboard d = dashboardWith(lb);
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
         d.returnTotem(p);
 
         assertEquals(3, p.getFood());
         assertEquals(0, p.getPrestige());
+
+        verify(listener).onTotemReturned(p, 0, 3);
     }
 
 
@@ -64,6 +72,9 @@ class DashboardReturnTotemTest {
         lb.add(new PositionCard(0, -2, null));
         Dashboard d = dashboardWith(lb);
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
         p.addFood(3);
@@ -71,6 +82,8 @@ class DashboardReturnTotemTest {
 
         assertEquals(2, p.getFood());
         assertEquals(0, p.getPrestige());
+
+        verify(listener).onTotemReturned(p, 0, -1);
     }
 
 
@@ -85,12 +98,17 @@ class DashboardReturnTotemTest {
         lb.add(new PositionCard(0, -2, null));
         Dashboard d = dashboardWith(lb);
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
         d.returnTotem(p);
 
         assertEquals(0, p.getFood());
         assertEquals(-2, p.getPrestige());
+
+        verify(listener).onLastPositionPenalty(p);
     }
 
 
@@ -105,6 +123,9 @@ class DashboardReturnTotemTest {
         lb.add(new PositionCard(0, 0, null));
         Dashboard d = dashboardWith(lb);
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
         p.addFood(2);
@@ -112,6 +133,8 @@ class DashboardReturnTotemTest {
 
         assertEquals(2, p.getFood());
         assertEquals(0, p.getPrestige());
+
+        verify(listener).onTotemReturned(p, 0, 0);
     }
 
 
@@ -126,12 +149,18 @@ class DashboardReturnTotemTest {
         lb.add(new PositionCard(2, 0, null));
         Dashboard d = dashboardWith(lb);
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
+
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
         p.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 0));
         d.returnTotem(p);
 
         assertEquals(3, p.getFood()); // 2 slot bonus + 1 building
+
+        verify(listener).onTotemReturned(p, 0, 2);
     }
 
     /**
@@ -146,6 +175,10 @@ class DashboardReturnTotemTest {
         lb.add(new PositionCard(0, -2, null));
         Dashboard d = dashboardWith(lb);
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
+
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
         p.addFood(1);
@@ -154,6 +187,8 @@ class DashboardReturnTotemTest {
 
         assertEquals(0, p.getFood());
         assertEquals(0, p.getPrestige());
+
+        verify(listener).onTotemReturned(p, 0, -1);
     }
 
     /**
@@ -166,10 +201,17 @@ class DashboardReturnTotemTest {
         lb.add(new PositionCard(0, 0, null));
         Dashboard d = dashboardWith(lb);
 
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.setListener(listener);
+
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
         d.returnTotem(p);
 
         assertNull(d.getOfferTrace().getOfferCards().get(0).getColor());
+
+        verify(listener).onTotemReturned(p, 0, 0);
+
+
     }
 }
