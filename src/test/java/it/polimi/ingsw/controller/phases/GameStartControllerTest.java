@@ -57,7 +57,7 @@ class GameStartControllerTest {
         assertEquals(Color.RED, players.get(0).getColor(), "Player1 should be assigned RED");
 
         // Check the state of other player
-        for (int j = playerCount + 1; j < playerCount; j++) {
+        for (int j = 1; j < playerCount; j++) {
             assertNull(players.get(j).getColor(),
                     "Player " + (j + 1) + " was modified prematurely");
         }
@@ -86,7 +86,7 @@ class GameStartControllerTest {
         assertNull(players.get(1).getColor(), "Player2's choice must be ignored due to conflict");
 
         // Check the state of other player
-        for (int j = playerCount + 2; j < playerCount; j++) {
+        for (int j = 2; j < playerCount; j++) {
             assertNull(players.get(j).getColor(),
                     "Player " + (j + 2) + " was modified prematurely");
         }

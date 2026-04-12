@@ -21,11 +21,10 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Rulebook p.4:
  * "Se, invece, ci sono ancora carte Personaggio disponibili, dovete prenderle."
- * Mandatory pick applies ONLY when:
+ * Mandatory pick applies when:
  *   - the player has remaining picks on their offer tile, AND
- *   - the applicable row contains Character cards, AND
- *   - the row contains NO Building cards (buildings are always optional).
- * If buildings are also present in the row, the player may end their turn freely.
+ *   - the applicable row contains Character cards.
+ * Buildings are always optional, but they do NOT exempt the player from picking characters.
  */
 class RoundControllerMandatoryPickTest {
 

@@ -195,4 +195,32 @@ class RoundControllerTest {
         // a can still act — their turn was not affected
         assertDoesNotThrow(() -> round.handleCardPick("a", dashboard.getUpperRow().get(0), true));
     }
+
+    @Test
+    void playerCannotPickCardNotInRow() {
+        Player p = new Player("p", Color.RED);
+        p.setColor(Color.RED);
+
+        Card upperCard = hunter();
+        OfferCard onlyTile = new OfferCard(null, 0, 0, 0, 1); // 1 upper pick
+        Dashboard single = new Dashboard(
+                new ArrayList<>(List.of(upperCard)),
+                new ArrayList<>(),
+                new OfferTrace(List.of(onlyTile)),
+                List.of(new PositionCard(0, -2, null)),
+                new ArrayList<>(), new ArrayList<>(), null,
+                new ArrayList<>(), new ArrayList<>(), Era.I
+        );
+        single.initializeTurnOrderTile(List.of(p));
+
+        RoundController round = new RoundController(List.of(p), single, () -> {});
+
+        round.handleTotemPlacement("p", onlyTile);
+
+        Card bogus = hunter();
+        round.handleCardPick("p", bogus, true);
+
+        assertTrue(p.getCharacterDeque().isEmpty(), "Player must not acquire cards not in the row");
+        assertTrue(single.getUpperRowTotal().contains(upperCard), "Row contents must remain unchanged");
+    }
 }

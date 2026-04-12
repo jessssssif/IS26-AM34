@@ -128,4 +128,54 @@ class ExtraTurnBuildingTimingTest {
 
         assertEquals(1, roundEnded.get()); // ends immediately, no ExtraTurn
     }
+
+    @Test
+    void extraTurnCanBeSkipped() {
+        Card upperCard = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card lowerCard = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+
+        OfferCard tileC = new OfferCard(null, 0, 2, 0, 1); // 1 upper
+        OfferCard tileB = new OfferCard(null, 0, 1, 1, 0); // 1 lower
+        OfferTrace trace = new OfferTrace(List.of(tileB, tileC));
+        List<PositionCard> lb = new ArrayList<>();
+        lb.add(new PositionCard(2, 0, null));
+        lb.add(new PositionCard(0, -2, null));
+
+        Dashboard dashboard = new Dashboard(
+                new ArrayList<>(List.of(upperCard)),
+                new ArrayList<>(List.of(lowerCard)),
+                trace, lb,
+                new ArrayList<>(), new ArrayList<>(), null,
+                new ArrayList<>(), new ArrayList<>(), Era.I
+        );
+
+        Player a = new Player("a", Color.RED);
+        Player b = new Player("b", Color.BLUE);
+        a.setColor(Color.RED);
+        b.setColor(Color.BLUE);
+        dashboard.initializeTurnOrderTile(List.of(a, b));
+
+        a.addBuildingCard(new ExtraTurn(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 0));
+
+        AtomicInteger roundEnded = new AtomicInteger();
+        RoundController ctrl = new RoundController(
+                List.of(a, b), dashboard,
+                roundEnded::incrementAndGet
+        );
+
+        ctrl.handleTotemPlacement("a", tileB);
+        ctrl.handleTotemPlacement("b", tileC);
+
+        ctrl.handleCardPick("a", lowerCard, false);
+        ctrl.handleTurnEnd("a");
+
+        ctrl.handleCardPick("b", upperCard, true);
+        ctrl.handleTurnEnd("b");
+
+        assertEquals(0, roundEnded.get());
+
+        ctrl.handleExtraTurnSkip("a");
+
+        assertEquals(1, roundEnded.get());
+    }
 }

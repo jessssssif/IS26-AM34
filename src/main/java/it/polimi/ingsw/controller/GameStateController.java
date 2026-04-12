@@ -130,6 +130,10 @@ public class GameStateController implements DashBoardListener, PlayerListener {
         roundController.handleExtraCardPick(nickname, card);
     }
 
+    public void handleExtraTurnSkip(String nickname) {
+        roundController.handleExtraTurnSkip(nickname);
+    }
+
     public void handleCardPick(String nickname, Card card, boolean fromUpperRow) {
         roundController.handleCardPick(nickname, card, fromUpperRow);
     }

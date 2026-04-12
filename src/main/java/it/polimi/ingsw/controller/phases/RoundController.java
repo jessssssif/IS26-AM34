@@ -95,6 +95,19 @@ public class RoundController {
         }
     }
 
+    /** Called by client when they skip the optional extra turn. */
+    public void handleExtraTurnSkip(String nickname) {
+        if (extraTurnPlayer == null || !extraTurnPlayer.getNickname().equals(nickname)) {
+            sendError(nickname, "Not your extra turn.");
+            return;
+        }
+        extraTurnPlayer = null;
+        eventHandler.AddEvent("event",     "EXTRA_TURN_SKIPPED");
+        eventHandler.AddEvent("recipient", nickname);
+        eventHandler.SendAllEvents();
+        onRoundEnded.execute();
+    }
+
     /**
      * Phase 1: handles totem placement.
      * Order: leaderboard (top → bottom).
@@ -160,6 +173,14 @@ public class RoundController {
         if (!fromUpperRow && currentPlayerLowerPicks >= tile.getPicksFromLower()) {
             sendError(nickname, "You have already picked the maximum "
                     + tile.getPicksFromLower() + " card(s) from the lower row.");
+            return;
+        }
+        if (fromUpperRow && !dashboard.getUpperRowTotal().contains(card)) {
+            sendError(nickname, "Selected card is not available in the upper row.");
+            return;
+        }
+        if (!fromUpperRow && !dashboard.getLowerRowTotal().contains(card)) {
+            sendError(nickname, "Selected card is not available in the lower row.");
             return;
         }
 
