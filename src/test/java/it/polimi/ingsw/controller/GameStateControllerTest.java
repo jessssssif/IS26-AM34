@@ -10,10 +10,12 @@ import it.polimi.ingsw.model.cards.character.Hunter;
 import it.polimi.ingsw.model.cards.buildings.RitualShield;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
+import it.polimi.ingsw.model.dashboard.OfferTrace;
 import it.polimi.ingsw.model.enums.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Method;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -72,8 +74,11 @@ public class GameStateControllerTest {
         controller.handleColorChoice("Player2", Color.BLUE);
         eventHandler.events.clear();
         
+        List<Player> order = dashboard.getPlayersInTurnOrder(players);
+        Player first = order.get(0);
+        
         OfferCard tile = dashboard.getOfferTrace().getOfferCards().get(0);
-        controller.handleTotemPlacement(players.get(0).getNickname(), tile);
+        controller.handleTotemPlacement(first.getNickname(), tile);
         assertTrue(eventHandler.events.stream().anyMatch(e -> "TOTEM_PLACED".equals(e.get("event"))));
     }
 
@@ -101,6 +106,25 @@ public class GameStateControllerTest {
     @Test
     public void testHandleTurnEnd() {
         controller.handleTurnEnd("Player1");
+    }
+
+    @Test
+    public void testOnNewRoundReadyWithNoPlayers() throws Exception {
+        MockEventHandler handler = new MockEventHandler();
+        Dashboard emptyDashboard = new Dashboard(
+                new ArrayList<>(), new ArrayList<>(),
+                new OfferTrace(new ArrayList<>()),
+                new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+                null, new ArrayList<>(), new ArrayList<>(), Era.I
+        );
+        GameStateController gsc = new GameStateController(new ArrayList<>(), emptyDashboard, handler);
+
+        Method method = GameStateController.class.getDeclaredMethod("onNewRoundReady");
+        method.setAccessible(true);
+        method.invoke(gsc);
+
+        assertEquals(1, handler.events.size());
+        assertEquals("NEW_ROUND_READY", handler.events.get(0).get("event"));
     }
 
     @Test

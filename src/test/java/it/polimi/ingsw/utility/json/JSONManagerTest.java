@@ -38,13 +38,16 @@ class JSONManagerTest {
         JSONManager json = new JSONManager(gsc, dashboard);
 
         assertDoesNotThrow(() -> json.deserialize("{\"command\":\"COLOR_CHOICE\",\"nickname\":\"p1\",\"color\":\"RED\"}"));
-        assertDoesNotThrow(() -> json.deserialize("{\"command\":\"PLACE_TOTEM\",\"nickname\":\"p1\",\"tileIndex\":1}"));
-        assertDoesNotThrow(() -> json.deserialize("{\"command\":\"PICK_CARD\",\"nickname\":\"p1\",\"cardLabel\":\"CHARACTER\",\"fromUpperRow\":true}"));
+        assertDoesNotThrow(() -> json.deserialize("{\"command\":\"PLACE_TOTEM\",\"nickname\":\"p1\",\"tileIndex\":0}"));
+        // PICK_CARD requires: cardType, cardName, fromUpperRow
+        assertDoesNotThrow(() -> json.deserialize("{\"command\":\"PICK_CARD\",\"nickname\":\"p1\",\"cardType\":\"CHARACTER\",\"cardName\":\"HUNTER\",\"fromUpperRow\":true}"));
+        assertDoesNotThrow(() -> json.deserialize("{\"command\":\"EXTRA_CARD_PICK\",\"nickname\":\"p1\",\"cardType\":\"CHARACTER\",\"cardName\":\"HUNTER\"}"));
         assertDoesNotThrow(() -> json.deserialize("{\"command\":\"END_TURN\",\"nickname\":\"p1\"}"));
 
         // error paths
         assertDoesNotThrow(() -> json.deserialize("{\"command\":\"PLACE_TOTEM\",\"nickname\":\"p1\",\"tileIndex\":999}"));
-        assertDoesNotThrow(() -> json.deserialize("{\"command\":\"PICK_CARD\",\"nickname\":\"p1\",\"cardLabel\":\"NOT_FOUND\",\"fromUpperRow\":true}"));
+        assertDoesNotThrow(() -> json.deserialize("{\"command\":\"PICK_CARD\",\"nickname\":\"p1\",\"cardType\":\"CHARACTER\",\"cardName\":\"NOT_FOUND\",\"fromUpperRow\":true}"));
+        assertDoesNotThrow(() -> json.deserialize("{\"command\":\"EXTRA_CARD_PICK\",\"nickname\":\"p1\",\"cardType\":\"CHARACTER\",\"cardName\":\"NOT_FOUND\"}"));
         assertDoesNotThrow(() -> json.deserialize("{\"command\":\"UNKNOWN\",\"nickname\":\"p1\"}"));
         assertDoesNotThrow(() -> json.deserialize("{\"not-json\":"));
     }

@@ -1,19 +1,16 @@
 package it.polimi.ingsw.utility;
 
 import it.polimi.ingsw.model.cards.Card;
-import it.polimi.ingsw.model.cards.CharacterCard;
 import it.polimi.ingsw.model.enums.CardType;
 import it.polimi.ingsw.model.enums.CharacterType;
 import it.polimi.ingsw.model.enums.Era;
+import it.polimi.ingsw.model.cards.character.Hunter;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-
-import it.polimi.ingsw.model.enums.CharacterType;
-import it.polimi.ingsw.model.cards.character.Hunter;
 
 public class CardUtilityTest {
     @Test
@@ -28,5 +25,10 @@ public class CardUtilityTest {
         assertEquals(Era.I, sorted.get(0).getEra());
         assertEquals(Era.II, sorted.get(1).getEra());
         assertEquals(Era.III, sorted.get(2).getEra());
+    }
+
+    @Test
+    public void testConstructor() {
+        assertNotNull(new CardUtility());
     }
 }

@@ -63,13 +63,21 @@ public class Ritual extends EventCard {
             }
         }
         // Special case: all players tied → everyone wins then everyone loses
-        //winners is the first matched player
-        if(winners.size() == players.size()){
-            for (Player p : players){
-                p.addPrestige(gainPrestige);
-                p.removePrestige(losePrestige);
+        if (winners.size() == players.size()) {
+            for (Player p : players) {
+                int award = gainPrestige;
+                // RitualBoost: double if this player is the sole winner (unlikely in total tie > 1)
+                for (BuildingCard b : p.getBuildingDeque()) {
+                    award = b.applyRitualBoost(award, winners.size() == 1);
+                }
+                p.addPrestige(award);
+
+                // RitualShield protects from loss even in total tie
+                if (!p.hasRitualShield()) {
+                    p.removePrestige(losePrestige);
+                }
             }
-        }else {
+        } else {
             // Add prestige to winner(s),
             for (Player w : winners) {
                 int award = gainPrestige;

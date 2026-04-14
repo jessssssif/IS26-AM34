@@ -4,6 +4,7 @@ import it.polimi.ingsw.model.Player;
 import it.polimi.ingsw.model.cards.BuildingCard;
 import it.polimi.ingsw.model.cards.Card;
 import it.polimi.ingsw.model.cards.character.Hunter;
+import it.polimi.ingsw.model.cards.events.Hunt;
 import it.polimi.ingsw.model.dashboard.Dashboard;
 import it.polimi.ingsw.model.dashboard.OfferCard;
 import it.polimi.ingsw.model.dashboard.OfferTrace;
@@ -25,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * - Mandatory character pick before ending turn
  * - Turn order integrity
  */
-class TurnLegalityTest {
+class RoundControllerRuleEnforcementTest {
 
     private Dashboard dashboard;
     private Player alice;
@@ -116,8 +117,8 @@ class TurnLegalityTest {
         Card extraUpper = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         dashboard.getUpperRow().add(extraUpper);
 
-        ctrl.handleTotemPlacement("alice", tileC); // 1 upper pick
-        ctrl.handleTotemPlacement("bob", tileB);
+        ctrl.handleTotemPlacement("alice", tileB); // first in offer order
+        ctrl.handleTotemPlacement("bob", tileC);
 
         ctrl.handleCardPick("alice", upperCard, true);  // uses the 1 allowed pick
         ctrl.handleCardPick("alice", extraUpper, true); // should be rejected
@@ -181,6 +182,22 @@ class TurnLegalityTest {
     }
 
     @Test
+    void turnEndAllowedWhenOnlyBuildingsAvailable() {
+        dashboard.getLowerRow().clear();
+        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
+        dashboard.getUpperRow().clear();
+        dashboard.getUpperRow().add(building);
+
+        ctrl.handleTotemPlacement("alice", tileB); // first in offer order
+        ctrl.handleTotemPlacement("bob", tileC);
+
+        ctrl.handleTurnEnd("alice"); // allowed: no character cards to pick
+        ctrl.handleTurnEnd("bob");
+
+        assertEquals(1, roundEnded.get());
+    }
+
+    @Test
     void turnEndAllowedAfterMandatoryPickCompleted() {
         ctrl.handleTotemPlacement("alice", tileB);
         ctrl.handleTotemPlacement("bob", tileC);
@@ -192,6 +209,88 @@ class TurnLegalityTest {
         ctrl.handleTurnEnd("bob");
 
         assertEquals(1, roundEnded.get());
+    }
+
+    @Test
+    void turnEndRejectedWhenOnlyCharactersInUpperRowAndPickNotUsed() {
+        Card upper = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        OfferCard tileC = new OfferCard(null, 0, 2, 0, 1); // 1 upper pick
+        Dashboard single = singlePlayerDashboard(
+                new ArrayList<>(List.of(upper)),
+                new ArrayList<>(),
+                List.of(tileC),
+                new ArrayList<>(List.of(new PositionCard(0, -2, null)))
+        );
+        Player p = singlePlayerOn(single);
+        AtomicInteger ended = new AtomicInteger();
+        RoundController round = singlePlayerController(List.of(p), single, ended);
+
+        round.handleTotemPlacement("p", tileC);
+        round.handleTurnEnd("p");
+
+        assertEquals(0, ended.get());
+    }
+
+    @Test
+    void turnEndRejectedWhenUpperRowHasCharacterAndBuilding() {
+        Card upper = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 4);
+        OfferCard tileC = new OfferCard(null, 0, 2, 0, 1); // 1 upper pick
+        Dashboard single = singlePlayerDashboard(
+                new ArrayList<>(List.of(upper, building)),
+                new ArrayList<>(),
+                List.of(tileC),
+                new ArrayList<>(List.of(new PositionCard(0, -2, null)))
+        );
+        Player p = singlePlayerOn(single);
+        AtomicInteger ended = new AtomicInteger();
+        RoundController round = singlePlayerController(List.of(p), single, ended);
+
+        round.handleTotemPlacement("p", tileC);
+        round.handleTurnEnd("p");
+
+        assertEquals(0, ended.get());
+    }
+
+    @Test
+    void turnEndAllowedWhenUpperRowHasNoCharacters() {
+        Card event = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);
+        OfferCard tileC = new OfferCard(null, 0, 2, 0, 1); // 1 upper pick
+        Dashboard single = singlePlayerDashboard(
+                new ArrayList<>(List.of(event)),
+                new ArrayList<>(),
+                List.of(tileC),
+                new ArrayList<>(List.of(new PositionCard(0, -2, null)))
+        );
+        Player p = singlePlayerOn(single);
+        AtomicInteger ended = new AtomicInteger();
+        RoundController round = singlePlayerController(List.of(p), single, ended);
+
+        round.handleTotemPlacement("p", tileC);
+        round.handleTurnEnd("p");
+
+        assertEquals(1, ended.get());
+    }
+
+    @Test
+    void turnEndAllowedWhenUpperPickLimitReached() {
+        Card upper = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        OfferCard tileC = new OfferCard(null, 0, 2, 0, 1); // 1 upper pick
+        Dashboard single = singlePlayerDashboard(
+                new ArrayList<>(List.of(upper)),
+                new ArrayList<>(),
+                List.of(tileC),
+                new ArrayList<>(List.of(new PositionCard(0, -2, null)))
+        );
+        Player p = singlePlayerOn(single);
+        AtomicInteger ended = new AtomicInteger();
+        RoundController round = singlePlayerController(List.of(p), single, ended);
+
+        round.handleTotemPlacement("p", tileC);
+        round.handleCardPick("p", upper, true);
+        round.handleTurnEnd("p");
+
+        assertEquals(1, ended.get());
     }
 
     @Test
@@ -219,5 +318,25 @@ class TurnLegalityTest {
         ctrl.handleTotemPlacement("bob", tileC);
         ctrl.handleCardPick("ghost", upperCard, true);
         assertTrue(dashboard.getUpperRowTotal().contains(upperCard));
+    }
+
+    private Dashboard singlePlayerDashboard(List<Card> upper, List<Card> lower,
+                                            List<OfferCard> offers, List<PositionCard> lb) {
+        return new Dashboard(
+                upper, lower, new OfferTrace(offers), lb,
+                new ArrayList<>(), new ArrayList<>(), null,
+                new ArrayList<>(), new ArrayList<>(), Era.I
+        );
+    }
+
+    private Player singlePlayerOn(Dashboard dashboard) {
+        Player p = new Player("p", Color.RED);
+        p.setColor(Color.RED);
+        dashboard.initializeTurnOrderTile(List.of(p));
+        return p;
+    }
+
+    private RoundController singlePlayerController(List<Player> players, Dashboard dashboard, AtomicInteger roundEnded) {
+        return new RoundController(players, dashboard, roundEnded::incrementAndGet);
     }
 }

@@ -11,4 +11,9 @@ public class ConfigLoaderTest {
         assertEquals(1, ConfigLoader.getInt("default.lower.row", 1));
         assertEquals("default", ConfigLoader.getString("non.existent", "default"));
     }
+
+    @Test
+    public void testConstructor() {
+        assertNotNull(new ConfigLoader());
+    }
 }

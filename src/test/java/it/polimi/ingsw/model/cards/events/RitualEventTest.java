@@ -17,12 +17,38 @@ class RitualEventTest {
     void allPlayersTied_gainThenLoseAppliedToEveryone() {
         Player a = new Player("a", Color.RED);
         Player b = new Player("b", Color.BLUE);
+        
+        // a has shield, b doesn't
+        a.addBuildingCard(new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0));
 
         Ritual ritual = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 4, 2);
         ritual.activateEffect(List.of(a, b), null);
 
-        assertEquals(2, a.getPrestige());
+        // a: 4 gain, 0 loss (shield) = 4
+        // b: 4 gain, 2 loss = 2
+        assertEquals(4, a.getPrestige());
         assertEquals(2, b.getPrestige());
+    }
+
+    @Test
+    void partialTieForWinnerAndLoser() {
+        Player w1 = new Player("w1", Color.RED);
+        Player w2 = new Player("w2", Color.BLUE);
+        Player l1 = new Player("l1", Color.BLACK);
+        Player l2 = new Player("l2", Color.YELLOW);
+        
+        w1.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 4, 3));
+        w2.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 4, 3));
+        l1.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 4, 1));
+        l2.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 4, 1));
+        
+        Ritual ritual = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 10, 5);
+        ritual.activateEffect(List.of(w1, w2, l1, l2), null);
+        
+        assertEquals(10, w1.getPrestige());
+        assertEquals(10, w2.getPrestige());
+        assertEquals(-5, l1.getPrestige());
+        assertEquals(-5, l2.getPrestige());
     }
 
     @Test

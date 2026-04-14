@@ -69,6 +69,23 @@ public class BaseCardTest {
     }
 
     @Test
+    public void testCardDefaultMethods() {
+        Card card = new Card(Era.I, CardType.EVENT) {
+            @Override
+            public boolean isPickable(Player player) { return true; }
+        };
+        
+        assertEquals(0, card.givesDiscountOnBuildingPurchase());
+        assertFalse(card.isBuildingCard());
+        assertFalse(card.isCharacterCard());
+        assertFalse(card.isEventCard());
+        assertEquals(CardType.EVENT, card.getCardType());
+        assertEquals(Era.I, card.getEra());
+        
+        card.activateOnPickEffect(new Player("test", it.polimi.ingsw.model.enums.Color.RED)); // no-op
+    }
+
+    @Test
     public void testBaseEventCard() {
         EventCard ec = new EventCard(Era.I, CardType.EVENT, EventCardType.HUNT) {
             @Override

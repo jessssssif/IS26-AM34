@@ -76,6 +76,31 @@ class FactoryCoverageTest {
     }
 
     @Test
+    void factoryErrors() {
+        assertThrows(NullPointerException.class, () -> EventFactory.create(null, Era.I, mapper.readTree("{}")));
+        assertThrows(NullPointerException.class, () -> CharacterFactory.create(null, Era.I, 2, mapper.readTree("{}")));
+        assertThrows(NullPointerException.class, () -> BuildingFactory.create(null, Era.I, mapper.readTree("{}")));
+
+        assertThrows(IllegalArgumentException.class, () -> BuildingFactory.create(BuildingName.DISCOUNT_SUSTENTANCE, Era.I, mapper.readTree("{\"cost\":1, \"targetType\":\"UNKNOWN\"}")));
+    }
+
+    @Test
+    void matcherForCoversAllTypes() throws Exception {
+        String[] types = {"HUNTER", "ARTIST", "CONSTRUCTOR", "INVENTOR", "PICKER", "SHAMAN"};
+        for (String t : types) {
+            JsonNode mNode = mapper.readTree("{\"cost\":1, \"targetType\":\"" + t + "\"}");
+            assertNotNull(BuildingFactory.create(BuildingName.DISCOUNT_SUSTENTANCE, Era.I, mNode));
+        }
+    }
+
+    @Test
+    void utilityFactoryConstructorsCanBeInstantiated() {
+        assertNotNull(new EventFactory());
+        assertNotNull(new CharacterFactory());
+        assertNotNull(new BuildingFactory());
+    }
+
+    @Test
     void jsonLoaderThrowsOnMissingResource() {
         JsonLoader loader = new JsonLoader();
         assertThrows(Exception.class, () -> loader.loadCharacters("does/not/exist.json"));
