@@ -1,0 +1,75 @@
+package it.polimi.ingsw.model.cards;
+
+import it.polimi.ingsw.model.Player;
+import it.polimi.ingsw.model.enums.CardType;
+import it.polimi.ingsw.model.enums.Era;
+
+/**
+ * Base class for all cards in the game.
+ * <p><b>isPickable contract:</b> MUST NOT throw — used both for validation
+ * at pick-time and for broadcasting the pickable state to clients before
+ * any move is made. Implementations must only query {@code player} state
+ * through non-throwing getters.
+ *
+ * Effects are activated either immediately on pick ({@link #activateOnPickEffect})
+ * or deferred to event resolution / end of game.
+ */
+public abstract class Card {
+    private final Era era;
+    private final CardType cardType;
+
+    public Card(Era era, CardType cardType) {
+        this.era = era;
+        this.cardType = cardType;
+    }
+
+    /**
+     * Returns whether this card can currently be picked by {@code player}.
+     *
+     * <ul>
+     *   <li>{@link CharacterCard}: always {@code true}</li>
+     *   <li>{@link BuildingCard}: {@code true} iff the player can afford it (food >= effective cost)</li>
+     *   <li>{@link EventCard}: always {@code false}</li>
+     * </ul>
+     *
+     * <b>Must not throw.</b> Called proactively to build pickable-state JSON
+     * sent to clients after every pick and after every dashboard refresh.
+     */
+    public abstract boolean isPickable(Player player);
+
+    /**
+     * Activates the card's immediate on-pick effect.
+     * Called by {@link it.polimi.ingsw.controller.phases.PlayerController} after
+     * the card has been added to the player's tribe.
+     * Implementations with no immediate effect should be a no-op.
+     *
+     * Note: the player already has its {@link it.polimi.ingsw.controller.listener.PlayerListener}
+     * wired directly, so any resource changes made here (via player.addFood etc.)
+     * will automatically notify the listener.
+     *
+     * @param player the player who picked the card
+     */
+
+    public void activateOnPickEffect(Player player) {
+        // no-op by default
+    }
+    /**
+     * Returns the food discount this card provides on building purchases.
+     * Default is {@code 0}; overridden by Constructors.
+     */
+    public int givesDiscountOnBuildingPurchase() {
+        return 0;
+    }
+
+    public boolean isBuildingCard() { return false; }
+    public boolean isCharacterCard() { return false; }
+    public boolean isEventCard() { return false; }
+
+    public CardType getCardType() {
+        return cardType;
+    }
+
+    public Era getEra() {
+        return era;
+    }
+}

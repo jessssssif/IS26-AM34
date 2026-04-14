@@ -1,0 +1,72 @@
+package it.polimi.ingsw.controller.listener;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Concrete implementation of {@link EventHandler}.
+ *
+ * <p>Accumulates key/value pairs via {@link #AddEvent} into a single
+ * {@link LinkedHashMap} (ordered so the JSON output is stable), then
+ * serialises the whole map to one JSON line via Jackson when
+ * {@link #SendAllEvents} is called.</p>
+ *
+ * <p>Usage pattern inside a listener callback:</p>
+ * <pre>
+ *   eventHandler.AddEvent("event",     "FOOD_CHANGED");
+ *   eventHandler.AddEvent("recipient", player.getNickname()); // omit for broadcasts
+ *   eventHandler.AddEvent("food",      newFood);
+ *   eventHandler.SendAllEvents();
+ * </pre>
+ *
+ * <p>The output is one JSON object per {@code SendAllEvents()} call,
+ * printed to {@code System.out}.  When the real network layer is wired in,
+ * replace the {@code System.out.println} line with the actual send logic.</p>
+ *
+ * <p><strong>Thread safety:</strong> not thread-safe — each game session
+ * should own one instance, accessed from a single thread.</p>
+ */
+public class EventHandlerImpl implements EventHandler {
+
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    /**
+     * Accumulator for the event currently being built.
+     * LinkedHashMap preserves insertion order, giving readable JSON output.
+     */
+    private final Map<String, Object> current = new LinkedHashMap<>();
+
+    // ── EventHandler ──────────────────────────────────────────────────────
+
+    /**
+     * Adds (or replaces) a single field in the event being built.
+     *
+     * @param key   JSON field name
+     * @param value any Jackson-serialisable value (String, int, List, Map, …)
+     */
+    @Override
+    public void AddEvent(String key, Object value) {
+        current.put(key, value);
+    }
+
+    /**
+     * Serialises all accumulated fields as one JSON object and sends it.
+     * Clears the accumulator afterwards so the next event starts fresh.
+     * Does nothing if no fields have been added since the last flush.
+     */
+    @Override
+    public void SendAllEvents() {
+        if (current.isEmpty()) return;
+        try {
+            // TODO: replace System.out with the real network send when the
+            //       transport layer is implemented.
+            System.out.println(mapper.writeValueAsString(current));
+        } catch (Exception e) {
+            System.err.println("[EventHandler] Serialisation error: " + e.getMessage());
+        } finally {
+            current.clear();
+        }
+    }
+}
