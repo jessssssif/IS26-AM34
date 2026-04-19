@@ -30,7 +30,7 @@ import java.util.List;
 public class JSONManager {
 
     private final GameStateController gameStateController;
-    private final Dashboard dashboard;   // needed to resolve OfferCard / Card references from index
+    private Dashboard dashboard;   // needed to resolve OfferCard / Card references from index
     private final ObjectMapper mapper = new ObjectMapper();
     private final EventHandler eventHandler;
 
@@ -44,6 +44,32 @@ public class JSONManager {
         this.dashboard           = dashboard;
         this.eventHandler        = eventHandler;
     }
+
+    /**
+     * Costruttore per quando il dashboard non è ancora disponibile
+     * Usato in SocketClientHandler dove il dashboard viene settato dopo
+     *
+     * @param gameStateController il controller del gioco
+     * @param eventHandler l'event handler per risposte unicast
+     */
+    public JSONManager(GameStateController gameStateController,
+                       EventHandler eventHandler) {
+        this.gameStateController = gameStateController;
+        this.eventHandler = eventHandler;
+        this.dashboard = null;  // sarà settato dopo con setDashboard()
+    }
+
+    /**
+     * Imposta il dashboard dopo la creazione
+     * Chiamato da SocketClientHandler quando il dashboard diventa disponibile
+     *
+     * @param dashboard il dashboard del gioco
+     */
+    public void setDashboard(Dashboard dashboard) {
+        this.dashboard = dashboard;
+    }
+
+
 
     /**
      * Deserialises and dispatches a raw JSON string received from a client.
@@ -114,6 +140,7 @@ public class JSONManager {
     }
 
     // ── Private helpers ──────────────────────────────────────────────────────
+
 
     /**
      * Resolves an OfferCard from its letterOrder index.

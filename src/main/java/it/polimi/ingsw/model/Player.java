@@ -284,6 +284,8 @@ public class Player {
 
     public void setColor(Color color) { this.color = color; }
 
+    public void setNickname(String nickname) { this.nickname = nickname; }
+
     /** Returns an unmodifiable view of the character tribe. */
     public List<CharacterCard> getCharacterDeque() {
         return Collections.unmodifiableList(characterDeque);
