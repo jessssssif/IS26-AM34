@@ -1,14 +1,14 @@
 package it.polimi.ingsw;
 
-import it.polimi.ingsw.controller.GameStateController;
-import it.polimi.ingsw.controller.listener.EventHandler;
-import it.polimi.ingsw.controller.phases.PreparationController;
-import it.polimi.ingsw.model.Player;
-import it.polimi.ingsw.model.cards.Card;
-import it.polimi.ingsw.model.cards.BuildingCard;
-import it.polimi.ingsw.model.dashboard.Dashboard;
-import it.polimi.ingsw.model.dashboard.OfferCard;
-import it.polimi.ingsw.model.enums.Color;
+import it.polimi.ingsw.game.controller.GameStateController;
+import it.polimi.ingsw.game.controller.listener.EventHandler;
+import it.polimi.ingsw.game.controller.phases.PreparationController;
+import it.polimi.ingsw.game.model.Player;
+import it.polimi.ingsw.game.model.cards.Card;
+import it.polimi.ingsw.game.model.cards.BuildingCard;
+import it.polimi.ingsw.game.model.dashboard.Dashboard;
+import it.polimi.ingsw.game.model.dashboard.OfferCard;
+import it.polimi.ingsw.game.model.enums.Color;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -78,7 +78,7 @@ public class FullGameFlowTest {
         
         // Manually give ExtraTurn building to Player1 to trigger the logic
         Player p1 = players.stream().filter(pl -> pl.getNickname().equals("Player1")).findFirst().get();
-        p1.addBuildingCard(new it.polimi.ingsw.model.cards.buildings.ExtraTurn(it.polimi.ingsw.model.enums.Era.II, it.polimi.ingsw.model.enums.CardType.BUILDING, it.polimi.ingsw.model.enums.BuildingName.EXTRA_TURN, 5));
+        p1.addBuildingCard(new it.polimi.ingsw.game.model.cards.buildings.ExtraTurn(it.polimi.ingsw.game.model.enums.Era.II, it.polimi.ingsw.game.model.enums.CardType.BUILDING, it.polimi.ingsw.game.model.enums.BuildingName.EXTRA_TURN, 5));
         
         // 2. Loop until game ends
         int maxRounds = 12; // MESOS lasts 10 rounds
@@ -185,8 +185,8 @@ public class FullGameFlowTest {
 
         Player p1 = players.get(0);
         
-        it.polimi.ingsw.model.cards.CharacterCard cc = (it.polimi.ingsw.model.cards.CharacterCard) dashboard.getDeque().stream()
-                .filter(c -> c instanceof it.polimi.ingsw.model.cards.CharacterCard)
+        it.polimi.ingsw.game.model.cards.CharacterCard cc = (it.polimi.ingsw.game.model.cards.CharacterCard) dashboard.getDeque().stream()
+                .filter(c -> c instanceof it.polimi.ingsw.game.model.cards.CharacterCard)
                 .findFirst().get();
         
         // Directly call listener methods to ensure coverage
