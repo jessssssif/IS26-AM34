@@ -72,7 +72,7 @@ class EndGameControllerTest {
         @Override public void onLowerRowDiscarded(List<Card> discardedCards) { }
         @Override public void onUpperRowRefilled(List<Card> newCards) { }
         @Override public void onLowerRowRefilled(List<Card> newCards) { }
-        @Override public void onRefreshPickableCard(List<Card> upperPickable, List<Card> lowerPickable){};
+        @Override public void onRefreshPickableCard(Player player, List<Card> upperPickable, List<Card> lowerPickable){}
         @Override public void onHuntResolved(Map<Player, Integer> foodGained, Map<Player, Integer> prestigeGained) { }
         @Override public void onRitualResolved(List<Player> winners, List<Player> losers, int gainPrestige, int losePrestige) { }
         @Override public void onPaintingsResolved(Map<Player, Integer> prestigeChanged) { }
@@ -167,7 +167,7 @@ class EndGameControllerTest {
         @Override public void onLowerRowDiscarded(List<Card> cards) {}
         @Override public void onUpperRowRefilled(List<Card> cards) {}
         @Override public void onLowerRowRefilled(List<Card> cards) {}
-        @Override public void onRefreshPickableCard(List<Card> u, List<Card> l) {}
+        @Override public void onRefreshPickableCard(Player player, List<Card> u, List<Card> l) {}
         @Override public void onHuntResolved(Map<Player,Integer> f, Map<Player,Integer> pp) {}
         @Override public void onRitualResolved(List<Player> w, List<Player> l, int g, int lo) {}
         @Override public void onPaintingsResolved(Map<Player,Integer> pp) {}

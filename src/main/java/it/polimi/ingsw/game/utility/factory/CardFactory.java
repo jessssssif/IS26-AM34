@@ -35,9 +35,7 @@ public class CardFactory {
      * <li>Groups cards into Era I, II, and III.</li>
      * <li>Shuffles each Era group independently.</li>
      * <li>Stacks the deck in order (Era I → Era II → Era III) with Final Events (Era X) at the bottom.</li>
-     * </ul>
-     *
-     * @param playerCount number of players (2–5)
+     * </ul>* @param playerCount number of players (2–5)
      * @return mutable, ordered tribal deck (never null)
      */
     public List<Card> buildTribalDeck(int playerCount) {
@@ -119,9 +117,7 @@ public class CardFactory {
      * <li>Categorizes them by Era and shuffles them.</li>
      * <li>Extracts a specific quantity for each Era based on the game's balance matrix.</li>
      * <li>Returns the combined deck sorted Era I → II → III.</li>
-     * </ol>
-     *
-     * @param playerCount the number of players (2–5)
+     * </ol>* @param playerCount the number of players (2–5)
      * @return a properly ordered list of {@link BuildingCard}s
      * @throws IllegalArgumentException if the {@code playerCount} is not between 2 and 5
      * @throws IllegalStateException if there are not enough cards in the JSON to satisfy the rules
@@ -164,9 +160,7 @@ public class CardFactory {
     /**
      * Creates the list of players with sequential nicknames and no color
      * assigned yet (color is chosen during the preparation phase via
-     * {@link it.polimi.ingsw.game.controller.phases.GameStartController}).
-     *
-     * @param playerCount number of players (2–5)
+     * {@link it.polimi.ingsw.game.controller.phases.GameStartController}).* @param playerCount number of players (2–5)
      * @return mutable list of players (never null)
      */
     public List<Player> buildPlayers(int playerCount) {

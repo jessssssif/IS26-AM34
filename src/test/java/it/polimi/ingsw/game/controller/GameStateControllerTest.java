@@ -173,7 +173,7 @@ public class GameStateControllerTest {
         controller.onLowerRowDiscarded(list);
         controller.onUpperRowRefilled(list);
         controller.onLowerRowRefilled(list);
-        controller.onRefreshPickableCard(list, list);
+        controller.onRefreshPickableCard(null, list, list);
         
         assertEquals(7, eventHandler.events.size());
         assertEquals("CARD_REMOVED_UPPER", eventHandler.events.get(0).get("event"));

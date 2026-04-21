@@ -50,7 +50,8 @@ public class Set6Characters extends BuildingCard {
         for (CharacterCard c : player.getCharacterDeque()) {
             characterCount.merge(c.getCharacterType(), 1, Integer::sum);
         }
-        // Calcola quanti set erano già completati al momento dell'acquisizione
+        // Count complete sets already present at the time this building was acquired.
+        // These pre-existing sets must not be rewarded again.
         setsCompleted = characterCount.isEmpty() ? 0 : Collections.min(characterCount.values());
     }
     /**
@@ -59,12 +60,13 @@ public class Set6Characters extends BuildingCard {
      */
     @Override
     public void onCharacterAdded(Player player, CharacterCard card) {
-        //Se il tipo non esiste ancora nella mappa lo inserisce con valore 1
-        //Se esiste già somma 1 al valore precedente
+        // If the type is not yet in the map it is inserted with value 1;
+        // if it already exists the count is incremented by 1.
         characterCount.merge(card.getCharacterType(), 1, Integer::sum);
-        //Trova il valore minimo tra tutti i contatori e confronta con i set completati finora se è maggiore vuol dire che si è completato un nuovo set
+        // The minimum counter across all types equals the number of complete sets.
+        // If that minimum is greater than the previously recorded count, a new set was formed.
         if (Collections.min(characterCount.values()) > setsCompleted) {
-            //aggiorno set completati e do il cibo al giocatore
+            // Record the new completed set and reward the player with food.
             setsCompleted++;
             player.addFood(food);
         }

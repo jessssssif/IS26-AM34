@@ -1,5 +1,7 @@
 package it.polimi.ingsw.shared.protocol;
 
+
+import java.io.Serial;
 import java.util.Map;
 
 /**
@@ -10,5 +12,8 @@ public record NetworkRequest(
         String nickname,
         RoomId roomId,
         Map<String, Object> payload
-) {
+) implements java.io.Serializable {
+    @Serial
+
+    private static final long serialVersionUID = 1L;
 }

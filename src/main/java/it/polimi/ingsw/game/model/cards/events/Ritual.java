@@ -14,7 +14,6 @@ import java.util.List;
 
 /**
  * Ritual Shamanic (Rituale Sciamanico) event card.
- *
  * Resolution rules:
  * <ul>
  *   <li>Player(s) with the most Shaman star icons gain {@code ppForWinner} PP</li>
@@ -73,7 +72,7 @@ public class Ritual extends EventCard {
                 p.addPrestige(award);
 
                 // RitualShield protects from loss even in total tie
-                if (!p.hasRitualShield()) {
+                if (p.hasRitualShield()) {
                     p.removePrestige(losePrestige);
                 }
             }
@@ -90,7 +89,7 @@ public class Ritual extends EventCard {
 
             // RitualShield protects losers from prestige loss
             for (Player l : losers) {
-                if (!l.hasRitualShield()) {
+                if (l.hasRitualShield()) {
                     l.removePrestige(losePrestige);
                 }
             }

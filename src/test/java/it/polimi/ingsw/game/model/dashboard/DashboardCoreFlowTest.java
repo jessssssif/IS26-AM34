@@ -2,21 +2,14 @@ package it.polimi.ingsw.game.model.dashboard;
 
 import it.polimi.ingsw.game.controller.listener.DashBoardListener;
 import it.polimi.ingsw.game.model.Player;
-import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.cards.character.Artist;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
-import it.polimi.ingsw.game.model.cards.buildings.TotemBonus;
 import it.polimi.ingsw.game.model.cards.character.Inventor;
 import it.polimi.ingsw.game.model.enums.*;
 import it.polimi.ingsw.game.utility.factory.DashboardFactory;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
@@ -28,13 +21,10 @@ import static org.mockito.Mockito.*;
  * 1. Refreshing pickable cards in the dashboard (upper vs lower row distinction).
  * 2. OfferCard creation and wiring by the OfferFactory, including food allocation
  *    and pick counts from upper and lower rows.
- *
- *
  * Tested Dashboard methods:
  * - {@link Dashboard#getUpperRowTotal()}
  * - {@link Dashboard#getLowerRowTotal()}
  * - {@link Dashboard#refreshPickableCards(Player, OfferCard)}
- *
  * Tested Factory methods:
  * - {@link DashboardFactory#create(int)}
  * - {@link DashboardFactory#buildOfferTrace(int)}
@@ -80,23 +70,23 @@ class DashboardCoreFlowTest {
         // ── Caso 1: picks = 2 upper, 1 lower ──
         dashboard.refreshPickableCards(p, 2, 1);
 
-        verify(listener).onRefreshPickableCard(argThat(list -> list.containsAll(List.of(upper1, upper2)) && list.size() == 2),
+        verify(listener).onRefreshPickableCard(any(Player.class), argThat(list -> list.containsAll(List.of(upper1, upper2)) && list.size() == 2),
                 argThat(list -> list.contains(lower1) && list.size() == 1));
 
         // ── Caso 2: picks = 0 → nessuna carta pickable ──
         dashboard.refreshPickableCards(p, 0, 0);
-        verify(listener, atLeastOnce()).onRefreshPickableCard(eq(List.of()), eq(List.of()));
+        verify(listener, atLeastOnce()).onRefreshPickableCard(any(Player.class), eq(List.of()), eq(List.of()));
 
         // ── Caso 3: overload con OfferCard ──
         OfferCard offer = new OfferCard(Color.BLUE, 0, 1, 1, 2); // upper=2, lower=1
         dashboard.refreshPickableCards(p, offer);
 
-        verify(listener, atLeastOnce()).onRefreshPickableCard(argThat(list -> list.containsAll(List.of(upper1, upper2)) && list.size() == 2),
+        verify(listener, atLeastOnce()).onRefreshPickableCard(any(Player.class), argThat(list -> list.containsAll(List.of(upper1, upper2)) && list.size() == 2),
                 argThat(list -> list.contains(lower1) && list.size() == 1));
 
         // ── Caso 4: OfferCard null → non deve lanciare eccezioni ──
-        assertDoesNotThrow(() -> dashboard.refreshPickableCards(p, (OfferCard) null));
-        verify(listener, atLeastOnce()).onRefreshPickableCard(eq(List.of()), eq(List.of()));
+        assertDoesNotThrow(() -> dashboard.refreshPickableCards(p, null));
+        verify(listener, atLeastOnce()).onRefreshPickableCard(any(Player.class), eq(List.of()), eq(List.of()));
     }
 
 
@@ -108,7 +98,6 @@ class DashboardCoreFlowTest {
     /**
      * Verifies that cards added to the upper row are correctly marked as pickable
      * and visible in the upper row total, while the lower row remains empty if not populated.
-     *
      * Tested Dashboard methods:
      * - {@link Dashboard#getUpperRowTotal()}
      * - {@link Dashboard#getLowerRowTotal()}
@@ -135,7 +124,6 @@ class DashboardCoreFlowTest {
      * - Food allocation per tile.
      * - Picks count from upper and lower rows.
      * - CardChoice flags (UP/DOWN) based on tile position.
-     *
      * Tested Factory methods:
      * - {@link DashboardFactory#buildOfferTrace(int)}
      */

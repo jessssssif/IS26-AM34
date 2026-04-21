@@ -5,6 +5,7 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.enums.*;
 import it.polimi.ingsw.game.controller.phases.PreparationController;
 import it.polimi.ingsw.game.model.cards.Card;
+import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
 import it.polimi.ingsw.game.model.cards.buildings.RitualShield;
 import it.polimi.ingsw.game.model.cards.events.Hunt;
@@ -45,7 +46,7 @@ public class DashboardAdvancedTest {
             public void onLowerRowRefilled(List<Card> newCards) {}
 
             @Override
-            public void onRefreshPickableCard(List<Card> upperCards, List<Card> lowerCards) {}
+            public void onRefreshPickableCard(Player player, List<Card> upperCards, List<Card> lowerCards) {}
 
             @Override
             public void onHuntResolved(Map<Player, Integer> foodGained, Map<Player, Integer> prestigeGained) {}
@@ -77,21 +78,21 @@ public class DashboardAdvancedTest {
         Player p2 = setup.players.get(1);
         p1.setColor(Color.RED);
         p2.setColor(Color.BLUE);
-        
+
         // Slot with bonus
         PositionCard slotWithBonus = dashboard.getLeaderboard().stream().filter(s -> s.getFoodBonus() > 0).findFirst().orElse(null);
         if (slotWithBonus != null) {
             p1.addBuildingCard(new it.polimi.ingsw.game.model.cards.buildings.TotemBonus(Era.I, it.polimi.ingsw.game.model.enums.CardType.BUILDING, it.polimi.ingsw.game.model.enums.BuildingName.TOTEM_BONUS, 2));
             dashboard.placeTotem(p1, dashboard.getOfferTrace().getOfferCards().get(0));
-            dashboard.returnTotem(p1); 
+            dashboard.returnTotem(p1);
         }
-        
+
         // Penalty slot (last slot)
         p2.removeFood(p2.getFood()); // ensure 0 food
         // Place p1 again to fill first slot
         dashboard.placeTotem(p1, dashboard.getOfferTrace().getOfferCards().get(0));
         dashboard.returnTotem(p1);
-        
+
         // Now p2 should go to second slot (last one in 2-player)
         dashboard.placeTotem(p2, dashboard.getOfferTrace().getOfferCards().get(1));
         dashboard.returnTotem(p2);
@@ -129,17 +130,17 @@ public class DashboardAdvancedTest {
         Dashboard dashboard = setup.dashboard;
         Player p1 = setup.players.get(0);
         p1.setColor(Color.RED);
-        
+
         assertNull(dashboard.getOfferCardForPlayer(p1));
-        
+
         OfferCard oc = dashboard.getOfferTrace().getOfferCards().get(0);
         dashboard.placeTotem(p1, oc);
         assertEquals(oc, dashboard.getOfferCardForPlayer(p1));
         assertFalse(dashboard.isOfferCardFree(oc));
-        
+
         // place on occupied
         dashboard.placeTotem(setup.players.get(1), oc);
-        
+
         dashboard.returnTotem(p1);
         assertTrue(dashboard.isOfferCardFree(oc));
     }
@@ -152,18 +153,18 @@ public class DashboardAdvancedTest {
         Dashboard dashboard = setup.dashboard;
         Player p1 = setup.players.get(0);
         p1.setColor(Color.RED);
-        
+
         OfferCard oc = dashboard.getOfferTrace().getOfferCards().get(0);
         dashboard.placeTotem(p1, oc);
-        
-        Card building = new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0);
+
+        BuildingCard building = new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0);
         Card character = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         Card constructor = new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 1, 1);
-        
+
         dashboard.getUpperRow().add(character);
-        dashboard.getUpperBuildingCard().add((it.polimi.ingsw.game.model.cards.BuildingCard) building);
+        dashboard.getUpperBuildingCard().add(building);
         dashboard.getLowerRow().add(constructor);
-        
+
         // Remove building (affectsPickability = true)
         dashboard.removeCard(building, p1, true);
         // Remove constructor (affectsPickability = true)
@@ -175,15 +176,15 @@ public class DashboardAdvancedTest {
     @Test
     public void testEraAndDecks() {
         Dashboard dashboard = new Dashboard(new ArrayList<>(), new ArrayList<>(), new OfferTrace(new ArrayList<>()), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), null, new ArrayList<>(), new ArrayList<>(), Era.I);
-        
+
         Map<Era, List<it.polimi.ingsw.game.model.cards.BuildingCard>> decks = new HashMap<>();
         decks.put(Era.I, List.of(new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0)));
         dashboard.setBuildingDecks(decks);
         assertEquals(1, dashboard.getUpperBuildingCard().size());
-        
+
         dashboard.getUpperRow().add(new Hunt(Era.II, CardType.EVENT, EventCardType.HUNT, 0));
         assertEquals(Era.II, dashboard.getCurrentEra());
-        
+
         dashboard.checkAndHandleNewEra();
         assertEquals(Era.II, dashboard.getCurrentEra());
     }
@@ -194,12 +195,12 @@ public class DashboardAdvancedTest {
         PreparationController prep = new PreparationController(playerCount);
         PreparationController.GameSetup setup = prep.prepare();
         Dashboard dashboard = setup.dashboard;
-        
+
         dashboard.getDeque().clear();
         dashboard.getLowerRow().clear();
         dashboard.getDeque().add(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 0));
         dashboard.getDeque().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        
+
         // refillLowerRow will pull Hunt (isEventCard=true) -> goes to upperRow
         // then pulls Hunter -> goes to lowerRow
         dashboard.refillLowerRow(1);

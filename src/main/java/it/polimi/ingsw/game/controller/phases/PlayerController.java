@@ -43,9 +43,7 @@ public class PlayerController {
     // ── Step 2 ───────────────────────────────────────────────────────────────
 
     /**
-     * Picks a single card from a row and adds it to the player's tribe.
-     *
-     * @param player       the acting player (must not be null)
+     * Picks a single card from a row and adds it to the player's tribe.* @param player       the acting player (must not be null)
      * @param card         the card to pick (must not be null)
      * @param fromUpperRow {@code true} if the card comes from the upper row
      * @throws CardPickException if player or card is null, the player cannot

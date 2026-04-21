@@ -38,7 +38,7 @@ class PickableRefreshTest {
 
         ArgumentCaptor<List<Card>> upperCaptor = ArgumentCaptor.forClass(List.class);
         ArgumentCaptor<List<Card>> lowerCaptor = ArgumentCaptor.forClass(List.class);
-        verify(mock).onRefreshPickableCard(upperCaptor.capture(), lowerCaptor.capture());
+        verify(mock).onRefreshPickableCard(any(Player.class), upperCaptor.capture(), lowerCaptor.capture());
 
         return new List[]{upperCaptor.getValue(), lowerCaptor.getValue()};
     }

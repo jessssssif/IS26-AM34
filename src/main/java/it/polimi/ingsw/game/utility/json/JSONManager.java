@@ -16,7 +16,6 @@ import java.util.List;
 /**
  * Deserialises incoming JSON messages from clients and dispatches
  * them to {@link GameStateController}.
- *
  * Expected JSON envelope:
  * <pre>
  * {
@@ -46,24 +45,20 @@ public class JSONManager {
     }
 
     /**
-     * Costruttore per quando il dashboard non è ancora disponibile
-     * Usato in SocketClientHandler dove il dashboard viene settato dopo
-     *
-     * @param gameStateController il controller del gioco
-     * @param eventHandler l'event handler per risposte unicast
+     * Constructor for use when the dashboard is not yet available.
+     * The dashboard must be supplied later via {@link #setDashboard(Dashboard)}.* @param gameStateController the game controller
+     * @param eventHandler        the event handler for unicast error responses
      */
     public JSONManager(GameStateController gameStateController,
                        EventHandler eventHandler) {
         this.gameStateController = gameStateController;
         this.eventHandler = eventHandler;
-        this.dashboard = null;  // sarà settato dopo con setDashboard()
+        this.dashboard = null;  // must be set later via setDashboard()
     }
 
     /**
-     * Imposta il dashboard dopo la creazione
-     * Chiamato da SocketClientHandler quando il dashboard diventa disponibile
-     *
-     * @param dashboard il dashboard del gioco
+     * Sets the dashboard after construction.
+     * Called once the dashboard becomes available (e.g. after game setup).* @param dashboard the game dashboard
      */
     public void setDashboard(Dashboard dashboard) {
         this.dashboard = dashboard;
@@ -72,9 +67,7 @@ public class JSONManager {
 
 
     /**
-     * Deserialises and dispatches a raw JSON string received from a client.
-     *
-     * @param json the raw JSON string
+     * Deserialises and dispatches a raw JSON string received from a client.* @param json the raw JSON string
      */
     public void deserialize(String json) {
         try {
@@ -105,7 +98,7 @@ public class JSONManager {
 
                 case PICK_CARD: {
                     String cardType  = node.get("cardType").asText();   // "BUILDING", "CHARACTER", "EVENT"
-                    String cardName  = node.get("cardName").asText();   // "HUNT_BOOST", "HUNTER", ecc.
+                    String cardName  = node.get("cardName").asText();   // e.g. "HUNT_BOOST", "HUNTER"
                     boolean fromUpper = node.get("fromUpperRow").asBoolean();
                     Card card = resolveCard(cardType, cardName, fromUpper);
                     if (card == null) { sendError(nickname, "Card not found"); return; }

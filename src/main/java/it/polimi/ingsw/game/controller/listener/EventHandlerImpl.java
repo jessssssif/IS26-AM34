@@ -41,9 +41,7 @@ public class EventHandlerImpl implements EventHandler {
     // ── EventHandler ──────────────────────────────────────────────────────
 
     /**
-     * Adds (or replaces) a single field in the event being built.
-     *
-     * @param key   JSON field name
+     * Adds (or replaces) a single field in the event being built.* @param key   JSON field name
      * @param value any Jackson-serialisable value (String, int, List, Map, …)
      */
     @Override

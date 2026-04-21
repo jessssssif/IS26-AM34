@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * Verifies the behavior of {@link Dashboard#resolveFinalRoundEvents(List)},
  * which should activate all visible EventCards (upper and lower rows)
  * **only if the tribal deck is empty**.
- *
  * Uses a special {@link TrackingEvent} to track the number of times events
  * are actually activated, using an AtomicInteger counter.
  */
@@ -30,9 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DashboardFinalRoundEventsTest {
 
     /**
-     * Effectively verifies the "final round" condition in the Dashboard.
-     *
-     * Tests that {@link Dashboard#resolveFinalRoundEvents(List)}:
+     * Effectively verifies the "final round" condition in the Dashboard.* Tests that {@link Dashboard#resolveFinalRoundEvents(List)}:
      * 1. Does not activate events if the tribal deck is non-empty.
      * 2. Activates all visible events (upper and lower rows) if the tribal deck is empty.
      */
@@ -77,9 +74,7 @@ class DashboardFinalRoundEventsTest {
     }
 
     /**
-     * Helper class for testing, extends {@link EventCard} and tracks
-     *
-     * Used to verify that events are only activated in the final round conditions.
+     * Helper class for testing, extends {@link EventCard} and tracks* Used to verify that events are only activated in the final round conditions.
      */
 
     private static final class TrackingEvent extends EventCard {

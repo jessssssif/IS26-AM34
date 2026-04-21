@@ -1,47 +1,60 @@
 package it.polimi.ingsw.server.lobby;
 
-import it.polimi.ingsw.server.network.GameRoomContext;
+import it.polimi.ingsw.game.controller.GameStateController;
+import it.polimi.ingsw.game.controller.phases.PreparationController;
+import it.polimi.ingsw.game.model.Player;
+import it.polimi.ingsw.server.network.*;
+import it.polimi.ingsw.shared.lobby.*;
 import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
-import it.polimi.ingsw.shared.lobby.JoinRoomRequest;
-import it.polimi.ingsw.shared.lobby.LobbyService;
-import it.polimi.ingsw.shared.lobby.LobbyView;
-import it.polimi.ingsw.shared.lobby.RoomSummaryView;
-import it.polimi.ingsw.server.network.ServerRoomDirectory;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Skeleton lobby-service implementation backed by {@link ServerRoomDirectory}.
+ * Lobby service: handles room lifecycle and launches the game when a room is
+ * started by the host.
+ * When {@link #startRoom} is called successfully, this class:
+ * <ol>
+ *   <li>Marks the room as in-game and notifies clients.</li>
+ *   <li>Builds the initial game state (Dashboard + Players) via
+ *       {@link PreparationController}.</li>
+ *   <li>Creates a {@link GameStateController} wired to a
+ *       {@link NetworkEventHandlerAdapter} so game events reach clients over
+ *       the network.</li>
+ *   <li>Stores the controller in {@link ServerRoomDirectory} so that
+ *       {@link it.polimi.ingsw.server.bootstrap.RoomRoutingControllerApi}
+ *       can route subsequent in-game requests to it.</li>
+ * </ol>
  */
 public class LobbyServiceImpl implements LobbyService {
 
     private static final int MIN_PLAYERS_TO_START = 2;
-    private static final int MIN_TARGET_PLAYERS = 2;
-    private static final int MAX_TARGET_PLAYERS = 5;
+    private static final int MIN_TARGET_PLAYERS   = 2;
+    private static final int MAX_TARGET_PLAYERS   = 5;
 
-    private final ServerRoomDirectory roomDirectory;
-    private final LobbyView lobbyView;
+    private final ServerRoomDirectory      roomDirectory;
+    private final LobbyView                lobbyView;
+    private final ServerConnectionRegistry connectionRegistry;
 
     public LobbyServiceImpl(
             ServerRoomDirectory roomDirectory,
-            LobbyView lobbyView
+            LobbyView lobbyView,
+            ServerConnectionRegistry connectionRegistry
     ) {
-        this.roomDirectory = Objects.requireNonNull(roomDirectory, "roomDirectory cannot be null");
-        this.lobbyView = Objects.requireNonNull(lobbyView, "lobbyView cannot be null");
+        this.roomDirectory      = Objects.requireNonNull(roomDirectory,      "roomDirectory cannot be null");
+        this.lobbyView          = Objects.requireNonNull(lobbyView,          "lobbyView cannot be null");
+        this.connectionRegistry = Objects.requireNonNull(connectionRegistry, "connectionRegistry cannot be null");
     }
+
+    // ── LobbyService ───────────────────────────────────────────────────────
 
     @Override
     public RoomId createRoom(CreateRoomRequest request) {
         Objects.requireNonNull(request, "request cannot be null");
         validateTargetPlayers(request.targetPlayers());
-
         GameRoomContext room = roomDirectory.openRoom(
-                request.ownerNickname(),
-                request.targetPlayers(),
-                MIN_PLAYERS_TO_START
-        );
+                request.ownerNickname(), request.targetPlayers(), MIN_PLAYERS_TO_START);
         lobbyView.notifyRoomCreated(room.toSummaryView());
         return room.getRoomId();
     }
@@ -50,9 +63,7 @@ public class LobbyServiceImpl implements LobbyService {
     public void joinRoom(JoinRoomRequest request) {
         Objects.requireNonNull(request, "request cannot be null");
         GameRoomContext room = findRoomOrNotify(request.roomId(), request.nickname());
-        if (room == null) {
-            return;
-        }
+        if (room == null) return;
         try {
             room.attachPlayer(request.nickname());
             lobbyView.notifyRoomJoined(request.nickname(), request.roomId());
@@ -65,17 +76,13 @@ public class LobbyServiceImpl implements LobbyService {
     @Override
     public void leaveRoom(String nickname, RoomId roomId) {
         GameRoomContext room = findRoomOrNotify(roomId, nickname);
-        if (room == null) {
-            return;
-        }
+        if (room == null) return;
         List<String> playersBefore = room.getPlayers();
         room.detachPlayer(nickname);
-
         if (!playersBefore.contains(nickname)) {
             lobbyView.notifyLobbyError(nickname, "Player is not in room " + roomId.value());
             return;
         }
-
         lobbyView.notifyRoomLeft(nickname, roomId);
         if (room.getPlayers().isEmpty() || !room.isOpen()) {
             roomDirectory.closeRoom(roomId);
@@ -88,9 +95,7 @@ public class LobbyServiceImpl implements LobbyService {
     @Override
     public void markReady(String nickname, RoomId roomId, boolean ready) {
         GameRoomContext room = findRoomOrNotify(roomId, nickname);
-        if (room == null) {
-            return;
-        }
+        if (room == null) return;
         try {
             room.setPlayerReady(nickname, ready);
             lobbyView.notifyRoomReadyChanged(nickname, roomId, ready);
@@ -103,20 +108,21 @@ public class LobbyServiceImpl implements LobbyService {
     @Override
     public void startRoom(String nickname, RoomId roomId) {
         GameRoomContext room = findRoomOrNotify(roomId, nickname);
-        if (room == null) {
-            return;
-        }
+        if (room == null) return;
         if (!room.getOwnerNickname().equals(nickname)) {
-            lobbyView.notifyLobbyError(nickname, "Only host can start the room");
+            lobbyView.notifyLobbyError(nickname, "Only the host can start the room.");
             return;
         }
         if (!room.canHostStartNow()) {
-            lobbyView.notifyLobbyError(nickname, "Not enough ready players to start");
+            lobbyView.notifyLobbyError(nickname, "Not enough ready players to start.");
             return;
         }
+
         room.setInGame();
         lobbyView.notifyRoomStarted(roomId);
         lobbyView.notifyRoomUpdated(room.toSummaryView());
+
+        launchGame(room);
     }
 
     @Override
@@ -126,20 +132,65 @@ public class LobbyServiceImpl implements LobbyService {
                 .toList();
     }
 
-    private static void validateTargetPlayers(int targetPlayers) {
-        if (targetPlayers < MIN_TARGET_PLAYERS || targetPlayers > MAX_TARGET_PLAYERS) {
-            throw new IllegalArgumentException(
-                    "targetPlayers must be in [" + MIN_TARGET_PLAYERS + ", " + MAX_TARGET_PLAYERS + "]"
-            );
+    // ── Game initialisation ────────────────────────────────────────────────
+
+    /**
+     * Builds the game state and creates the {@link GameStateController} for
+     * the given room.* Player objects are created with the real nicknames from the room so that
+     * {@link GameStateController#handleColorChoice} can match incoming requests
+     * by nickname without any additional lookup.
+     */
+    private void launchGame(GameRoomContext room) {
+        RoomId roomId      = room.getRoomId();
+        List<String> nicks = room.getPlayers();
+
+        try {
+            // Build dashboard and deck using PreparationController.
+            PreparationController prep = new PreparationController(nicks.size());
+            PreparationController.GameSetup setup = prep.prepare();
+
+            // Replace placeholder nicknames with the real ones from the room.
+            List<Player> players = new ArrayList<>();
+            for (int i = 0; i < nicks.size(); i++) {
+                Player p = setup.players.get(i);
+                p.setNickname(nicks.get(i));
+                players.add(p);
+            }
+
+            // Wire the EventHandler to the network so game events reach clients.
+            ServerVirtualView virtualView = new ServerVirtualView(connectionRegistry, roomId);
+            NetworkEventHandlerAdapter eventHandler =
+                    new NetworkEventHandlerAdapter(virtualView, roomId);
+
+            // Create, wire and store the controller.
+            GameStateController ctrl =
+                    new GameStateController(players, setup.dashboard, eventHandler);
+            roomDirectory.storeController(roomId, ctrl);
+
+            System.out.println("[LobbyServiceImpl] Game launched for room " + roomId.value()
+                    + " with " + nicks.size() + " players.");
+
+        } catch (Exception ex) {
+            System.err.println("[LobbyServiceImpl] Failed to launch game for room "
+                    + roomId.value() + ": " + ex.getMessage());
+            lobbyView.notifyLobbyError(null, "Game launch failed: " + ex.getMessage());
         }
+    }
+
+    // ── Helpers ────────────────────────────────────────────────────────────
+
+    private static void validateTargetPlayers(int n) {
+        if (n < MIN_TARGET_PLAYERS || n > MAX_TARGET_PLAYERS)
+            throw new IllegalArgumentException(
+                    "targetPlayers must be in [" + MIN_TARGET_PLAYERS
+                            + ", " + MAX_TARGET_PLAYERS + "]");
     }
 
     private GameRoomContext findRoomOrNotify(RoomId roomId, String recipientNickname) {
         Objects.requireNonNull(roomId, "roomId cannot be null");
         GameRoomContext room = roomDirectory.getRoom(roomId).orElse(null);
-        if (room == null) {
+        if (room == null)
             lobbyView.notifyLobbyError(recipientNickname, "Room not found: " + roomId.value());
-        }
         return room;
     }
 }

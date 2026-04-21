@@ -33,9 +33,7 @@ package it.polimi.ingsw.game.controller.listener;
 public interface EventHandler {
 
     /**
-     * Adds (or replaces) a single field in the event currently being built.
-     *
-     * @param key   JSON field name (e.g. {@code "event"}, {@code "food"})
+     * Adds (or replaces) a single field in the event currently being built.* @param key   JSON field name (e.g. {@code "event"}, {@code "food"})
      * @param value any Jackson-serialisable value: String, int, boolean,
      *              {@code List<Map<String,Object>>}, etc.
      */
@@ -43,9 +41,7 @@ public interface EventHandler {
 
     /**
      * Serialises all fields accumulated since the last call, sends the
-     * resulting message to the transport layer, and clears the accumulator.
-     *
-     * <p>Does nothing if no fields have been added since the last flush.</p>
+     * resulting message to the transport layer, and clears the accumulator.* <p>Does nothing if no fields have been added since the last flush.</p>
      */
     void SendAllEvents();
 }

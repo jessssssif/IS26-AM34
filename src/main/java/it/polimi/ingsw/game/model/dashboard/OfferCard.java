@@ -1,11 +1,17 @@
 package it.polimi.ingsw.game.model.dashboard;
 
+
+import java.io.Serial;
 import it.polimi.ingsw.game.model.enums.CardChoice;
 import it.polimi.ingsw.game.model.enums.Color;
 import java.util.ArrayList;
 import java.util.List;
 
-public class OfferCard {
+public class OfferCard implements java.io.Serializable {
+    @Serial
+
+    private static final long serialVersionUID = 1L;
+
     private Color color;
     private final int food;
     private final int letterOrder;
@@ -13,8 +19,8 @@ public class OfferCard {
      * @param color          initial occupying color, typically {@code null}
      * @param food           food bonus on placement
      * @param letterOrder    position index on offer track
-     * @param picksFromLower
-     * @param picksFromUpper
+     * @param picksFromLower how many picks from the lower row this tile grants
+     * @param picksFromUpper how many picks from the upper row this tile grants
      */
     public OfferCard(Color color, int food, int letterOrder, int picksFromLower, int picksFromUpper) {
         this.color = color;

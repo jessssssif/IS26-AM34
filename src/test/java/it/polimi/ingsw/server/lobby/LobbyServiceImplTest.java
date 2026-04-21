@@ -1,5 +1,6 @@
 package it.polimi.ingsw.server.lobby;
 
+import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.server.network.ServerRoomDirectory;
 import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
 import it.polimi.ingsw.shared.lobby.LobbyView;
@@ -17,7 +18,8 @@ class LobbyServiceImplTest {
     void hostCanStartRoomAfterEnoughPlayersAreReady() {
         ServerRoomDirectory directory = new ServerRoomDirectory();
         LobbyView lobbyView = mock(LobbyView.class);
-        LobbyServiceImpl lobbyService = new LobbyServiceImpl(directory, lobbyView);
+        ServerConnectionRegistry registry = new ServerConnectionRegistry();
+        LobbyServiceImpl lobbyService = new LobbyServiceImpl(directory, lobbyView, registry);
 
         RoomId roomId = lobbyService.createRoom(new CreateRoomRequest("Alice", 3, TransportType.TCP));
         lobbyService.joinRoom(new it.polimi.ingsw.shared.lobby.JoinRoomRequest("Bob", roomId));

@@ -169,7 +169,7 @@ public class Dashboard {
                 listener.onTotemPlaced(player, offerCard);
             }
         } else {
-            System.err.println("Error: The offered card is already taken!");//debug
+            System.err.println("[Dashboard] placeTotem: offer tile already occupied.");
         }
     }
 
@@ -186,11 +186,12 @@ public class Dashboard {
     /** Removes a card from the upper (true) and lower row (false). Notifies listener. */
     public void removeCard(Card card, Player player, boolean fromUpper) {
         if (card.isBuildingCard()) {
-            if (fromUpper) upperBuildingCard.remove(card);
-            else lowerBuildingCard.remove(card);
+            BuildingCard bc = (BuildingCard) card;
+            if (fromUpper) upperBuildingCard.remove(bc);
+            else           lowerBuildingCard.remove(bc);
         } else {
             if (fromUpper) upperRow.remove(card);
-            else lowerRow.remove(card);
+            else           lowerRow.remove(card);
         }
 
         boolean affectsPickability = card.isBuildingCard()
@@ -219,7 +220,7 @@ public class Dashboard {
      * Notifies via onTotemReturned or onLastPositionPenalty.
      */
     public void returnTotem(Player player) {
-        //remove form offer track
+        // Remove the player's totem from the offer track
         for (OfferCard card : offerTrace.getOfferCards()) {
             if (card.getColor() == player.getColor()) {
                 card.setColor(null);
@@ -263,7 +264,7 @@ public class Dashboard {
             event.activateEffect(players, listener);
         }
     }
-    //ottenere solo eventi e ordinarli per priorità
+    // Extract only event cards from the given row and sort them by priority.
     private List<EventCard> extractEvents(List<Card> row) {
         return row.stream()
                 .filter(Card::isEventCard)
@@ -414,11 +415,9 @@ public class Dashboard {
         return lowerRowTotal;
     }
 
-    // STESSA FUNZIONALITà DELLA getPickableCardsFromUpper /lower --> Unisco in una unica funzione
+    // Unified replacement for the former getPickableCardsFromUpper/Lower pair.
     /**
-     * Updates all card pickability flags for the current player.
-     *
-     * @param player              the active player
+     * Updates all card pickability flags for the current player.* @param player              the active player
      * @param remainingUpperPicks picks still available from the upper row (tile limit - already used)
      * @param remainingLowerPicks picks still available from the lower row
      */
@@ -438,7 +437,7 @@ public class Dashboard {
         }
 
         if (listener != null) {
-            listener.onRefreshPickableCard(upperPickable, lowerPickable);
+            listener.onRefreshPickableCard(player, upperPickable, lowerPickable);
         }
     }
 

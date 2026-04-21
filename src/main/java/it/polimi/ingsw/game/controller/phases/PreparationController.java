@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * Handles the game preparation phase, executed once before the game starts.
- *
+ * <p>
  * Responsibilities:
  * <ul>
  *   <li>Filter offer tiles and build the offer track based on player count</li>
@@ -26,15 +26,15 @@ import java.util.Map;
  *   <li>Draw the initial lower row (players + 1 cards, events go to upper)</li>
  *   <li>Draw the initial upper row (players + 4 cards)</li>
  *   <li>Setup building card decks by era (Era I placed in upper row immediately)</li>
- *   <li>Distribute starting food: 1st player → 2, 2nd & 3rd → 3, 4th & 5th → 4</li>
+ *   <li>Distribute starting food: 1st player → 2, 2nd &amp; 3rd → 3, 4th &amp; 5th → 4
+ *       (actual food distribution happens in
+ *       {@link GameStartController#handleColorChoice}, after colours are chosen
+ *       and turn order is fixed).</li>
  * </ul>
  */
 public class PreparationController {
 
-    private static final int[] STARTING_FOOD = {2, 3, 3, 4, 4};
-
     private final int playerCount;
-    private final DashboardFactory dashboardFactory;
     private final CardFactory cardFactory;
     private final EventHandler eventHandler;
 
@@ -50,10 +50,9 @@ public class PreparationController {
      * @param eventHandler handler used to broadcast the preparation result
      */
     public PreparationController(int playerCount, EventHandler eventHandler) {
-        this.playerCount      = playerCount;
-        this.dashboardFactory = new DashboardFactory();
-        this.cardFactory      = new CardFactory();
-        this.eventHandler     = eventHandler;
+        this.playerCount  = playerCount;
+        this.cardFactory  = new CardFactory();
+        this.eventHandler = eventHandler;
     }
 
     /**
@@ -62,16 +61,11 @@ public class PreparationController {
      * @return a {@link GameSetup} containing the ready Dashboard and the player list
      */
     public GameSetup prepare() {
-
         // 1. Build dashboard (offer track + leaderboard sized for playerCount)
         Dashboard dashboard = DashboardFactory.create(playerCount);
 
         // 2. Build tribal deck and inject into dashboard
         List<Card> deck = cardFactory.buildTribalDeck(playerCount);
-        // Dashboard exposes the deque as a mutable list via its constructor;
-        // we populate it here through the package-visible internal list.
-        // The cleanest approach without changing Dashboard internals is to
-        // call refillUpperRow after injecting the deck.  We use a helper below.
         dashboard.setTribalDeck(deck);
 
         // 3. Draw lower row: playerCount + 1 cards
@@ -87,8 +81,7 @@ public class PreparationController {
         // 6. Create players (no food, no color yet — color chosen in GameStartController)
         List<Player> players = cardFactory.buildPlayers(playerCount);
 
-        // Broadcast preparation result to all connecting clients via JSON print.
-        // The real network layer will replace this with actual socket sends.
+        // Broadcast preparation result to all connecting clients.
         broadcastPreparationState(dashboard, players);
 
         return new GameSetup(dashboard, players);

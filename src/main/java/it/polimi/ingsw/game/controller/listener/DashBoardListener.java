@@ -27,31 +27,30 @@ public interface DashBoardListener {
 
     // Risoluzione eventi
 
-    void onRefreshPickableCard(List<Card> upperCards, List<Card> lowerCards);
+    void onRefreshPickableCard(Player player, List<Card> upperCards, List<Card> lowerCards);
 
     /**
-     * Chiamato da Hunt.activateEffect() al termine della risoluzione.
-     * foodGained e prestigeGained contengono i delta per ogni player.
+     * Called by Hunt.activateEffect() after resolution.
+     * foodGained and prestigeGained contain the per-player deltas.
      */
     void onHuntResolved(Map<Player, Integer> foodGained, Map<Player, Integer> prestigeGained);
     /**
-     * Chiamato da Ritual.activateEffect().
-     * Gestisce anche il caso di parità — in quel caso winner e loser
-     * possono essere la stessa lista, quindi passiamo le liste complete.
+     * Called by Ritual.activateEffect().
+     * Handles the tie case — when all players are tied, the same list may
+     * appear as both winners and losers, so complete lists are always passed.
      */
 
     void onRitualResolved(List<Player> winners, List<Player> losers, int gainPrestige, int losePrestige);
 
     /**
-     * Chiamato da Paintings.activateEffect().
-     * Map<Player, Integer> può contenere valori negativi (perdita PP).
+     * Called by Paintings.activateEffect().
+     * The map may contain negative values (prestige loss).
      */
     void onPaintingsResolved(Map<Player, Integer> prestigeChanged);
     /**
-     * Chiamato da Sustentance.activateEffect() — sempre per ultimo.
-     * foodPaid: quanto ha pagato ogni player
-     * unfedCount: quanti personaggi non sfamati per ogni player
-     * prestigeLost: PP persi per ogni player
+     * Called by Sustentance.activateEffect() — always resolved last.
+     * foodPaid:      food each player paid this round
+     * prestigeLost:  prestige points lost per player for unpaid characters
      */
     void onSustentanceResolved(HashMap<Player, Integer> foodPaid, HashMap<Player, Integer> prestigeLost);
     // Era e fine partita

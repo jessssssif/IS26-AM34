@@ -1,5 +1,7 @@
 package it.polimi.ingsw.shared.match.view;
 
+
+import java.io.Serial;
 /**
  * Turn-order entry shown to clients when the match starts.
  */
@@ -8,6 +10,9 @@ public record TurnOrderEntryView(
         String nickname,
         String color,
         int food
-) {
+) implements java.io.Serializable {
+    @Serial
+
+    private static final long serialVersionUID = 1L;
 }
 

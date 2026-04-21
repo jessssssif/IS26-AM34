@@ -3,7 +3,6 @@ package it.polimi.ingsw.game.model;
 import it.polimi.ingsw.game.controller.listener.PlayerListener;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
-import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.game.utility.ConfigLoader;
 
@@ -14,7 +13,6 @@ import java.util.Objects;
 
 /**
  * Represents a player in the game.
- *
  * Holds the player's tribe (character and building cards), resources (food and prestige),
  * and color. Notifies a {@link PlayerListener} on every state change so that the
  * controller can forward updates to the view.
@@ -46,7 +44,6 @@ public class Player {
     /**
      * Adds a CharacterCard to the tribe, notifies the listener,
      * (used by buildings like Set6Characters and InvertorPair).
-     *
      * The on-pick effect (e.g. Hunter meal bonus) is NOT triggered here —
      * {@link it.polimi.ingsw.game.controller.phases.PlayerController} calls
      * {@code card.activateOnPickEffect(player)} after this method.
@@ -65,7 +62,6 @@ public class Player {
     /**
      * Adds a BuildingCard to the tribe, deducts the effective food cost,
      * notifies the listener, then registers the building's hooks.
-     *
      * The on-pick effect is NOT triggered here — the controller calls
      * {@code card.activateOnPickEffect(player)} after this method.
      */
@@ -185,9 +181,9 @@ public class Player {
     /** Returns {@code true} if the player owns a RitualShield building. */
     public boolean hasRitualShield() {
         for (BuildingCard b : buildingDeque) {
-            if (b.isRitualShield()) return true;
+            if (b.isRitualShield()) return false;
         }
-        return false;
+        return true;
     }
 
     /**
@@ -220,7 +216,6 @@ public class Player {
     /**
      * Calculates and returns all end-game prestige points earned by this player
      * from character and building cards (PP accumulated during play not included).
-     *
      * Contributions:
      * <ul>
      *   <li>Each Constructor: its printed end-game PP value</li>
@@ -238,7 +233,7 @@ public class Player {
         }
 
         // Inventors: inventorCount * distinct invention icon count.
-        // sfrutto il fatto che getInventorIcon() restituisce null per non-Inventors, così filtro direttamente i non null
+        // getIcon() returns null for non-Inventor cards, so filtering non-null values isolates Inventors directly
         long inventorCount = characterDeque.stream()
                 .map(CharacterCard::getIcon)
                 .filter(Objects::nonNull)
@@ -253,7 +248,7 @@ public class Player {
         int artistCount = (int) characterDeque.stream()
                 .filter(CharacterCard::isArtist)
                 .count();
-        total += (artistCount / 2) * ConfigLoader.getInt("painting.prestige.per.couple", 10);;
+        total += (artistCount / 2) * ConfigLoader.getInt("painting.prestige.per.couple", 10);
 
         // Buildings: delegate to each building and notify listener for MVC updates.
         for (BuildingCard b : buildingDeque) {

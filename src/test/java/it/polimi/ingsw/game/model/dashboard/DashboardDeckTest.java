@@ -5,7 +5,6 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
-import it.polimi.ingsw.game.model.cards.EventCard;
 import it.polimi.ingsw.game.model.cards.buildings.DiscoutSustentance;
 import it.polimi.ingsw.game.model.cards.buildings.HuntBoost;
 import it.polimi.ingsw.game.model.cards.buildings.PaintingBoost;
@@ -20,7 +19,6 @@ import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -32,7 +30,6 @@ import static org.mockito.Mockito.*;
  * Unit tests for the {@link Dashboard} class focusing on deck and row management.
  * These tests ensure that the {@code Dashboard} behaves correctly according to the game rules
  *  of Cranio Mesos when interacting with cards, building decks, and player positions.
- *
  * This test class verifies core dashboard functionalities, including:
  *   <li>Deck emptiness checks</li>
  *   <li>Refilling upper and lower rows</li>
@@ -80,9 +77,7 @@ class DashboardDeckTest {
     }
 // ── setDecks ────────────────────────────────────────────────────────
     /**
-     * Tests the behavior of {@link Dashboard#setTribalDeck(List)}.
-     *
-     * CASE 1: the initial deque is empty → it must be filled with the new cards.
+     * Tests the behavior of {@link Dashboard#setTribalDeck(List)}.* CASE 1: the initial deque is empty → it must be filled with the new cards.
      * CASE 2: the deque already contains cards → it must be overwritten with the new cards.
      */
     @Test
@@ -123,9 +118,7 @@ class DashboardDeckTest {
 
 
     /**
-     * Tests the behavior of {@link Dashboard#setBuildingDecks(Map)}.
-     *
-     * Orders buildings by Era:
+     * Tests the behavior of {@link Dashboard#setBuildingDecks(Map)}.* Orders buildings by Era:
      * - The upper row (upperBuildingCard) is filled with the first Era.
      * - The lower row (lowerBuildingCard) remains empty.
      * - Remaining buildings are placed into the building deque (buildingDeque).

@@ -13,7 +13,6 @@ import java.util.List;
 
 /**
  * Factory for building the {@link Dashboard} and its sub-components.
- *
  * <h3>Offer tile layout (from rulebook)</h3>
  * There are 7 tiles labelled A–G, placed left to right in alphabetical order.
  * Some tiles require a minimum player count:
@@ -21,10 +20,10 @@ import java.util.List;
  *   <li>Tile A : 5-player only → action = take 3 food (no card picks)</li>
  *   <li>Tile B : all players  → 1 pick from lower row</li>
  *   <li>Tile C : all players  → 1 pick from upper row</li>
- *   <li>Tile D : 3+ players   → 2 pick lower row /li>
- *   <li>Tile E : all players  → 1 picks upper + 1 pick lower /li>
- *   <li>Tile F : all players  → 2 pick upper row /li>
- *   <li>Tile G : 4+ players   → 2 picks upper row + 1 pick lower row/li>
+ *   <li>Tile D : 3+ players   → 2 picks lower row</li>
+ *   <li>Tile E : all players  → 1 pick upper + 1 pick lower</li>
+ *   <li>Tile F : all players  → 2 picks upper row</li>
+ *   <li>Tile G : 4+ players   → 2 picks upper row + 1 pick lower row</li>
  *
  **/
 public class DashboardFactory {
@@ -72,9 +71,7 @@ public class DashboardFactory {
     // ── Turn order tile (leaderboard) ──────────────────────────────────────
 
     /**
-     * Generates the turn-order leaderboard (PositionCards) for the session.
-     *
-     * @param playerCount total number of players
+     * Generates the turn-order leaderboard (PositionCards) for the session.* @param playerCount total number of players
      * @return a list of PositionCards containing specific bonuses based on player count
      */
     public static List<PositionCard> buildLeaderboard(int playerCount) {
@@ -92,9 +89,7 @@ public class DashboardFactory {
      * <li>1st Place: +1 food (2p), +2 food (3/4p), or +3 food (5p).</li>
      * <li>2nd Place: Penalty (2p), Null (3/4p), or +1 food (5p).</li>
      * <li>Last Place: Penalty of -1 food or -2 Prestige points.</li>
-     * </ul>
-     *
-     * @param index the slot index (0 = first to act)
+     * </ul>* @param index the slot index (0 = first to act)
      * @param playerCount total players in the game
      * @return a PositionCard with the calculated bonus/malus
      */

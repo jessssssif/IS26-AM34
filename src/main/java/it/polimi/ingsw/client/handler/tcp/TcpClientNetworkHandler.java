@@ -118,6 +118,20 @@ public class TcpClientNetworkHandler implements ClientNetworkHandler {
     }
 
     public void onIncomingLine(String rawLine) {
+        // Server heartbeat: intercept PING and reply with PONG immediately,
+        // before dispatching — the dispatcher has no "PING" case and would
+        // drop the event silently, causing the server to close the session
+        // after PONG_TIMEOUT_MS.
+        if (rawLine != null
+                && (rawLine.contains("\"eventType\":\"PING\"")
+                 || rawLine.contains("\"event\":\"PING\""))) {
+            PrintWriter out = this.output;
+            if (out != null) {
+                out.println("{\"action\":\"PONG\"}");
+                out.flush();
+            }
+            return;
+        }
         onServerEvent(codec.decodeEvent(rawLine));
     }
 
