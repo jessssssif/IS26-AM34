@@ -57,7 +57,7 @@ public class GameStartController {
      * Once all players have chosen, totems are randomly placed on the turn
      * order tile and starting food is distributed.
      */
-    public void handleColorChoice(String nickname, Color color) {
+    public synchronized void handleColorChoice(String nickname, Color color) {
         if (assignedColors.contains(color)) {
             eventHandler.AddEvent("event",     "ERROR");
             eventHandler.AddEvent("recipient", nickname);

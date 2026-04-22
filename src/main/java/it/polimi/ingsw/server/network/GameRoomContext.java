@@ -68,7 +68,7 @@ public class GameRoomContext {
         return minimumPlayersToStart;
     }
 
-    public boolean canHostStartNow() {
+    public synchronized boolean canHostStartNow() {
         if (!isOpen()) {
             return false;
         }
@@ -79,7 +79,7 @@ public class GameRoomContext {
         return readyCount >= minimumPlayersToStart;
     }
 
-    public void attachPlayer(String nickname) {
+    public synchronized void attachPlayer(String nickname) {
         if (!isOpen()) {
             throw new IllegalStateException("Room is not open");
         }
@@ -93,7 +93,7 @@ public class GameRoomContext {
         playersReady.put(normalizedNickname, false);
     }
 
-    public void detachPlayer(String nickname) {
+    public synchronized void detachPlayer(String nickname) {
         String normalizedNickname = requireNickname(nickname);
         if (playersReady.remove(normalizedNickname) == null) {
             return;
@@ -107,7 +107,7 @@ public class GameRoomContext {
         }
     }
 
-    public void setPlayerReady(String nickname, boolean ready) {
+    public synchronized void setPlayerReady(String nickname, boolean ready) {
         String normalizedNickname = requireNickname(nickname);
         if (!playersReady.containsKey(normalizedNickname)) {
             throw new IllegalArgumentException("Player not in room: " + normalizedNickname);
@@ -115,30 +115,30 @@ public class GameRoomContext {
         playersReady.put(normalizedNickname, ready);
     }
 
-    public void setInGame() {
+    public synchronized void setInGame() {
         if (state == RoomState.CLOSED) {
             throw new IllegalStateException("Room is already closed");
         }
         state = RoomState.IN_GAME;
     }
 
-    public void setClosed() {
+    public synchronized void setClosed() {
         state = RoomState.CLOSED;
     }
 
-    public boolean isOpen() {
+    public synchronized boolean isOpen() {
         return state == RoomState.OPEN;
     }
 
-    public boolean isInGame() {
+    public synchronized boolean isInGame() {
         return state == RoomState.IN_GAME;
     }
 
-    public List<String> getPlayers() {
+    public synchronized List<String> getPlayers() {
         return new ArrayList<>(playersReady.keySet());
     }
 
-    public RoomSummaryView toSummaryView() {
+    public synchronized RoomSummaryView toSummaryView() {
         List<RoomPlayerView> players = new ArrayList<>();
         for (Map.Entry<String, Boolean> entry : playersReady.entrySet()) {
             players.add(new RoomPlayerView(

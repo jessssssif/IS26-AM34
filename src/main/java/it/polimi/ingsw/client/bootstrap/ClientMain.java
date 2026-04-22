@@ -7,8 +7,13 @@ import it.polimi.ingsw.client.handler.tcp.TcpClientNetworkHandler;
 import it.polimi.ingsw.client.lobby.*;
 import it.polimi.ingsw.client.match.*;
 import it.polimi.ingsw.client.view.*;
+import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.shared.handler.tcp.TcpMessageCodec;
 import it.polimi.ingsw.shared.protocol.*;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Client bootstrap.
@@ -28,6 +33,7 @@ public final class ClientMain {
         int           port      = 12345;
         String        nickname  = "Player_" + (int)(Math.random() * 1000);
         TransportType transport = TransportType.TCP;
+        CliClientView cli = new CliClientView();
 
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -40,15 +46,17 @@ public final class ClientMain {
         }
 
         if (args.length == 0) {
-            var cli = (CliClientView) createView();
             String t = cli.readLine("Protocol (tcp/rmi) [tcp]: ");
             if ("rmi".equalsIgnoreCase(t)) { transport = TransportType.RMI; port = 1099; }
             String h = cli.readLine("Host [localhost]: "); if (!h.isBlank()) host = h;
             String p = cli.readLine("Port [" + port + "]: "); if (!p.isBlank()) port = Integer.parseInt(p);
             nickname = cli.readLine("Nickname: ");
+            if (nickname == null || nickname.isBlank()) {
+                nickname = "Player_" + (int)(Math.random() * 1000);
+            }
         }
 
-        ClientView view = createView();
+        ClientView view = cli;
         ClientNetworkHandler networkHandler = createNetworkHandler(transport);
 
         ClientLobbyModel lobbyModel = createLobbyModel(nickname);
@@ -67,6 +75,12 @@ public final class ClientMain {
         ClientLobbyController lobbyController = createLobbyController(networkHandler, lobbyModel);
         lobbyController.refreshOpenRooms();
         view.renderLobby(lobbyModel);
+
+        try {
+            runCommandLoop(cli, view, networkHandler, lobbyModel, gameModel, lobbyController);
+        } finally {
+            networkHandler.disconnect();
+        }
     }
 
     // ── Factory methods ────────────────────────────────────────────────────
@@ -100,5 +114,206 @@ public final class ClientMain {
     public static ClientLobbyController createLobbyController(
             ClientNetworkHandler h, ClientLobbyModel m) {
         return new DefaultClientLobbyController(h, m);
+    }
+
+    public static ClientController createGameController(
+            ClientNetworkHandler h, ClientModel m, RoomId roomId
+    ) {
+        return new DefaultClientController(h, m, roomId);
+    }
+
+    private static void runCommandLoop(
+            CliClientView cli,
+            ClientView view,
+            ClientNetworkHandler networkHandler,
+            ClientLobbyModel lobbyModel,
+            ClientModel gameModel,
+            ClientLobbyController lobbyController
+    ) {
+        while (true) {
+            String line = cli.readLine("> ");
+            if (line.isBlank()) {
+                continue;
+            }
+
+            String[] parts = line.trim().split("\\s+");
+            String command = parts[0].toLowerCase(Locale.ROOT);
+
+            if (!isGloballyAllowed(command) && !allowedCommands(lobbyModel, gameModel).contains(command)) {
+                view.showError("Command not allowed right now. Allowed: "
+                        + String.join(", ", allowedCommands(lobbyModel, gameModel)));
+                continue;
+            }
+
+            try {
+                if ("quit".equals(command) || "exit".equals(command)) {
+                    return;
+                }
+
+                if ("help".equals(command)) {
+                    if (lobbyModel.isCurrentRoomInGame()) {
+                        view.renderGame(gameModel);
+                    } else {
+                        view.renderLobby(lobbyModel);
+                    }
+                    continue;
+                }
+
+                if (lobbyModel.isCurrentRoomInGame()) {
+                    handleGameCommand(view, networkHandler, lobbyModel, gameModel, parts);
+                } else {
+                    handleLobbyCommand(view, lobbyModel, lobbyController, parts);
+                }
+            } catch (IllegalArgumentException ex) {
+                view.showError(ex.getMessage());
+            }
+        }
+    }
+
+    private static void handleLobbyCommand(
+            ClientView view,
+            ClientLobbyModel lobbyModel,
+            ClientLobbyController lobbyController,
+            String[] parts
+    ) {
+        String command = parts[0].toLowerCase(Locale.ROOT);
+        RoomId currentRoom = lobbyModel.getCurrentRoom();
+
+        switch (command) {
+            case "refresh" -> lobbyController.refreshOpenRooms();
+            case "create" -> {
+                requireLength(parts, 2, "Usage: create <2-5>");
+                lobbyController.createRoom(parseIntInRange(parts[1], 2, 5, "Player count must be between 2 and 5."));
+            }
+            case "join" -> {
+                requireLength(parts, 2, "Usage: join <roomId>");
+                lobbyController.joinRoom(new RoomId(parts[1]));
+            }
+            case "leave" -> {
+                if (currentRoom == null) {
+                    throw new IllegalArgumentException("You are not in a room.");
+                }
+                lobbyController.leaveRoom(currentRoom);
+            }
+            case "ready" -> {
+                if (currentRoom == null) {
+                    throw new IllegalArgumentException("You are not in a room.");
+                }
+                boolean target = parseReadyFlag(parts, lobbyModel.isCurrentUserReady());
+                lobbyController.setReady(currentRoom, target);
+            }
+            case "start" -> {
+                if (currentRoom == null) {
+                    throw new IllegalArgumentException("You are not in a room.");
+                }
+                lobbyController.startRoom(currentRoom);
+            }
+            default -> view.showError("Unknown lobby command.");
+        }
+    }
+
+    private static void handleGameCommand(
+            ClientView view,
+            ClientNetworkHandler networkHandler,
+            ClientLobbyModel lobbyModel,
+            ClientModel gameModel,
+            String[] parts
+    ) {
+        RoomId roomId = lobbyModel.getCurrentRoom();
+        if (roomId == null) {
+            throw new IllegalArgumentException("No active room.");
+        }
+
+        ClientController gameController = createGameController(networkHandler, gameModel, roomId);
+        String command = parts[0].toLowerCase(Locale.ROOT);
+
+        switch (command) {
+            case "color" -> {
+                requireLength(parts, 2, "Usage: color <RED|BLUE|BLACK|YELLOW|WHITE>");
+                gameController.chooseColor(Color.valueOf(parts[1].toUpperCase(Locale.ROOT)));
+            }
+            case "place" -> {
+                requireLength(parts, 2, "Usage: place <tileIndex>");
+                gameController.placeTotem(parseInt(parts[1], "tileIndex must be an integer."));
+            }
+            case "pick" -> {
+                requireLength(parts, 3, "Usage: pick <cardName> <upper|lower>");
+                boolean fromUpper = parseRow(parts[2]);
+                gameController.pickCard("", parts[1], fromUpper);
+            }
+            case "extra-pick" -> {
+                requireLength(parts, 2, "Usage: extra-pick <cardName>");
+                gameController.pickExtraCard("", parts[1]);
+            }
+            case "end" -> gameController.endTurn();
+            case "skip" -> gameController.skipExtraTurn();
+            default -> view.showError("Unknown game command.");
+        }
+    }
+
+    private static Set<String> allowedCommands(ClientLobbyModel lobbyModel, ClientModel gameModel) {
+        if (!lobbyModel.isInRoom()) {
+            return Set.of("create", "join", "refresh");
+        }
+        if (!lobbyModel.isCurrentRoomInGame()) {
+            Set<String> base = Set.of("leave", "ready", "refresh", "start");
+            if (lobbyModel.canCurrentHostStartRoom()) {
+                return base;
+            }
+            return Set.of("leave", "ready", "refresh");
+        }
+        return switch (gameModel.getInteractionState()) {
+            case CHOOSING_COLOR -> Set.of("color");
+            case PLACE_TOTEM -> Set.of("place");
+            case TURN_ACTION -> Set.of("pick", "end");
+            case EXTRA_TURN_ACTION -> Set.of("extra-pick", "skip");
+            case WAITING, GAME_ENDED -> Set.of();
+        };
+    }
+
+    private static boolean isGloballyAllowed(String command) {
+        return "help".equals(command) || "quit".equals(command) || "exit".equals(command);
+    }
+
+    private static boolean parseReadyFlag(String[] parts, boolean currentlyReady) {
+        if (parts.length == 1) {
+            return !currentlyReady;
+        }
+        return switch (parts[1].toLowerCase(Locale.ROOT)) {
+            case "on", "true", "1" -> true;
+            case "off", "false", "0" -> false;
+            default -> throw new IllegalArgumentException("Usage: ready [on|off]");
+        };
+    }
+
+    private static int parseIntInRange(String raw, int min, int max, String errorMessage) {
+        int value = parseInt(raw, errorMessage);
+        if (value < min || value > max) {
+            throw new IllegalArgumentException(errorMessage);
+        }
+        return value;
+    }
+
+    private static int parseInt(String raw, String errorMessage) {
+        try {
+            return Integer.parseInt(raw);
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(errorMessage);
+        }
+    }
+
+    private static boolean parseRow(String raw) {
+        String normalized = raw.toLowerCase(Locale.ROOT);
+        return switch (normalized) {
+            case "upper", "up", "u" -> true;
+            case "lower", "low", "l" -> false;
+            default -> throw new IllegalArgumentException("Row must be upper or lower.");
+        };
+    }
+
+    private static void requireLength(String[] parts, int minLength, String usage) {
+        if (parts.length < minLength) {
+            throw new IllegalArgumentException(usage);
+        }
     }
 }

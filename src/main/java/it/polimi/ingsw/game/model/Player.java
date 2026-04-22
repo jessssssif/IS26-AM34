@@ -181,10 +181,11 @@ public class Player {
     /** Returns {@code true} if the player owns a RitualShield building. */
     public boolean hasRitualShield() {
         for (BuildingCard b : buildingDeque) {
-            if (b.isRitualShield()) return false;
+            if (b.isRitualShield()) return true;
         }
-        return true;
+        return false;
     }
+
 
     /**
      * Returns total extra food from PaintingBoost buildings during the Paintings event.

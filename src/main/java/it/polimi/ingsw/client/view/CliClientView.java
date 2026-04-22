@@ -2,11 +2,16 @@ package it.polimi.ingsw.client.view;
 
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientModel;
+import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 
 import java.io.InputStream;
 import java.io.PrintStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.Scanner;
+import java.util.stream.Collectors;
 
 /**
  * Basic CLI implementation of {@link ClientView}.
@@ -29,14 +34,62 @@ public class CliClientView implements ClientView {
     public void renderLobby(ClientLobbyModel lobbyModel) {
         out.println();
         out.println("=== LOBBY ===");
-        out.println("Available actions: create <players>, join <roomId>, leave <roomId>, ready <roomId>, start <roomId>, refresh");
+        RoomSummaryView current = lobbyModel.getCurrentRoomSummary();
+
+        if (current == null) {
+            out.println("You are not in a room.");
+            List<RoomSummaryView> rooms = lobbyModel.getOpenRooms();
+            if (rooms.isEmpty()) {
+                out.println("Open rooms: none.");
+            } else {
+                out.println("Open rooms:");
+                for (RoomSummaryView room : rooms) {
+                    out.println(" - " + room.roomId().value()
+                            + " | " + room.connectedPlayers() + "/" + room.targetPlayers()
+                            + " | host: " + room.ownerNickname()
+                            + " | state: " + room.state());
+                }
+            }
+        } else {
+            out.println("Current room: " + current.roomId().value()
+                    + " | " + current.connectedPlayers() + "/" + current.targetPlayers()
+                    + " | host: " + current.ownerNickname()
+                    + " | state: " + current.state());
+            if (current.players() != null && !current.players().isEmpty()) {
+                out.println("Players: " + current.players().stream()
+                        .map(player -> player.nickname()
+                                + (player.host() ? " [host]" : "")
+                                + (player.ready() ? " [ready]" : ""))
+                        .collect(Collectors.joining(", ")));
+            }
+        }
+
+        out.println("Allowed commands: " + String.join(", ", lobbyCommands(lobbyModel)));
+        out.println("Global commands: help, quit");
     }
 
     @Override
     public void renderGame(ClientModel gameModel) {
         out.println();
         out.println("=== GAME ===");
-        out.println("Available actions: color <value>, place <tileIndex>, pick <cardType> <cardName> <upper|lower>, extra-pick <cardType> <cardName>, end, skip");
+        out.println("Resources: food=" + gameModel.getFood() + ", prestige=" + gameModel.getPrestige());
+        if (gameModel.getAssignedColor() != null) {
+            out.println("Your color: " + gameModel.getAssignedColor());
+        }
+        out.println("State: " + gameModel.getInteractionState().name());
+        if (!gameModel.getUpperPickable().isEmpty()) {
+            out.println("Upper row pickable: " + String.join(", ", gameModel.getUpperPickable()));
+        }
+        if (!gameModel.getLowerPickable().isEmpty()) {
+            out.println("Lower row pickable: " + String.join(", ", gameModel.getLowerPickable()));
+        }
+        if (!gameModel.getFinalScores().isEmpty()) {
+            out.println("Final scores: " + gameModel.getFinalScores().stream()
+                    .map(score -> score.nickname() + "=" + score.prestige())
+                    .collect(Collectors.joining(", ")));
+        }
+        out.println("Allowed commands: " + String.join(", ", gameCommands(gameModel)));
+        out.println("Global commands: help, quit");
     }
 
     @Override
@@ -68,5 +121,33 @@ public class CliClientView implements ClientView {
                 showError("Please enter a valid integer.");
             }
         }
+    }
+
+    private List<String> lobbyCommands(ClientLobbyModel lobbyModel) {
+        if (!lobbyModel.isInRoom()) {
+            return Arrays.asList("create <2-5>", "join <roomId>", "refresh");
+        }
+        if (lobbyModel.isCurrentRoomInGame()) {
+            return List.of("wait");
+        }
+
+        List<String> commands = new ArrayList<>();
+        commands.add("leave");
+        commands.add(lobbyModel.isCurrentUserReady() ? "ready off" : "ready on");
+        commands.add("refresh");
+        if (lobbyModel.canCurrentHostStartRoom()) {
+            commands.add("start");
+        }
+        return commands;
+    }
+
+    private List<String> gameCommands(ClientModel gameModel) {
+        return switch (gameModel.getInteractionState()) {
+            case CHOOSING_COLOR -> List.of("color <RED|BLUE|BLACK|YELLOW|WHITE>");
+            case PLACE_TOTEM -> List.of("place <tileIndex>");
+            case TURN_ACTION -> List.of("pick <cardName> <upper|lower>", "end");
+            case EXTRA_TURN_ACTION -> List.of("extra-pick <cardName>", "skip");
+            case GAME_ENDED, WAITING -> List.of("wait");
+        };
     }
 }

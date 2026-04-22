@@ -37,12 +37,13 @@ public class PreparationController {
     private final int playerCount;
     private final CardFactory cardFactory;
     private final EventHandler eventHandler;
+    private final List<String> playerNicknames;
 
     /**
      * @param playerCount number of connected players (2–5)
      */
     public PreparationController(int playerCount) {
-        this(playerCount, new EventHandlerImpl());
+        this(playerCount, null, new EventHandlerImpl());
     }
 
     /**
@@ -50,9 +51,19 @@ public class PreparationController {
      * @param eventHandler handler used to broadcast the preparation result
      */
     public PreparationController(int playerCount, EventHandler eventHandler) {
+        this(playerCount, null, eventHandler);
+    }
+
+    /**
+     * @param playerCount      number of connected players (2–5)
+     * @param playerNicknames  optional ordered nicknames to assign before broadcasting setup
+     * @param eventHandler     handler used to broadcast the preparation result
+     */
+    public PreparationController(int playerCount, List<String> playerNicknames, EventHandler eventHandler) {
         this.playerCount  = playerCount;
         this.cardFactory  = new CardFactory();
         this.eventHandler = eventHandler;
+        this.playerNicknames = playerNicknames == null ? List.of() : List.copyOf(playerNicknames);
     }
 
     /**
@@ -80,6 +91,7 @@ public class PreparationController {
 
         // 6. Create players (no food, no color yet — color chosen in GameStartController)
         List<Player> players = cardFactory.buildPlayers(playerCount);
+        assignNicknames(players);
 
         // Broadcast preparation result to all connecting clients.
         broadcastPreparationState(dashboard, players);
@@ -104,6 +116,18 @@ public class PreparationController {
         eventHandler.AddEvent("upperRow",    dashboard.getUpperRow().size());
         eventHandler.AddEvent("lowerRow",    dashboard.getLowerRow().size());
         eventHandler.SendAllEvents();
+    }
+
+    private void assignNicknames(List<Player> players) {
+        if (playerNicknames.isEmpty()) {
+            return;
+        }
+        if (playerNicknames.size() != players.size()) {
+            throw new IllegalArgumentException("playerNicknames size must match playerCount");
+        }
+        for (int i = 0; i < players.size(); i++) {
+            players.get(i).setNickname(playerNicknames.get(i));
+        }
     }
 
     // ── GameSetup record ─────────────────────────────────────────────────────

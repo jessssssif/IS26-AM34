@@ -75,7 +75,8 @@ public class ClientLobbyViewAdapter implements LobbyView {
     @Override
     public void notifyRoomStarted(RoomId roomId) {
         if (Objects.equals(model.getCurrentRoom(), roomId)) {
-            view.showInfo("Room " + roomId.value() + " has started.");
+            view.showInfo("Room " + roomId.value() + " started. Waiting for game setup...");
+            view.renderLobby(model);
         }
     }
 

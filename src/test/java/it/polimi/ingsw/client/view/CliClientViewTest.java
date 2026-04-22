@@ -1,0 +1,87 @@
+package it.polimi.ingsw.client.view;
+
+import it.polimi.ingsw.client.lobby.ClientLobbyModel;
+import it.polimi.ingsw.client.match.ClientModel;
+import it.polimi.ingsw.shared.lobby.RoomPlayerView;
+import it.polimi.ingsw.shared.lobby.RoomState;
+import it.polimi.ingsw.shared.lobby.RoomSummaryView;
+import it.polimi.ingsw.shared.protocol.RoomId;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CliClientViewTest {
+
+    @Test
+    void lobbyShowsOnlyLobbyCreationCommandsWhenNotInRoom() {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        CliClientView view = new CliClientView(
+                new ByteArrayInputStream(new byte[0]),
+                new PrintStream(output)
+        );
+        ClientLobbyModel model = new ClientLobbyModel("alice");
+
+        view.renderLobby(model);
+
+        String text = output.toString();
+        assertTrue(text.contains("create <2-5>"));
+        assertTrue(text.contains("join <roomId>"));
+        assertFalse(text.contains("ready on"));
+    }
+
+    @Test
+    void lobbyShowsStartOnlyWhenHostCanStart() {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        CliClientView view = new CliClientView(
+                new ByteArrayInputStream(new byte[0]),
+                new PrintStream(output)
+        );
+        ClientLobbyModel model = new ClientLobbyModel("alice");
+        RoomSummaryView room = new RoomSummaryView(
+                new RoomId("room-1"),
+                "alice",
+                3,
+                2,
+                2,
+                RoomState.OPEN,
+                List.of(
+                        new RoomPlayerView("alice", true, true),
+                        new RoomPlayerView("bob", false, true)
+                )
+        );
+        model.onRoomUpdated(room);
+        model.setCurrentRoom(room.roomId());
+
+        view.renderLobby(model);
+
+        String text = output.toString();
+        assertTrue(text.contains("start"));
+        assertTrue(text.contains("ready off"));
+        assertFalse(text.contains("join <roomId>"));
+    }
+
+    @Test
+    void gameShowsTurnCommandsOnlyDuringTurnAction() {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        CliClientView view = new CliClientView(
+                new ByteArrayInputStream(new byte[0]),
+                new PrintStream(output)
+        );
+        ClientModel gameModel = new ClientModel("alice");
+        gameModel.setInteractionState(ClientModel.InteractionState.TURN_ACTION);
+        gameModel.setPickableCards(List.of("HUNTER"), List.of("SHAMAN"));
+
+        view.renderGame(gameModel);
+
+        String text = output.toString();
+        assertTrue(text.contains("pick <cardName> <upper|lower>"));
+        assertTrue(text.contains("end"));
+        assertFalse(text.contains("color <RED|BLUE|BLACK|YELLOW|WHITE>"));
+    }
+}

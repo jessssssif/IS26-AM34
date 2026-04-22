@@ -11,6 +11,15 @@ import java.util.List;
  */
 public class ClientModel {
 
+    public enum InteractionState {
+        WAITING,
+        CHOOSING_COLOR,
+        PLACE_TOTEM,
+        TURN_ACTION,
+        EXTRA_TURN_ACTION,
+        GAME_ENDED
+    }
+
     private String nickname;
     private int food;
     private int prestige;
@@ -18,6 +27,8 @@ public class ClientModel {
     private List<String> lowerPickable = List.of();
     private List<TurnOrderEntryView> turnOrder = List.of();
     private List<EndGameScoreView> finalScores = List.of();
+    private InteractionState interactionState = InteractionState.WAITING;
+    private String assignedColor;
 
     public ClientModel(String nickname) {
         if (nickname == null || nickname.isBlank()) {
@@ -80,5 +91,21 @@ public class ClientModel {
 
     public List<EndGameScoreView> getFinalScores() {
         return new ArrayList<>(finalScores);
+    }
+
+    public InteractionState getInteractionState() {
+        return interactionState;
+    }
+
+    public void setInteractionState(InteractionState interactionState) {
+        this.interactionState = interactionState == null ? InteractionState.WAITING : interactionState;
+    }
+
+    public String getAssignedColor() {
+        return assignedColor;
+    }
+
+    public void setAssignedColor(String assignedColor) {
+        this.assignedColor = assignedColor;
     }
 }

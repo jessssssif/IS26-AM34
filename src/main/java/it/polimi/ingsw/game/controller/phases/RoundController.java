@@ -76,7 +76,6 @@ public class RoundController {
         eventHandler.SendAllEvents();
 
         // Refresh: extra turn grants 1 upper pick from the upper row.
-        // All affordable buildings and characters show as pickable.
         dashboard.refreshPickableCards(player, 1, 0);
     }
 
@@ -154,7 +153,7 @@ public class RoundController {
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
 
-        if (isCurrentActionPlayer(player)) {
+        if (!isCurrentActionPlayer(player)) {
             sendError(nickname, "Not your turn to pick cards.");
             return;
         }
@@ -219,7 +218,7 @@ public class RoundController {
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
 
-        if (isCurrentActionPlayer(player)) {
+        if (!isCurrentActionPlayer(player)) {
             sendError(nickname, "Not your turn.");
             return;
         }
@@ -312,6 +311,7 @@ public class RoundController {
      * {@link #handleExtraCardPick} is called; otherwise proceeds to onRoundEnded.
      */
     private void checkExtraTurns() {
+        extraTurnPlayer = null;
         for (Player p : players) {
             p.getBuildingDeque().forEach(b -> b.extraPickCard(p, this::startExtraTurnAction));
         }
@@ -344,8 +344,8 @@ public class RoundController {
     }
 
     private boolean isCurrentActionPlayer(Player player) {
-        if (actionsResolvedThisRound >= actionOrder.size()) return true;
-        return !actionOrder.get(actionsResolvedThisRound).equals(player);
+        if (actionsResolvedThisRound >= actionOrder.size()) return false;
+        return actionOrder.get(actionsResolvedThisRound).equals(player);
     }
 
     private Player findByNickname(String nickname) {

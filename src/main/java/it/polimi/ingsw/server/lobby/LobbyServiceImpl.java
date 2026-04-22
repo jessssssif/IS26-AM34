@@ -145,22 +145,15 @@ public class LobbyServiceImpl implements LobbyService {
         List<String> nicks = room.getPlayers();
 
         try {
-            // Build dashboard and deck using PreparationController.
-            PreparationController prep = new PreparationController(nicks.size());
-            PreparationController.GameSetup setup = prep.prepare();
-
-            // Replace placeholder nicknames with the real ones from the room.
-            List<Player> players = new ArrayList<>();
-            for (int i = 0; i < nicks.size(); i++) {
-                Player p = setup.players.get(i);
-                p.setNickname(nicks.get(i));
-                players.add(p);
-            }
-
-            // Wire the EventHandler to the network so game events reach clients.
+            // Wire the EventHandler to the network so setup and game events reach clients.
             ServerVirtualView virtualView = new ServerVirtualView(connectionRegistry, roomId);
             NetworkEventHandlerAdapter eventHandler =
                     new NetworkEventHandlerAdapter(virtualView, roomId);
+
+            // Build dashboard and deck using PreparationController.
+            PreparationController prep = new PreparationController(nicks.size(), nicks, eventHandler);
+            PreparationController.GameSetup setup = prep.prepare();
+            List<Player> players = new ArrayList<>(setup.players);
 
             // Create, wire and store the controller.
             GameStateController ctrl =

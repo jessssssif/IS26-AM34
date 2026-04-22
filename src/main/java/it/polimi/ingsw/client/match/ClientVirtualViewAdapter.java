@@ -36,20 +36,32 @@ public class ClientVirtualViewAdapter implements VirtualView {
             int upperRowSize,
             int lowerRowSize
     ) {
-        view.showInfo("Preparation complete (" + playerCount + " players).");
+        PlayerResourceView me = players.stream()
+                .filter(player -> model.getNickname().equals(player.nickname()))
+                .findFirst()
+                .orElse(null);
+        if (me != null) {
+            model.setFood(me.food());
+            model.setPrestige(me.prestige());
+        }
+        model.setInteractionState(ClientModel.InteractionState.CHOOSING_COLOR);
+        view.showInfo("Game setup complete (" + playerCount + " players). Choose your color.");
         view.renderGame(model);
     }
 
     @Override
     public void notifyColorAssigned(String recipientNickname, String colorName) {
         if (isForMe(recipientNickname)) {
-            view.showInfo("Your color is " + colorName + ".");
+            model.setAssignedColor(colorName);
+            model.setInteractionState(ClientModel.InteractionState.WAITING);
+            view.showInfo("Color confirmed: " + colorName + ".");
+            view.renderGame(model);
         }
     }
 
     @Override
     public void notifyColorTaken(String colorName, List<String> assignedColors) {
-        view.showInfo("Color " + colorName + " is already taken.");
+        view.showInfo("Color " + colorName + " is no longer available.");
     }
 
     @Override
@@ -66,12 +78,16 @@ public class ClientVirtualViewAdapter implements VirtualView {
         }
         model.setFood(food);
         model.setPrestige(prestige);
-        view.showInfo("Place your totem.");
+        model.setInteractionState(ClientModel.InteractionState.PLACE_TOTEM);
+        view.showInfo("Your action: place your totem.");
+        view.renderGame(model);
     }
 
     @Override
     public void notifyNewRoundReady() {
-        view.showInfo("A new round is ready.");
+        model.setInteractionState(ClientModel.InteractionState.WAITING);
+        view.showInfo("New round ready.");
+        view.renderGame(model);
     }
 
     @Override
@@ -81,7 +97,8 @@ public class ClientVirtualViewAdapter implements VirtualView {
         }
         model.setFood(food);
         model.setPrestige(prestige);
-        view.showInfo("It's your turn.");
+        model.setInteractionState(ClientModel.InteractionState.TURN_ACTION);
+        view.showInfo("Your action: resolve your offer tile.");
         view.renderGame(model);
     }
 
@@ -151,7 +168,7 @@ public class ClientVirtualViewAdapter implements VirtualView {
         }
         model.setFood(food);
         model.setPrestige(prestige);
-        view.showInfo("You picked a " + cardType + " card.");
+        view.showInfo("Card picked: " + cardType + ".");
         view.renderGame(model);
     }
 
@@ -162,6 +179,7 @@ public class ClientVirtualViewAdapter implements VirtualView {
         }
         model.setFood(food);
         view.showInfo("Character added: " + characterType + ".");
+        view.renderGame(model);
     }
 
     @Override
@@ -171,6 +189,7 @@ public class ClientVirtualViewAdapter implements VirtualView {
         }
         model.setFood(food);
         view.showInfo("Building added: " + buildingName + " (cost: " + costPaid + ").");
+        view.renderGame(model);
     }
 
     @Override
@@ -199,7 +218,35 @@ public class ClientVirtualViewAdapter implements VirtualView {
     @Override
     public void notifyGameEnded(List<EndGameScoreView> scores) {
         model.setFinalScores(scores);
+        model.setInteractionState(ClientModel.InteractionState.GAME_ENDED);
         view.showInfo("Game ended.");
+        view.renderGame(model);
+    }
+
+    public void notifyExtraTurnAction(String recipientNickname) {
+        if (!isForMe(recipientNickname)) {
+            return;
+        }
+        model.setInteractionState(ClientModel.InteractionState.EXTRA_TURN_ACTION);
+        view.showInfo("Extra turn action: pick 1 card from upper row or skip.");
+        view.renderGame(model);
+    }
+
+    public void notifyExtraTurnSkipped(String recipientNickname) {
+        if (!isForMe(recipientNickname)) {
+            return;
+        }
+        model.setInteractionState(ClientModel.InteractionState.WAITING);
+        view.showInfo("Extra turn skipped.");
+        view.renderGame(model);
+    }
+
+    public void notifyTurnEnded(String recipientNickname) {
+        if (!isForMe(recipientNickname)) {
+            return;
+        }
+        model.setInteractionState(ClientModel.InteractionState.WAITING);
+        view.showInfo("Turn ended. Waiting for the next action.");
         view.renderGame(model);
     }
 
