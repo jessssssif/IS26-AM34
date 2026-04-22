@@ -21,7 +21,7 @@ From an implementation perspective, core mechanics to keep in mind are:
 
 ## Development Setup (Maven)
 
-This repository is in active development. Keep the setup simple and use Maven commands directly from the project root.
+This repository is in active development.
 
 ### Prerequisites
 - JDK 11+ installed
@@ -36,14 +36,14 @@ mvn compile
 # run tests
 mvn test
 
-# run the JavaFX app
+# run the Server
+mvn exec:java -Pserver
+
+# run the Client
+mvn exec:java -Pclient
+
+# run the JavaFX app (general entry point)
 mvn clean javafx:run
-
-# build package
-mvn package
-
-# clean build outputs
-mvn clean
 ```
 
 Use `mvn test` frequently during development, and run `mvn package` before opening large PRs to catch integration/build issues early.
