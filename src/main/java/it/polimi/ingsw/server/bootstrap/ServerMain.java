@@ -8,8 +8,10 @@ import it.polimi.ingsw.shared.handler.tcp.TcpMessageCodec;
 import it.polimi.ingsw.shared.lobby.*;
 import it.polimi.ingsw.shared.match.*;
 
+import java.io.*;
 import java.net.*;
-import java.util.Enumeration;
+import java.util.*;
+import java.util.stream.*;
 
 /**
  * Server bootstrap. Starts TCP and/or RMI network handlers, then blocks.
@@ -68,7 +70,7 @@ public final class ServerMain {
 
         if (!noTcp) { createTcpHandler(registry, lobbyService, ctrl).start(tcpPort); System.out.println("[Server] TCP port " + tcpPort); }
         if (!noRmi) {
-            String hostname = (rmiHost != null && !rmiHost.isBlank()) ? rmiHost : detectLocalAddress();
+            String hostname = selectRmiAddress(rmiHost);
             System.setProperty("java.rmi.server.hostname", hostname);
             System.out.println("[Server] RMI hostname: " + hostname);
             createRmiHandler(registry, lobbyService, ctrl).start(rmiPort);
@@ -124,7 +126,35 @@ public final class ServerMain {
         }
     }
 
-    private static String detectLocalAddress() {
+    private static String selectRmiAddress(String override) throws IOException {
+        if (override != null && !override.isBlank()) return override;
+
+        List<String> candidates = collectCandidateAddresses();
+
+        if (candidates.isEmpty()) return "localhost";
+        if (candidates.size() == 1) return candidates.get(0);
+
+        // Multiple interfaces: LAN addresses first, then others.
+        candidates.sort((a, b) -> Boolean.compare(!isLan(a), !isLan(b)));
+
+        System.out.println("[Server] Multiple interfaces detected. Which address should clients connect to?");
+        for (int i = 0; i < candidates.size(); i++) {
+            String tag = isLan(candidates.get(i)) ? " (LAN)" : " (VPN/other)";
+            System.out.printf("  [%d] %s%s%n", i + 1, candidates.get(i), tag);
+        }
+        System.out.print("Choice [1]: ");
+        System.out.flush();
+        String line = new BufferedReader(new InputStreamReader(System.in)).readLine();
+        if (line == null || line.isBlank()) return candidates.get(0);
+        try {
+            int choice = Integer.parseInt(line.trim());
+            if (choice >= 1 && choice <= candidates.size()) return candidates.get(choice - 1);
+        } catch (NumberFormatException ignored) {}
+        return candidates.get(0);
+    }
+
+    private static List<String> collectCandidateAddresses() {
+        List<String> result = new ArrayList<>();
         try {
             Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
             while (ifaces != null && ifaces.hasMoreElements()) {
@@ -133,13 +163,28 @@ public final class ServerMain {
                 Enumeration<InetAddress> addrs = ni.getInetAddresses();
                 while (addrs.hasMoreElements()) {
                     InetAddress addr = addrs.nextElement();
-                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress() && !addr.isLinkLocalAddress()) {
-                        return addr.getHostAddress();
+                    if (addr instanceof Inet4Address
+                            && !addr.isLoopbackAddress()
+                            && !addr.isLinkLocalAddress()) {
+                        result.add(addr.getHostAddress());
                     }
                 }
             }
         } catch (SocketException ignored) {}
-        try { return InetAddress.getLocalHost().getHostAddress(); }
-        catch (UnknownHostException ignored) { return "localhost"; }
+        if (result.isEmpty()) {
+            try { result.add(InetAddress.getLocalHost().getHostAddress()); }
+            catch (UnknownHostException ignored) {}
+        }
+        return result;
+    }
+
+    private static boolean isLan(String ip) {
+        try {
+            byte[] b = InetAddress.getByName(ip).getAddress();
+            int a = b[0] & 0xFF, c = b[1] & 0xFF;
+            return a == 10
+                || (a == 172 && c >= 16 && c <= 31)
+                || (a == 192 && c == 168);
+        } catch (UnknownHostException ignored) { return false; }
     }
 }

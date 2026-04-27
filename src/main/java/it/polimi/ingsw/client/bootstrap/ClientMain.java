@@ -59,7 +59,7 @@ public final class ClientMain {
         }
 
         if (transport == TransportType.RMI) {
-            String callbackAddr = detectLocalAddress();
+            String callbackAddr = detectCallbackAddress(host);
             System.setProperty("java.rmi.server.hostname", callbackAddr);
             System.out.println("[Client] RMI callback address: " + callbackAddr);
         }
@@ -325,7 +325,13 @@ public final class ClientMain {
         }
     }
 
-    private static String detectLocalAddress() {
+    private static String detectCallbackAddress(String serverHost) {
+        try (DatagramSocket s = new DatagramSocket()) {
+            s.connect(InetAddress.getByName(serverHost), 1);
+            String addr = s.getLocalAddress().getHostAddress();
+            if (addr != null && !addr.equals("0.0.0.0")) return addr;
+        } catch (Exception ignored) {}
+        // Fallback: walk interfaces.
         try {
             Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
             while (ifaces != null && ifaces.hasMoreElements()) {
@@ -334,9 +340,8 @@ public final class ClientMain {
                 Enumeration<InetAddress> addrs = ni.getInetAddresses();
                 while (addrs.hasMoreElements()) {
                     InetAddress addr = addrs.nextElement();
-                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress() && !addr.isLinkLocalAddress()) {
+                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress() && !addr.isLinkLocalAddress())
                         return addr.getHostAddress();
-                    }
                 }
             }
         } catch (SocketException ignored) {}
