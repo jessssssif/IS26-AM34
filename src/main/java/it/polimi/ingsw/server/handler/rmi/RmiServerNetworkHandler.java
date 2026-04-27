@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * RMI implementation of {@link ServerNetworkHandler} and {@link RemoteServerApi}.
- * <p>
+ *
  * <h3>RMI protocol</h3>
  * <ol>
  *   <li>Client calls {@link #registerClient(String, RemoteClientCallback)}
@@ -29,6 +29,18 @@ import java.util.concurrent.ConcurrentHashMap;
  *       {@link #submitRoomRequest}.</li>
  *   <li>Server pushes events by calling {@code pushEvent} on the registered sink.</li>
  * </ol>
+ *
+ * <h3>Cross-machine connectivity</h3>
+ * This class extends {@link java.rmi.server.UnicastRemoteObject}, which exports
+ * itself as a remote object at construction time. The JVM embeds the server's
+ * advertised IP inside the stubs it sends to clients; that IP is controlled by
+ * the {@code java.rmi.server.hostname} system property. If the property is not
+ * set the JVM falls back to {@code 127.0.0.1}, making the stubs unreachable
+ * from any other machine. The property must therefore be set to the server's
+ * LAN/public IP <em>before</em> {@link #start(int)} is called. This is handled
+ * by {@code ServerMain}, which auto-detects the address via
+ * {@code ServerMain.detectLocalAddress()} and exposes an {@code --rmi-host}
+ * override flag for multi-homed machines.
  */
 public class RmiServerNetworkHandler extends UnicastRemoteObject
         implements ServerNetworkHandler, RemoteServerApi {
