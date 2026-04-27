@@ -36,17 +36,85 @@ mvn compile
 # run tests
 mvn test
 
-# run the Server
-mvn exec:java -Pserver
-
-# run the Client
-mvn exec:java -Pclient
+# package into a fat JAR
+mvn package
 
 # run the JavaFX app (general entry point)
 mvn clean javafx:run
 ```
 
 Use `mvn test` frequently during development, and run `mvn package` before opening large PRs to catch integration/build issues early.
+
+### Running the server
+
+```bash
+# defaults: TCP on 12345 + RMI on 1099
+mvn exec:java -Pserver
+
+# custom ports
+mvn exec:java -Pserver -Dexec.args="--tcp-port 9000 --rmi-port 1100"
+
+# TCP only
+mvn exec:java -Pserver -Dexec.args="--tcp-only"
+
+# RMI only
+mvn exec:java -Pserver -Dexec.args="--rmi-only"
+```
+
+On startup the server prints the address it will advertise to RMI clients:
+```
+[Server] RMI hostname: 192.168.1.100
+[Server] RMI port 1099
+[Server] TCP port 12345
+```
+
+If the machine has multiple network interfaces and the wrong one is picked, override with:
+```bash
+mvn exec:java -Pserver -Dexec.args="--rmi-host 192.168.1.100"
+```
+
+### Running the client
+
+```bash
+# interactive prompt (asks protocol, host, port, nickname)
+mvn exec:java -Pclient
+
+# TCP, explicit host
+mvn exec:java -Pclient -Dexec.args="--tcp --host 192.168.1.100 --port 12345 --nickname Alice"
+
+# RMI, explicit host
+mvn exec:java -Pclient -Dexec.args="--rmi --host 192.168.1.100 --port 1099 --nickname Alice"
+```
+nb. nickname, port, and host address are all optional flags. If not provided, the CLI will ask by itself the user for them.
+
+#### Client flag reference
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--tcp` | (default) | Use TCP transport |
+| `--rmi` | — | Use RMI transport |
+| `--host H` | `localhost` | Server hostname or IP |
+| `--port P` | `12345` (TCP) / `1099` (RMI) | Server port |
+| `--nickname N` | `Player_<random>` | Player display name |
+
+### Cross-machine setup (two physical machines)
+
+The server accepts **both TCP and RMI connections simultaneously** by default. Each client independently chooses which protocol to use — they all end up in the same lobby and game.
+
+```bash
+# Machine A — server (starts both TCP on 12345 and RMI on 1099)
+mvn exec:java -Pserver
+
+# Machine B — client via TCP
+mvn exec:java -Pclient -Dexec.args="--tcp --host <Machine-A-IP> --nickname Player1"
+
+# Machine C — client via RMI (same server, different protocol)
+mvn exec:java -Pclient -Dexec.args="--rmi --host <Machine-A-IP> --nickname Player2"
+```
+
+The server prints its RMI hostname and both ports on startup — use that IP as `<Machine-A-IP>`. If you need to find the server machine's IP manually, run `ifconfig` (macOS/Linux) or `ipconfig` (Windows).
+
+> **Firewall note:** TCP needs only port 12345 open on the server. RMI needs port 1099 plus a range of ephemeral ports for remote object callbacks — on most LANs this works without extra configuration. If you only want to expose one protocol, use `--tcp-only` or `--rmi-only`.
 
 ## Team Guidelines
 

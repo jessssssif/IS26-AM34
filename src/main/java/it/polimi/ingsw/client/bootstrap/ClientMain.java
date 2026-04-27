@@ -11,6 +11,8 @@ import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.shared.handler.tcp.TcpMessageCodec;
 import it.polimi.ingsw.shared.protocol.*;
 
+import java.net.*;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -54,6 +56,12 @@ public final class ClientMain {
             if (nickname == null || nickname.isBlank()) {
                 nickname = "Player_" + (int)(Math.random() * 1000);
             }
+        }
+
+        if (transport == TransportType.RMI) {
+            String callbackAddr = detectCallbackAddress(host);
+            System.setProperty("java.rmi.server.hostname", callbackAddr);
+            System.out.println("[Client] RMI callback address: " + callbackAddr);
         }
 
         ClientView view = cli;
@@ -315,5 +323,29 @@ public final class ClientMain {
         if (parts.length < minLength) {
             throw new IllegalArgumentException(usage);
         }
+    }
+
+    private static String detectCallbackAddress(String serverHost) {
+        try (DatagramSocket s = new DatagramSocket()) {
+            s.connect(InetAddress.getByName(serverHost), 1);
+            String addr = s.getLocalAddress().getHostAddress();
+            if (addr != null && !addr.equals("0.0.0.0")) return addr;
+        } catch (Exception ignored) {}
+        // Fallback: walk interfaces.
+        try {
+            Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+            while (ifaces != null && ifaces.hasMoreElements()) {
+                NetworkInterface ni = ifaces.nextElement();
+                if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) continue;
+                Enumeration<InetAddress> addrs = ni.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    InetAddress addr = addrs.nextElement();
+                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress() && !addr.isLinkLocalAddress())
+                        return addr.getHostAddress();
+                }
+            }
+        } catch (SocketException ignored) {}
+        try { return InetAddress.getLocalHost().getHostAddress(); }
+        catch (UnknownHostException ignored) { return "localhost"; }
     }
 }

@@ -13,6 +13,7 @@ import java.util.Objects;
 
 /**
  * RMI client network handler.
+ *
  * <h3>Connection sequence</h3>
  * <ol>
  *   <li>Call {@link #connect} (or {@link #lookupAndConnect}) to locate the
@@ -25,6 +26,19 @@ import java.util.Objects;
  *   <li>Incoming events arrive on {@link #onServerEvent}, which forwards
  *       them to the registered {@link ClientEventSink}.</li>
  * </ol>
+ *
+ * <h3>Callback stub and RMI hostname</h3>
+ * This class extends {@link java.rmi.server.UnicastRemoteObject}, so it is
+ * exported as a remote object when constructed. The server receives a stub for
+ * this callback and uses it to push game events back to the client. For that
+ * reverse call to succeed, the stub must contain the client's actual IP address
+ * — not {@code 127.0.0.1}. On a typical LAN the JVM's default interface
+ * detection is correct. If the client is behind NAT or has multiple interfaces
+ * and callbacks are not arriving, set the {@code java.rmi.server.hostname}
+ * system property to the client's LAN IP before launching:
+ * <pre>
+ *   java -Djava.rmi.server.hostname=&lt;client-IP&gt; -jar mesos.jar --rmi ...
+ * </pre>
  */
 public class RmiClientNetworkHandler extends UnicastRemoteObject
         implements ClientNetworkHandler, RemoteClientCallback {
