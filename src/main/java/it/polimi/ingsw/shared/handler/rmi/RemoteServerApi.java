@@ -21,5 +21,15 @@ public interface RemoteServerApi extends Remote {
     void submitRoomRequest(RoomId roomId, NetworkRequest request) throws RemoteException;
 
     List<String> listOpenRoomIds() throws RemoteException;
+
+    /**
+     * Heartbeat :
+     *  Chiamato dal client per rispondere a un heartbeat PING
+     * @param nickname nickname del client
+     * @throws RemoteException in caso di errore di rete
+     */
+
+    void heartbeatPong(String nickname) throws RemoteException;
+
 }
 

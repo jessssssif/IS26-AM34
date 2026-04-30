@@ -137,6 +137,8 @@ public class RoundController {
                 Player next = order.get(0);
                 eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
                 eventHandler.AddEvent("recipient", next.getNickname());
+                eventHandler.AddEvent("food",  next.getFood());
+                eventHandler.AddEvent("prestige",  next.getPrestige());
                 eventHandler.SendAllEvents();
             }
         } else {

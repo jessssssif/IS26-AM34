@@ -15,6 +15,8 @@ import java.rmi.registry.*;
 import java.rmi.server.UnicastRemoteObject;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * RMI implementation of {@link ServerNetworkHandler} and {@link RemoteServerApi}.
@@ -49,7 +51,18 @@ public class RmiServerNetworkHandler extends UnicastRemoteObject
     private final LobbyService             lobbyService;
     private final ServerControllerApi      serverControllerApi;
 
-    private final ConcurrentHashMap<String, ConnectionId> rmiConnections = new ConcurrentHashMap<>();
+
+    //  private final ConcurrentHashMap<String, ConnectionId> rmiConnections = new ConcurrentHashMap<>();
+
+    // Mappa per tenere traccia delle connessioni RMI (nickname → callback)
+    private final ConcurrentHashMap<String, RemoteClientCallback> rmiConnections = new ConcurrentHashMap<>();
+
+    // pool centrale per eseguire le richieste in modo asincrono
+    private final ExecutorService requestExecutor = Executors.newFixedThreadPool(20);
+
+    // gestore heartbeat
+    private final RmiHeartbeatManager heartbeatManager;
+
 
     private Registry rmiRegistry;
     private final String bindingName = "MesosServer";
@@ -60,9 +73,14 @@ public class RmiServerNetworkHandler extends UnicastRemoteObject
             ServerControllerApi serverControllerApi
     ) throws RemoteException {
         super();
-        this.connectionRegistry  = Objects.requireNonNull(connectionRegistry);
-        this.lobbyService        = Objects.requireNonNull(lobbyService);
-        this.serverControllerApi = Objects.requireNonNull(serverControllerApi);
+        this.connectionRegistry  = connectionRegistry;
+        this.lobbyService        = lobbyService;
+        this.serverControllerApi = serverControllerApi;
+
+        // Inizializza heartbeat manager con callback di timeout
+        // Usa la mappa dei client e un timeout che chiama doUnregister
+        this.heartbeatManager = new RmiHeartbeatManager(rmiConnections, this::doUnregister);
+
     }
 
     // ── ServerNetworkHandler ───────────────────────────────────────────────
@@ -84,6 +102,8 @@ public class RmiServerNetworkHandler extends UnicastRemoteObject
         if (rmiRegistry != null) {
             try { rmiRegistry.unbind(bindingName); } catch (Exception ignored) {}
         }
+        requestExecutor.shutdown();
+        heartbeatManager.shutdown();
     }
 
     @Override
@@ -110,17 +130,19 @@ public class RmiServerNetworkHandler extends UnicastRemoteObject
 
     @Override
     public void registerClient(String nickname, RemoteClientCallback callback) throws RemoteException {
-        Objects.requireNonNull(nickname); Objects.requireNonNull(callback);
         ConnectionId id = new ConnectionId("rmi-" + nickname);
         ClientEventSink sink = event -> {
-            try { callback.onServerEvent(event); }
-            catch (RemoteException ex) {
+            try {
+                callback.onServerEvent(event);
+                System.out.println("[RMI] Event sent to " + nickname);
+            }catch (RemoteException ex) {
                 System.err.println("[RMI] Push failed for " + nickname + ": " + ex.getMessage());
                 doUnregister(nickname);
             }
         };
-        rmiConnections.put(nickname, id);
+        rmiConnections.put(nickname, callback);
         registerClient(id, nickname, sink, TransportType.RMI);
+        heartbeatManager.onClientRegister(nickname);
     }
 
     @Override
@@ -128,18 +150,26 @@ public class RmiServerNetworkHandler extends UnicastRemoteObject
 
     @Override
     public void submitLobbyRequest(NetworkRequest request) throws RemoteException {
-        if (request == null) throw new RemoteException("request cannot be null");
-        try { processLobby(requireNick(request), request); }
-        catch (RemoteException ex) { throw ex; }
-        catch (Exception ex) { throw new RemoteException(ex.getMessage()); }
+        String nickname = requireNick(request);
+        // MODIFICA: esegui asincrono tramite thread pool
+        requestExecutor.submit(() -> {
+            try {
+                processLobby(nickname, request);
+            } catch (Exception ex) {
+                sendError(nickname, ex.getMessage());
+            }
+        });
     }
 
     @Override
-    public void submitRoomRequest(RoomId roomId, NetworkRequest request) throws RemoteException {
-        if (request == null) throw new RemoteException("request cannot be null");
-        try { processRoom(requireNick(request), roomId != null ? roomId : request.roomId(), request); }
-        catch (RemoteException ex) { throw ex; }
-        catch (Exception ex) { throw new RemoteException(ex.getMessage()); }
+    public void submitRoomRequest(RoomId roomId, NetworkRequest request)  throws RemoteException {
+        String nickname = requireNick(request);
+        requestExecutor.submit(() -> {
+            try { processRoom(nickname, roomId != null ? roomId : request.roomId(), request); }
+            catch (Exception ex) {
+                sendError(nickname, ex.getMessage());
+            }
+        });
     }
 
     @Override
@@ -147,6 +177,11 @@ public class RmiServerNetworkHandler extends UnicastRemoteObject
         return lobbyService.listOpenRooms().stream()
                 .map(r -> r.roomId().value())
                 .toList();
+    }
+
+    @Override
+    public void heartbeatPong(String nickname) throws RemoteException {
+        heartbeatManager.recordPong(nickname);
     }
 
     // ── Dispatch ───────────────────────────────────────────────────────────
@@ -180,18 +215,52 @@ public class RmiServerNetworkHandler extends UnicastRemoteObject
             case "COLOR_CHOICE" -> serverControllerApi.handleColorChoice(nickname,
                     Color.valueOf(sP(p,"color").toUpperCase(Locale.ROOT)));
             case "PLACE_TOTEM" -> {
-                OfferCard oc = p.get("offerCard") instanceof OfferCard o ? o
-                        : new OfferCard(null,0,iP(p,"tileIndex","letterOrder"),0,0);
-                serverControllerApi.handleTotemPlacement(nickname,oc);
+                OfferCard oc;
+                if (p.containsKey("offerCard")) {
+                    oc = (OfferCard) p.get("offerCard");
+                }else {
+                    int tileIndex = ((Number)p.get("tileIndex")).intValue();
+                    oc = new OfferCard(null, 0, iP(p, "tileIndex", "letterOrder"), 0,0);
+                }
+
+                serverControllerApi.handleTotemPlacement(nickname, oc);
+
+
             }
             case "PICK_CARD" -> {
-                boolean fu = bP(p,"fromUpperRow",true);
-                Card card = p.get("card") instanceof Card c ? c : new CardStub(sP(p,"cardName"));
-                serverControllerApi.handleCardPick(nickname,card,fu);
+                boolean fu = bP(p, "fromUpperRow", true);
+
+                Object obj = p.get("card");
+                Card card;
+
+                try {
+                    card = (Card) obj;
+                } catch (ClassCastException e) {
+                    card = new CardStub(sP(p, "cardName"));
+                }
+
+                if (card == null) {
+                    card = new CardStub(sP(p, "cardName"));
+                }
+
+                serverControllerApi.handleCardPick(nickname, card, fu);
             }
             case "EXTRA_CARD_PICK" -> {
-                Card card = p.get("card") instanceof Card c ? c : new CardStub(sP(p,"cardName"));
-                serverControllerApi.handleExtraCardPick(nickname,card);
+
+                Object obj = p.get("card");
+                Card card;
+
+                try {
+                    card = (Card) obj;
+                } catch (ClassCastException e) {
+                    card = new CardStub(sP(p, "cardName"));
+                }
+
+                if (card == null) {
+                    card = new CardStub(sP(p, "cardName"));
+                }
+
+                serverControllerApi.handleExtraCardPick(nickname, card);
             }
             case "END_TURN"                          -> serverControllerApi.handleTurnEnd(nickname);
             case "EXTRA_TURN_SKIP","SKIP_EXTRA_TURN" -> serverControllerApi.handleExtraTurnSkip(nickname);
@@ -202,8 +271,20 @@ public class RmiServerNetworkHandler extends UnicastRemoteObject
     // ── Helpers ────────────────────────────────────────────────────────────
 
     private void doUnregister(String nickname) {
-        ConnectionId id = rmiConnections.remove(nickname);
-        if (id != null) connectionRegistry.unregister(id);
+        // Elimino solo una volta nickname
+        if (rmiConnections.remove(nickname) == null) {
+            return;
+        }
+
+        connectionRegistry.getConnectionId(nickname).ifPresent(connectionRegistry :: unregister);
+
+        heartbeatManager.onClientUnregister(nickname);
+    }
+
+
+    private void sendError(String nickname, String message){
+        connectionRegistry.getSink(nickname).ifPresent(s ->
+                s.pushEvent(new NetworkEvent("ERROR", nickname, null, Map.of("message", message))));
     }
 
     private static String requireNick(NetworkRequest r) throws RemoteException {
@@ -213,9 +294,60 @@ public class RmiServerNetworkHandler extends UnicastRemoteObject
     }
 
     private static String norm(String a) { return a==null?null:a.trim().toUpperCase(Locale.ROOT); }
+
     private static Map<String,Object> payload(NetworkRequest r) { return r.payload()==null?Map.of():r.payload(); }
-    private static int iP(Map<String,Object> p,String...ks) { for(String k:ks){Object v=p.get(k);if(v instanceof Number n)return n.intValue();} throw new IllegalArgumentException("Missing int: "+String.join("/",ks)); }
-    private static String sP(Map<String,Object> p,String k) { Object v=p.get(k); if(v instanceof String s&&!s.isBlank())return s; throw new IllegalArgumentException("Missing string: "+k); }
-    private static boolean bP(Map<String,Object> p,String k,boolean d) { Object v=p.get(k); return v==null?d:v instanceof Boolean b?b:d; }
-    private static RoomId rId(NetworkRequest r,Map<String,Object> p) { if(r.roomId()!=null)return r.roomId(); Object v=p.get("roomId"); if(v instanceof String s&&!s.isBlank())return new RoomId(s); throw new IllegalArgumentException("roomId required"); }
+    private static int iP(Map<String,Object> p,String...keys) {
+        for(String k:keys){
+            Object v=p.get(k);
+            if ( v == null) continue ;
+            try {
+                return ((Number) v).intValue();
+            }catch(ClassCastException e){
+                throw new IllegalArgumentException("key "+k+" is not an integer");
+            }
+        }
+        throw new IllegalArgumentException("Missing int: "+String.join("/",keys));
+    }
+
+
+
+    private static String sP(Map<String,Object> p,String key) {
+        Object v=p.get(key);
+
+        if ( v == null) throw new IllegalArgumentException("Missing key: "+key );
+
+        try {
+            return (String) v;
+        } catch (ClassCastException e){
+            throw new IllegalArgumentException("key "+key+" is not a String");
+        }
+
+    }
+
+    private static boolean bP(Map<String,Object> p,String key ,boolean defaultValue) {
+        Object v=p.get(key);
+        if (v == null ) return defaultValue;
+        try{
+            return (Boolean) v;
+        }catch (ClassCastException e){
+            throw new IllegalArgumentException("key "+key+" is not a boolean");
+        }
+    }
+
+
+
+
+
+    private static RoomId rId(NetworkRequest r,Map<String,Object> p) {
+        if(r.roomId()!=null)
+            return r.roomId();
+        Object v=p.get("roomId");
+        if (v == null)
+            throw new IllegalArgumentException("Missing roomId in request");
+        try {
+            return new  RoomId((String)v);
+        }catch (ClassCastException e){
+            throw new IllegalArgumentException("roomId must be a string");
+        }
+    }
 }

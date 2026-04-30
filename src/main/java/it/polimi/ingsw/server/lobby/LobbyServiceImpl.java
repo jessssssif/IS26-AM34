@@ -56,6 +56,11 @@ public class LobbyServiceImpl implements LobbyService {
         GameRoomContext room = roomDirectory.openRoom(
                 request.ownerNickname(), request.targetPlayers(), MIN_PLAYERS_TO_START);
         lobbyView.notifyRoomCreated(room.toSummaryView());
+
+        // DEBUG
+        System.out.println(("[LobbyServiceImpl] Room created : " + room.getRoomId().value() + "( owner " +  request.ownerNickname() + " ) " + " targetPlayers = " + request.targetPlayers() + ")"));
+
+
         return room.getRoomId();
     }
 

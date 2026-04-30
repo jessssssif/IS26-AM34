@@ -48,7 +48,7 @@ public final class ClientMain {
         }
 
         if (args.length == 0) {
-            String t = cli.readLine("Protocol (tcp/rmi) [tcp]: ");
+            String t = cli.readLine("Protocol (tcp/rmi) : ");
             if ("rmi".equalsIgnoreCase(t)) { transport = TransportType.RMI; port = 1099; }
             String h = cli.readLine("Host [localhost]: "); if (!h.isBlank()) host = h;
             String p = cli.readLine("Port [" + port + "]: "); if (!p.isBlank()) port = Integer.parseInt(p);

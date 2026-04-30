@@ -10,6 +10,12 @@ import java.rmi.registry.*;
 import java.rmi.server.UnicastRemoteObject;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * RMI client network handler.
@@ -47,55 +53,83 @@ public class RmiClientNetworkHandler extends UnicastRemoteObject
     private volatile ClientEventSink eventSink;
     private volatile String          nickname;
 
+
+    // pool per eseguire i callback in modo asincrono
+    private final ExecutorService callbackExecutor = Executors.newSingleThreadExecutor();
+
+    // scheduler per eventuali heartbeat attivi (non necessario perché il server inizia il PING)
+    // Tuttavia teniamo un timer per disconnetterci se non riceviamo PING entro 2 intervalli
+    private final ScheduledExecutorService heartbeatReceiver = Executors.newSingleThreadScheduledExecutor();
+    private final AtomicLong lastPingReceived = new AtomicLong(System.currentTimeMillis());
+    private static final long PING_TIMEOUT = 45_000; // 45 secondi senza PING → disconnessione
+
+    // Per evitare doppie disconnessioni e timeout falsi
+    private final AtomicBoolean connected = new AtomicBoolean(false);
+
     public RmiClientNetworkHandler() throws RemoteException {
         super(); // export as remote object
+        startHeartbeatReceiver ();
     }
 
-    /**
-     * Looks up the server in the RMI registry and registers this client.
-     */
-    public void lookupAndConnect(String host, int registryPort,
-                                  String bindingName, String nickname)
-            throws RemoteException {
-        try {
-            Registry registry = LocateRegistry.getRegistry(host, registryPort);
-            this.server   = (RemoteServerApi) registry.lookup(bindingName);
-            this.nickname = nickname;
-            server.registerClient(nickname, this);
-            System.out.println("[RmiClientNetworkHandler] Connected to "
-                    + host + ":" + registryPort + " as " + nickname);
-        } catch (NotBoundException ex) {
-            throw new RemoteException("Server not found: " + bindingName, ex);
-        }
+    private void startHeartbeatReceiver() {
+        heartbeatReceiver.scheduleAtFixedRate(() -> {
+            // controllo se è ancora connesso il giocatore se è disconesso non lo ri-disconetto
+            if (connected.get() && System.currentTimeMillis() - lastPingReceived.get() > PING_TIMEOUT) {
+                System.err.println("[RMI Client] Heartbeat timeout: nessun PING dal server per " + PING_TIMEOUT + " ms");
+                disconnect();
+            }
+        }, PING_TIMEOUT, PING_TIMEOUT, TimeUnit.MILLISECONDS);
     }
+
 
     // ── ClientNetworkHandler ───────────────────────────────────────────────
 
     @Override
-    public void connect(String host, int port, String nickname) {
-        try { lookupAndConnect(host, port, "MesosServer", nickname); }
-        catch (RemoteException ex) { throw new IllegalStateException("RMI connect failed", ex); }
+    public synchronized void connect(String host, int port, String nickname) {
+        // evita doppie connessioni
+        if (connected.get()) return;
+        try {
+            Registry registry = LocateRegistry.getRegistry(host, port);
+            this.server = (RemoteServerApi) registry.lookup("MesosServer");
+            this.nickname = nickname;
+            server.registerClient(nickname, this);
+            // reset heartbeat al momento della connessione
+            lastPingReceived.set(System.currentTimeMillis());
+            connected.set(true);
+            System.out.println("[RMI Client] Connected to " + host + ":" + port + " as " + nickname);
+        } catch (Exception e) {
+            throw new IllegalStateException("RMI connect failed", e);
+        }
     }
 
     @Override
-    public void disconnect() {
-        try { if (server != null && nickname != null) server.unregisterClient(nickname); }
+    public synchronized void disconnect() {
+        if (!connected.getAndSet(false)) return;
+
+        try {
+            if (server != null && nickname != null) server.unregisterClient(nickname); }
         catch (RemoteException ignored) {}
-        server = null; nickname = null;
+        server = null;
+        nickname = null;
+        callbackExecutor.shutdownNow();
+        heartbeatReceiver.shutdownNow();
+        System.out.println("[RMI Client] Disconnected from " + nickname);
     }
 
     @Override
     public void sendLobbyRequest(NetworkRequest request) {
         Objects.requireNonNull(request);
         try { server.submitLobbyRequest(withNickname(request)); }
-        catch (RemoteException ex) { pushError("Lobby request failed: " + ex.getMessage()); }
+        catch (RemoteException ex) { pushError("Lobby request failed: " + ex.getMessage());
+        disconnect(); }
     }
 
     @Override
     public void sendRoomRequest(RoomId roomId, NetworkRequest request) {
         Objects.requireNonNull(request);
         try { server.submitRoomRequest(roomId, withNickname(request)); }
-        catch (RemoteException ex) { pushError("Room request failed: " + ex.getMessage()); }
+        catch (RemoteException ex) { pushError("Room request failed: " + ex.getMessage());
+        disconnect();}
     }
 
     @Override public void setEventSink(ClientEventSink sink) { this.eventSink = sink; }
@@ -105,10 +139,21 @@ public class RmiClientNetworkHandler extends UnicastRemoteObject
 
     @Override
     public void onServerEvent(NetworkEvent event) throws RemoteException {
-        ClientEventSink sink = this.eventSink;
-        if (sink != null) sink.pushEvent(event);
+        callbackExecutor.submit(() -> {
+            ClientEventSink sink = this.eventSink;
+            if (sink != null) {
+                sink.pushEvent(event);
+            }
+        });
     }
 
+    @Override
+    public void onHeartbeatRequest() throws RemoteException {
+        lastPingReceived.set(System.currentTimeMillis());
+        if (server != null && nickname != null) {
+            server.heartbeatPong(nickname);
+        }
+    }
     // ── Helpers ────────────────────────────────────────────────────────────
 
     private NetworkRequest withNickname(NetworkRequest req) {

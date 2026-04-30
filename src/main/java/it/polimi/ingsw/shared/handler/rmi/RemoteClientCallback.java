@@ -11,5 +11,8 @@ import java.rmi.RemoteException;
 public interface RemoteClientCallback extends Remote {
 
     void onServerEvent(NetworkEvent event) throws RemoteException;
+
+    // heartbeat server -> client
+    void onHeartbeatRequest() throws RemoteException;
 }
 
