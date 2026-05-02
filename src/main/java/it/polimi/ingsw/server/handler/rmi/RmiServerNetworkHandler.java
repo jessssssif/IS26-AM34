@@ -215,15 +215,19 @@ public class RmiServerNetworkHandler extends UnicastRemoteObject
             case "COLOR_CHOICE" -> serverControllerApi.handleColorChoice(nickname,
                     Color.valueOf(sP(p,"color").toUpperCase(Locale.ROOT)));
             case "PLACE_TOTEM" -> {
-                OfferCard oc;
-                if (p.containsKey("offerCard")) {
-                    oc = (OfferCard) p.get("offerCard");
-                }else {
-                    int tileIndex = ((Number)p.get("tileIndex")).intValue();
-                    oc = new OfferCard(null, 0, iP(p, "tileIndex", "letterOrder"), 0,0);
+                int tileIndex;
+                if (p.containsKey("tileIndex")) {
+                    tileIndex = ((Number)p.get("tileIndex")).intValue();
+                }else if (p.containsKey("offerCard")) {
+                    // se arriva un OfferCard guà completo ma non usiamo meglio l'indice
+                    OfferCard oc = (OfferCard)p.get("offerCard");
+                    tileIndex = oc.getLetterOrder();
+                }else{
+                    sendError(nickname, "Missing tileIndex or offerCard");
+                    return;
                 }
 
-                serverControllerApi.handleTotemPlacement(nickname, oc);
+                serverControllerApi.handleTotemPlacement(nickname, tileIndex);
 
 
             }

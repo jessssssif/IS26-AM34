@@ -29,6 +29,7 @@ public class ChangeDashboardController {
 
     private RoundController roundController;  // set post-construction (circular dep)
     private int currentRound = 0;
+    private static final int MAX_ROUNDS = 10;
 
     // ── Constructors ──────────────────────────────────────────────────────
 
@@ -70,6 +71,10 @@ public class ChangeDashboardController {
     public void handle() {
         currentRound++;
 
+        System.out.println(" ==== Current round: " + currentRound + " ==== " );
+        System.out.println(" deck size before refill : " + dashboard.getDeque().size() );
+
+
         eventHandler.AddEvent("event", "DASHBOARD_REFRESH");
         eventHandler.AddEvent("round", currentRound);
         eventHandler.SendAllEvents();
@@ -83,11 +88,14 @@ public class ChangeDashboardController {
         // 3. Refill upper row
         dashboard.refillUpperRow(players.size());
 
+        System.out.println(" Deck size after refill : " + dashboard.getDeque().size() );
+
+
         // 4. Era check (fires onNewEraStarted listener if a new era is revealed)
         dashboard.checkAndHandleNewEra();
 
         // 5. Game-over or new-round
-        if (dashboard.isDeckEmpty()) {
+       if (dashboard.isDeckEmpty()) {
             eventHandler.AddEvent("event", "GAME_OVER");
             eventHandler.SendAllEvents();
             onGameOver.run();

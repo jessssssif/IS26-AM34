@@ -271,6 +271,7 @@ public class RoundController {
         eventHandler.SendAllEvents();
 
         actionOrder = dashboard.getPlayersInOfferOrder(players);
+        System.out.println ("[RoundController] Action Order: " + actionOrder);;
         if (!actionOrder.isEmpty()) {
             Player first = actionOrder.get(0);
             applyOfferTileFood(first);

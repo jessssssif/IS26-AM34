@@ -71,7 +71,7 @@ public class CliClientView implements ClientView {
     @Override
     public void renderGame(ClientModel gameModel) {
         out.println();
-        out.println("=== GAME ===");
+        out.println("=== GAME MESOS ===");
         out.println("Resources: food=" + gameModel.getFood() + ", prestige=" + gameModel.getPrestige());
         if (gameModel.getAssignedColor() != null) {
             out.println("Your color: " + gameModel.getAssignedColor());

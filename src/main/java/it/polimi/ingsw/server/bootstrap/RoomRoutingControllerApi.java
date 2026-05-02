@@ -34,6 +34,12 @@ public class RoomRoutingControllerApi implements ServerControllerApi {
     @Override public void handleExtraTurnSkip(String nickname)                             { ctrl(nickname, "SKIP_EXTRA_TURN").handleExtraTurnSkip(nickname); }
     @Override public void handleTurnEnd(String nickname)                                   { ctrl(nickname, "END_TURN").handleTurnEnd(nickname); }
 
+    @Override public void handleTotemPlacement (String nickname , int tileIndex) {
+        roomDirectory.getControllerForPlayer(nickname).ifPresent(c->c.handleTotemPlacement(nickname, tileIndex));
+    }
+
+
+
     private GameStateController ctrl(String nickname, String action) {
         Optional<GameStateController> controller = roomDirectory.getControllerForPlayer(nickname);
         if (controller.isPresent()) {

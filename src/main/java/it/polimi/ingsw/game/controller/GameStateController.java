@@ -138,9 +138,33 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
      */
     @Override
     public void handleTotemPlacement(String nickname, OfferCard chosenOffer) {
-        OfferCard resolved = resolveOfferCard(chosenOffer);
+        //OfferCard resolved = resolveOfferCard(chosenOffer);
+        OfferCard resolved = dashboard.getOfferTrace().getOfferCards().stream().
+                filter(oc->oc.getLetterOrder() == chosenOffer.getLetterOrder())
+                .findFirst().orElse(chosenOffer);
+
         roundController.handleTotemPlacement(nickname, resolved);
     }
+
+
+
+    @Override public void handleTotemPlacement(String nickname, int tileIndex) {
+        List<OfferCard> offers = dashboard.getOfferTrace().getOfferCards();
+        if (tileIndex < 0 || tileIndex >= offers.size()) {
+            eventHandler.AddEvent("event", "ERROR");
+            eventHandler.AddEvent("recipient", nickname);
+            eventHandler.AddEvent("message", "Invalid tile index : "  + tileIndex);
+            eventHandler.SendAllEvents();
+            return;
+        }
+
+        OfferCard real = offers.get(tileIndex);
+        roundController.handleTotemPlacement(nickname, real);
+    }
+
+
+
+
 
     /**
      * Resolves the real {@link Card} reference from the dashboard rows before

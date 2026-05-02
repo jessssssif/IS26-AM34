@@ -13,6 +13,8 @@ public interface ServerControllerApi {
 
     void handleTotemPlacement(String nickname, OfferCard chosenOffer);
 
+    void handleTotemPlacement(String nickname, int tileIndex);
+
     void handleExtraCardPick(String nickname, Card card);
 
     void handleExtraTurnSkip(String nickname);
