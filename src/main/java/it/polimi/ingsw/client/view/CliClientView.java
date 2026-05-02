@@ -1,8 +1,10 @@
 package it.polimi.ingsw.client.view;
 
+import it.polimi.ingsw.client.JavaFXApp;
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientModel;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
+import javafx.application.Platform;
 
 import java.io.InputStream;
 import java.io.PrintStream;
@@ -32,6 +34,15 @@ public class CliClientView implements ClientView {
 
     @Override
     public void renderLobby(ClientLobbyModel lobbyModel) {
+
+        Platform.runLater(() -> {
+            try {
+                JavaFXApp.showLobbyScene();
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
         out.println();
         out.println("=== LOBBY ===");
         RoomSummaryView current = lobbyModel.getCurrentRoomSummary();

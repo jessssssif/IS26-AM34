@@ -1,5 +1,6 @@
 package it.polimi.ingsw.client.bootstrap;
 
+import it.polimi.ingsw.client.JavaFXApp;
 import it.polimi.ingsw.client.handler.ClientEventDispatcher;
 import it.polimi.ingsw.client.handler.ClientNetworkHandler;
 import it.polimi.ingsw.client.handler.rmi.RmiClientNetworkHandler;
@@ -11,31 +12,32 @@ import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.shared.handler.tcp.TcpMessageCodec;
 import it.polimi.ingsw.shared.protocol.*;
 
+import javafx.application.Application;
 import java.net.*;
-import java.util.Enumeration;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Client bootstrap.
- *
- * <pre>
- * java -jar mesos.jar [--tcp|--rmi] [--host H] [--port P] [--nickname N]
- * </pre>
- *
- * Default: TCP, localhost, port 12345, random nickname.
  */
 public final class ClientMain {
 
     private ClientMain() {}
 
     public static void main(String[] args) throws Exception {
+        List<String> argList = Arrays.asList(args);
+
+        if (argList.contains("--gui")) {
+            System.out.println("[Client] Starting in GUI mode...");
+            Application.launch(JavaFXApp.class, args);
+            return;
+        }
+
         String        host      = "localhost";
         int           port      = 12345;
         String        nickname  = "Player_" + (int)(Math.random() * 1000);
         TransportType transport = TransportType.TCP;
         CliClientView cli = new CliClientView();
+
 
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -66,7 +68,6 @@ public final class ClientMain {
 
         ClientView view = cli;
         ClientNetworkHandler networkHandler = createNetworkHandler(transport);
-
         ClientLobbyModel lobbyModel = createLobbyModel(nickname);
         ClientModel      gameModel  = createGameModel(nickname);
 
@@ -74,7 +75,6 @@ public final class ClientMain {
         ClientLobbyViewAdapter   lobbyAdapter = createLobbyAdapter(lobbyModel, view);
         ClientEventDispatcher    dispatcher   = createDispatcher(gameAdapter, lobbyAdapter);
 
-        // Wire: events from network → dispatcher → adapters → model/view.
         networkHandler.setEventSink(dispatcher::dispatchEvent);
         networkHandler.connect(host, port, nickname);
 
@@ -91,9 +91,7 @@ public final class ClientMain {
         }
     }
 
-    // ── Factory methods ────────────────────────────────────────────────────
-
-    public static ClientView createView() { return new CliClientView(); }
+    // ── Factory Methods  ──────────────────────────────────
 
     public static ClientNetworkHandler createNetworkHandler(TransportType transportType) {
         return switch (transportType) {
@@ -119,71 +117,46 @@ public final class ClientMain {
     public static ClientEventDispatcher createDispatcher(ClientVirtualViewAdapter g, ClientLobbyViewAdapter l) {
         return new ClientEventDispatcher(g, l);
     }
-    public static ClientLobbyController createLobbyController(
-            ClientNetworkHandler h, ClientLobbyModel m) {
+    public static ClientLobbyController createLobbyController(ClientNetworkHandler h, ClientLobbyModel m) {
         return new DefaultClientLobbyController(h, m);
     }
-
-    public static ClientController createGameController(
-            ClientNetworkHandler h, ClientModel m, RoomId roomId
-    ) {
+    public static ClientController createGameController(ClientNetworkHandler h, ClientModel m, RoomId roomId) {
         return new DefaultClientController(h, m, roomId);
     }
 
-    private static void runCommandLoop(
-            CliClientView cli,
-            ClientView view,
-            ClientNetworkHandler networkHandler,
-            ClientLobbyModel lobbyModel,
-            ClientModel gameModel,
-            ClientLobbyController lobbyController
-    ) {
+    // ── CLI Input Loop & Command Handling ───────────────────────────
+
+    private static void runCommandLoop(CliClientView cli, ClientView view, ClientNetworkHandler networkHandler,
+                                       ClientLobbyModel lobbyModel, ClientModel gameModel, ClientLobbyController lobbyController) {
         while (true) {
             String line = cli.readLine("> ");
-            if (line.isBlank()) {
-                continue;
-            }
+            if (line == null || line.isBlank()) continue;
 
             String[] parts = line.trim().split("\\s+");
             String command = parts[0].toLowerCase(Locale.ROOT);
 
             if (!isGloballyAllowed(command) && !allowedCommands(lobbyModel, gameModel).contains(command)) {
-                view.showError("Command not allowed right now. Allowed: "
-                        + String.join(", ", allowedCommands(lobbyModel, gameModel)));
+                view.showError("Command not allowed right now. Allowed: " + String.join(", ", allowedCommands(lobbyModel, gameModel)));
                 continue;
             }
 
             try {
-                if ("quit".equals(command) || "exit".equals(command)) {
-                    return;
-                }
-
+                if ("quit".equals(command) || "exit".equals(command)) return;
                 if ("help".equals(command)) {
-                    if (lobbyModel.isCurrentRoomInGame()) {
-                        view.renderGame(gameModel);
-                    } else {
-                        view.renderLobby(lobbyModel);
-                    }
+                    if (lobbyModel.isCurrentRoomInGame()) view.renderGame(gameModel);
+                    else view.renderLobby(lobbyModel);
                     continue;
                 }
 
-                if (lobbyModel.isCurrentRoomInGame()) {
-                    handleGameCommand(view, networkHandler, lobbyModel, gameModel, parts);
-                } else {
-                    handleLobbyCommand(view, lobbyModel, lobbyController, parts);
-                }
+                if (lobbyModel.isCurrentRoomInGame()) handleGameCommand(view, networkHandler, lobbyModel, gameModel, parts);
+                else handleLobbyCommand(view, lobbyModel, lobbyController, parts);
             } catch (IllegalArgumentException ex) {
                 view.showError(ex.getMessage());
             }
         }
     }
 
-    private static void handleLobbyCommand(
-            ClientView view,
-            ClientLobbyModel lobbyModel,
-            ClientLobbyController lobbyController,
-            String[] parts
-    ) {
+    private static void handleLobbyCommand(ClientView view, ClientLobbyModel lobbyModel, ClientLobbyController lobbyController, String[] parts) {
         String command = parts[0].toLowerCase(Locale.ROOT);
         RoomId currentRoom = lobbyModel.getCurrentRoom();
 
@@ -198,39 +171,25 @@ public final class ClientMain {
                 lobbyController.joinRoom(new RoomId(parts[1]));
             }
             case "leave" -> {
-                if (currentRoom == null) {
-                    throw new IllegalArgumentException("You are not in a room.");
-                }
+                if (currentRoom == null) throw new IllegalArgumentException("You are not in a room.");
                 lobbyController.leaveRoom(currentRoom);
             }
             case "ready" -> {
-                if (currentRoom == null) {
-                    throw new IllegalArgumentException("You are not in a room.");
-                }
+                if (currentRoom == null) throw new IllegalArgumentException("You are not in a room.");
                 boolean target = parseReadyFlag(parts, lobbyModel.isCurrentUserReady());
                 lobbyController.setReady(currentRoom, target);
             }
             case "start" -> {
-                if (currentRoom == null) {
-                    throw new IllegalArgumentException("You are not in a room.");
-                }
+                if (currentRoom == null) throw new IllegalArgumentException("You are not in a room.");
                 lobbyController.startRoom(currentRoom);
             }
             default -> view.showError("Unknown lobby command.");
         }
     }
 
-    private static void handleGameCommand(
-            ClientView view,
-            ClientNetworkHandler networkHandler,
-            ClientLobbyModel lobbyModel,
-            ClientModel gameModel,
-            String[] parts
-    ) {
+    private static void handleGameCommand(ClientView view, ClientNetworkHandler networkHandler, ClientLobbyModel lobbyModel, ClientModel gameModel, String[] parts) {
         RoomId roomId = lobbyModel.getCurrentRoom();
-        if (roomId == null) {
-            throw new IllegalArgumentException("No active room.");
-        }
+        if (roomId == null) throw new IllegalArgumentException("No active room.");
 
         ClientController gameController = createGameController(networkHandler, gameModel, roomId);
         String command = parts[0].toLowerCase(Locale.ROOT);
@@ -260,15 +219,10 @@ public final class ClientMain {
     }
 
     private static Set<String> allowedCommands(ClientLobbyModel lobbyModel, ClientModel gameModel) {
-        if (!lobbyModel.isInRoom()) {
-            return Set.of("create", "join", "refresh");
-        }
+        if (!lobbyModel.isInRoom()) return Set.of("create", "join", "refresh");
         if (!lobbyModel.isCurrentRoomInGame()) {
-            Set<String> base = Set.of("leave", "ready", "refresh", "start");
-            if (lobbyModel.canCurrentHostStartRoom()) {
-                return base;
-            }
-            return Set.of("leave", "ready", "refresh");
+            Set<String> base = new HashSet<>(Arrays.asList("leave", "ready", "refresh", "start"));
+            return base;
         }
         return switch (gameModel.getInteractionState()) {
             case CHOOSING_COLOR -> Set.of("color");
@@ -284,9 +238,7 @@ public final class ClientMain {
     }
 
     private static boolean parseReadyFlag(String[] parts, boolean currentlyReady) {
-        if (parts.length == 1) {
-            return !currentlyReady;
-        }
+        if (parts.length == 1) return !currentlyReady;
         return switch (parts[1].toLowerCase(Locale.ROOT)) {
             case "on", "true", "1" -> true;
             case "off", "false", "0" -> false;
@@ -296,18 +248,12 @@ public final class ClientMain {
 
     private static int parseIntInRange(String raw, int min, int max, String errorMessage) {
         int value = parseInt(raw, errorMessage);
-        if (value < min || value > max) {
-            throw new IllegalArgumentException(errorMessage);
-        }
+        if (value < min || value > max) throw new IllegalArgumentException(errorMessage);
         return value;
     }
 
     private static int parseInt(String raw, String errorMessage) {
-        try {
-            return Integer.parseInt(raw);
-        } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException(errorMessage);
-        }
+        try { return Integer.parseInt(raw); } catch (NumberFormatException ex) { throw new IllegalArgumentException(errorMessage); }
     }
 
     private static boolean parseRow(String raw) {
@@ -320,9 +266,7 @@ public final class ClientMain {
     }
 
     private static void requireLength(String[] parts, int minLength, String usage) {
-        if (parts.length < minLength) {
-            throw new IllegalArgumentException(usage);
-        }
+        if (parts.length < minLength) throw new IllegalArgumentException(usage);
     }
 
     private static String detectCallbackAddress(String serverHost) {
@@ -331,7 +275,6 @@ public final class ClientMain {
             String addr = s.getLocalAddress().getHostAddress();
             if (addr != null && !addr.equals("0.0.0.0")) return addr;
         } catch (Exception ignored) {}
-        // Fallback: walk interfaces.
         try {
             Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
             while (ifaces != null && ifaces.hasMoreElements()) {
@@ -344,8 +287,8 @@ public final class ClientMain {
                         return addr.getHostAddress();
                 }
             }
-        } catch (SocketException ignored) {}
+        } catch (Exception ignored) {}
         try { return InetAddress.getLocalHost().getHostAddress(); }
-        catch (UnknownHostException ignored) { return "localhost"; }
+        catch (Exception ignored) { return "localhost"; }
     }
 }

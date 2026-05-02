@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox spacing="15" alignment="CENTER" xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="it.polimi.ingsw.client.view.gui.ConnectionSceneController">
+    <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
+
+    <Label text="Mesos Board Game" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
+
+    <GridPane hgap="10" vgap="10" alignment="CENTER">
+        <Label text="Server IP:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+        <TextField fx:id="hostField" text="localhost" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+
+        <Label text="Protocol:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+        <HBox spacing="10" GridPane.columnIndex="1" GridPane.rowIndex="1">
+            <RadioButton fx:id="tcpRadio" text="TCP" selected="true"/>
+            <RadioButton fx:id="rmiRadio" text="RMI"/>
+        </HBox>
+
+        <Label text="Nickname:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+        <TextField fx:id="nicknameField" promptText="Enter your name" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+    </GridPane>
+
+    <Button fx:id="connectButton" text="Connect to Server" onAction="#handleConnect" prefWidth="200" style="-fx-base: #4CAF50;"/>
+</VBox>
