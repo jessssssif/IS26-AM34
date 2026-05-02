@@ -120,6 +120,11 @@ public class RoundController {
             return;
         }
 
+        if (!dashboard.isOfferCardFree(chosenOffer)) {
+            sendError(nickname, "Tile " + chosenOffer.getLetterOrder() + " is already occupied. Choose another one.");
+            return;
+        }
+
         playerTurn.placeTotem(player, chosenOffer);
         placementsThisRound++;
 

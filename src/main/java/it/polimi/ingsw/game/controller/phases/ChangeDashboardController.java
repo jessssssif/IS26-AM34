@@ -79,6 +79,13 @@ public class ChangeDashboardController {
         eventHandler.AddEvent("round", currentRound);
         eventHandler.SendAllEvents();
 
+
+        if (!dashboard.isDeckEmpty()) {
+            eventHandler.AddEvent("event", "ROUND_STARTED");
+            eventHandler.AddEvent("round", currentRound);
+            eventHandler.SendAllEvents();
+            onNewRoundReady.run();
+
         // 1. Discard lower row
         dashboard.discardLowerRow();
 
@@ -94,16 +101,17 @@ public class ChangeDashboardController {
         // 4. Era check (fires onNewEraStarted listener if a new era is revealed)
         dashboard.checkAndHandleNewEra();
 
-        // 5. Game-over or new-round
-       if (dashboard.isDeckEmpty()) {
-            eventHandler.AddEvent("event", "GAME_OVER");
-            eventHandler.SendAllEvents();
-            onGameOver.run();
-        } else {
+        // 5. new-round
             eventHandler.AddEvent("event", "ROUND_STARTED");
             eventHandler.AddEvent("round", currentRound);
             eventHandler.SendAllEvents();
             onNewRoundReady.run();
+
+        // 6. Game-over
+        } else {
+            eventHandler.AddEvent("event", "GAME_OVER");
+            eventHandler.SendAllEvents();
+            onGameOver.run();
         }
     }
 }
