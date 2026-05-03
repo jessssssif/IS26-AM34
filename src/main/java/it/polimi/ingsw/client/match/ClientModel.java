@@ -1,6 +1,7 @@
 package it.polimi.ingsw.client.match;
 
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
+import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
 import java.util.ArrayList;
@@ -26,7 +27,9 @@ public class ClientModel {
     private List<String> upperPickable = List.of();
     private List<String> lowerPickable = List.of();
     private List<TurnOrderEntryView> turnOrder = List.of();
-    private List<EndGameScoreView> finalScores = List.of();
+    private List<EndGameScoreView>    finalScores  = List.of();
+    private List<LeaderboardEntryView> leaderboard = List.of();
+    private int leaderboardPlayerCount = 0;
     private InteractionState interactionState = InteractionState.WAITING;
     private String assignedColor;
 
@@ -69,6 +72,11 @@ public class ClientModel {
         this.finalScores = scores == null ? List.of() : List.copyOf(scores);
     }
 
+    public void setLeaderboard(int playerCount, List<LeaderboardEntryView> entries) {
+        this.leaderboardPlayerCount = playerCount;
+        this.leaderboard = entries == null ? List.of() : List.copyOf(entries);
+    }
+
     public int getFood() {
         return food;
     }
@@ -91,6 +99,14 @@ public class ClientModel {
 
     public List<EndGameScoreView> getFinalScores() {
         return new ArrayList<>(finalScores);
+    }
+
+    public List<LeaderboardEntryView> getLeaderboard() {
+        return new ArrayList<>(leaderboard);
+    }
+
+    public int getLeaderboardPlayerCount() {
+        return leaderboardPlayerCount;
     }
 
     public InteractionState getInteractionState() {

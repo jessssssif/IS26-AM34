@@ -3,6 +3,7 @@ package it.polimi.ingsw.client.match;
 import it.polimi.ingsw.client.view.ClientView;
 import it.polimi.ingsw.shared.match.VirtualView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
+import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
@@ -247,6 +248,11 @@ public class ClientVirtualViewAdapter implements VirtualView {
         }
         model.setInteractionState(ClientModel.InteractionState.WAITING);
         view.showInfo("Turn ended. Waiting for the next action.");
+        view.renderGame(model);
+    }
+
+    public void notifyLeaderboard(int playerCount, List<LeaderboardEntryView> entries) {
+        model.setLeaderboard(playerCount, entries);
         view.renderGame(model);
     }
 

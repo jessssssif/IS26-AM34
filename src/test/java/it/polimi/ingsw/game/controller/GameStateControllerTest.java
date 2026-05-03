@@ -197,13 +197,14 @@ public class GameStateControllerTest {
         controller.onSustentanceResolved(new HashMap<>(map), new HashMap<>(map));
         controller.onNewEraStarted(Era.II, Collections.emptyList());
         controller.onGameEnded(map);
-        
-        assertEquals(6, eventHandler.events.size());
-        assertEquals("HUNT_RESOLVED", eventHandler.events.get(0).get("event"));
-        assertEquals("RITUAL_RESOLVED", eventHandler.events.get(1).get("event"));
+
+        // onGameEnded is a no-op on the event bus; the authoritative GAME_ENDED
+        // is broadcast by EndGameController.handle() after all scoring is done.
+        assertEquals(5, eventHandler.events.size());
+        assertEquals("HUNT_RESOLVED",      eventHandler.events.get(0).get("event"));
+        assertEquals("RITUAL_RESOLVED",    eventHandler.events.get(1).get("event"));
         assertEquals("PAINTINGS_RESOLVED", eventHandler.events.get(2).get("event"));
         assertEquals("SUSTENTANCE_RESOLVED", eventHandler.events.get(3).get("event"));
-        assertEquals("NEW_ERA", eventHandler.events.get(4).get("event"));
-        assertEquals("GAME_ENDED", eventHandler.events.get(5).get("event"));
+        assertEquals("NEW_ERA",            eventHandler.events.get(4).get("event"));
     }
 }

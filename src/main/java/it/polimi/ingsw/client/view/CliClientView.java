@@ -3,6 +3,7 @@ package it.polimi.ingsw.client.view;
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientModel;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
+import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 
 import java.io.InputStream;
 import java.io.PrintStream;
@@ -84,9 +85,17 @@ public class CliClientView implements ClientView {
             out.println("Lower row pickable: " + String.join(", ", gameModel.getLowerPickable()));
         }
         if (!gameModel.getFinalScores().isEmpty()) {
-            out.println("Final scores: " + gameModel.getFinalScores().stream()
-                    .map(score -> score.nickname() + "=" + score.prestige())
-                    .collect(Collectors.joining(", ")));
+            out.println("Final scores:");
+            gameModel.getFinalScores().forEach(s ->
+                    out.printf("  %-20s %5d PP  %3d food%n", s.nickname(), s.prestige(), s.food()));
+        }
+        if (!gameModel.getLeaderboard().isEmpty()) {
+            out.println("All-time leaderboard (" + gameModel.getLeaderboardPlayerCount() + "-player games):");
+            out.printf("  %-4s %-20s %5s  %4s  %s%n", "Rank", "Nickname", "PP", "Food", "Date");
+            for (LeaderboardEntryView e : gameModel.getLeaderboard()) {
+                out.printf("  #%-3d %-20s %5d  %4d  %s%n",
+                        e.rank(), e.nickname(), e.prestige(), e.food(), e.gameDate());
+            }
         }
         out.println("Allowed commands: " + String.join(", ", gameCommands(gameModel)));
         out.println("Global commands: help, quit");

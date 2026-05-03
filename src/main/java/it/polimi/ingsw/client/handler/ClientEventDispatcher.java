@@ -9,6 +9,7 @@ import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.protocol.NetworkEvent;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
+import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
@@ -175,6 +176,10 @@ public class ClientEventDispatcher {
                 case "TURN_ENDED" -> virtualViewAdapter.notifyTurnEnded(recipientNickname);
                 case "GAME_ENDED" -> virtualViewAdapter.notifyGameEnded(
                         endGameScoreList(payload, "scores")
+                );
+                case "LEADERBOARD_RESULT" -> virtualViewAdapter.notifyLeaderboard(
+                        intValue(payload, "playerCount"),
+                        leaderboardEntryList(payload, "entries")
                 );
                 default -> {
                     // Unknown events are ignored to keep transport compatibility simple.
@@ -392,7 +397,36 @@ public class ClientEventDispatcher {
             }
             entries.add(new EndGameScoreView(
                     rawString(map.get("nickname"), "nickname"),
-                    rawInt(map.get("prestige"), "prestige")
+                    rawInt(map.get("prestige"), "prestige"),
+                    rawOptionalInt(map.get("food"))
+            ));
+        }
+        return entries;
+    }
+
+    private static List<LeaderboardEntryView> leaderboardEntryList(Map<String, Object> payload, String key) {
+        Object value = payload.get(key);
+        if (value == null) {
+            return List.of();
+        }
+        if (!(value instanceof List<?> list)) {
+            throw new IllegalArgumentException("Field is not a list: " + key);
+        }
+        List<LeaderboardEntryView> entries = new ArrayList<>();
+        for (Object entry : list) {
+            if (entry instanceof LeaderboardEntryView lev) {
+                entries.add(lev);
+                continue;
+            }
+            if (!(entry instanceof Map<?, ?> map)) {
+                throw new IllegalArgumentException("Leaderboard payload is invalid");
+            }
+            entries.add(new LeaderboardEntryView(
+                    rawInt(map.get("rank"),     "rank"),
+                    rawString(map.get("nickname"), "nickname"),
+                    rawInt(map.get("prestige"), "prestige"),
+                    rawOptionalInt(map.get("food")),
+                    map.get("gameDate") instanceof String s ? s : ""
             ));
         }
         return entries;
