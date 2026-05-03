@@ -1,15 +1,17 @@
 package it.polimi.ingsw.game.controller.phases;
 
+import it.polimi.ingsw.game.controller.listener.DashBoardListener;
 import it.polimi.ingsw.game.controller.listener.EventHandler;
 import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
-import it.polimi.ingsw.game.controller.listener.DashBoardListener;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
+import it.polimi.ingsw.server.db.GameResult;
+import it.polimi.ingsw.server.db.GameResultRepository;
+import it.polimi.ingsw.server.db.NoOpGameResultRepository;
+import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.time.LocalDate;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -23,29 +25,40 @@ import java.util.stream.Collectors;
  *   <li>Determine winner: highest total PP.
  *       Tiebreaker: most food. If still tied → shared victory.</li>
  *   <li>Notify via {@link DashBoardListener#onGameEnded} and broadcast winner JSON.</li>
+ *   <li>Persist results to {@link GameResultRepository} and broadcast leaderboard.</li>
  * </ol>
  */
 public class EndGameController {
 
-    private final List<Player> players;
-    private final Dashboard dashboard;
-    private final DashBoardListener listener;
-    private final EventHandler eventHandler;
+    private final List<Player>          players;
+    private final Dashboard             dashboard;
+    private final DashBoardListener     listener;
+    private final EventHandler          eventHandler;
+    private final GameResultRepository  resultRepository;
 
     // ── Constructors ──────────────────────────────────────────────────────
 
-    /** Backward-compatible constructor — creates a default {@link EventHandlerImpl}. */
+    /** Backward-compatible constructor — no DB, default EventHandler. */
     public EndGameController(List<Player> players, Dashboard dashboard,
                              DashBoardListener listener) {
-        this(players, dashboard, listener, new EventHandlerImpl());
+        this(players, dashboard, listener, new EventHandlerImpl(), new NoOpGameResultRepository());
     }
 
+    /** Backward-compatible constructor — no DB. */
     public EndGameController(List<Player> players, Dashboard dashboard,
                              DashBoardListener listener, EventHandler eventHandler) {
-        this.players      = players;
-        this.dashboard    = dashboard;
-        this.listener     = listener;
-        this.eventHandler = eventHandler;
+        this(players, dashboard, listener, eventHandler, new NoOpGameResultRepository());
+    }
+
+    /** Full constructor. */
+    public EndGameController(List<Player> players, Dashboard dashboard,
+                             DashBoardListener listener, EventHandler eventHandler,
+                             GameResultRepository resultRepository) {
+        this.players          = players;
+        this.dashboard        = dashboard;
+        this.listener         = listener;
+        this.eventHandler     = eventHandler;
+        this.resultRepository = resultRepository;
     }
 
     // ── Main action ───────────────────────────────────────────────────────
@@ -87,10 +100,10 @@ public class EndGameController {
                 .map(Player::getNickname)
                 .collect(Collectors.toList());
 
-        // Step 4: notify listener (fires GameStateController.onGameEnded → eventHandler)
+        // Step 4: notify listener (GameStateController.onGameEnded handles per-player events)
         listener.onGameEnded(finalScores);
 
-        // Step 5: broadcast winner summary (separate from the per-player score event)
+        // Step 5: broadcast authoritative GAME_ENDED with full score data (including food)
         List<Map<String, Object>> scoreList = new ArrayList<>();
         for (Map.Entry<Player, Integer> e : finalScores.entrySet()) {
             Map<String, Object> entry = new LinkedHashMap<>();
@@ -104,5 +117,21 @@ public class EndGameController {
         eventHandler.AddEvent("winners", winners);
         eventHandler.AddEvent("scores",  scoreList);
         eventHandler.SendAllEvents();
+
+        // Step 6: persist results and broadcast leaderboard
+        LocalDate today = LocalDate.now();
+        int playerCount = players.size();
+        for (Player p : players) {
+            resultRepository.save(new GameResult(
+                    p.getNickname(), p.getPrestige(), p.getFood(), today, playerCount));
+        }
+
+        List<LeaderboardEntryView> ranking = resultRepository.getRanking(playerCount);
+        if (!ranking.isEmpty()) {
+            eventHandler.AddEvent("event",       "LEADERBOARD_RESULT");
+            eventHandler.AddEvent("playerCount", playerCount);
+            eventHandler.AddEvent("entries",     ranking);
+            eventHandler.SendAllEvents();
+        }
     }
 }

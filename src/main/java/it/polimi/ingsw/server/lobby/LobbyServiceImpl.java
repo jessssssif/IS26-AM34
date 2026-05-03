@@ -3,6 +3,8 @@ package it.polimi.ingsw.server.lobby;
 import it.polimi.ingsw.game.controller.GameStateController;
 import it.polimi.ingsw.game.controller.phases.PreparationController;
 import it.polimi.ingsw.game.model.Player;
+import it.polimi.ingsw.server.db.GameResultRepository;
+import it.polimi.ingsw.server.db.NoOpGameResultRepository;
 import it.polimi.ingsw.server.network.*;
 import it.polimi.ingsw.shared.lobby.*;
 import it.polimi.ingsw.shared.protocol.RoomId;
@@ -36,15 +38,27 @@ public class LobbyServiceImpl implements LobbyService {
     private final ServerRoomDirectory      roomDirectory;
     private final LobbyView                lobbyView;
     private final ServerConnectionRegistry connectionRegistry;
+    private final GameResultRepository     resultRepository;
 
+    /** Backward-compatible constructor — no DB. */
     public LobbyServiceImpl(
             ServerRoomDirectory roomDirectory,
             LobbyView lobbyView,
             ServerConnectionRegistry connectionRegistry
     ) {
+        this(roomDirectory, lobbyView, connectionRegistry, new NoOpGameResultRepository());
+    }
+
+    public LobbyServiceImpl(
+            ServerRoomDirectory roomDirectory,
+            LobbyView lobbyView,
+            ServerConnectionRegistry connectionRegistry,
+            GameResultRepository resultRepository
+    ) {
         this.roomDirectory      = Objects.requireNonNull(roomDirectory,      "roomDirectory cannot be null");
         this.lobbyView          = Objects.requireNonNull(lobbyView,          "lobbyView cannot be null");
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry, "connectionRegistry cannot be null");
+        this.resultRepository   = Objects.requireNonNull(resultRepository,   "resultRepository cannot be null");
     }
 
     // ── LobbyService ───────────────────────────────────────────────────────
@@ -82,12 +96,11 @@ public class LobbyServiceImpl implements LobbyService {
     public void leaveRoom(String nickname, RoomId roomId) {
         GameRoomContext room = findRoomOrNotify(roomId, nickname);
         if (room == null) return;
-        List<String> playersBefore = room.getPlayers();
-        room.detachPlayer(nickname);
-        if (!playersBefore.contains(nickname)) {
+        if (!room.getPlayers().contains(nickname)) {
             lobbyView.notifyLobbyError(nickname, "Player is not in room " + roomId.value());
             return;
         }
+        room.detachPlayer(nickname);
         lobbyView.notifyRoomLeft(nickname, roomId);
         if (room.getPlayers().isEmpty() || !room.isOpen()) {
             roomDirectory.closeRoom(roomId);
@@ -162,7 +175,7 @@ public class LobbyServiceImpl implements LobbyService {
 
             // Create, wire and store the controller.
             GameStateController ctrl =
-                    new GameStateController(players, setup.dashboard, eventHandler);
+                    new GameStateController(players, setup.dashboard, eventHandler, resultRepository);
             roomDirectory.storeController(roomId, ctrl);
 
             System.out.println("[LobbyServiceImpl] Game launched for room " + roomId.value()

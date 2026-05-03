@@ -7,7 +7,8 @@ import java.io.Serial;
  */
 public record EndGameScoreView(
         String nickname,
-        int prestige
+        int prestige,
+        int food
 ) implements java.io.Serializable {
     @Serial
 

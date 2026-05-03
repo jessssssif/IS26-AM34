@@ -3,6 +3,8 @@ package it.polimi.ingsw.game.controller;
 import it.polimi.ingsw.game.controller.listener.EventHandler;
 import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
 import it.polimi.ingsw.game.controller.phases.*;
+import it.polimi.ingsw.server.db.GameResultRepository;
+import it.polimi.ingsw.server.db.NoOpGameResultRepository;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.Card;
@@ -78,15 +80,22 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
 
     /** Creates a controller with the default {@link EventHandlerImpl}. */
     public GameStateController(List<Player> players, Dashboard dashboard) {
-        this(players, dashboard, new EventHandlerImpl());
+        this(players, dashboard, new EventHandlerImpl(), new NoOpGameResultRepository());
+    }
+
+    /** Backward-compatible constructor without DB support. */
+    public GameStateController(List<Player> players, Dashboard dashboard,
+                               EventHandler eventHandler) {
+        this(players, dashboard, eventHandler, new NoOpGameResultRepository());
     }
 
     /**
-     * Full constructor.  Pass a custom {@link EventHandler} to wire the game
-     * to a real network transport (e.g. {@link it.polimi.ingsw.server.network.NetworkEventHandlerAdapter}).
+     * Full constructor. Pass a custom {@link EventHandler} to wire the game
+     * to a real network transport and a {@link GameResultRepository} to persist results.
      */
     public GameStateController(List<Player> players, Dashboard dashboard,
-                               EventHandler eventHandler) {
+                               EventHandler eventHandler,
+                               GameResultRepository resultRepository) {
         this.players      = players;
         this.dashboard    = dashboard;
         this.eventHandler = eventHandler;
@@ -97,7 +106,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         for (Player p : players) p.setListener(this);
 
         EndGameController endGameCtrl = new EndGameController(
-                players, dashboard, this, eventHandler);
+                players, dashboard, this, eventHandler, resultRepository);
 
         ChangeDashboardController dashboardRefresh = new ChangeDashboardController(
                 players, dashboard,
@@ -415,15 +424,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     @Override public void onGameEnded(Map<Player, Integer> finalScores) {
-        List<Map<String, Object>> scores = new ArrayList<>();
-        for (var e : finalScores.entrySet()) {
-            var m = new LinkedHashMap<String, Object>();
-            m.put("nickname", e.getKey().getNickname());
-            m.put("prestige", e.getValue());
-            scores.add(m);
-        }
-        eventHandler.AddEvent("event",  "GAME_ENDED");
-        eventHandler.AddEvent("scores", scores);
-        eventHandler.SendAllEvents();
+        // The authoritative GAME_ENDED event (with food + winners) is sent by
+        // EndGameController.handle() after this callback returns. Nothing to do here.
     }
 }

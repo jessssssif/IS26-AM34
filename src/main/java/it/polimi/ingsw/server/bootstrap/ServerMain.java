@@ -1,5 +1,8 @@
 package it.polimi.ingsw.server.bootstrap;
 
+import it.polimi.ingsw.server.db.GameResultRepository;
+import it.polimi.ingsw.server.db.NoOpGameResultRepository;
+import it.polimi.ingsw.server.db.SqlGameResultRepository;
 import it.polimi.ingsw.server.handler.rmi.RmiServerNetworkHandler;
 import it.polimi.ingsw.server.handler.tcp.TcpServerNetworkHandler;
 import it.polimi.ingsw.server.lobby.LobbyServiceImpl;
@@ -50,22 +53,30 @@ public final class ServerMain {
         boolean noTcp   = false;
         boolean noRmi   = false;
         String  rmiHost = null;
+        String  dbUrl   = null;
+        String  dbUser  = null;
+        String  dbPass  = null;
 
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
-                case "--tcp-port"  -> tcpPort = Integer.parseInt(args[++i]);
-                case "--rmi-port"  -> rmiPort = Integer.parseInt(args[++i]);
-                case "--tcp-only"  -> noRmi = true;
-                case "--rmi-only"  -> noTcp = true;
-                case "--rmi-host"  -> rmiHost = args[++i];
+                case "--tcp-port"   -> tcpPort = Integer.parseInt(args[++i]);
+                case "--rmi-port"   -> rmiPort = Integer.parseInt(args[++i]);
+                case "--tcp-only"   -> noRmi = true;
+                case "--rmi-only"   -> noTcp = true;
+                case "--rmi-host"   -> rmiHost = args[++i];
+                case "--db-url"     -> dbUrl  = args[++i];
+                case "--db-user"    -> dbUser = args[++i];
+                case "--db-password"-> dbPass = args[++i];
             }
         }
 
         ServerRoomDirectory      roomDir  = createRoomDirectory();
         ServerConnectionRegistry registry = createConnectionRegistry();
 
+        GameResultRepository resultRepository = createResultRepository(dbUrl, dbUser, dbPass);
+
         LobbyView    lobbyView    = new ServerLobbyViewAdapter(registry);
-        LobbyService lobbyService = createLobbyService(roomDir, lobbyView, registry);
+        LobbyService lobbyService = createLobbyService(roomDir, lobbyView, registry, resultRepository);
         ServerControllerApi ctrl  = createControllerApi(roomDir);
 
         if (!noTcp) { createTcpHandler(registry, lobbyService, ctrl).start(tcpPort); System.out.println("[Server] TCP port " + tcpPort); }
@@ -97,6 +108,46 @@ public final class ServerMain {
      * @param connectionRegistry required so that {@link LobbyServiceImpl#startRoom}
      *                           can wire the new GameStateController to the network.
      */
+    /**
+     * Creates the repository. CLI flags ({@code --db-url}, {@code --db-user},
+     * {@code --db-password}) override {@code config.properties}. If none of
+     * these are provided and {@code db.enabled=false} the no-op is returned.
+     */
+    public static GameResultRepository createResultRepository(
+            String dbUrlOverride, String dbUserOverride, String dbPassOverride) {
+        boolean enabled = Boolean.parseBoolean(
+                it.polimi.ingsw.game.utility.ConfigLoader.getString("db.enabled", "false"));
+        // CLI flags force the DB on even if config says disabled.
+        if (!enabled && dbUrlOverride == null) {
+            System.out.println("[Server] DB disabled — leaderboard will not be persisted.");
+            return new NoOpGameResultRepository();
+        }
+        String url  = dbUrlOverride  != null ? dbUrlOverride
+                : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.url",      "jdbc:mysql://localhost:3306/mesos");
+        String user = dbUserOverride != null ? dbUserOverride
+                : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.user",     "mesos");
+        String pass = dbPassOverride != null ? dbPassOverride
+                : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.password", "mesos");
+        System.out.println("[Server] DB enabled — " + url);
+        return new SqlGameResultRepository(url, user, pass);
+    }
+
+    /** Convenience overload used when no CLI overrides are needed. */
+    public static GameResultRepository createResultRepository() {
+        return createResultRepository(null, null, null);
+    }
+
+    public static LobbyService createLobbyService(
+            ServerRoomDirectory roomDirectory,
+            LobbyView lobbyView,
+            ServerConnectionRegistry connectionRegistry,
+            GameResultRepository resultRepository
+    ) {
+        return new LobbyServiceImpl(roomDirectory, lobbyView, connectionRegistry, resultRepository);
+    }
+
+    /** @deprecated Use {@link #createLobbyService(ServerRoomDirectory, LobbyView, ServerConnectionRegistry, GameResultRepository)} */
+    @Deprecated
     public static LobbyService createLobbyService(
             ServerRoomDirectory roomDirectory,
             LobbyView lobbyView,

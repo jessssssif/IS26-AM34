@@ -48,7 +48,7 @@ Use `mvn test` frequently during development, and run `mvn package` before openi
 ### Running the server
 
 ```bash
-# defaults: TCP on 12345 + RMI on 1099
+# defaults: TCP on 12345 + RMI on 1099, DB disabled
 mvn exec:java -Pserver
 
 # custom ports
@@ -59,7 +59,28 @@ mvn exec:java -Pserver -Dexec.args="--tcp-only"
 
 # RMI only
 mvn exec:java -Pserver -Dexec.args="--rmi-only"
+
+# with DB leaderboard (MySQL)
+mvn exec:java -Pserver -Dexec.args="--db-url jdbc:mysql://localhost:3306/mesos --db-user mesos --db-password mesos"
+
+# with DB leaderboard (PostgreSQL)
+mvn exec:java -Pserver -Dexec.args="--db-url jdbc:postgresql://localhost:5432/mesos --db-user mesos --db-password mesos"
 ```
+
+#### Server flag reference
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--tcp-port N` | `12345` | TCP listen port |
+| `--rmi-port N` | `1099` | RMI registry port |
+| `--rmi-host H` | auto | Override advertised RMI IP |
+| `--tcp-only` | — | Disable RMI handler |
+| `--rmi-only` | — | Disable TCP handler |
+| `--db-url U` | from config | JDBC URL (also enables DB if omitted from config) |
+| `--db-user U` | from config | DB username |
+| `--db-password P` | from config | DB password |
+
+> **NB:** Replace `localhost` with the actual IP address of the machine running the database. `--db-user` and `--db-password` must match the credentials configured on that machine's MySQL/PostgreSQL installation.
 
 On startup the server prints the address it will advertise to RMI clients:
 ```
