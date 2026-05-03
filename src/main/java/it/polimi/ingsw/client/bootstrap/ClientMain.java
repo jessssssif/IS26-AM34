@@ -138,10 +138,19 @@ public final class ClientMain {
             ClientModel gameModel,
             ClientLobbyController lobbyController
     ) {
+        ClientController gameController = null;
+
         while (true) {
             String line = cli.readLine("> ");
             if (line.isBlank()) {
                 continue;
+            }
+
+            // Lifecycle: destroy when room is gone; create once when game begins.
+            if (lobbyModel.getCurrentRoom() == null) {
+                gameController = null;
+            } else if (lobbyModel.isCurrentRoomInGame() && gameController == null) {
+                gameController = createGameController(networkHandler, gameModel, lobbyModel.getCurrentRoom());
             }
 
             String[] parts = line.trim().split("\\s+");
@@ -168,7 +177,7 @@ public final class ClientMain {
                 }
 
                 if (lobbyModel.isCurrentRoomInGame()) {
-                    handleGameCommand(view, networkHandler, lobbyModel, gameModel, parts);
+                    handleGameCommand(view, gameController, parts);
                 } else {
                     handleLobbyCommand(view, lobbyModel, lobbyController, parts);
                 }
@@ -222,17 +231,9 @@ public final class ClientMain {
 
     private static void handleGameCommand(
             ClientView view,
-            ClientNetworkHandler networkHandler,
-            ClientLobbyModel lobbyModel,
-            ClientModel gameModel,
+            ClientController gameController,
             String[] parts
     ) {
-        RoomId roomId = lobbyModel.getCurrentRoom();
-        if (roomId == null) {
-            throw new IllegalArgumentException("No active room.");
-        }
-
-        ClientController gameController = createGameController(networkHandler, gameModel, roomId);
         String command = parts[0].toLowerCase(Locale.ROOT);
 
         switch (command) {
