@@ -106,6 +106,7 @@ public class RmiClientNetworkHandler extends UnicastRemoteObject
     public synchronized void disconnect() {
         if (!connected.getAndSet(false)) return;
 
+        String disconnectedNickname = nickname;
         try {
             if (server != null && nickname != null) server.unregisterClient(nickname); }
         catch (RemoteException ignored) {}
@@ -113,7 +114,7 @@ public class RmiClientNetworkHandler extends UnicastRemoteObject
         nickname = null;
         callbackExecutor.shutdownNow();
         heartbeatReceiver.shutdownNow();
-        System.out.println("[RMI Client] Disconnected from " + nickname);
+        System.out.println("[RMI Client] Disconnected from " + disconnectedNickname);
     }
 
     @Override

@@ -95,7 +95,6 @@ public class TcpClientNetworkHandler implements ClientNetworkHandler {
             throw new IllegalStateException("TCP client is not connected");
         }
         output.println(codec.encodeRequest(request));
-        output.flush();
     }
 
     @Override

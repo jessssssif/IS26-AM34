@@ -48,6 +48,7 @@ public class TcpClientSession implements ClientEventSink {
 
     private Thread     readThread;
     private volatile boolean running;
+    private final java.util.concurrent.atomic.AtomicBoolean closeHookFired = new java.util.concurrent.atomic.AtomicBoolean(false);
 
     private final AtomicLong lastPongTime = new AtomicLong(System.currentTimeMillis());
     private ScheduledFuture<?> heartbeatTask;
@@ -125,7 +126,7 @@ public class TcpClientSession implements ClientEventSink {
             // Normal on socket close or client disconnect.
         } finally {
             close();
-            if (closeHook != null) closeHook.run();
+            fireCloseHook();
         }
     }
 
@@ -136,7 +137,7 @@ public class TcpClientSession implements ClientEventSink {
             if (System.currentTimeMillis() - lastPongTime.get() > PONG_TIMEOUT_MS) {
                 System.err.println("[Heartbeat] Timeout for " + connectionId.value());
                 close();
-                if (closeHook != null) closeHook.run();
+                fireCloseHook();
             } else {
                 pushEvent(new NetworkEvent("PING", null, null, Map.of()));
             }
@@ -157,6 +158,12 @@ public class TcpClientSession implements ClientEventSink {
     }
 
     // ── Lifecycle ──────────────────────────────────────────────────────────
+
+    private void fireCloseHook() {
+        if (closeHook != null && closeHookFired.compareAndSet(false, true)) {
+            closeHook.run();
+        }
+    }
 
     public void close() {
         if (!running) return;
