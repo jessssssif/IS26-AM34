@@ -1,6 +1,4 @@
 package it.polimi.ingsw.client.view.gui;
-
-import it.polimi.ingsw.client.JavaFXApp;
 import it.polimi.ingsw.client.bootstrap.ClientMain;
 import it.polimi.ingsw.client.handler.ClientEventDispatcher;
 import it.polimi.ingsw.client.handler.ClientNetworkHandler;

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox alignment="CENTER" spacing="15.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="it.polimi.ingsw.client.view.gui.LobbySceneController">
+
+    <padding>
+        <Insets bottom="20.0" left="30.0" right="30.0" top="20.0" />
+    </padding>
+
+    <Label style="-fx-font-size: 28px; -fx-font-weight: bold;" text="Game Lobby" />
+    <Label text="Select a room to join or create a new one." />
+
+    <ListView fx:id="roomListView" prefHeight="300.0" prefWidth="450.0" />
+
+    <HBox alignment="CENTER" spacing="20.0">
+        <Button mnemonicParsing="false" onAction="#handleRefresh" text="Refresh List" />
+        <Button mnemonicParsing="false" onAction="#handleCreateRoom" text="Create New Room" />
+    </HBox>
+
+    <HBox alignment="CENTER" spacing="20.0">
+        <Button mnemonicParsing="false" onAction="#handleJoinRoom" style="-fx-base: #4CAF50; -fx-text-fill: white; -fx-font-weight: bold;" text="Join Selected Room" />
+        <Button mnemonicParsing="false" onAction="#handleBack" style="-fx-base: #f44336; -fx-text-fill: white;" text="Back" />
+    </HBox>
+
+</VBox>
