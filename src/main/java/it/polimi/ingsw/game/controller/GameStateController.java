@@ -49,10 +49,10 @@ import java.util.*;
  * In-game commands ({@code handleCardPick}, etc.) catch every expected
  * exception internally and report errors to the client via the
  * {@link EventHandler} (EventHandler.AddEvent → SendAllEvents →
- * NetworkEventHandlerAdapter → ServerVirtualView → pushEvent).
+ * GameEventBroadcaster → MatchEventBroadcaster → pushEvent).
  * Nothing is propagated to the network layer.
  * Unexpected exceptions in the TCP read loop are caught by
- * {@link it.polimi.ingsw.server.handler.tcp.TcpClientSession}, which
+ * {@link it.polimi.ingsw.server.transport.tcp.TcpClientSession}, which
  * sends an ERROR event and keeps the session alive.
  * <h3>OfferCard / Card resolution</h3>
  * The TCP client sends only an index (tileIndex) or a name (cardName) to keep
@@ -154,7 +154,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     /**
      * Resolves the real {@link Card} reference from the dashboard rows before
      * delegating to the phase controller.* When the TCP handler sends only a {@code cardName}, it creates a
-     * {@link it.polimi.ingsw.server.handler.tcp.CardStub} carrying just the
+     * {@link it.polimi.ingsw.server.middleware.CardStub} carrying just the
      * name.  This method replaces the stub with the actual card in the row.
      */
     @Override

@@ -2,6 +2,7 @@ package it.polimi.ingsw.server.network;
 
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
+import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 
@@ -15,12 +16,32 @@ import java.util.Set;
 
 /**
  * Registry for active connections, nicknames, and room bindings.
+ *
+ * <h3>Identity model</h3>
+ * <p>The <strong>connection</strong> is the primary identifier: each
+ * open client (TCP socket or RMI callback) has a unique
+ * {@link ConnectionId} for its entire lifetime, and most operations
+ * key on it.
+ *
+ * <p>The <strong>nickname</strong> is a per-connection label and is
+ * <em>not</em> globally unique: two connections may carry the same
+ * nickname at the same time (e.g. two devices logged in as "alice",
+ * each playing in a different room). The only uniqueness rule on
+ * nicknames is enforced one level up by
+ * {@link GameRoomContext#attachPlayer(String)}, which rejects two
+ * players with the same canonical nickname inside the <em>same</em>
+ * room.
+ *
+ * <p>To support that model, {@code byNickname} is a multi-valued map
+ * from canonical nickname to the set of currently registered
+ * connections. Lookups by nickname must therefore disambiguate by
+ * room — see {@link #getSinkInRoom(String, RoomId)}.
  */
 public class ServerConnectionRegistry {
 
     private final Map<ConnectionId, ConnectionEntry> byConnectionId = new HashMap<>();
-    private final Map<String, ConnectionId> byNickname = new HashMap<>();
-    private final Map<RoomId, Set<String>> roomMembers = new HashMap<>();
+    private final Map<String, Set<ConnectionId>> byNickname = new HashMap<>();
+    private final Map<RoomId, Set<ConnectionId>> byRoomId = new HashMap<>();
 
     public ServerConnectionRegistry() {
     }
@@ -39,13 +60,14 @@ public class ServerConnectionRegistry {
                 throw new IllegalArgumentException("Connection already registered: " + connectionId.value());
             }
             String normalizedNickname = normalizeOptionalNickname(nickname);
-            if (normalizedNickname != null && byNickname.containsKey(normalizedNickname)) {
-                throw new IllegalArgumentException("Nickname already in use: " + normalizedNickname);
-            }
+            // No global "nickname already in use" check: see the class
+            // javadoc — two devices may legitimately register as the
+            // same nickname at the same time.
             ConnectionEntry entry = new ConnectionEntry(connectionId, normalizedNickname, sink, transportType);
             byConnectionId.put(connectionId, entry);
             if (normalizedNickname != null) {
-                byNickname.put(normalizedNickname, connectionId);
+                byNickname.computeIfAbsent(normalizedNickname, k -> new HashSet<>())
+                        .add(connectionId);
             }
         }
     }
@@ -60,10 +82,10 @@ public class ServerConnectionRegistry {
                 return;
             }
             if (entry.nickname != null) {
-                byNickname.remove(entry.nickname, connectionId);
-                if (entry.roomId != null) {
-                    removeFromRoom(entry.nickname, entry.roomId);
-                }
+                removeFromMultiMap(byNickname, entry.nickname, connectionId);
+            }
+            if (entry.roomId != null) {
+                removeFromMultiMap(byRoomId, entry.roomId, connectionId);
             }
         }
     }
@@ -75,66 +97,49 @@ public class ServerConnectionRegistry {
             if (entry == null) {
                 throw new IllegalArgumentException("Unknown connection: " + connectionId.value());
             }
-            ConnectionId existing = byNickname.get(normalizedNickname);
-            if (existing != null && !existing.equals(connectionId)) {
-                throw new IllegalArgumentException("Nickname already in use: " + normalizedNickname);
-            }
-
             String oldNickname = entry.nickname;
+            if (oldNickname != null && oldNickname.equals(normalizedNickname)) {
+                return; // idempotent: nothing to do
+            }
+            // No "nickname already in use" check, mirroring register(): the
+            // multi-map allows multiple connections per nickname.
             if (oldNickname != null) {
-                byNickname.remove(oldNickname, connectionId);
+                removeFromMultiMap(byNickname, oldNickname, connectionId);
             }
-
             entry.nickname = normalizedNickname;
-            byNickname.put(normalizedNickname, connectionId);
-
-            if (entry.roomId != null) {
-                if (oldNickname != null) {
-                    removeFromRoom(oldNickname, entry.roomId);
-                }
-                roomMembers.computeIfAbsent(entry.roomId, unused -> new HashSet<>()).add(normalizedNickname);
-            }
+            byNickname.computeIfAbsent(normalizedNickname, k -> new HashSet<>())
+                    .add(connectionId);
         }
     }
 
-    public void bindRoom(String nickname, RoomId roomId) {
-        String normalizedNickname = requireNickname(nickname);
-        if (roomId == null) {
-            throw new IllegalArgumentException("roomId cannot be null");
-        }
+    /**
+     * Binds a connection to a room. Replaces the previous binding if
+     * the connection was already in another room.
+     */
+    public void bindRoom(ConnectionId connectionId, RoomId roomId) {
+        if (connectionId == null) throw new IllegalArgumentException("connectionId cannot be null");
+        if (roomId == null) throw new IllegalArgumentException("roomId cannot be null");
         synchronized (this) {
-            ConnectionId connectionId = byNickname.get(normalizedNickname);
-            if (connectionId == null) {
-                throw new IllegalArgumentException("Unknown nickname: " + normalizedNickname);
-            }
             ConnectionEntry entry = byConnectionId.get(connectionId);
             if (entry == null) {
-                throw new IllegalStateException("Connection not found for nickname: " + normalizedNickname);
+                throw new IllegalArgumentException("Unknown connection: " + connectionId.value());
             }
-
             if (entry.roomId != null && !entry.roomId.equals(roomId)) {
-                removeFromRoom(normalizedNickname, entry.roomId);
+                removeFromMultiMap(byRoomId, entry.roomId, connectionId);
             }
             entry.roomId = roomId;
-            roomMembers.computeIfAbsent(roomId, unused -> new HashSet<>()).add(normalizedNickname);
+            byRoomId.computeIfAbsent(roomId, k -> new HashSet<>()).add(connectionId);
         }
     }
 
-    public void unbindRoom(String nickname, RoomId roomId) {
-        String normalizedNickname = requireNickname(nickname);
-        if (roomId == null) {
-            return;
-        }
+    public void unbindRoom(ConnectionId connectionId, RoomId roomId) {
+        if (connectionId == null || roomId == null) return;
         synchronized (this) {
-            ConnectionId connectionId = byNickname.get(normalizedNickname);
-            if (connectionId == null) {
-                return;
-            }
             ConnectionEntry entry = byConnectionId.get(connectionId);
             if (entry == null || entry.roomId == null || !entry.roomId.equals(roomId)) {
                 return;
             }
-            removeFromRoom(normalizedNickname, roomId);
+            removeFromMultiMap(byRoomId, roomId, connectionId);
             entry.roomId = null;
         }
     }
@@ -146,40 +151,61 @@ public class ServerConnectionRegistry {
         }
     }
 
-    public Optional<ConnectionId> getConnectionId(String nickname) {
+    /**
+     * Returns the set of connection ids currently registered under
+     * the given nickname. Returns an empty set if the nickname is not
+     * registered.
+     */
+    public Set<ConnectionId> getConnectionIds(String nickname) {
         String normalizedNickname = normalizeOptionalNickname(nickname);
-        if (normalizedNickname == null) {
-            return Optional.empty();
-        }
+        if (normalizedNickname == null) return Set.of();
         synchronized (this) {
-            return Optional.ofNullable(byNickname.get(normalizedNickname));
+            Set<ConnectionId> ids = byNickname.get(normalizedNickname);
+            return ids == null ? Set.of() : Set.copyOf(ids);
         }
     }
 
-    public Optional<ClientEventSink> getSink(String nickname) {
-        String normalizedNickname = normalizeOptionalNickname(nickname);
-        if (normalizedNickname == null) {
-            return Optional.empty();
-        }
+    /** Returns the sink for a specific connection, by id (no nickname disambiguation needed). */
+    public Optional<ClientEventSink> getSink(ConnectionId connectionId) {
+        if (connectionId == null) return Optional.empty();
         synchronized (this) {
-            ConnectionId connectionId = byNickname.get(normalizedNickname);
-            if (connectionId == null) {
-                return Optional.empty();
-            }
             ConnectionEntry entry = byConnectionId.get(connectionId);
             return entry == null ? Optional.empty() : Optional.of(entry.sink);
         }
     }
 
-    public List<ClientEventSink> getRoomSinks(RoomId roomId) {
+    /**
+     * Returns the sink for the connection registered under the given
+     * nickname <em>inside the given room</em>. The combination
+     * (nickname, roomId) is unique because of
+     * {@link GameRoomContext#attachPlayer}.
+     */
+    public Optional<ClientEventSink> getSinkInRoom(String nickname, RoomId roomId) {
+        String normalizedNickname = normalizeOptionalNickname(nickname);
+        if (normalizedNickname == null || roomId == null) return Optional.empty();
         synchronized (this) {
-            Set<String> nicknames = roomMembers.get(roomId);
-            if (nicknames == null || nicknames.isEmpty()) {
-                return List.of();
+            Set<ConnectionId> ids = byNickname.get(normalizedNickname);
+            if (ids == null) return Optional.empty();
+            for (ConnectionId id : ids) {
+                ConnectionEntry entry = byConnectionId.get(id);
+                if (entry != null && roomId.equals(entry.roomId)) {
+                    return Optional.of(entry.sink);
+                }
             }
-            List<ClientEventSink> sinks = new ArrayList<>();
-            for (String nickname : nicknames) {
-                getSink(nickname).ifPresent(sinks::add);
+            return Optional.empty();
+        }
+    }
+
+    /** Returns the sinks for every connection currently bound to the given room. */
+    public List<ClientEventSink> getRoomSinks(RoomId roomId) {
+        if (roomId == null) return List.of();
+        synchronized (this) {
+            Set<ConnectionId> ids = byRoomId.get(roomId);
+            if (ids == null || ids.isEmpty()) return List.of();
+            List<ClientEventSink> sinks = new ArrayList<>(ids.size());
+            for (ConnectionId id : ids) {
+                ConnectionEntry entry = byConnectionId.get(id);
+                if (entry != null) sinks.add(entry.sink);
             }
             return sinks;
         }
@@ -187,7 +213,7 @@ public class ServerConnectionRegistry {
 
     public List<ClientEventSink> getAllSinks() {
         synchronized (this) {
-            List<ClientEventSink> sinks = new ArrayList<>();
+            List<ClientEventSink> sinks = new ArrayList<>(byConnectionId.size());
             for (ConnectionEntry entry : byConnectionId.values()) {
                 sinks.add(entry.sink);
             }
@@ -195,38 +221,29 @@ public class ServerConnectionRegistry {
         }
     }
 
-    private void removeFromRoom(String nickname, RoomId roomId) {
-        Set<String> members = roomMembers.get(roomId);
-        if (members == null) {
-            return;
-        }
-        members.remove(nickname);
-        if (members.isEmpty()) {
-            roomMembers.remove(roomId);
-        }
+    // ── helpers ───────────────────────────────────────────────────────
+
+    private static <K, V> void removeFromMultiMap(Map<K, Set<V>> map, K key, V value) {
+        Set<V> bucket = map.get(key);
+        if (bucket == null) return;
+        bucket.remove(value);
+        if (bucket.isEmpty()) map.remove(key);
     }
 
     private static String requireNickname(String nickname) {
-        if (nickname == null || nickname.isBlank()) {
-            throw new IllegalArgumentException("nickname cannot be blank");
-        }
-        return nickname;
+        return IdentityNormalizer.normalizeNickname(nickname);
     }
 
     private static String normalizeOptionalNickname(String nickname) {
-        if (nickname == null) {
-            return null;
-        }
-        if (nickname.isBlank()) {
-            throw new IllegalArgumentException("nickname cannot be blank");
-        }
-        return nickname;
+        return IdentityNormalizer.normalizeOptionalNickname(nickname);
     }
 
     private static final class ConnectionEntry {
+        @SuppressWarnings("unused") // kept for diagnostics / introspection
         private final ConnectionId connectionId;
         private String nickname;
         private final ClientEventSink sink;
+        @SuppressWarnings("unused") // kept for diagnostics / introspection
         private final TransportType transportType;
         private RoomId roomId;
 

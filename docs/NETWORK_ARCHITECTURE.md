@@ -1,107 +1,407 @@
-# MESOS Network Architecture
+# MESOS Network & Middleware Architecture
 
-This document provides a comprehensive technical overview of the networking engine powering the MESOS digital board game. Designed for extensibility and robustness, the architecture supports multi-transport communication, real-time game state synchronization, and strict separation of concerns.
-
----
-
-## 1. Architectural Philosophy
-
-The MESOS networking layer is built upon four core pillars:
-
-1.  **Transport Agnosticism:** The application logic is decoupled from the underlying transport protocol (TCP or RMI). Switching or adding transports requires zero changes to the game or lobby logic.
-2.  **Event-Driven Communication:** The server pushes state updates to clients via a "Virtual View" pattern, ensuring all participants receive timely notifications of game events.
-3.  **Strict MVC Separation:** The client-side is divided into a lightweight View (CLI or GUI), a local Model (state cache), and a Controller that routes network commands.
-4.  **Scalable Room Management:** A centralized lobby system manages game lifecycles, from room creation and player matchmaking to active match orchestration.
+This document describes the layering of the MESOS networking stack — what
+each class does, who it talks to, and how to find your way around the
+package tree.
 
 ---
 
-## 2. System Overview
+## 1. Architectural Pillars
 
-MESOS employs a classic **Client-Server** architecture. The server acts as the "Source of Truth" for game logic, while clients provide an interface for user interaction and visualization.
+1. **Transport agnosticism.** Game logic never sees a socket or an RMI
+   stub. Both transports produce the same `NetworkRequest` envelopes for
+   the server and consume the same `NetworkEvent` envelopes from it.
+2. **Single-source dispatch.** The server has exactly one place where an
+   action string (`PICK_CARD`, `MARK_READY`, …) is mapped to a domain
+   call, and one place where payload fields are coerced to typed values.
+   Both transports go through it: `server.middleware.ServerRequestDispatcher`.
+3. **Symmetric client middleware.** The CLI and the GUI never construct
+   an envelope by hand. They call typed methods on a `ServerProxy`; the
+   transport-specific subclass writes the envelope. The methods called
+   are identical for TCP and RMI.
+4. **No payload duplicates.** Identity fields (`nickname`, `roomId`)
+   live on the envelope and only on the envelope. The payload map
+   carries action-specific data and nothing else.
+5. **Case-insensitive identifiers.** Nicknames and room ids are
+   normalised through `IdentityNormalizer` so `Alice` and `alice` are
+   treated as the same player; `R-1` and `r-1` as the same room.
 
-### High-Level Component Map
+---
+
+## 2. Naming Conventions
+
+The codebase follows a strict suffix vocabulary so a class name tells
+you its **role** and the **direction** of communication at a glance.
+
+| Suffix             | Role                                                        | Examples                                                |
+| ------------------ | ----------------------------------------------------------- | ------------------------------------------------------- |
+| `*Transport`       | Low-level connection (socket / RMI stub)                    | `TcpClientTransport`, `RmiServerTransport`              |
+| `*Proxy`           | **Client-side** facade that calls the server                | `ServerProxy`, `TcpServerProxy`, `RmiServerProxy`       |
+| `*Service`         | **Server-side** facade for inbound commands                 | `LobbyService`, `LobbyServiceImpl`                      |
+| `*Dispatcher`      | Routes inbound requests to the right handler                | `ServerRequestDispatcher`                               |
+| `*Router`          | Routes inbound events to the right applier                  | `ClientEventRouter`                                     |
+| `*Broadcaster`     | **Server → clients** push surface (one-to-many)             | `LobbyEventBroadcaster`, `MatchEventBroadcaster`        |
+| `*EventApplier`    | **Client side**, applies incoming events to the local model | `ClientLobbyEventApplier`, `ClientMatchEventApplier`    |
+| `*Controller`      | Coordinates a slice of the model                            | `GameStateController`, `ClientMatchController`          |
+| `*Listener`        | Internal model-level callback                               | `DashBoardListener`, `PlayerListener`                   |
+
+The pair `LobbyView` / `VirtualView` keep their canonical Networked-MVC
+interface names. Their concrete server-side implementations follow the
+`*Broadcaster` convention so the intent ("emit events to many clients")
+is obvious from the class name.
+
+---
+
+## 3. Package Map
 
 ```text
 it.polimi.ingsw
-  ├── shared      # Protocol definitions, DTOs, and transport-agnostic interfaces
-  ├── server      # Connection handling, room management, and game orchestration
-  ├── client      # View implementations, event dispatching, and local state management
-  └── game        # Core domain logic (Model and State Controllers)
+├── shared
+│   ├── protocol     # NetworkRequest, NetworkEvent, RoomId, ConnectionId,
+│   │                # TransportType, ClientEventSink,
+│   │                # Action (enum of legal verbs),
+│   │                # IdentityNormalizer (case-insensitive rules)
+│   ├── middleware   # ServerProxy (interface)
+│   ├── lobby        # LobbyService + LobbyView (interfaces) and lobby DTOs
+│   ├── match        # ServerControllerApi + VirtualView (interfaces) and match DTOs
+│   └── transport    # Wire-format definitions:
+│       ├── tcp      #   TcpMessageCodec
+│       └── rmi      #   RemoteServerApi, RemoteClientCallback, RmiHeartbeatManager
+│
+├── client
+│   ├── bootstrap    # ClientMain
+│   ├── transport    # ClientTransport (interface), ClientEventRouter
+│   │   ├── tcp      #   TcpClientTransport
+│   │   └── rmi      #   RmiClientTransport
+│   ├── middleware   # AbstractServerProxy + TcpServerProxy + RmiServerProxy
+│   ├── lobby        # ClientLobbyController (interface),
+│   │                # DefaultClientLobbyController, ClientLobbyModel,
+│   │                # ClientLobbyEventApplier
+│   ├── match        # ClientMatchController (interface),
+│   │                # DefaultClientMatchController, ClientMatchModel,
+│   │                # ClientMatchEventApplier
+│   └── view         # CliClientView, ClientView
+│
+├── server
+│   ├── bootstrap    # ServerMain
+│   ├── transport    # ServerTransport (interface)
+│   │   ├── tcp      #   TcpServerTransport, TcpClientSession
+│   │   └── rmi      #   RmiServerTransport
+│   ├── middleware   # ServerRequestDispatcher, ServerExecutor, CardStub
+│   ├── network      # ServerConnectionRegistry, ServerRoomDirectory,
+│   │                # GameRoomContext  (cross-cutting infrastructure)
+│   ├── lobby        # LobbyServiceImpl, LobbyEventBroadcaster
+│   ├── match        # RoomScopedServerController,
+│   │                # MatchEventBroadcaster, GameEventBroadcaster
+│   └── db           # GameResultRepository + SQL/NoOp implementations
+│
+└── game             # Domain (model + phase controllers) — untouched
+                     # by networking
 ```
 
 ---
 
-## 3. The Communication Protocol
+## 4. Communication Flow
 
-All communication between client and server is encapsulated in two primary envelopes defined in `it.polimi.ingsw.shared.protocol`.
+### 4.1 Client → Server (a request)
 
-### 3.1 `NetworkRequest` (Client → Server)
-A standardized command envelope containing:
-- **Action:** The intended operation (e.g., `CREATE_ROOM`, `PICK_CARD`).
-- **Nickname:** Identity of the sender.
-- **RoomId:** Target identifier for room-scoped operations.
-- **Payload:** Command-specific data (JSON-compatible).
+```text
+View / CLI / GUI
+      │   calls typed methods (e.g. proxy.pickCard(...))
+      ▼
+client.middleware.{Tcp,Rmi}ServerProxy
+      │   builds a NetworkRequest envelope
+      │   (using Action enum constants — never raw strings)
+      ▼
+client.transport.{tcp,rmi}.{Tcp,Rmi}ClientTransport
+      │   writes the envelope to the wire
+      ▼
+─────────────────────────  network  ─────────────────────────
+      │
+      ▼
+server.transport.{tcp,rmi}.{Tcp,Rmi}ServerTransport
+      │   reads the envelope, resolves the nickname
+      ▼
+server.middleware.ServerRequestDispatcher
+      │   1) parses the verb against the Action enum
+      │      → unknown verb rejected with ERROR event
+      │   2) validates required envelope/payload fields
+      │      → missing field rejected with ERROR event
+      │   3) submits to ServerExecutor (shared thread pool)
+      │   4) dispatches to lobby or match service
+      ▼
+server.lobby.LobbyServiceImpl                 (lobby actions)
+      OR
+server.match.RoomScopedServerController       (match actions)
+      │   acquires per-room monitor and delegates
+      ▼
+game.controller.GameStateController           (the domain)
+```
 
-### 3.2 `NetworkEvent` (Server → Client)
-An asynchronous notification envelope containing:
-- **EventType:** The nature of the update (e.g., `TURN_STARTED`, `PLAYER_JOINED`).
-- **Recipient:** Target nickname (null for broadcasts).
-- **Payload:** Typed Data Transfer Objects (DTOs) representing the new state.
+The path is symmetric for both transports — TCP and RMI travel through
+the same `ServerProxy` interface and end up at the same dispatcher. The
+**methods called are identical**; only the wire format differs.
+
+### 4.2 Server → Client (an event)
+
+```text
+game.controller.GameStateController            (the domain)
+      │   emits events through the EventHandler
+      ▼
+server.match.GameEventBroadcaster              (translates to NetworkEvent)
+      │   invokes …
+      ▼
+server.match.MatchEventBroadcaster             (in-game) — implements
+       OR                                        VirtualView
+server.lobby.LobbyEventBroadcaster             (lobby) — implements
+                                                 LobbyView
+      │   calls ClientEventSink.pushEvent(...)
+      ▼
+server.network.ServerConnectionRegistry        (resolves recipient sinks)
+      │
+      ▼
+─────────────────────────  network  ─────────────────────────
+      │
+      ▼
+client.transport.{tcp,rmi}.{Tcp,Rmi}ClientTransport
+      │   pushes the NetworkEvent up to its sink
+      ▼
+client.transport.ClientEventRouter
+      │   classifies by event type
+      ▼
+client.{lobby,match}.{Client*EventApplier}
+      │   updates the local model
+      ▼
+View re-renders
+```
 
 ---
 
-## 4. Server-Side Architecture
+## 5. Wire Protocol
 
-The server handles high-level coordination through several specialized components:
+### 5.1 `NetworkRequest` (client → server)
 
-### 4.1 Connection Registry
-The `ServerConnectionRegistry` tracks all active sessions. It maps logical identities (Nicknames) to physical transport sinks (`ClientEventSink`), allowing the server to push events to specific players regardless of whether they are connected via TCP or RMI.
+```text
+{ action, nickname, roomId, payload }
+```
 
-### 4.2 Room Management
-- **`ServerRoomDirectory`:** Manages the global list of active and pending game rooms.
-- **`GameRoomContext`:** Encapsulates the runtime state of a single room, including player readiness, host status, and the transition from Lobby to Game mode.
+- `action` — verb. The legal set is the
+  `it.polimi.ingsw.shared.protocol.Action` enum; the dispatcher rejects
+  unknown verbs with `Protocol error: unknown action ...`.
+- `nickname` — sender identity, bound to the connection on first use.
+  Normalised to lower-case by the proxy at `connect()` time; the server
+  treats `Alice`, `ALICE`, and `alice` as the same player.
+- `roomId` — target room for room-scoped commands; `null` for the
+  lobby. Also case-insensitive (normalised in `RoomId`'s canonical
+  constructor).
+- `payload` — JSON-compatible map carrying **only action-specific
+  fields**. `nickname` and `roomId` are never repeated here.
 
-### 4.3 Virtual View
-The `ServerVirtualView` is a key architectural bridge. It implements the `VirtualView` interface, converting internal game engine events into `NetworkEvent` envelopes and dispatching them to the correct recipients.
+### 5.2 `NetworkEvent` (server → client)
+
+```text
+{ eventType, recipientNickname, roomId, payload }
+```
+
+- `eventType` — verb of the notification.
+- `recipientNickname` — set for unicast; `null` for broadcasts.
+- `roomId` — set for room-scoped events; the client router reads it
+  here, never from the payload.
+- `payload` — typed DTOs or primitives.
+
+The "no duplicates" rule is enforced **by construction** in
+`AbstractServerProxy` (client side) and respected by every
+`*Broadcaster` (server side).
+
+### 5.3 The `Action` enum — single source of truth
+
+`shared.protocol.Action` catalogues every legal client → server verb,
+each with three pieces of metadata:
+
+| Property                | Purpose                                              |
+| ----------------------- | ---------------------------------------------------- |
+| `scope` (`LOBBY`/`MATCH`) | Which service handles it on the server             |
+| `requiresRoomId`        | Whether the envelope must carry `roomId`             |
+| `requiredPayloadKeys`   | Names of the payload fields the verb cannot do without |
+
+The dispatcher's `Action.fromWire(String)` and `action.validate(request)`
+are the gatekeepers: nothing reaches `LobbyService` or
+`ServerControllerApi` unless the verb exists and the request is
+well-formed.
+
+The current verbs are `CREATE_ROOM`, `JOIN_ROOM`, `LEAVE_ROOM`,
+`MARK_READY`, `START_ROOM`, `LIST_OPEN_ROOMS` (lobby);
+`COLOR_CHOICE`, `PLACE_TOTEM`, `PICK_CARD`, `EXTRA_CARD_PICK`,
+`END_TURN`, `SKIP_EXTRA_TURN` (match).
+
+> Adding a new verb means editing one file. Both sides stay in sync
+> because the client uses `Action.PICK_CARD.wire()` to build envelopes
+> and the server uses `Action.fromWire(action.wire())` to parse them.
 
 ---
 
-## 5. Client-Side Architecture
+## 6. Identity Rules
 
-The client is designed to be "thin," delegating most logic to the server while maintaining a responsive local state.
+Both nicknames and room ids in MESOS are **case-insensitive** and
+**whitespace-trimmed**. The single source of truth for the rules is
+`shared.protocol.IdentityNormalizer`.
 
-### 5.1 Event Dispatcher
-The `ClientEventDispatcher` acts as the entry point for all incoming server events. It identifies whether an event pertains to the Lobby or an active Match and routes it to the corresponding **View Adapter**.
+### 6.1 Where the rule is enforced
 
-### 5.2 View Adapters
-Adapters (Lobby and Match) implement the shared interface contracts. Their role is to:
-1. Update the local `ClientModel` (cache).
-2. Trigger a re-render of the `ClientView` (UI).
+- **`RoomId(String)`** — the record's canonical constructor passes the
+  value through `IdentityNormalizer.normalizeRoomId(...)`. As a
+  consequence the auto-generated `equals`/`hashCode` (built from the
+  field) become case-insensitive **by construction**:
+  `new RoomId("R-1").equals(new RoomId("r-1"))`.
+- **`ServerConnectionRegistry`** — every `register` / `bindNickname` /
+  `getSink` / lookup runs the input through
+  `IdentityNormalizer.normalizeNickname(...)` before touching its
+  internal maps.
+- **`GameRoomContext`** — `attachPlayer`, `detachPlayer`, and
+  `setPlayerReady` normalise their input.
+- **`AbstractServerProxy`** — `setNickname` normalises at `connect()`
+  time, so what travels on the wire is already canonical.
+- **`Action.fromWire(String)`** — already case-insensitive (trims and
+  upper-cases before lookup).
 
-### 5.3 Decoupled Views
-The `ClientView` interface allows for multiple UI implementations. Currently, a `CliClientView` is provided, but the architecture is ready for a JavaFX-based GUI without modifications to the networking or logic layers.
+### 6.2 Uniqueness invariants
+
+There is exactly **one** uniqueness rule on nicknames:
+
+**Unique nicknames inside a room.** Enforced by
+`GameRoomContext.attachPlayer`: when a player is being attached to a
+room, the room rejects the operation if a player with the same
+canonical nickname is already attached. This is the only constraint
+on nicknames in the system.
+
+What this rule does **not** say:
+
+- A nickname is **not globally unique**. Two connections may register
+  with the same nickname at the same time. `ServerConnectionRegistry`
+  stores `byNickname` as a `Map<String, Set<ConnectionId>>` and never
+  rejects a duplicate registration.
+- A player is **not** restricted to a single room. The same nickname
+  may join several rooms simultaneously, as long as each room sees a
+  distinct connection. The intended use case is two devices logged in
+  with the same display name, each playing in its own match.
+
+Because the same nickname can map to multiple connections, the
+registry exposes two scoped lookups:
+
+- `getSink(ConnectionId)` — for unicast lobby responses (e.g.
+  `ROOM_LIST`) addressed to the specific connection that asked.
+- `getSinkInRoom(nickname, roomId)` — for in-game unicast: combined
+  with the per-room uniqueness rule, the pair (nickname, roomId) is
+  globally unique, and `MatchEventBroadcaster.sendTo` uses this to
+  resolve the recipient.
+
+`LobbyEventBroadcaster.unicast` instead pushes to *all* connections
+that share a nickname — a lobby-level error like "you cannot create
+this room" is meant to reach every device the user is logged in with.
 
 ---
 
-## 6. Transport Layer Implementations
+## 7. Server-Side Concurrency
 
-MESOS supports two transport mechanisms concurrently, enabling flexibility in different network environments.
+### 7.1 Shared executor
 
-### 6.1 RMI (Remote Method Invocation)
-- **Advantages:** Native Java object serialization, simplified method-call semantics.
-- **Implementation:** Uses `RemoteServerApi` and `RemoteClientCallback` for bidirectional communication.
+`ServerExecutor` exposes a single fixed pool (default 20 daemon
+workers). **Both** TCP and RMI transports submit incoming requests to
+it via `ServerRequestDispatcher.submitAsync(...)`. This means:
 
-### 6.2 TCP (Transmission Control Protocol)
-- **Advantages:** High compatibility, lower overhead.
-- **Implementation:** Uses a custom `TcpMessageCodec` to serialize protocol envelopes into JSON-line format over persistent socket connections.
+- The TCP read loop in `TcpClientSession` never blocks on game logic.
+- A slow `LobbyServiceImpl.startRoom` (which loads JSON, builds the
+  dashboard, creates the controller) does not stall the next read from
+  the same client.
+
+### 7.2 Per-room locking
+
+Match actions go through `RoomScopedServerController`, which resolves
+the player's `GameStateController` and acquires its monitor before
+delegating. With the shared pool, two players from the same room can
+land on different worker threads concurrently; the phase controllers
+underneath keep mutable per-round state and would race without an
+external lock. Synchronising on the controller instance is the
+smallest change that makes those mutators safe without touching every
+phase class. Different rooms still progress in parallel because each
+room owns its own controller monitor.
+
+### 7.3 Atomic lobby transitions
+
+`LobbyServiceImpl.startRoom` and `leaveRoom` wrap their multi-step
+state transitions in `synchronized (room)` blocks so a concurrent
+request cannot invalidate the precondition between the check and the
+action. Per-method synchronisation inside `GameRoomContext` is
+preserved for the remaining single-step operations.
+
+### 7.4 Connection registry
+
+`ServerConnectionRegistry` uses coarse `synchronized(this)` for every
+mutator and getter. This is appropriate at the project's scale:
+contention is dominated by network I/O latency, and the locked region
+is extremely short.
 
 ---
 
-## 7. Lifecycle & Flow
+## 8. Match Lifecycle
 
-### 7.1 Match Lifecycle
-1. **Lobby Phase:** Players connect, list rooms, and join a session. The `LobbyService` manages player readiness.
-2. **Initialization:** Once the host starts the game, the server instantiates a `GameStateController` and binds it to the `GameRoomContext`.
-3. **Game Phase:** Clients submit actions via `ServerControllerApi`. The server validates moves and broadcasts updates via `VirtualView`.
-4. **Teardown:** Upon game completion, results are calculated, and the room is closed or returned to the lobby state.
+1. **Connect.** Client builds a `ServerProxy` for the chosen transport
+   and calls `proxy.connect(host, port, nickname)`.
+2. **Lobby.** `proxy.listOpenRooms()`, then either `createRoom()` or
+   `joinRoom()`. Lifecycle events (`ROOM_CREATED`, `ROOM_JOINED`,
+   `ROOM_READY_CHANGED`, …) flow back through the dispatcher and update
+   the local `ClientLobbyModel`.
+3. **Start.** When the host calls `startRoom()`, `LobbyServiceImpl`
+   makes the lobby→in-game transition atomic on the room monitor,
+   instantiates `PreparationController` and `GameStateController`,
+   wires them to a `GameEventBroadcaster`, and stores the controller
+   in the room directory.
+4. **Match.** Each player action goes through the proxy → dispatcher →
+   `RoomScopedServerController` (which acquires the per-room
+   controller monitor) → phase controller. Notifications come back
+   through `MatchEventBroadcaster` → `ClientEventSink` →
+   `ClientEventRouter`.
+5. **Teardown.** `EndGameController` emits `GAME_ENDED`; the client
+   transitions to its `GAME_ENDED` state and the room is removed by
+   `closeRoom`.
 
+---
+
+## 9. Adding a New Transport
+
+The middleware layer makes this almost mechanical:
+
+1. Implement `server.transport.ServerTransport`. Decode incoming bytes
+   into a `NetworkRequest`, then call
+   `dispatcher.submitAsync(nickname, MyTransportType, request, errorSink)`.
+   Encode outbound `NetworkEvent`s by registering a `ClientEventSink`
+   with the connection registry.
+2. Implement a low-level `client.transport.ClientTransport` for the
+   client side (read loop + write sink).
+3. Add a `client.middleware.ServerProxy` subclass extending
+   `AbstractServerProxy` and wiring its `submitLobby`/`submitRoom`
+   hooks to the new transport. `setEventSink` returns events from
+   the wire to the `ClientEventRouter`.
+
+No domain code changes. No additional thread pool. No new switch
+statement.
+
+---
+
+## 10. Adding a New Action (Verb)
+
+1. Add a new constant to `shared.protocol.Action` declaring its scope,
+   `requiresRoomId`, and required payload keys.
+2. Add a method to `shared.middleware.ServerProxy` (signature with the
+   typed parameters the upper layers will pass).
+3. Implement that method in `client.middleware.AbstractServerProxy`
+   using `Action.MY_VERB.wire()` and the right `submit*` hook.
+4. Add a `case MY_VERB ->` to the right branch
+   (`dispatchLobby`/`dispatchRoom`) of `ServerRequestDispatcher`,
+   delegating to `LobbyService` or `ServerControllerApi`.
+5. If a new domain method is needed, add it to `ServerControllerApi`
+   and implement it in `RoomScopedServerController` +
+   `GameStateController`.
+
+The compiler enforces consistency: the dispatcher's switch on the
+`Action` enum is exhaustive, so forgetting step 4 fails to compile.

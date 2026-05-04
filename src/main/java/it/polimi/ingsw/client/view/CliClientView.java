@@ -1,7 +1,7 @@
 package it.polimi.ingsw.client.view;
 
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
-import it.polimi.ingsw.client.match.ClientModel;
+import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 
@@ -70,7 +70,7 @@ public class CliClientView implements ClientView {
     }
 
     @Override
-    public void renderGame(ClientModel gameModel) {
+    public void renderGame(ClientMatchModel gameModel) {
         out.println();
         out.println("=== GAME ===");
         out.println("Resources: food=" + gameModel.getFood() + ", prestige=" + gameModel.getPrestige());
@@ -150,7 +150,7 @@ public class CliClientView implements ClientView {
         return commands;
     }
 
-    private List<String> gameCommands(ClientModel gameModel) {
+    private List<String> gameCommands(ClientMatchModel gameModel) {
         return switch (gameModel.getInteractionState()) {
             case CHOOSING_COLOR -> List.of("color <RED|BLUE|BLACK|YELLOW|WHITE>");
             case PLACE_TOTEM -> List.of("place <tileIndex>");

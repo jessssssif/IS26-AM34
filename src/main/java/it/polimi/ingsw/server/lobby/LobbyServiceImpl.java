@@ -5,8 +5,11 @@ import it.polimi.ingsw.game.controller.phases.PreparationController;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.server.db.GameResultRepository;
 import it.polimi.ingsw.server.db.NoOpGameResultRepository;
+import it.polimi.ingsw.server.match.GameEventBroadcaster;
+import it.polimi.ingsw.server.match.MatchEventBroadcaster;
 import it.polimi.ingsw.server.network.*;
 import it.polimi.ingsw.shared.lobby.*;
+import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
 import java.util.ArrayList;
@@ -22,23 +25,23 @@ import java.util.Objects;
  *   <li>Builds the initial game state (Dashboard + Players) via
  *       {@link PreparationController}.</li>
  *   <li>Creates a {@link GameStateController} wired to a
- *       {@link NetworkEventHandlerAdapter} so game events reach clients over
+ *       {@link GameEventBroadcaster} so game events reach clients over
  *       the network.</li>
  *   <li>Stores the controller in {@link ServerRoomDirectory} so that
- *       {@link it.polimi.ingsw.server.bootstrap.RoomRoutingControllerApi}
+ *       {@link it.polimi.ingsw.server.match.RoomScopedServerController}
  *       can route subsequent in-game requests to it.</li>
  * </ol>
  */
 public class LobbyServiceImpl implements LobbyService {
 
     private static final int MIN_PLAYERS_TO_START = 2;
-    private static final int MIN_TARGET_PLAYERS   = 2;
-    private static final int MAX_TARGET_PLAYERS   = 5;
+    private static final int MIN_TARGET_PLAYERS = 2;
+    private static final int MAX_TARGET_PLAYERS = 5;
 
-    private final ServerRoomDirectory      roomDirectory;
-    private final LobbyView                lobbyView;
+    private final ServerRoomDirectory roomDirectory;
+    private final LobbyView lobbyView;
     private final ServerConnectionRegistry connectionRegistry;
-    private final GameResultRepository     resultRepository;
+    private final GameResultRepository resultRepository;
 
     /** Backward-compatible constructor — no DB. */
     public LobbyServiceImpl(
@@ -55,10 +58,10 @@ public class LobbyServiceImpl implements LobbyService {
             ServerConnectionRegistry connectionRegistry,
             GameResultRepository resultRepository
     ) {
-        this.roomDirectory      = Objects.requireNonNull(roomDirectory,      "roomDirectory cannot be null");
-        this.lobbyView          = Objects.requireNonNull(lobbyView,          "lobbyView cannot be null");
+        this.roomDirectory = Objects.requireNonNull(roomDirectory, "roomDirectory cannot be null");
+        this.lobbyView = Objects.requireNonNull(lobbyView, "lobbyView cannot be null");
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry, "connectionRegistry cannot be null");
-        this.resultRepository   = Objects.requireNonNull(resultRepository,   "resultRepository cannot be null");
+        this.resultRepository = Objects.requireNonNull(resultRepository, "resultRepository cannot be null");
     }
 
     // ── LobbyService ───────────────────────────────────────────────────────
@@ -67,13 +70,19 @@ public class LobbyServiceImpl implements LobbyService {
     public RoomId createRoom(CreateRoomRequest request) {
         Objects.requireNonNull(request, "request cannot be null");
         validateTargetPlayers(request.targetPlayers());
+
+        // Uniqueness rules: the only restriction is "no two players with the
+        // same nickname inside the same room", enforced by
+        // GameRoomContext.attachPlayer when joining. The owner is allowed to
+        // open multiple rooms and the same nickname may appear in different
+        // rooms simultaneously (e.g. two devices with the same display name).
         GameRoomContext room = roomDirectory.openRoom(
                 request.ownerNickname(), request.targetPlayers(), MIN_PLAYERS_TO_START);
         lobbyView.notifyRoomCreated(room.toSummaryView());
 
-        // DEBUG
-        System.out.println(("[LobbyServiceImpl] Room created : " + room.getRoomId().value() + "( owner " +  request.ownerNickname() + " ) " + " targetPlayers = " + request.targetPlayers() + ")"));
-
+        System.out.println("[LobbyServiceImpl] Room created: " + room.getRoomId().value()
+                + " (owner " + request.ownerNickname()
+                + ", targetPlayers=" + request.targetPlayers() + ")");
 
         return room.getRoomId();
     }
@@ -81,27 +90,40 @@ public class LobbyServiceImpl implements LobbyService {
     @Override
     public void joinRoom(JoinRoomRequest request) {
         Objects.requireNonNull(request, "request cannot be null");
-        GameRoomContext room = findRoomOrNotify(request.roomId(), request.nickname());
+
+        // Canonicalise the nickname once: the rest of the system (registry,
+        // GameRoomContext, broadcasters) all key on the lower-cased form.
+        // Without this, lobbyView notifications would surface the
+        // unnormalised "Alice" while attachPlayer/getSinkInRoom etc. work
+        // on "alice", leading to mismatch when subscribers compare nicks.
+        String nickname = IdentityNormalizer.normalizeNickname(request.nickname());
+
+        // No cross-room check: the same nickname is allowed across different
+        // rooms — a player joining "room-1" and then also "room-2" is
+        // legitimate. Intra-room duplicates are rejected by
+        // GameRoomContext.attachPlayer below.
+        GameRoomContext room = findRoomOrNotify(request.roomId(), nickname);
         if (room == null) return;
         try {
-            room.attachPlayer(request.nickname());
-            lobbyView.notifyRoomJoined(request.nickname(), request.roomId());
+            room.attachPlayer(nickname);
+            lobbyView.notifyRoomJoined(nickname, request.roomId());
             lobbyView.notifyRoomUpdated(room.toSummaryView());
         } catch (IllegalArgumentException | IllegalStateException ex) {
-            lobbyView.notifyLobbyError(request.nickname(), ex.getMessage());
+            lobbyView.notifyLobbyError(nickname, ex.getMessage());
         }
     }
 
     @Override
     public void leaveRoom(String nickname, RoomId roomId) {
-        GameRoomContext room = findRoomOrNotify(roomId, nickname);
+        String normalised = IdentityNormalizer.normalizeNickname(nickname);
+        GameRoomContext room = findRoomOrNotify(roomId, normalised);
         if (room == null) return;
-        if (!room.getPlayers().contains(nickname)) {
-            lobbyView.notifyLobbyError(nickname, "Player is not in room " + roomId.value());
+        if (!room.getPlayers().contains(normalised)) {
+            lobbyView.notifyLobbyError(normalised, "Player is not in room " + roomId.value());
             return;
         }
-        room.detachPlayer(nickname);
-        lobbyView.notifyRoomLeft(nickname, roomId);
+        room.detachPlayer(normalised);
+        lobbyView.notifyRoomLeft(normalised, roomId);
         if (room.getPlayers().isEmpty() || !room.isOpen()) {
             roomDirectory.closeRoom(roomId);
             lobbyView.notifyRoomClosed(roomId);
@@ -112,27 +134,29 @@ public class LobbyServiceImpl implements LobbyService {
 
     @Override
     public void markReady(String nickname, RoomId roomId, boolean ready) {
-        GameRoomContext room = findRoomOrNotify(roomId, nickname);
+        String normalised = IdentityNormalizer.normalizeNickname(nickname);
+        GameRoomContext room = findRoomOrNotify(roomId, normalised);
         if (room == null) return;
         try {
-            room.setPlayerReady(nickname, ready);
-            lobbyView.notifyRoomReadyChanged(nickname, roomId, ready);
+            room.setPlayerReady(normalised, ready);
+            lobbyView.notifyRoomReadyChanged(normalised, roomId, ready);
             lobbyView.notifyRoomUpdated(room.toSummaryView());
         } catch (IllegalArgumentException ex) {
-            lobbyView.notifyLobbyError(nickname, ex.getMessage());
+            lobbyView.notifyLobbyError(normalised, ex.getMessage());
         }
     }
 
     @Override
     public void startRoom(String nickname, RoomId roomId) {
-        GameRoomContext room = findRoomOrNotify(roomId, nickname);
+        String normalised = IdentityNormalizer.normalizeNickname(nickname);
+        GameRoomContext room = findRoomOrNotify(roomId, normalised);
         if (room == null) return;
-        if (!room.getOwnerNickname().equals(nickname)) {
-            lobbyView.notifyLobbyError(nickname, "Only the host can start the room.");
+        if (!room.getOwnerNickname().equals(normalised)) {
+            lobbyView.notifyLobbyError(normalised, "Only the host can start the room.");
             return;
         }
         if (!room.canHostStartNow()) {
-            lobbyView.notifyLobbyError(nickname, "Not enough ready players to start.");
+            lobbyView.notifyLobbyError(normalised, "Not enough ready players to start.");
             return;
         }
 
@@ -159,14 +183,14 @@ public class LobbyServiceImpl implements LobbyService {
      * by nickname without any additional lookup.
      */
     private void launchGame(GameRoomContext room) {
-        RoomId roomId      = room.getRoomId();
+        RoomId roomId = room.getRoomId();
         List<String> nicks = room.getPlayers();
 
         try {
             // Wire the EventHandler to the network so setup and game events reach clients.
-            ServerVirtualView virtualView = new ServerVirtualView(connectionRegistry, roomId);
-            NetworkEventHandlerAdapter eventHandler =
-                    new NetworkEventHandlerAdapter(virtualView, roomId);
+            MatchEventBroadcaster virtualView = new MatchEventBroadcaster(connectionRegistry, roomId);
+            GameEventBroadcaster eventHandler =
+                    new GameEventBroadcaster(virtualView, roomId);
 
             // Build dashboard and deck using PreparationController.
             PreparationController prep = new PreparationController(nicks.size(), nicks, eventHandler);

@@ -1,7 +1,7 @@
 package it.polimi.ingsw.client.view;
 
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
-import it.polimi.ingsw.client.match.ClientModel;
+import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.shared.lobby.RoomPlayerView;
 import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
@@ -73,8 +73,8 @@ class CliClientViewTest {
                 new ByteArrayInputStream(new byte[0]),
                 new PrintStream(output)
         );
-        ClientModel gameModel = new ClientModel("alice");
-        gameModel.setInteractionState(ClientModel.InteractionState.TURN_ACTION);
+        ClientMatchModel gameModel = new ClientMatchModel("alice");
+        gameModel.setInteractionState(ClientMatchModel.InteractionState.TURN_ACTION);
         gameModel.setPickableCards(List.of("HUNTER"), List.of("SHAMAN"));
 
         view.renderGame(gameModel);

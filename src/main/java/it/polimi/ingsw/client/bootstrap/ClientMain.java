@@ -1,14 +1,13 @@
 package it.polimi.ingsw.client.bootstrap;
 
-import it.polimi.ingsw.client.handler.ClientEventDispatcher;
-import it.polimi.ingsw.client.handler.ClientNetworkHandler;
-import it.polimi.ingsw.client.handler.rmi.RmiClientNetworkHandler;
-import it.polimi.ingsw.client.handler.tcp.TcpClientNetworkHandler;
+import it.polimi.ingsw.client.middleware.RmiServerProxy;
+import it.polimi.ingsw.client.middleware.TcpServerProxy;
+import it.polimi.ingsw.client.transport.ClientEventRouter;
 import it.polimi.ingsw.client.lobby.*;
 import it.polimi.ingsw.client.match.*;
 import it.polimi.ingsw.client.view.*;
 import it.polimi.ingsw.game.model.enums.Color;
-import it.polimi.ingsw.shared.handler.tcp.TcpMessageCodec;
+import it.polimi.ingsw.shared.middleware.ServerProxy;
 import it.polimi.ingsw.shared.protocol.*;
 
 import java.net.*;
@@ -31,18 +30,18 @@ public final class ClientMain {
     private ClientMain() {}
 
     public static void main(String[] args) throws Exception {
-        String        host      = "localhost";
-        int           port      = 12345;
-        String        nickname  = "Player_" + (int)(Math.random() * 1000);
+        String host = "localhost";
+        int port = 12345;
+        String nickname = "Player_" + (int)(Math.random() * 1000);
         TransportType transport = TransportType.TCP;
         CliClientView cli = new CliClientView();
 
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
-                case "--rmi"      -> { transport = TransportType.RMI; port = 1099; }
-                case "--tcp"      -> transport = TransportType.TCP;
-                case "--host"     -> host     = args[++i];
-                case "--port"     -> port     = Integer.parseInt(args[++i]);
+                case "--rmi" -> { transport = TransportType.RMI; port = 1099; }
+                case "--tcp" -> transport = TransportType.TCP;
+                case "--host" -> host = args[++i];
+                case "--port" -> port = Integer.parseInt(args[++i]);
                 case "--nickname" -> nickname = args[++i];
             }
         }
@@ -65,29 +64,29 @@ public final class ClientMain {
         }
 
         ClientView view = cli;
-        ClientNetworkHandler networkHandler = createNetworkHandler(transport);
+        ServerProxy serverProxy = createServerProxy(transport);
 
         ClientLobbyModel lobbyModel = createLobbyModel(nickname);
-        ClientModel      gameModel  = createGameModel(nickname);
+        ClientMatchModel gameModel = createGameModel(nickname);
 
-        ClientVirtualViewAdapter gameAdapter  = createGameAdapter(gameModel, view);
-        ClientLobbyViewAdapter   lobbyAdapter = createLobbyAdapter(lobbyModel, view);
-        ClientEventDispatcher    dispatcher   = createDispatcher(gameAdapter, lobbyAdapter);
+        ClientMatchEventApplier gameAdapter = createGameAdapter(gameModel, view);
+        ClientLobbyEventApplier lobbyAdapter = createLobbyAdapter(lobbyModel, view);
+        ClientEventRouter dispatcher = createDispatcher(gameAdapter, lobbyAdapter);
 
         // Wire: events from network → dispatcher → adapters → model/view.
-        networkHandler.setEventSink(dispatcher::dispatchEvent);
-        networkHandler.connect(host, port, nickname);
+        serverProxy.setEventSink(dispatcher::dispatchEvent);
+        serverProxy.connect(host, port, nickname);
 
         view.showInfo("Connected as " + nickname + " via " + transport);
 
-        ClientLobbyController lobbyController = createLobbyController(networkHandler, lobbyModel);
+        ClientLobbyController lobbyController = createLobbyController(serverProxy, lobbyModel);
         lobbyController.refreshOpenRooms();
         view.renderLobby(lobbyModel);
 
         try {
-            runCommandLoop(cli, view, networkHandler, lobbyModel, gameModel, lobbyController);
+            runCommandLoop(cli, view, serverProxy, lobbyModel, gameModel, lobbyController);
         } finally {
-            networkHandler.disconnect();
+            serverProxy.disconnect();
         }
     }
 
@@ -95,50 +94,45 @@ public final class ClientMain {
 
     public static ClientView createView() { return new CliClientView(); }
 
-    public static ClientNetworkHandler createNetworkHandler(TransportType transportType) {
+    public static ServerProxy createServerProxy(TransportType transportType) {
         return switch (transportType) {
-            case TCP -> new TcpClientNetworkHandler(new TcpMessageCodec());
-            case RMI -> {
-                try { yield new RmiClientNetworkHandler(); }
-                catch (java.rmi.RemoteException ex) {
-                    throw new IllegalStateException("Cannot create RMI client", ex);
-                }
-            }
+            case TCP -> new TcpServerProxy();
+            case RMI -> new RmiServerProxy();
         };
     }
 
-    public static ClientModel      createGameModel(String nickname)  { return new ClientModel(nickname); }
+    public static ClientMatchModel createGameModel(String nickname) { return new ClientMatchModel(nickname); }
     public static ClientLobbyModel createLobbyModel(String nickname) { return new ClientLobbyModel(nickname); }
 
-    public static ClientVirtualViewAdapter createGameAdapter(ClientModel m, ClientView v) {
-        return new ClientVirtualViewAdapter(m, v);
+    public static ClientMatchEventApplier createGameAdapter(ClientMatchModel m, ClientView v) {
+        return new ClientMatchEventApplier(m, v);
     }
-    public static ClientLobbyViewAdapter createLobbyAdapter(ClientLobbyModel m, ClientView v) {
-        return new ClientLobbyViewAdapter(m, v);
+    public static ClientLobbyEventApplier createLobbyAdapter(ClientLobbyModel m, ClientView v) {
+        return new ClientLobbyEventApplier(m, v);
     }
-    public static ClientEventDispatcher createDispatcher(ClientVirtualViewAdapter g, ClientLobbyViewAdapter l) {
-        return new ClientEventDispatcher(g, l);
+    public static ClientEventRouter createDispatcher(ClientMatchEventApplier g, ClientLobbyEventApplier l) {
+        return new ClientEventRouter(g, l);
     }
     public static ClientLobbyController createLobbyController(
-            ClientNetworkHandler h, ClientLobbyModel m) {
-        return new DefaultClientLobbyController(h, m);
+            ServerProxy proxy, ClientLobbyModel m) {
+        return new DefaultClientLobbyController(proxy, m);
     }
 
-    public static ClientController createGameController(
-            ClientNetworkHandler h, ClientModel m, RoomId roomId
+    public static ClientMatchController createGameController(
+            ServerProxy proxy, ClientMatchModel m, RoomId roomId
     ) {
-        return new DefaultClientController(h, m, roomId);
+        return new DefaultClientMatchController(proxy, m, roomId);
     }
 
     private static void runCommandLoop(
             CliClientView cli,
             ClientView view,
-            ClientNetworkHandler networkHandler,
+            ServerProxy serverProxy,
             ClientLobbyModel lobbyModel,
-            ClientModel gameModel,
+            ClientMatchModel gameModel,
             ClientLobbyController lobbyController
     ) {
-        ClientController gameController = null;
+        ClientMatchController gameController = null;
 
         while (true) {
             String line = cli.readLine("> ");
@@ -150,7 +144,7 @@ public final class ClientMain {
             if (lobbyModel.getCurrentRoom() == null) {
                 gameController = null;
             } else if (lobbyModel.isCurrentRoomInGame() && gameController == null) {
-                gameController = createGameController(networkHandler, gameModel, lobbyModel.getCurrentRoom());
+                gameController = createGameController(serverProxy, gameModel, lobbyModel.getCurrentRoom());
             }
 
             String[] parts = line.trim().split("\\s+");
@@ -231,7 +225,7 @@ public final class ClientMain {
 
     private static void handleGameCommand(
             ClientView view,
-            ClientController gameController,
+            ClientMatchController gameController,
             String[] parts
     ) {
         String command = parts[0].toLowerCase(Locale.ROOT);
@@ -260,7 +254,7 @@ public final class ClientMain {
         }
     }
 
-    private static Set<String> allowedCommands(ClientLobbyModel lobbyModel, ClientModel gameModel) {
+    private static Set<String> allowedCommands(ClientLobbyModel lobbyModel, ClientMatchModel gameModel) {
         if (!lobbyModel.isInRoom()) {
             return Set.of("create", "join", "refresh");
         }

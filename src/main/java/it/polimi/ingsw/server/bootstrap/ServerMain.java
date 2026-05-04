@@ -3,11 +3,16 @@ package it.polimi.ingsw.server.bootstrap;
 import it.polimi.ingsw.server.db.GameResultRepository;
 import it.polimi.ingsw.server.db.NoOpGameResultRepository;
 import it.polimi.ingsw.server.db.SqlGameResultRepository;
-import it.polimi.ingsw.server.handler.rmi.RmiServerNetworkHandler;
-import it.polimi.ingsw.server.handler.tcp.TcpServerNetworkHandler;
+import it.polimi.ingsw.server.transport.rmi.RmiServerTransport;
+import it.polimi.ingsw.server.transport.tcp.TcpServerTransport;
 import it.polimi.ingsw.server.lobby.LobbyServiceImpl;
 import it.polimi.ingsw.server.network.*;
-import it.polimi.ingsw.shared.handler.tcp.TcpMessageCodec;
+import it.polimi.ingsw.server.transport.ServerTransport;
+import it.polimi.ingsw.server.lobby.LobbyEventBroadcaster;
+import it.polimi.ingsw.server.match.RoomScopedServerController;
+import it.polimi.ingsw.server.middleware.ServerExecutor;
+import it.polimi.ingsw.server.middleware.ServerRequestDispatcher;
+import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
 import it.polimi.ingsw.shared.lobby.*;
 import it.polimi.ingsw.shared.match.*;
 
@@ -32,8 +37,8 @@ import java.util.stream.*;
  * Java RMI embeds the server's IP address inside every exported stub. If that
  * address is {@code 127.0.0.1} (the JVM default when the property is unset),
  * clients on other machines receive a stub that points back to localhost and
- * the subsequent RPC call fails. To fix this, {@link #detectLocalAddress()} is
- * called before the RMI registry is created: it walks the OS network interfaces
+ * the subsequent RPC call fails. To fix this, {@link #selectRmiAddress(String)}
+ * is called before the RMI registry is created: it walks the OS network interfaces
  * and returns the first non-loopback, non-link-local IPv4 address. The result
  * is written to the {@code java.rmi.server.hostname} system property, which the
  * JVM reads when building stubs. The detected address is printed at startup so
@@ -48,43 +53,54 @@ public final class ServerMain {
     private ServerMain() {}
 
     public static void main(String[] args) throws Exception {
-        int     tcpPort = DEFAULT_TCP_PORT;
-        int     rmiPort = DEFAULT_RMI_PORT;
-        boolean noTcp   = false;
-        boolean noRmi   = false;
-        String  rmiHost = null;
-        String  dbUrl   = null;
-        String  dbUser  = null;
-        String  dbPass  = null;
+        int tcpPort = DEFAULT_TCP_PORT;
+        int rmiPort = DEFAULT_RMI_PORT;
+        boolean noTcp = false;
+        boolean noRmi = false;
+        String rmiHost = null;
+        String dbUrl = null;
+        String dbUser = null;
+        String dbPass = null;
 
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
-                case "--tcp-port"   -> tcpPort = Integer.parseInt(args[++i]);
-                case "--rmi-port"   -> rmiPort = Integer.parseInt(args[++i]);
-                case "--tcp-only"   -> noRmi = true;
-                case "--rmi-only"   -> noTcp = true;
-                case "--rmi-host"   -> rmiHost = args[++i];
-                case "--db-url"     -> dbUrl  = args[++i];
-                case "--db-user"    -> dbUser = args[++i];
+                case "--tcp-port" -> tcpPort = Integer.parseInt(args[++i]);
+                case "--rmi-port" -> rmiPort = Integer.parseInt(args[++i]);
+                case "--tcp-only" -> noRmi = true;
+                case "--rmi-only" -> noTcp = true;
+                case "--rmi-host" -> rmiHost = args[++i];
+                case "--db-url" -> dbUrl = args[++i];
+                case "--db-user" -> dbUser = args[++i];
                 case "--db-password"-> dbPass = args[++i];
             }
         }
 
-        ServerRoomDirectory      roomDir  = createRoomDirectory();
+        ServerRoomDirectory roomDir = createRoomDirectory();
         ServerConnectionRegistry registry = createConnectionRegistry();
 
         GameResultRepository resultRepository = createResultRepository(dbUrl, dbUser, dbPass);
 
-        LobbyView    lobbyView    = new ServerLobbyViewAdapter(registry);
+        LobbyView lobbyView = new LobbyEventBroadcaster(registry);
         LobbyService lobbyService = createLobbyService(roomDir, lobbyView, registry, resultRepository);
-        ServerControllerApi ctrl  = createControllerApi(roomDir);
+        ServerControllerApi ctrl = createControllerApi(roomDir);
 
-        if (!noTcp) { createTcpHandler(registry, lobbyService, ctrl).start(tcpPort); System.out.println("[Server] TCP port " + tcpPort); }
+        // Single shared executor + single dispatch authority used by every transport.
+        // Adding a new transport in the future is just a matter of decoding bytes
+        // into a NetworkRequest and forwarding it to the dispatcher — no extra
+        // switch statement, no extra thread pool.
+        ServerExecutor executor = new ServerExecutor();
+        ServerRequestDispatcher dispatcher = new ServerRequestDispatcher(
+                registry, lobbyService, ctrl, executor);
+
+        if (!noTcp) {
+            createTcpHandler(registry, dispatcher).start(tcpPort);
+            System.out.println("[Server] TCP port " + tcpPort);
+        }
         if (!noRmi) {
             String hostname = selectRmiAddress(rmiHost);
             System.setProperty("java.rmi.server.hostname", hostname);
             System.out.println("[Server] RMI hostname: " + hostname);
-            createRmiHandler(registry, lobbyService, ctrl).start(rmiPort);
+            createRmiHandler(registry, dispatcher, lobbyService).start(rmiPort);
             System.out.println("[Server] RMI port " + rmiPort);
         }
 
@@ -122,10 +138,10 @@ public final class ServerMain {
             System.out.println("[Server] DB disabled — leaderboard will not be persisted.");
             return new NoOpGameResultRepository();
         }
-        String url  = dbUrlOverride  != null ? dbUrlOverride
-                : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.url",      "jdbc:mysql://localhost:3306/mesos");
+        String url = dbUrlOverride != null ? dbUrlOverride
+                : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.url", "jdbc:mysql://localhost:3306/mesos");
         String user = dbUserOverride != null ? dbUserOverride
-                : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.user",     "mesos");
+                : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.user", "mesos");
         String pass = dbPassOverride != null ? dbPassOverride
                 : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.password", "mesos");
         System.out.println("[Server] DB enabled — " + url);
@@ -157,23 +173,21 @@ public final class ServerMain {
     }
 
     public static ServerControllerApi createControllerApi(ServerRoomDirectory roomDirectory) {
-        return new RoomRoutingControllerApi(roomDirectory);
+        return new RoomScopedServerController(roomDirectory);
     }
 
-    public static ServerNetworkHandler createTcpHandler(ServerConnectionRegistry registry,
-                                                        LobbyService lobbyService,
-                                                        ServerControllerApi controllerApi) {
-        return new TcpServerNetworkHandler(
-                registry, lobbyService, controllerApi, new TcpMessageCodec());
+    public static ServerTransport createTcpHandler(ServerConnectionRegistry registry,
+                                                   ServerRequestDispatcher dispatcher) {
+        return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec());
     }
 
-    public static ServerNetworkHandler createRmiHandler(ServerConnectionRegistry registry,
-                                                        LobbyService lobbyService,
-                                                        ServerControllerApi controllerApi) {
+    public static ServerTransport createRmiHandler(ServerConnectionRegistry registry,
+                                                   ServerRequestDispatcher dispatcher,
+                                                   LobbyService lobbyService) {
         try {
-            return new RmiServerNetworkHandler(registry, lobbyService, controllerApi);
+            return new RmiServerTransport(registry, dispatcher, lobbyService);
         } catch (java.rmi.RemoteException ex) {
-            throw new IllegalStateException("Cannot create RMI handler", ex);
+            throw new IllegalStateException("Cannot create RMI transport", ex);
         }
     }
 

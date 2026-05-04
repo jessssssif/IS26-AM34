@@ -24,13 +24,23 @@ class ServerConnectionRegistryTest {
         ClientEventSink sinkA = ignored -> pushedA.incrementAndGet();
         ClientEventSink sinkB = ignored -> pushedB.incrementAndGet();
 
-        registry.register(new ConnectionId("c1"), "Alice", sinkA, TransportType.TCP);
-        registry.register(new ConnectionId("c2"), "Bob", sinkB, TransportType.RMI);
-        registry.bindRoom("Alice", roomId);
+        ConnectionId aliceConn = new ConnectionId("c1");
+        ConnectionId bobConn = new ConnectionId("c2");
+        registry.register(aliceConn, "Alice", sinkA, TransportType.TCP);
+        registry.register(bobConn, "Bob", sinkB, TransportType.RMI);
+        // Only Alice is bound to the room. The new API takes a
+        // ConnectionId (the registry is multi-valued, so a nickname
+        // alone is no longer a unique addressing key).
+        registry.bindRoom(aliceConn, roomId);
 
         assertEquals(1, registry.getRoomSinks(roomId).size());
-        assertTrue(registry.getSink("Alice").isPresent());
-        assertTrue(registry.getSink("Bob").isPresent());
+        // Both connections are still reachable by their id.
+        assertTrue(registry.getSink(aliceConn).isPresent());
+        assertTrue(registry.getSink(bobConn).isPresent());
+        // Alice is in the room and visible via the (nickname, roomId) lookup;
+        // Bob is not — that tuple should resolve to empty.
+        assertTrue(registry.getSinkInRoom("Alice", roomId).isPresent());
+        assertTrue(registry.getSinkInRoom("Bob", roomId).isEmpty());
 
         NetworkEvent event = new NetworkEvent("PING", "Alice", roomId, java.util.Map.of());
         registry.getRoomSinks(roomId).forEach(sink -> sink.pushEvent(event));

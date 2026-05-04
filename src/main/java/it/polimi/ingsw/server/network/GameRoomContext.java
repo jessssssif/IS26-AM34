@@ -2,6 +2,7 @@ package it.polimi.ingsw.server.network;
 
 import it.polimi.ingsw.shared.lobby.RoomPlayerView;
 import it.polimi.ingsw.shared.lobby.RoomState;
+import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
 import it.polimi.ingsw.shared.match.VirtualView;
@@ -158,10 +159,8 @@ public class GameRoomContext {
         );
     }
 
+    /** Delegates to {@link IdentityNormalizer#normalizeNickname(String)}. */
     private static String requireNickname(String nickname) {
-        if (nickname == null || nickname.isBlank()) {
-            throw new IllegalArgumentException("nickname cannot be blank");
-        }
-        return nickname;
+        return IdentityNormalizer.normalizeNickname(nickname);
     }
 }

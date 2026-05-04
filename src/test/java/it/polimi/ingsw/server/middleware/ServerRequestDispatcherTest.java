@@ -1,0 +1,136 @@
+package it.polimi.ingsw.server.middleware;
+
+import it.polimi.ingsw.server.network.ServerConnectionRegistry;
+import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
+import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.match.ServerControllerApi;
+import it.polimi.ingsw.shared.protocol.ClientEventSink;
+import it.polimi.ingsw.shared.protocol.ConnectionId;
+import it.polimi.ingsw.shared.protocol.NetworkRequest;
+import it.polimi.ingsw.shared.protocol.RoomId;
+import it.polimi.ingsw.shared.protocol.TransportType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Tests for {@link ServerRequestDispatcher} focused on protocol-level
+ * validation: unknown verbs, missing envelope/payload fields, scope
+ * mismatches.
+ *
+ * <p>The dispatcher's signature is
+ * {@code dispatch(ConnectionId, String nickname, TransportType, NetworkRequest)};
+ * a fresh connection is registered in {@link #setUp()} so the
+ * {@code bindRoom(connectionId, ...)} call inside the well-formed
+ * {@code CREATE_ROOM} branch succeeds.
+ */
+class ServerRequestDispatcherTest {
+
+    private ServerConnectionRegistry registry;
+    private LobbyService lobbyService;
+    private ServerControllerApi controllerApi;
+    private ServerRequestDispatcher dispatcher;
+    private ConnectionId aliceConn;
+    private ConnectionId bobConn;
+
+    @BeforeEach
+    void setUp() {
+        registry = new ServerConnectionRegistry();
+        lobbyService = mock(LobbyService.class);
+        controllerApi = mock(ServerControllerApi.class);
+        dispatcher = new ServerRequestDispatcher(
+                registry, lobbyService, controllerApi, new ServerExecutor(1));
+        // Pre-register two connections so dispatch's bindRoom calls
+        // succeed without "Unknown connection" failures.
+        aliceConn = new ConnectionId("conn-alice");
+        bobConn = new ConnectionId("conn-bob");
+        registry.register(aliceConn, "Alice", mock(ClientEventSink.class), TransportType.TCP);
+        registry.register(bobConn, "Bob", mock(ClientEventSink.class), TransportType.TCP);
+    }
+
+    @Test
+    void unknownActionIsRejectedWithProtocolError() {
+        NetworkRequest bad = new NetworkRequest("FLY_TO_THE_MOON", "Alice", null, Map.of());
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> dispatcher.dispatch(aliceConn, "Alice", TransportType.TCP, bad));
+        assertTrue(ex.getMessage().contains("unknown action"),
+                () -> "Got: " + ex.getMessage());
+        verify(lobbyService, never()).createRoom(any());
+        verify(controllerApi, never()).handleTurnEnd(any());
+    }
+
+    @Test
+    void createRoomMissingTargetPlayersIsRejected() {
+        NetworkRequest bad = new NetworkRequest("CREATE_ROOM", "Alice", null, Map.of());
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> dispatcher.dispatch(aliceConn, "Alice", TransportType.TCP, bad));
+        assertTrue(ex.getMessage().contains("targetPlayers"),
+                () -> "Got: " + ex.getMessage());
+        verify(lobbyService, never()).createRoom(any());
+    }
+
+    @Test
+    void joinRoomMissingRoomIdIsRejected() {
+        NetworkRequest bad = new NetworkRequest("JOIN_ROOM", "Alice", null, Map.of());
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> dispatcher.dispatch(aliceConn, "Alice", TransportType.TCP, bad));
+        assertTrue(ex.getMessage().contains("roomId"),
+                () -> "Got: " + ex.getMessage());
+        verify(lobbyService, never()).joinRoom(any());
+    }
+
+    @Test
+    void pickCardMissingCardNameIsRejected() {
+        NetworkRequest bad = new NetworkRequest("PICK_CARD", "Bob",
+                new RoomId("r1"), Map.of("fromUpperRow", true));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> dispatcher.dispatch(bobConn, "Bob", TransportType.TCP, bad));
+        assertTrue(ex.getMessage().contains("cardName"),
+                () -> "Got: " + ex.getMessage());
+        verify(controllerApi, never()).handleCardPick(any(), any(), anyBool());
+    }
+
+    @Test
+    void wellFormedCreateRoomReachesLobbyService() {
+        when(lobbyService.createRoom(any(CreateRoomRequest.class))).thenReturn(new RoomId("r-1"));
+        NetworkRequest good = new NetworkRequest("CREATE_ROOM", "Alice", null,
+                Map.of("targetPlayers", 3));
+
+        dispatcher.dispatch(aliceConn, "Alice", TransportType.TCP, good);
+
+        verify(lobbyService).createRoom(new CreateRoomRequest("Alice", 3, TransportType.TCP));
+    }
+
+    @Test
+    void wellFormedEndTurnReachesController() {
+        NetworkRequest good = new NetworkRequest("END_TURN", "Bob",
+                new RoomId("r1"), Map.of());
+
+        dispatcher.dispatch(bobConn, "Bob", TransportType.TCP, good);
+
+        verify(controllerApi).handleTurnEnd("Bob");
+    }
+
+    @Test
+    void wireValuesMatchEnumNames() {
+        // Sanity: every enum constant must round-trip through its wire form.
+        for (var action : it.polimi.ingsw.shared.protocol.Action.values()) {
+            assertEquals(action,
+                    it.polimi.ingsw.shared.protocol.Action.fromWire(action.wire()).orElseThrow());
+        }
+    }
+
+    private static boolean anyBool() {
+        return org.mockito.ArgumentMatchers.anyBoolean();
+    }
+}
