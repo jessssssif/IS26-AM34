@@ -121,6 +121,7 @@ public class GameStartController {
         if (!shuffled.isEmpty()) {
             Player first = shuffled.get(0);
             broadcastOfferTilesAvailable(first.getNickname());
+            broadcastRowsSnapshot(first.getNickname());
             eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
             eventHandler.AddEvent("recipient", first.getNickname());
             eventHandler.AddEvent("food",      first.getFood());
@@ -129,6 +130,31 @@ public class GameStartController {
         }
 
         onGameStarted.run();
+    }
+
+    /**
+     * Emits a {@code PICKABLE_UPDATED} event with the full upper/lower
+     * row contents so the placing player can decide which tile to
+     * take based on what's available — at placement time the proper
+     * "pickable" notion does not yet apply (no tile chosen yet), but
+     * the rows themselves are public information on the physical
+     * board, so the client gets to render them.
+     */
+    private void broadcastRowsSnapshot(String recipientNickname) {
+        if (dashboard == null) return;
+        java.util.List<it.polimi.ingsw.shared.match.view.CardView> upper = new java.util.ArrayList<>();
+        java.util.List<it.polimi.ingsw.shared.match.view.CardView> lower = new java.util.ArrayList<>();
+        for (it.polimi.ingsw.game.model.cards.Card c : dashboard.getUpperRow()) {
+            upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        }
+        for (it.polimi.ingsw.game.model.cards.Card c : dashboard.getLowerRow()) {
+            lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        }
+        eventHandler.AddEvent("event",     "PICKABLE_UPDATED");
+        eventHandler.AddEvent("recipient", recipientNickname);
+        eventHandler.AddEvent("upper",     upper);
+        eventHandler.AddEvent("lower",     lower);
+        eventHandler.SendAllEvents();
     }
 
     /**

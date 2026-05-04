@@ -136,6 +136,7 @@ public class RoundController {
             if (!order.isEmpty()) {
                 Player next = order.get(0);
                 broadcastOfferTilesAvailable(next.getNickname());
+                broadcastRowsSnapshot(next.getNickname());
                 eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
                 eventHandler.AddEvent("recipient", next.getNickname());
                 eventHandler.AddEvent("food",  next.getFood());
@@ -171,6 +172,28 @@ public class RoundController {
         eventHandler.AddEvent("event",     "OFFER_TILES_AVAILABLE");
         eventHandler.AddEvent("recipient", recipientNickname);
         eventHandler.AddEvent("tiles",     tiles);
+        eventHandler.SendAllEvents();
+    }
+
+    /**
+     * Emits a {@code PICKABLE_UPDATED} event with the full upper/lower
+     * row contents so the placing player can decide which tile to
+     * take based on what's available.
+     */
+    private void broadcastRowsSnapshot(String recipientNickname) {
+        if (dashboard == null) return;
+        java.util.List<it.polimi.ingsw.shared.match.view.CardView> upper = new java.util.ArrayList<>();
+        java.util.List<it.polimi.ingsw.shared.match.view.CardView> lower = new java.util.ArrayList<>();
+        for (Card c : dashboard.getUpperRow()) {
+            upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        }
+        for (Card c : dashboard.getLowerRow()) {
+            lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        }
+        eventHandler.AddEvent("event",     "PICKABLE_UPDATED");
+        eventHandler.AddEvent("recipient", recipientNickname);
+        eventHandler.AddEvent("upper",     upper);
+        eventHandler.AddEvent("lower",     lower);
         eventHandler.SendAllEvents();
     }
 

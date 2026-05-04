@@ -235,6 +235,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         if (!order.isEmpty()) {
             Player first = order.get(0);
             broadcastOfferTilesAvailable(first.getNickname());
+            broadcastRowsSnapshot(first.getNickname());
             eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
             eventHandler.AddEvent("recipient", first.getNickname());
             eventHandler.AddEvent("food",      first.getFood());
@@ -267,6 +268,32 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         eventHandler.AddEvent("event",     "OFFER_TILES_AVAILABLE");
         eventHandler.AddEvent("recipient", recipientNickname);
         eventHandler.AddEvent("tiles",     tiles);
+        eventHandler.SendAllEvents();
+    }
+
+    /**
+     * Emits a {@code PICKABLE_UPDATED} event with the full upper/lower
+     * row contents. Used at placement time, where the player has not
+     * yet picked a tile and therefore the "pickable" notion does not
+     * yet apply — we send the rows anyway so the player can decide
+     * which tile to take based on what's available. Callers that emit
+     * this for placement preview should follow up with the proper
+     * {@code PICKABLE_UPDATED} after the pick action actually starts.
+     */
+    private void broadcastRowsSnapshot(String recipientNickname) {
+        if (dashboard == null) return;
+        List<it.polimi.ingsw.shared.match.view.CardView> upper = new ArrayList<>();
+        List<it.polimi.ingsw.shared.match.view.CardView> lower = new ArrayList<>();
+        for (Card c : dashboard.getUpperRow()) {
+            upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        }
+        for (Card c : dashboard.getLowerRow()) {
+            lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        }
+        eventHandler.AddEvent("event",     "PICKABLE_UPDATED");
+        eventHandler.AddEvent("recipient", recipientNickname);
+        eventHandler.AddEvent("upper",     upper);
+        eventHandler.AddEvent("lower",     lower);
         eventHandler.SendAllEvents();
     }
 
