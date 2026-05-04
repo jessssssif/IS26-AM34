@@ -60,6 +60,7 @@ public class ConnectionSceneController {
 
             System.out.println("Connected!");
 
+            it.polimi.ingsw.client.JavaFXApp.showLobbyScene();
 
         } catch (Exception e) {
             showAlert("Connection error: " + e.getMessage());

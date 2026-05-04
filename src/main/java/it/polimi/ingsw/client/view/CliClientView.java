@@ -35,14 +35,6 @@ public class CliClientView implements ClientView {
     @Override
     public void renderLobby(ClientLobbyModel lobbyModel) {
 
-        Platform.runLater(() -> {
-            try {
-                JavaFXApp.showLobbyScene();
-
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        });
         out.println();
         out.println("=== LOBBY ===");
         RoomSummaryView current = lobbyModel.getCurrentRoomSummary();
