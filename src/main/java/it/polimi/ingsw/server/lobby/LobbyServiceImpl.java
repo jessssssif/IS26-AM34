@@ -11,6 +11,7 @@ import it.polimi.ingsw.server.network.*;
 import it.polimi.ingsw.shared.lobby.*;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.RoomId;
+import it.polimi.ingsw.game.utility.ConfigLoader;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,9 +35,9 @@ import java.util.Objects;
  */
 public class LobbyServiceImpl implements LobbyService {
 
-    private static final int MIN_PLAYERS_TO_START = 2;
-    private static final int MIN_TARGET_PLAYERS = 2;
-    private static final int MAX_TARGET_PLAYERS = 5;
+    private static final int MIN_PLAYERS_TO_START = ConfigLoader.getInt("room.players.min", 2);
+    private static final int MIN_TARGET_PLAYERS = ConfigLoader.getInt("room.players.min", 2);
+    private static final int MAX_TARGET_PLAYERS = ConfigLoader.getInt("room.players.max", 5);
 
     private final ServerRoomDirectory roomDirectory;
     private final LobbyView lobbyView;

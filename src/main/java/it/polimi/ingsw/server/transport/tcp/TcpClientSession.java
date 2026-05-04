@@ -4,6 +4,7 @@ import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.game.utility.ConfigLoader;
 
 import java.io.*;
 import java.net.Socket;
@@ -23,8 +24,9 @@ import java.util.function.Consumer;
  * {@code lastPongTime} is an {@link AtomicLong} so the read thread can update
  * it while the heartbeat reads it without a lock.
  * <h3>Heartbeat</h3>
- * A PING event is sent every {@value #PING_INTERVAL_MS} ms.
- * If no PONG arrives within {@value #PONG_TIMEOUT_MS} ms the session is closed.
+ * A PING event is sent at the {@code hb.ping.ms} interval (configured
+ * in {@code config.properties}).
+ * If no PONG arrives within {@code hb.timeout.ms} the session is closed.
  * The client must respond with {@code {"action":"PONG"}} upon receiving PING;
  * that reply is intercepted in the read loop and never forwarded to the dispatcher.
  * <h3>Exception handling</h3>
@@ -35,8 +37,10 @@ import java.util.function.Consumer;
  */
 public class TcpClientSession implements ClientEventSink {
 
-    private static final long PING_INTERVAL_MS = 15_000;
-    private static final long PONG_TIMEOUT_MS = 30_000;
+    private static final long PING_INTERVAL_MS =
+            ConfigLoader.getLong("hb.ping.ms", 15_000);
+    private static final long PONG_TIMEOUT_MS =
+            ConfigLoader.getLong("hb.timeout.ms", 30_000);
 
     private final ConnectionId connectionId;
     private final TcpMessageCodec codec;

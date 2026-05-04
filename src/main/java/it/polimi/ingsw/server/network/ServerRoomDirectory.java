@@ -27,7 +27,7 @@ public class ServerRoomDirectory {
                                     int minimumPlayersToStart) {
         RoomId roomId = new RoomId("room-" + roomSequence.incrementAndGet());
         GameRoomContext room = new GameRoomContext(
-                roomId, ownerNickname, targetPlayers, minimumPlayersToStart, null, null);
+                roomId, ownerNickname, targetPlayers, minimumPlayersToStart);
         rooms.put(roomId, room);
         return room;
     }

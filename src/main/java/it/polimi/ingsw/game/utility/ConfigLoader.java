@@ -24,6 +24,10 @@ public class ConfigLoader {
         return Integer.parseInt(properties.getProperty(key, String.valueOf(defaultValue)));
     }
 
+    public static long getLong(String key, long defaultValue) {
+        return Long.parseLong(properties.getProperty(key, String.valueOf(defaultValue)));
+    }
+
     public static String getString(String key, String defaultValue) {
         return properties.getProperty(key, defaultValue);
     }

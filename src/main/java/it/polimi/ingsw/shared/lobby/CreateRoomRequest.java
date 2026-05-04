@@ -1,19 +1,16 @@
 package it.polimi.ingsw.shared.lobby;
 
-
 import java.io.Serial;
-import it.polimi.ingsw.shared.protocol.TransportType;
 
 /**
- * Client request to create a room.
+ * Client request to create a room. Carries only what
+ * {@code LobbyService.createRoom} needs — the transport that delivered
+ * it is already known to the registry by {@code ConnectionId}.
  */
 public record CreateRoomRequest(
         String ownerNickname,
-        int targetPlayers,
-        TransportType transportType
+        int targetPlayers
 ) implements java.io.Serializable {
     @Serial
-
     private static final long serialVersionUID = 1L;
 }
-

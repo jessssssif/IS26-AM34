@@ -83,6 +83,7 @@ public class ClientLobbyEventApplier implements LobbyView {
     @Override
     public void notifyLobbyError(String recipientNickname, String message) {
         if (isForMe(recipientNickname)) {
+            model.setLastErrorMessage(message);
             view.showError(message);
         }
     }

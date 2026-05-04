@@ -62,8 +62,8 @@ class LobbyServiceUniquenessTest {
         ConnectionId aliceFromPc = registerConnection("conn-pc", "Alice");
         ConnectionId aliceFromMobile = registerConnection("conn-mob", "Alice");
 
-        RoomId pcRoom = lobbyService.createRoom(new CreateRoomRequest("Alice", 3, TransportType.TCP));
-        RoomId mobileRoom = lobbyService.createRoom(new CreateRoomRequest("Alice", 3, TransportType.TCP));
+        RoomId pcRoom = lobbyService.createRoom(new CreateRoomRequest("Alice", 3));
+        RoomId mobileRoom = lobbyService.createRoom(new CreateRoomRequest("Alice", 3));
 
         registry.bindRoom(aliceFromPc, pcRoom);
         registry.bindRoom(aliceFromMobile, mobileRoom);
@@ -82,8 +82,8 @@ class LobbyServiceUniquenessTest {
         ConnectionId aliceLaptop = registerConnection("conn-laptop", "Alice");
         ConnectionId alicePhone = registerConnection("conn-phone", "Alice");
 
-        RoomId roomA = lobbyService.createRoom(new CreateRoomRequest("Bob", 3, TransportType.TCP));
-        RoomId roomB = lobbyService.createRoom(new CreateRoomRequest("Bob", 3, TransportType.TCP));
+        RoomId roomA = lobbyService.createRoom(new CreateRoomRequest("Bob", 3));
+        RoomId roomB = lobbyService.createRoom(new CreateRoomRequest("Bob", 3));
         registry.bindRoom(bobConn, roomA); // bob is hosting roomA
 
         lobbyService.joinRoom(new JoinRoomRequest("Alice", roomA));
@@ -107,7 +107,7 @@ class LobbyServiceUniquenessTest {
         ConnectionId firstAlice = registerConnection("conn-1", "Alice");
         ConnectionId secondAlice = registerConnection("conn-2", "Alice");
 
-        RoomId room = lobbyService.createRoom(new CreateRoomRequest("Alice", 3, TransportType.TCP));
+        RoomId room = lobbyService.createRoom(new CreateRoomRequest("Alice", 3));
         registry.bindRoom(firstAlice, room);
 
         // Second Alice tries to join the same room — should be refused.

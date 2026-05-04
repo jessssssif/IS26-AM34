@@ -366,6 +366,31 @@ is extremely short.
    transitions to its `GAME_ENDED` state and the room is removed by
    `closeRoom`.
 
+### 8.1 Connection loss
+
+Both transports run a single `ConnectionLifecycleHandler` (see
+`server.network`) that is invoked by the close-hook BEFORE the dying
+connection is removed from the registry. Behaviour:
+
+- **Pre-game** (no controller in the room directory) → delegate to
+  `LobbyService.leaveRoom`. The standard path triggers
+  `GameRoomContext.detachPlayer`, which:
+  - removes the player from the room;
+  - if the leaving player was the host AND other players are still
+    in the room, promotes the next player in the room as the new
+    host (no client request needed);
+  - keeps `targetPlayers` unchanged — by design, the room does not
+    shrink itself when somebody drops out.
+- **In-game** (a controller exists) → forward a synthesised
+  `handleTurnEnd(nickname)` to the controller. The match continues;
+  the disconnected player simply will not play another turn.
+
+The handler is idempotent and never throws — disconnects happen at
+moments where there is nobody on the wire to receive an error
+message. TCP wires it via `TcpClientSession`'s close hook; RMI wires
+it via `RmiHeartbeatManager` timeout. Both paths converge on
+`onConnectionLost(connectionId)`.
+
 ---
 
 ## 9. Adding a New Transport

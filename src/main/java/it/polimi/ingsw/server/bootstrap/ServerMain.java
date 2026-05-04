@@ -15,6 +15,7 @@ import it.polimi.ingsw.server.middleware.ServerRequestDispatcher;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
 import it.polimi.ingsw.shared.lobby.*;
 import it.polimi.ingsw.shared.match.*;
+import it.polimi.ingsw.game.utility.ConfigLoader;
 
 import java.io.*;
 import java.net.*;
@@ -46,14 +47,11 @@ import java.util.*;
  */
 public final class ServerMain {
 
-    private static final int DEFAULT_TCP_PORT = 12345;
-    private static final int DEFAULT_RMI_PORT = 1099;
-
     private ServerMain() {}
 
     public static void main(String[] args) throws Exception {
-        int tcpPort = DEFAULT_TCP_PORT;
-        int rmiPort = DEFAULT_RMI_PORT;
+        int tcpPort = ConfigLoader.getInt("tcp.port", 12345);
+        int rmiPort = ConfigLoader.getInt("rmi.port", 1099);
         boolean noTcp = false;
         boolean noRmi = false;
         String rmiHost = null;
@@ -91,15 +89,22 @@ public final class ServerMain {
         ServerRequestDispatcher dispatcher = new ServerRequestDispatcher(
                 registry, lobbyService, ctrl, executor);
 
+        // Single point that maps a transport-side disconnect (TCP socket
+        // close, RMI heartbeat timeout) to the right server reaction:
+        // pre-game → leaveRoom (re-promotes host if needed); in-game →
+        // forced turn-end. Shared by every transport.
+        ConnectionLifecycleHandler lifecycle =
+                new ConnectionLifecycleHandler(registry, roomDir, lobbyService);
+
         if (!noTcp) {
-            createTcpHandler(registry, dispatcher).start(tcpPort);
+            createTcpHandler(registry, dispatcher, lifecycle).start(tcpPort);
             System.out.println("[Server] TCP port " + tcpPort);
         }
         if (!noRmi) {
             String hostname = selectRmiAddress(rmiHost);
             System.setProperty("java.rmi.server.hostname", hostname);
             System.out.println("[Server] RMI hostname: " + hostname);
-            createRmiHandler(registry, dispatcher, lobbyService).start(rmiPort);
+            createRmiHandler(registry, dispatcher, lobbyService, lifecycle).start(rmiPort);
             System.out.println("[Server] RMI port " + rmiPort);
         }
 
@@ -125,18 +130,18 @@ public final class ServerMain {
     public static GameResultRepository createResultRepository(
             String dbUrlOverride, String dbUserOverride, String dbPassOverride) {
         boolean enabled = Boolean.parseBoolean(
-                it.polimi.ingsw.game.utility.ConfigLoader.getString("db.enabled", "false"));
+                ConfigLoader.getString("db.enabled", "false"));
         // CLI flags force the DB on even if config says disabled.
         if (!enabled && dbUrlOverride == null) {
             System.out.println("[Server] DB disabled — leaderboard will not be persisted.");
             return new NoOpGameResultRepository();
         }
         String url = dbUrlOverride != null ? dbUrlOverride
-                : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.url", "jdbc:mysql://localhost:3306/mesos");
+                : ConfigLoader.getString("db.url", "jdbc:mysql://localhost:3306/mesos");
         String user = dbUserOverride != null ? dbUserOverride
-                : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.user", "mesos");
+                : ConfigLoader.getString("db.user", "mesos");
         String pass = dbPassOverride != null ? dbPassOverride
-                : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.password", "mesos");
+                : ConfigLoader.getString("db.password", "mesos");
         System.out.println("[Server] DB enabled — " + url);
         return new SqlGameResultRepository(url, user, pass);
     }
@@ -165,15 +170,17 @@ public final class ServerMain {
     }
 
     public static ServerTransport createTcpHandler(ServerConnectionRegistry registry,
-                                                   ServerRequestDispatcher dispatcher) {
-        return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec());
+                                                   ServerRequestDispatcher dispatcher,
+                                                   ConnectionLifecycleHandler lifecycle) {
+        return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec(), lifecycle);
     }
 
     public static ServerTransport createRmiHandler(ServerConnectionRegistry registry,
                                                    ServerRequestDispatcher dispatcher,
-                                                   LobbyService lobbyService) {
+                                                   LobbyService lobbyService,
+                                                   ConnectionLifecycleHandler lifecycle) {
         try {
-            return new RmiServerTransport(registry, dispatcher, lobbyService);
+            return new RmiServerTransport(registry, dispatcher, lobbyService, lifecycle);
         } catch (java.rmi.RemoteException ex) {
             throw new IllegalStateException("Cannot create RMI transport", ex);
         }

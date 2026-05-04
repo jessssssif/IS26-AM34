@@ -7,6 +7,7 @@ import it.polimi.ingsw.client.lobby.*;
 import it.polimi.ingsw.client.match.*;
 import it.polimi.ingsw.client.view.*;
 import it.polimi.ingsw.game.model.enums.Color;
+import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.shared.middleware.ServerProxy;
 import it.polimi.ingsw.shared.protocol.*;
 
@@ -30,14 +31,14 @@ public final class ClientMain {
 
     public static void main(String[] args) {
         String host = "localhost";
-        int port = 12345;
-        String nickname = "Player_" + (int)(Math.random() * 1000);
+        int port = ConfigLoader.getInt("tcp.port", 12345);
+        String nickname = null;
         TransportType transport = TransportType.TCP;
         CliClientView cli = new CliClientView();
 
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
-                case "--rmi" -> { transport = TransportType.RMI; port = 1099; }
+                case "--rmi" -> { transport = TransportType.RMI; port = ConfigLoader.getInt("rmi.port", 1099); }
                 case "--tcp" -> transport = TransportType.TCP;
                 case "--host" -> host = args[++i];
                 case "--port" -> port = Integer.parseInt(args[++i]);
@@ -47,13 +48,16 @@ public final class ClientMain {
 
         if (args.length == 0) {
             String t = cli.readLine("Protocol (tcp/rmi) : ");
-            if ("rmi".equalsIgnoreCase(t)) { transport = TransportType.RMI; port = 1099; }
+            if ("rmi".equalsIgnoreCase(t)) { transport = TransportType.RMI; port = ConfigLoader.getInt("rmi.port", 1099); }
             String h = cli.readLine("Host [localhost]: "); if (!h.isBlank()) host = h;
             String p = cli.readLine("Port [" + port + "]: "); if (!p.isBlank()) port = Integer.parseInt(p);
+        }
+
+        // Nickname is mandatory: keep asking until the user provides one.
+        // Applies both to fully-interactive launches and to flag launches
+        // that omit --nickname.
+        while (nickname == null || nickname.isBlank()) {
             nickname = cli.readLine("Nickname: ");
-            if (nickname == null || nickname.isBlank()) {
-                nickname = "Player_" + (int)(Math.random() * 1000);
-            }
         }
 
         if (transport == TransportType.RMI) {
@@ -62,6 +66,30 @@ public final class ClientMain {
             System.out.println("[Client] RMI callback address: " + callbackAddr);
         }
 
+        // Re-entrant connect/run loop. If the user picks a nickname that
+        // collides with someone already in a room they tried to join,
+        // {@link #connectAndRunSession} returns the new nickname the user
+        // chose and we reconnect with it; otherwise it returns null and
+        // we exit normally.
+        while (nickname != null) {
+            nickname = connectAndRunSession(cli, host, port, transport, nickname);
+        }
+    }
+
+    /**
+     * Single session: connect with the given nickname, refresh the lobby,
+     * run the command loop. If during the session the server rejects the
+     * nickname (because another player with the same nickname is already
+     * in the room being joined), this method asks the user for a new
+     * nickname and returns it; the caller will reconnect.
+     *
+     * @return the new nickname to retry with, or {@code null} if the
+     *         session ended normally.
+     */
+    private static String connectAndRunSession(
+            CliClientView cli, String host, int port,
+            TransportType transport, String nickname
+    ) {
         ServerProxy serverProxy = createServerProxy(transport);
 
         ClientLobbyModel lobbyModel = createLobbyModel(nickname);
@@ -82,7 +110,7 @@ public final class ClientMain {
         cli.renderLobby(lobbyModel);
 
         try {
-            runCommandLoop(cli, serverProxy, lobbyModel, gameModel, lobbyController);
+            return runCommandLoop(cli, serverProxy, lobbyModel, gameModel, lobbyController);
         } finally {
             serverProxy.disconnect();
         }
@@ -120,7 +148,7 @@ public final class ClientMain {
         return new DefaultClientMatchController(proxy, m, roomId);
     }
 
-    private static void runCommandLoop(
+    private static String runCommandLoop(
             CliClientView cli,
             ServerProxy serverProxy,
             ClientLobbyModel lobbyModel,
@@ -153,7 +181,7 @@ public final class ClientMain {
 
             try {
                 if ("quit".equals(command) || "exit".equals(command)) {
-                    return;
+                    return null;
                 }
 
                 if ("help".equals(command)) {
@@ -165,16 +193,71 @@ public final class ClientMain {
                     continue;
                 }
 
+                boolean isJoinAttempt = "create".equals(command) || "join".equals(command);
+
                 if (lobbyModel.isCurrentRoomInGame()) {
                     handleGameCommand(cli, gameController, parts);
                 } else {
                     handleLobbyCommand(cli, lobbyModel, lobbyController, parts);
+                }
+
+                // After a create/join, the server may have rejected the
+                // nickname for this room (regola B: same nick OK across
+                // rooms, but unique inside a room). The error event is
+                // asynchronous, so we wait briefly and check.
+                if (isJoinAttempt) {
+                    String newNick = handlePossibleNicknameRejection(cli, lobbyModel);
+                    if (newNick != null) {
+                        return newNick;
+                    }
                 }
             } catch (IllegalArgumentException ex) {
                 cli.showError(ex.getMessage());
             }
         }
     }
+
+    /**
+     * After a create/join, the server may have replied with a
+     * {@code LOBBY_ERROR} carrying "Player already in room: ...". The
+     * event is asynchronous; we wait up to {@code client.join.ack.ms}
+     * milliseconds (configured in {@code config.properties}) for it
+     * to land in the model, and if it did, ask the user for a new
+     * nickname so the caller can reconnect.
+     *
+     * @return the new nickname to retry the session with, or {@code null}
+     *         if no rejection arrived (the command went through).
+     */
+    private static String handlePossibleNicknameRejection(
+            CliClientView cli, ClientLobbyModel lobbyModel
+    ) {
+        try {
+            Thread.sleep(JOIN_ACK_WAIT_MS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        String error = lobbyModel.consumeLastErrorMessage();
+        if (error == null || !error.toLowerCase(Locale.ROOT).contains("already in room")) {
+            return null;
+        }
+        cli.showInfo("Nickname already taken in that room. Please choose another one.");
+        String newNickname = null;
+        while (newNickname == null || newNickname.isBlank()) {
+            newNickname = cli.readLine("New nickname: ");
+        }
+        return newNickname;
+    }
+
+    /**
+     * Time to wait for an asynchronous lobby ack (success or error)
+     * after a create/join command before returning control to the user.
+     * Long enough for the round-trip on localhost; short enough that
+     * the prompt does not feel sluggish. Configurable via
+     * {@code client.join.ack.ms} in {@code config.properties}.
+     */
+    private static final long JOIN_ACK_WAIT_MS =
+            ConfigLoader.getLong("client.join.ack.ms", 500);
 
     private static void handleLobbyCommand(
             ClientView view,
@@ -188,7 +271,9 @@ public final class ClientMain {
         switch (command) {
             case "refresh" -> lobbyController.refreshOpenRooms();
             case "create" -> {
-                requireLength(parts, 2, "Usage: create <2-5>");
+                int min = ConfigLoader.getInt("room.players.min", 2);
+                int max = ConfigLoader.getInt("room.players.max", 5);
+                requireLength(parts, 2, "Usage: create <" + min + "-" + max + ">");
                 lobbyController.createRoom(parseTargetPlayers(parts[1]));
             }
             case "join" -> {
@@ -250,7 +335,7 @@ public final class ClientMain {
     }
 
     private static Set<String> allowedCommands(ClientLobbyModel lobbyModel, ClientMatchModel gameModel) {
-        if (!lobbyModel.isInRoom()) {
+        if (lobbyModel.getCurrentRoom() == null) {
             return Set.of("create", "join", "refresh");
         }
         if (!lobbyModel.isCurrentRoomInGame()) {
@@ -292,9 +377,11 @@ public final class ClientMain {
      * the user.
      */
     private static int parseTargetPlayers(String raw) {
-        String error = "Player count must be between 2 and 5.";
+        int min = ConfigLoader.getInt("room.players.min", 2);
+        int max = ConfigLoader.getInt("room.players.max", 5);
+        String error = "Player count must be between " + min + " and " + max + ".";
         int value = parseInt(raw, error);
-        if (value < 2 || value > 5) {
+        if (value < min || value > max) {
             throw new IllegalArgumentException(error);
         }
         return value;

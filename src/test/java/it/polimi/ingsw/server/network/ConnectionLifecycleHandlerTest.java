@@ -1,0 +1,115 @@
+package it.polimi.ingsw.server.network;
+
+import it.polimi.ingsw.game.controller.GameStateController;
+import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.protocol.ClientEventSink;
+import it.polimi.ingsw.shared.protocol.ConnectionId;
+import it.polimi.ingsw.shared.protocol.RoomId;
+import it.polimi.ingsw.shared.protocol.TransportType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.Optional;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/**
+ * Tests for {@link ConnectionLifecycleHandler}: when a connection
+ * dies, the handler should propagate the disconnect to the right
+ * server-side actor depending on whether the affected room is still
+ * pre-game (lobby) or already in-game.
+ *
+ * <p>Note on casing: callers of {@link ServerConnectionRegistry#register}
+ * pass the original {@code "Alice"}, but the registry stores nicknames
+ * canonicalised to lowercase via {@code IdentityNormalizer}. Therefore
+ * downstream verifications expect {@code "alice"} — that's what the
+ * registry hands back to the lifecycle handler.
+ */
+class ConnectionLifecycleHandlerTest {
+
+    private ServerConnectionRegistry registry;
+    private ServerRoomDirectory roomDirectory;
+    private LobbyService lobbyService;
+    private ConnectionLifecycleHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        registry = new ServerConnectionRegistry();
+        roomDirectory = mock(ServerRoomDirectory.class);
+        lobbyService = mock(LobbyService.class);
+        handler = new ConnectionLifecycleHandler(registry, roomDirectory, lobbyService);
+    }
+
+    @Test
+    void connectionWithNoRoomDoesNothing() {
+        ConnectionId id = new ConnectionId("c-1");
+        registry.register(id, "Alice", mock(ClientEventSink.class), TransportType.TCP);
+        // No bindRoom: the player never joined a room.
+
+        handler.onConnectionLost(id);
+
+        verifyNoInteractions(lobbyService);
+        verifyNoInteractions(roomDirectory);
+    }
+
+    @Test
+    void preGameDisconnectCallsLeaveRoom() {
+        ConnectionId id = new ConnectionId("c-1");
+        RoomId roomId = new RoomId("room-1");
+        registry.register(id, "Alice", mock(ClientEventSink.class), TransportType.TCP);
+        registry.bindRoom(id, roomId);
+        // No active controller: the room is still pre-game.
+        when(roomDirectory.getController(roomId)).thenReturn(Optional.empty());
+
+        handler.onConnectionLost(id);
+
+        verify(lobbyService, times(1)).leaveRoom("alice", roomId);
+    }
+
+    @Test
+    void inGameDisconnectForcesTurnEndOnTheController() {
+        ConnectionId id = new ConnectionId("c-1");
+        RoomId roomId = new RoomId("room-1");
+        GameStateController controller = mock(GameStateController.class);
+        registry.register(id, "Alice", mock(ClientEventSink.class), TransportType.TCP);
+        registry.bindRoom(id, roomId);
+        when(roomDirectory.getController(roomId)).thenReturn(Optional.of(controller));
+
+        handler.onConnectionLost(id);
+
+        verify(controller, times(1)).handleTurnEnd("alice");
+        // Lobby is NOT touched in-game: the player stays in the room.
+        verify(lobbyService, never()).leaveRoom(org.mockito.ArgumentMatchers.anyString(),
+                                                org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void unknownConnectionIsHarmless() {
+        // Connection never registered.
+        handler.onConnectionLost(new ConnectionId("ghost"));
+
+        verifyNoInteractions(lobbyService);
+        verifyNoInteractions(roomDirectory);
+    }
+
+    @Test
+    void exceptionsFromLobbyServiceAreSwallowed() {
+        ConnectionId id = new ConnectionId("c-1");
+        RoomId roomId = new RoomId("room-1");
+        registry.register(id, "Alice", mock(ClientEventSink.class), TransportType.TCP);
+        registry.bindRoom(id, roomId);
+        when(roomDirectory.getController(roomId)).thenReturn(Optional.empty());
+        org.mockito.Mockito.doThrow(new IllegalStateException("boom"))
+                .when(lobbyService).leaveRoom("alice", roomId);
+
+        // Must not throw — the close-hook caller has no client to report to.
+        handler.onConnectionLost(id);
+
+        verify(lobbyService, times(1)).leaveRoom("alice", roomId);
+    }
+}

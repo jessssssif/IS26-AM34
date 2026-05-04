@@ -4,9 +4,8 @@ import it.polimi.ingsw.shared.lobby.RoomPlayerView;
 import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.match.ServerControllerApi;
-import it.polimi.ingsw.shared.match.VirtualView;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
+import it.polimi.ingsw.game.utility.ConfigLoader;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,33 +22,31 @@ public class GameRoomContext {
     private String ownerNickname;
     private final int targetPlayers;
     private final int minimumPlayersToStart;
-    private final ServerControllerApi serverControllerApi;
-    private final VirtualView virtualView;
     private final Map<String, Boolean> playersReady = new LinkedHashMap<>();
     private RoomState state = RoomState.OPEN;
+
+    private static final int ROOM_MIN_PLAYERS = ConfigLoader.getInt("room.players.min", 2);
+    private static final int ROOM_MAX_PLAYERS = ConfigLoader.getInt("room.players.max", 5);
 
     public GameRoomContext(
             RoomId roomId,
             String ownerNickname,
             int targetPlayers,
-            int minimumPlayersToStart,
-            ServerControllerApi serverControllerApi,
-            VirtualView virtualView
+            int minimumPlayersToStart
     ) {
-        if (targetPlayers < 2 || targetPlayers > 5) {
-            throw new IllegalArgumentException("targetPlayers must be in [2, 5]");
-        }
-        if (minimumPlayersToStart < 2 || minimumPlayersToStart > targetPlayers) {
+        if (targetPlayers < ROOM_MIN_PLAYERS || targetPlayers > ROOM_MAX_PLAYERS) {
             throw new IllegalArgumentException(
-                    "minimumPlayersToStart must be in [2, targetPlayers]"
+                    "targetPlayers must be in [" + ROOM_MIN_PLAYERS + ", " + ROOM_MAX_PLAYERS + "]");
+        }
+        if (minimumPlayersToStart < ROOM_MIN_PLAYERS || minimumPlayersToStart > targetPlayers) {
+            throw new IllegalArgumentException(
+                    "minimumPlayersToStart must be in [" + ROOM_MIN_PLAYERS + ", targetPlayers]"
             );
         }
         this.roomId = Objects.requireNonNull(roomId, "roomId cannot be null");
         this.ownerNickname = requireNickname(ownerNickname);
         this.targetPlayers = targetPlayers;
         this.minimumPlayersToStart = minimumPlayersToStart;
-        this.serverControllerApi = serverControllerApi;
-        this.virtualView = virtualView;
         this.playersReady.put(this.ownerNickname, false);
     }
 
@@ -63,10 +60,6 @@ public class GameRoomContext {
 
     public int getTargetPlayers() {
         return targetPlayers;
-    }
-
-    public int getMinimumPlayersToStart() {
-        return minimumPlayersToStart;
     }
 
     public synchronized boolean canHostStartNow() {

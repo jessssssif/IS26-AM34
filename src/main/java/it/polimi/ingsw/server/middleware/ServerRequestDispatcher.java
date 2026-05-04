@@ -14,7 +14,6 @@ import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.NetworkEvent;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.protocol.TransportType;
 
 import java.util.Locale;
 import java.util.Map;
@@ -108,17 +107,17 @@ public class ServerRequestDispatcher {
      * {@link IllegalArgumentException} on protocol violations
      * (unknown verb, missing fields, wrong scope). For asynchronous
      * dispatch use
-     * {@link #submitAsync(ConnectionId, String, TransportType, NetworkRequest, java.util.function.Consumer)}.
+     * {@link #submitAsync(ConnectionId, String, NetworkRequest, java.util.function.Consumer)}.
      */
     public void dispatch(ConnectionId connectionId, String nickname,
-                         TransportType transportType, NetworkRequest request) {
+                         NetworkRequest request) {
         if (request == null) throw new IllegalArgumentException("request cannot be null");
 
         Action action = parseOrReject(request.action());
         rejectIfInvalid(action, request);
 
         switch (action.scope()) {
-            case LOBBY -> dispatchLobby(connectionId, nickname, transportType, action, request);
+            case LOBBY -> dispatchLobby(connectionId, nickname, action, request);
             case MATCH -> dispatchRoom(nickname, action, request);
         }
     }
@@ -132,13 +131,12 @@ public class ServerRequestDispatcher {
     public void submitAsync(
             ConnectionId connectionId,
             String nickname,
-            TransportType transportType,
             NetworkRequest request,
             java.util.function.Consumer<String> errorSink
     ) {
         executor.getExecutor().submit(() -> {
             try {
-                dispatch(connectionId, nickname, transportType, request);
+                dispatch(connectionId, nickname, request);
             } catch (Exception ex) {
                 if (errorSink != null) {
                     errorSink.accept(ex.getMessage() == null ? ex.toString() : ex.getMessage());
@@ -177,14 +175,13 @@ public class ServerRequestDispatcher {
     // ── Lobby ─────────────────────────────────────────────────────────
 
     private void dispatchLobby(ConnectionId connectionId, String nickname,
-                               TransportType transportType,
                                Action action, NetworkRequest request) {
         Map<String, Object> payload = payloadOf(request);
         switch (action) {
             case CREATE_ROOM -> {
                 int target = requireInt(payload, "targetPlayers");
                 RoomId roomId = lobbyService.createRoom(
-                        new CreateRoomRequest(nickname, target, transportType));
+                        new CreateRoomRequest(nickname, target));
                 if (roomId != null) {
                     connectionRegistry.bindRoom(connectionId, roomId);
                 }

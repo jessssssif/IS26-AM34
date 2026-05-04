@@ -1,5 +1,7 @@
 package it.polimi.ingsw.shared.transport.rmi;
 
+import it.polimi.ingsw.game.utility.ConfigLoader;
+
 import java.rmi.RemoteException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -9,20 +11,22 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
     /**
-     * Gestione centralizzato dell'heartbeat per RMI
-     *
+     * Gestione centralizzato dell'heartbeat per RMI.
+     * <p>
      * Invia periodicamente un PING a ogni client registrato e
-     * Chiama un callback di timeout se il client non risponde
-     *
-     * Nel manager non conosce direttamente la lista dei client , la riceve tramite una funzione lambda (patter pull)
-     * In RmiServerTransport implementiamo il metodo getCurrentsClientMap()
+     * chiama un callback di timeout se il client non risponde.
+     * <p>
+     * Il manager non conosce direttamente la lista dei client,
+     * la riceve tramite una funzione lambda (pattern pull).
+     * In {@code RmiServerTransport} implementiamo il metodo
+     * {@code getCurrentsClientMap()}.
      */
 
 
     public class RmiHeartbeatManager {
 
-        private static final long PING_INTERVAL = 15_000;
-        private static final long PONG_TIMEOUT = 30_000;
+        private static final long PING_INTERVAL = ConfigLoader.getLong("hb.ping.ms", 15_000);
+        private static final long PONG_TIMEOUT = ConfigLoader.getLong("hb.timeout.ms", 30_000);
 
         private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 

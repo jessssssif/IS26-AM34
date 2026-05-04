@@ -18,6 +18,13 @@ public class ClientLobbyModel {
     private final String nickname;
     private final Map<RoomId, RoomSummaryView> openRooms = new LinkedHashMap<>();
     private RoomId currentRoom;
+    /**
+     * Set by {@code notifyLobbyError}; consumed by callers that need to
+     * detect a server-side rejection synchronously (e.g. after a join
+     * attempt). Volatile because it is written by the network event
+     * dispatch thread and read by the main command loop.
+     */
+    private volatile String lastErrorMessage;
 
     public ClientLobbyModel(String nickname) {
         if (nickname == null || nickname.isBlank()) {
@@ -28,6 +35,20 @@ public class ClientLobbyModel {
 
     public String getNickname() {
         return nickname;
+    }
+
+    public void setLastErrorMessage(String message) {
+        this.lastErrorMessage = message;
+    }
+
+    /**
+     * Returns the last lobby error message and clears it atomically.
+     * Returns {@code null} if no error is pending.
+     */
+    public String consumeLastErrorMessage() {
+        String snapshot = lastErrorMessage;
+        lastErrorMessage = null;
+        return snapshot;
     }
 
     public void setOpenRooms(List<RoomSummaryView> rooms) {
@@ -77,10 +98,6 @@ public class ClientLobbyModel {
 
     public List<RoomSummaryView> getOpenRooms() {
         return new ArrayList<>(openRooms.values());
-    }
-
-    public boolean isInRoom() {
-        return currentRoom != null;
     }
 
     public RoomSummaryView getCurrentRoomSummary() {

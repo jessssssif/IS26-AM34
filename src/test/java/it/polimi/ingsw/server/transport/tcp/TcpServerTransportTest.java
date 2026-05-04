@@ -3,6 +3,7 @@ package it.polimi.ingsw.server.transport.tcp;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.server.middleware.ServerExecutor;
 import it.polimi.ingsw.server.middleware.ServerRequestDispatcher;
+import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
 import it.polimi.ingsw.shared.lobby.LobbyService;
@@ -46,7 +47,8 @@ class TcpServerTransportTest {
                                                    ServerExecutor executor) {
         ServerRequestDispatcher dispatcher = new ServerRequestDispatcher(
                 registry, lobbyService, controllerApi, executor);
-        return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec());
+        ConnectionLifecycleHandler lifecycle = mock(ConnectionLifecycleHandler.class);
+        return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec(), lifecycle);
     }
 
     private static void awaitTermination(ServerExecutor executor) {
@@ -54,8 +56,8 @@ class TcpServerTransportTest {
         try {
             // Result intentionally ignored: 1s is plenty for the assertions above;
             // if the pool is still busy here something has already gone wrong.
-            boolean ignoredResult = executor.getExecutor().awaitTermination(1, TimeUnit.SECONDS);
-            assert ignoredResult || true; // suppress unused-variable warning
+            //noinspection ResultOfMethodCallIgnored
+            executor.getExecutor().awaitTermination(1, TimeUnit.SECONDS);
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
@@ -81,7 +83,7 @@ class TcpServerTransportTest {
         );
 
         verify(lobbyService, timeout(1_000))
-                .createRoom(new CreateRoomRequest("alice", 3, TransportType.TCP));
+                .createRoom(new CreateRoomRequest("alice", 3));
         awaitTermination(executor);
 
         // Nickname is stored in canonical (lower-cased) form.

@@ -1,5 +1,7 @@
 package it.polimi.ingsw.server.middleware;
 
+import it.polimi.ingsw.game.utility.ConfigLoader;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
@@ -20,12 +22,10 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class ServerExecutor {
 
-    private static final int DEFAULT_WORKER_COUNT = 20;
-
     private final ExecutorService executor;
 
     public ServerExecutor() {
-        this(DEFAULT_WORKER_COUNT);
+        this(ConfigLoader.getInt("executor.workers", 20));
     }
 
     public ServerExecutor(int workerCount) {

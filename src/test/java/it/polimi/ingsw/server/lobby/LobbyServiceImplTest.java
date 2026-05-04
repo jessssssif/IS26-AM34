@@ -5,7 +5,6 @@ import it.polimi.ingsw.server.network.ServerRoomDirectory;
 import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.protocol.TransportType;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,7 +20,7 @@ class LobbyServiceImplTest {
         ServerConnectionRegistry registry = new ServerConnectionRegistry();
         LobbyServiceImpl lobbyService = new LobbyServiceImpl(directory, lobbyView, registry);
 
-        RoomId roomId = lobbyService.createRoom(new CreateRoomRequest("Alice", 3, TransportType.TCP));
+        RoomId roomId = lobbyService.createRoom(new CreateRoomRequest("Alice", 3));
         lobbyService.joinRoom(new it.polimi.ingsw.shared.lobby.JoinRoomRequest("Bob", roomId));
 
         lobbyService.markReady("Alice", roomId, true);

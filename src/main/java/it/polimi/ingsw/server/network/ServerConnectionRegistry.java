@@ -152,6 +152,18 @@ public class ServerConnectionRegistry {
     }
 
     /**
+     * Returns the room (if any) currently associated with this
+     * connection. Used by the disconnect handler to figure out
+     * which room a dying connection was sitting in.
+     */
+    public Optional<RoomId> getRoomOf(ConnectionId connectionId) {
+        synchronized (this) {
+            ConnectionEntry entry = byConnectionId.get(connectionId);
+            return entry == null ? Optional.empty() : Optional.ofNullable(entry.roomId);
+        }
+    }
+
+    /**
      * Returns the set of connection ids currently registered under
      * the given nickname. Returns an empty set if the nickname is not
      * registered.

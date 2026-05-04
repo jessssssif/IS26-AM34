@@ -29,7 +29,7 @@ import static org.mockito.Mockito.when;
  * mismatches.
  * <p>
  * <p>The dispatcher's signature is
- * {@code dispatch(ConnectionId, String nickname, TransportType, NetworkRequest)};
+ * {@code dispatch(ConnectionId, String nickname, NetworkRequest)};
  * a fresh connection is registered in {@link #setUp()} so the
  * {@code bindRoom(connectionId, ...)} call inside the well-formed
  * {@code CREATE_ROOM} branch succeeds.
@@ -66,7 +66,7 @@ class ServerRequestDispatcherTest {
     void unknownActionIsRejectedWithProtocolError() {
         NetworkRequest bad = new NetworkRequest("FLY_TO_THE_MOON", "Alice", null, Map.of());
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> dispatcher.dispatch(aliceConn, "Alice", TransportType.TCP, bad));
+                () -> dispatcher.dispatch(aliceConn, "Alice", bad));
         assertTrue(ex.getMessage().contains("unknown action"),
                 () -> "Got: " + ex.getMessage());
         verify(lobbyService, never()).createRoom(any());
@@ -77,7 +77,7 @@ class ServerRequestDispatcherTest {
     void createRoomMissingTargetPlayersIsRejected() {
         NetworkRequest bad = new NetworkRequest("CREATE_ROOM", "Alice", null, Map.of());
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> dispatcher.dispatch(aliceConn, "Alice", TransportType.TCP, bad));
+                () -> dispatcher.dispatch(aliceConn, "Alice", bad));
         assertTrue(ex.getMessage().contains("targetPlayers"),
                 () -> "Got: " + ex.getMessage());
         verify(lobbyService, never()).createRoom(any());
@@ -87,7 +87,7 @@ class ServerRequestDispatcherTest {
     void joinRoomMissingRoomIdIsRejected() {
         NetworkRequest bad = new NetworkRequest("JOIN_ROOM", "Alice", null, Map.of());
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> dispatcher.dispatch(aliceConn, "Alice", TransportType.TCP, bad));
+                () -> dispatcher.dispatch(aliceConn, "Alice", bad));
         assertTrue(ex.getMessage().contains("roomId"),
                 () -> "Got: " + ex.getMessage());
         verify(lobbyService, never()).joinRoom(any());
@@ -98,7 +98,7 @@ class ServerRequestDispatcherTest {
         NetworkRequest bad = new NetworkRequest("PICK_CARD", "Bob",
                 new RoomId("r1"), Map.of("fromUpperRow", true));
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> dispatcher.dispatch(bobConn, "Bob", TransportType.TCP, bad));
+                () -> dispatcher.dispatch(bobConn, "Bob", bad));
         assertTrue(ex.getMessage().contains("cardName"),
                 () -> "Got: " + ex.getMessage());
         verify(controllerApi, never()).handleCardPick(any(), any(), anyBool());
@@ -110,9 +110,9 @@ class ServerRequestDispatcherTest {
         NetworkRequest good = new NetworkRequest("CREATE_ROOM", "Alice", null,
                 Map.of("targetPlayers", 3));
 
-        dispatcher.dispatch(aliceConn, "Alice", TransportType.TCP, good);
+        dispatcher.dispatch(aliceConn, "Alice", good);
 
-        verify(lobbyService).createRoom(new CreateRoomRequest("Alice", 3, TransportType.TCP));
+        verify(lobbyService).createRoom(new CreateRoomRequest("Alice", 3));
     }
 
     @Test
@@ -120,7 +120,7 @@ class ServerRequestDispatcherTest {
         NetworkRequest good = new NetworkRequest("END_TURN", "Bob",
                 new RoomId("r1"), Map.of());
 
-        dispatcher.dispatch(bobConn, "Bob", TransportType.TCP, good);
+        dispatcher.dispatch(bobConn, "Bob", good);
 
         verify(controllerApi).handleTurnEnd("Bob");
     }

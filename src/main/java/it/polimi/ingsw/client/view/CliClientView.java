@@ -133,7 +133,7 @@ public class CliClientView implements ClientView {
     }
 
     private List<String> lobbyCommands(ClientLobbyModel lobbyModel) {
-        if (!lobbyModel.isInRoom()) {
+        if (lobbyModel.getCurrentRoom() == null) {
             return Arrays.asList("create <2-5>", "join <roomId>", "refresh");
         }
         if (lobbyModel.isCurrentRoomInGame()) {

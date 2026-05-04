@@ -1,6 +1,7 @@
 package it.polimi.ingsw.server.transport.rmi;
 
 import it.polimi.ingsw.server.middleware.ServerRequestDispatcher;
+import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.server.transport.ServerTransport;
 import it.polimi.ingsw.shared.lobby.LobbyService;
@@ -49,6 +50,7 @@ public class RmiServerTransport extends UnicastRemoteObject
     private final ServerRequestDispatcher dispatcher;
     @SuppressWarnings("unused") // kept for API symmetry; lobby calls go through the dispatcher
     private final LobbyService lobbyService;
+    private final ConnectionLifecycleHandler lifecycle;
 
     /** Map for tracking active RMI client callbacks keyed by nickname. */
     private final ConcurrentHashMap<String, RemoteClientCallback> rmiConnections = new ConcurrentHashMap<>();
@@ -61,12 +63,14 @@ public class RmiServerTransport extends UnicastRemoteObject
     public RmiServerTransport(
             ServerConnectionRegistry connectionRegistry,
             ServerRequestDispatcher dispatcher,
-            LobbyService lobbyService
+            LobbyService lobbyService,
+            ConnectionLifecycleHandler lifecycle
     ) throws RemoteException {
         super();
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry);
         this.dispatcher = Objects.requireNonNull(dispatcher);
         this.lobbyService = Objects.requireNonNull(lobbyService);
+        this.lifecycle = Objects.requireNonNull(lifecycle);
         this.heartbeatManager = new RmiHeartbeatManager(rmiConnections, this::doUnregister);
     }
 
@@ -103,7 +107,7 @@ public class RmiServerTransport extends UnicastRemoteObject
     @Override
     public void handleLobbyRequest(ConnectionId id, NetworkRequest request) {
         String nickname = connectionRegistry.getNickname(id).orElseThrow();
-        dispatcher.submitAsync(id, nickname, TransportType.RMI, request,
+        dispatcher.submitAsync(id, nickname, request,
                 msg -> sendError(id, msg));
     }
 
@@ -113,7 +117,7 @@ public class RmiServerTransport extends UnicastRemoteObject
         NetworkRequest scoped = (request.roomId() == null && roomId != null)
                 ? new NetworkRequest(request.action(), request.nickname(), roomId, request.payload())
                 : request;
-        dispatcher.submitAsync(id, nickname, TransportType.RMI, scoped,
+        dispatcher.submitAsync(id, nickname, scoped,
                 msg -> sendError(id, msg));
     }
 
@@ -148,7 +152,7 @@ public class RmiServerTransport extends UnicastRemoteObject
     public void submitLobbyRequest(NetworkRequest request) throws RemoteException {
         String nickname = requireNick(request);
         ConnectionId id = pickConnection(nickname);
-        dispatcher.submitAsync(id, nickname, TransportType.RMI, request,
+        dispatcher.submitAsync(id, nickname, request,
                 msg -> sendError(id, msg));
     }
 
@@ -159,7 +163,7 @@ public class RmiServerTransport extends UnicastRemoteObject
         NetworkRequest scoped = (request.roomId() == null && roomId != null)
                 ? new NetworkRequest(request.action(), request.nickname(), roomId, request.payload())
                 : request;
-        dispatcher.submitAsync(id, nickname, TransportType.RMI, scoped,
+        dispatcher.submitAsync(id, nickname, scoped,
                 msg -> sendError(id, msg));
     }
 
@@ -181,8 +185,12 @@ public class RmiServerTransport extends UnicastRemoteObject
         // Remove the nickname only once.
         if (rmiConnections.remove(nickname) == null) return;
         // With the multi-valued registry, more than one ConnectionId can
-        // share a nickname. Unregister all of them on logout.
-        connectionRegistry.getConnectionIds(nickname).forEach(connectionRegistry::unregister);
+        // share a nickname. Per-connection: propagate disconnect to the
+        // lobby/match BEFORE removing the registry entry, then unregister.
+        connectionRegistry.getConnectionIds(nickname).forEach(id -> {
+            lifecycle.onConnectionLost(id);
+            connectionRegistry.unregister(id);
+        });
         heartbeatManager.onClientUnregister(nickname);
     }
 

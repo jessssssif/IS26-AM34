@@ -1,6 +1,7 @@
 package it.polimi.ingsw.server.transport.tcp;
 
 import it.polimi.ingsw.server.middleware.ServerRequestDispatcher;
+import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.server.transport.ServerTransport;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
@@ -43,6 +44,7 @@ public class TcpServerTransport implements ServerTransport {
     private final ServerConnectionRegistry connectionRegistry;
     private final ServerRequestDispatcher dispatcher;
     private final TcpMessageCodec codec;
+    private final ConnectionLifecycleHandler lifecycle;
 
     private final Map<ConnectionId, TcpClientSession> sessions = new ConcurrentHashMap<>();
     private final AtomicLong connectionCounter = new AtomicLong(0);
@@ -54,11 +56,13 @@ public class TcpServerTransport implements ServerTransport {
     public TcpServerTransport(
             ServerConnectionRegistry connectionRegistry,
             ServerRequestDispatcher dispatcher,
-            TcpMessageCodec codec
+            TcpMessageCodec codec,
+            ConnectionLifecycleHandler lifecycle
     ) {
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry);
         this.dispatcher = Objects.requireNonNull(dispatcher);
         this.codec = Objects.requireNonNull(codec);
+        this.lifecycle = Objects.requireNonNull(lifecycle);
     }
 
     // ── Lifecycle ─────────────────────────────────────────────────────────
@@ -115,7 +119,13 @@ public class TcpServerTransport implements ServerTransport {
                 TcpClientSession session = new TcpClientSession(
                         id, socket, codec,
                         rawLine -> handleIncomingLine(id, rawLine),
-                        () -> unregisterClient(id));
+                        () -> {
+                            // Order matters: lifecycle reads nickname/room
+                            // FROM the registry, so propagate before
+                            // removing the entry.
+                            lifecycle.onConnectionLost(id);
+                            unregisterClient(id);
+                        });
                 sessions.put(id, session);
                 registerClient(id, null, session, TransportType.TCP);
                 session.startReadLoop();
@@ -149,7 +159,7 @@ public class TcpServerTransport implements ServerTransport {
     @Override
     public void handleLobbyRequest(ConnectionId id, NetworkRequest request) {
         String nickname = resolveNickname(id, request.nickname());
-        dispatcher.submitAsync(id, nickname, TransportType.TCP, request,
+        dispatcher.submitAsync(id, nickname, request,
                 msg -> sendErrorTo(id, msg));
     }
 
@@ -157,7 +167,7 @@ public class TcpServerTransport implements ServerTransport {
     @SuppressWarnings("unused") // roomId is kept on the envelope; routing is by nickname
     public void handleRoomRequest(ConnectionId id, RoomId roomId, NetworkRequest request) {
         String nickname = resolveNickname(id, request.nickname());
-        dispatcher.submitAsync(id, nickname, TransportType.TCP, request,
+        dispatcher.submitAsync(id, nickname, request,
                 msg -> sendErrorTo(id, msg));
     }
 
