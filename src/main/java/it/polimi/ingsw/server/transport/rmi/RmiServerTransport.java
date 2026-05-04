@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * RMI transport for {@link ServerTransport} and {@link RemoteServerApi}.
- *
+ * <p>
  * <p>Like its TCP sibling, this class is a <strong>pure transport</strong>:
  * it exposes the {@link RemoteServerApi} surface to clients, manages the
  * RMI registry binding, tracks per-nickname callback stubs, runs the
@@ -33,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link ServerRequestDispatcher}. Action routing, payload coercion and
  * threading live exclusively in the dispatcher and its
  * {@link it.polimi.ingsw.server.middleware.ServerExecutor executor}.
- *
+ * <p>
  * <h3>Cross-machine connectivity</h3>
  * This class extends {@link UnicastRemoteObject}, which exports itself as a
  * remote object at construction time. The JVM embeds the server's

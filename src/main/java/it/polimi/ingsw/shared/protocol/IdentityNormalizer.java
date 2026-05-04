@@ -4,14 +4,14 @@ import java.util.Locale;
 
 /**
  * Centralised normalisation rules for protocol identifiers.
- *
+ * <p>
  * <p>Both <em>nicknames</em> and <em>room ids</em> in MESOS are
  * case-insensitive and whitespace-trimmed. Treating them otherwise
  * leads to subtle bugs: a player who connects as {@code Alice} could
  * later connect as {@code alice} and bypass the
  * "one nickname per server" check, or join a room whose host typed
  * {@code MyRoom} by sending {@code myroom}.
- *
+ * <p>
  * <p>This utility is the <strong>single source of truth</strong> for
  * those rules. Every site that compares, stores, or looks up a
  * nickname / room id key must funnel the value through
@@ -33,7 +33,7 @@ import java.util.Locale;
  *       the nickname at {@code connect()} time so what travels on the
  *       wire is already canonical.</li>
  * </ul>
- *
+ * <p>
  * <p>The class is final and has only static methods: it is a utility,
  * not an entity. Instantiation is disallowed.
  */
@@ -45,7 +45,7 @@ public final class IdentityNormalizer {
 
     /**
      * Normalises a nickname for storage and comparison.
-     *
+     * <p>
      * <p>Strategy: trim outer whitespace and lower-case in the
      * {@link Locale#ROOT root locale} (locale-independent so that
      * {@code İ}/{@code i}/{@code I} fold consistently across JVMs).
@@ -53,7 +53,7 @@ public final class IdentityNormalizer {
      * accept "Alice" and "alice" as the same player, there is no
      * reasonable rule to pick one over the other. Views that want a
      * pretty form can capitalise on render.
-     *
+     * <p>
      * @throws IllegalArgumentException if {@code raw} is null or
      *         blank after trimming
      */
@@ -66,7 +66,7 @@ public final class IdentityNormalizer {
      * Normalises a nickname if present; returns {@code null} if the
      * input is itself {@code null}. Useful for optional fields where
      * the absence of a value is meaningful.
-     *
+     * <p>
      * @throws IllegalArgumentException if {@code raw} is non-null but
      *         blank after trimming
      */
@@ -78,7 +78,7 @@ public final class IdentityNormalizer {
     /**
      * Normalises a room id for storage and comparison. Same rules as
      * {@link #normalizeNickname(String)}.
-     *
+     * <p>
      * @throws IllegalArgumentException if {@code raw} is null or blank
      */
     public static String normalizeRoomId(String raw) {

@@ -16,13 +16,13 @@ import java.util.Set;
 
 /**
  * Registry for active connections, nicknames, and room bindings.
- *
+ * <p>
  * <h3>Identity model</h3>
  * <p>The <strong>connection</strong> is the primary identifier: each
  * open client (TCP socket or RMI callback) has a unique
  * {@link ConnectionId} for its entire lifetime, and most operations
  * key on it.
- *
+ * <p>
  * <p>The <strong>nickname</strong> is a per-connection label and is
  * <em>not</em> globally unique: two connections may carry the same
  * nickname at the same time (e.g. two devices logged in as "alice",
@@ -31,7 +31,7 @@ import java.util.Set;
  * {@link GameRoomContext#attachPlayer(String)}, which rejects two
  * players with the same canonical nickname inside the <em>same</em>
  * room.
- *
+ * <p>
  * <p>To support that model, {@code byNickname} is a multi-valued map
  * from canonical nickname to the set of currently registered
  * connections. Lookups by nickname must therefore disambiguate by
@@ -239,11 +239,15 @@ public class ServerConnectionRegistry {
     }
 
     private static final class ConnectionEntry {
-        @SuppressWarnings("unused") // kept for diagnostics / introspection
+        // These two fields are read by debug/introspection helpers (when
+        // present) and by the registry's own assertions. IntelliJ cannot
+        // see those use sites and flags both unused and convertible-to-
+        // local; both warnings are suppressed.
+        @SuppressWarnings({"unused", "FieldCanBeLocal"})
         private final ConnectionId connectionId;
         private String nickname;
         private final ClientEventSink sink;
-        @SuppressWarnings("unused") // kept for diagnostics / introspection
+        @SuppressWarnings({"unused", "FieldCanBeLocal"})
         private final TransportType transportType;
         private RoomId roomId;
 

@@ -3,21 +3,20 @@ package it.polimi.ingsw.shared.middleware;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.protocol.TransportType;
 
 /**
  * Transport-agnostic <em>client → server</em> middleware contract.
- *
+ * <p>
  * <p>This interface is the single entry point a client uses to interact with
  * the server-side model. It groups every request the client can issue, both
  * lobby-scoped (room lifecycle) and match-scoped (in-game actions). The two
  * concrete implementations
- * ({@link it.polimi.ingsw.client.middleware.TcpServerProxy TcpServerProxy} and
- * {@link it.polimi.ingsw.client.middleware.RmiServerProxy RmiServerProxy})
+ * ({@link it.polimi.ingsw.client.middleware.tcp.TcpServerProxy TcpServerProxy} and
+ * {@link it.polimi.ingsw.client.middleware.rmi.RmiServerProxy RmiServerProxy})
  * differ only in <strong>how</strong> the call travels across the wire — the
  * <strong>methods called</strong> by the upper layers (CLI, GUI, controllers)
  * are exactly the same.
- *
+ * <p>
  * <h3>Why a proxy and not raw {@code NetworkRequest}?</h3>
  * Higher layers used to build {@code NetworkRequest} envelopes inline and pass
  * them to the {@code ClientTransport}; this leaked the wire format into
@@ -41,19 +40,12 @@ public interface ServerProxy {
     void disconnect();
 
     /**
-     * Returns the transport actually used by this proxy. Useful for diagnostics
-     * and for room creation, which records which transport the room owner is
-     * using.
-     */
-    TransportType getTransportType();
-
-    /**
      * Registers the sink that will receive every server-pushed
      * {@link it.polimi.ingsw.shared.protocol.NetworkEvent NetworkEvent}
      * — typically the {@code ClientEventRouter}. Must be called before
      * {@link #connect(String, int, String)}; the underlying transport
      * latches the sink and never changes it afterward.
-     *
+     * <p>
      * <p>Having this method on the {@code ServerProxy} interface (and not
      * just on the concrete TCP/RMI subclasses) means GUI/CLI bootstrap
      * code can wire the sink without {@code instanceof} branching.

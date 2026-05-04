@@ -27,13 +27,17 @@ import static org.mockito.Mockito.when;
  * Tests for {@link ServerRequestDispatcher} focused on protocol-level
  * validation: unknown verbs, missing envelope/payload fields, scope
  * mismatches.
- *
+ * <p>
  * <p>The dispatcher's signature is
  * {@code dispatch(ConnectionId, String nickname, TransportType, NetworkRequest)};
  * a fresh connection is registered in {@link #setUp()} so the
  * {@code bindRoom(connectionId, ...)} call inside the well-formed
  * {@code CREATE_ROOM} branch succeeds.
  */
+// Fields are intentionally instance-level (initialised in @BeforeEach) — this
+// is the standard JUnit + Mockito pattern. The "Field can be converted to a
+// local variable" inspection is suppressed here.
+@SuppressWarnings("FieldCanBeLocal")
 class ServerRequestDispatcherTest {
 
     private ServerConnectionRegistry registry;

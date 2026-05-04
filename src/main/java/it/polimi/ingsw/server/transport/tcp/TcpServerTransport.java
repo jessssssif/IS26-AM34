@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * TCP transport for {@link ServerTransport}.
- *
+ * <p>
  * <p>Pure I/O layer: accepts socket connections, decodes line-delimited JSON
  * envelopes via {@link TcpMessageCodec}, classifies the action via
  * {@link ServerRequestDispatcher#isLobbyAction(String)} and forwards every
@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * coercion, action routing, validation and threading live in the dispatcher
  * and its {@link it.polimi.ingsw.server.middleware.ServerExecutor executor},
  * so the read loop never blocks on game logic.
- *
+ * <p>
  * <h3>Nickname binding</h3>
  * The first request that carries a nickname binds it to the connection in
  * the {@link ServerConnectionRegistry}. Subsequent requests must either

@@ -2,14 +2,20 @@
 
 Server-side network transports.
 
-Pure I/O layer: each subpackage decodes bytes/RPC calls into
-`NetworkRequest` envelopes and forwards them to
-`server.middleware.ServerRequestDispatcher`. No business logic lives
-here.
+## What lives here
 
-- `ServerTransport` (interface) — contract for every server-side
-  transport.
-- `tcp/TcpServerTransport` — line-delimited JSON over TCP.
-- `tcp/TcpClientSession` — per-connection read loop and write sink,
-  plus PING/PONG heartbeat.
-- `rmi/RmiServerTransport` — Java RMI exposing `RemoteServerApi`.
+- **`ServerTransport`** — the contract every server transport
+  implements. Defines lifecycle (`start`/`stop`), connection
+  registration, and request entry-points. This file is **transport
+  agnostic** by design: nothing here knows about sockets or RMI.
+- **`tcp/`** — TCP transport: socket accept loop, line-delimited JSON
+  read loop, per-connection `TcpClientSession`.
+- **`rmi/`** — RMI transport: registry binding, remote object
+  exposure, RMI-specific connection ids.
+
+## Common dispatch
+
+Both `TcpServerTransport` and `RmiServerTransport` are *thin*: once
+they have decoded an incoming request into a `NetworkRequest`, they
+delegate it to the same `server.middleware.ServerRequestDispatcher`.
+There is no transport-specific business logic.

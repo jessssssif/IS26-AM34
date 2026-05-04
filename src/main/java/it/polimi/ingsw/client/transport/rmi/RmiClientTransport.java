@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * RMI client network handler.
- *
+ * <p>
  * <h3>Connection sequence</h3>
  * <ol>
  *   <li>Call {@link #connect} to locate the server in the RMI registry
@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *   <li>Incoming events arrive on {@link #onServerEvent}, which forwards
  *       them to the registered {@link ClientEventSink}.</li>
  * </ol>
- *
+ * <p>
  * <h3>Callback stub and RMI hostname</h3>
  * This class extends {@link java.rmi.server.UnicastRemoteObject}, so it is
  * exported as a remote object when constructed. The server receives a stub for
@@ -133,7 +133,6 @@ public class RmiClientTransport extends UnicastRemoteObject
     }
 
     @Override public void setEventSink(ClientEventSink sink) { this.eventSink = sink; }
-    @Override public TransportType getTransportType() { return TransportType.RMI; }
 
     // ── RemoteClientCallback ───────────────────────────────────────────────
 

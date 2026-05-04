@@ -8,7 +8,7 @@ import java.util.Optional;
 
 /**
  * Catalogue of every legal client → server action.
- *
+ * <p>
  * <p>This enum is the <strong>single source of truth</strong> for the
  * verbs the wire protocol accepts. Both ends of the connection use it:
  * <ul>
@@ -19,21 +19,19 @@ import java.util.Optional;
  *       incoming request via {@link #fromWire(String)} and refuses
  *       anything that does not parse to a known {@code Action}.</li>
  * </ul>
- *
+ * <p>
  * <p>Each action declares:
  * <ul>
  *   <li>its {@link Scope} — {@link Scope#LOBBY lobby} actions reach
  *       {@code LobbyService}, {@link Scope#MATCH match} actions reach
  *       the per-room {@code GameStateController};</li>
- *   <li>whether it requires a {@code roomId} on the envelope
- *       ({@link #requiresRoomId});</li>
- *   <li>the list of payload keys it requires
- *       ({@link #requiredPayloadKeys}) — used by
+ *   <li>whether it requires a {@code roomId} on the envelope;</li>
+ *   <li>the list of payload keys it requires — used by
  *       {@link #validate(NetworkRequest)} to reject malformed
  *       requests with a precise error message instead of letting the
  *       dispatcher fail mid-coercion with a generic "Missing field".</li>
  * </ul>
- *
+ * <p>
  * <h3>Why an enum and not free strings?</h3>
  * Free strings would let either side emit values the other does not
  * know about; in practice the protocol drifted exactly that way before
@@ -42,7 +40,7 @@ import java.util.Optional;
  * file; both sides are guaranteed to agree on the spelling; an
  * unrecognised verb is rejected with a structured error before any
  * dispatch can happen.
- *
+ * <p>
  * <h3>What this enum does NOT do</h3>
  * It does not check the <em>game-rules legality</em> of an action
  * (e.g. "is it your turn", "do you have enough food to pick this
@@ -136,19 +134,6 @@ public enum Action {
         return scope;
     }
 
-    /** Whether this action requires {@code roomId} on the envelope. */
-    public boolean requiresRoomId() {
-        return requiresRoomId;
-    }
-
-    /**
-     * Names of the payload keys this action requires.
-     * Returned as an unmodifiable view.
-     */
-    public List<String> requiredPayloadKeys() {
-        return requiredPayloadKeys; // already immutable (List.of) — no wrapper needed
-    }
-
     /**
      * Wire representation of this action — what travels in
      * {@link NetworkRequest#action()}. Currently the enum constant name
@@ -162,7 +147,7 @@ public enum Action {
     /**
      * Parses a wire string back into an {@link Action}.
      * Whitespace-tolerant and case-insensitive on input.
-     *
+     * <p>
      * @return the matching action, or {@link Optional#empty()} if the
      *         string does not correspond to any known action
      */
@@ -181,7 +166,7 @@ public enum Action {
      * Validates a {@link NetworkRequest} against this action's contract.
      * Verifies the envelope has the required {@code roomId} and the
      * payload contains every required key (non-null).
-     *
+     * <p>
      * @return an empty optional on success, otherwise a human-readable
      *         description of the first failure encountered. A non-empty
      *         result means the request is rejected.

@@ -20,18 +20,17 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ExecutorService;
 
 /**
  * Single-source dispatcher for client → server requests.
- *
+ * <p>
  * <p>Both transports — TCP via {@code TcpServerTransport} and RMI via
  * {@code RmiServerTransport} — used to host their own copy of the
  * lobby/room switch statement, plus their own private payload-coercion
  * helpers. That duplication is collapsed here: the transport is
  * responsible only for getting bytes off the wire and producing a
  * {@link NetworkRequest}; this class does everything else.
- *
+ * <p>
  * <h3>Protocol validation</h3>
  * Every request is first parsed against the {@link Action} enum (the
  * single source of truth for legal verbs). Three things can go wrong:
@@ -50,11 +49,11 @@ import java.util.concurrent.ExecutorService;
  * other players' state through bad input alone. Game-rules legality
  * (e.g. "is it your turn") remains the responsibility of the phase
  * controllers and is not checked here.
- *
+ * <p>
  * <h3>Thread pool</h3>
  * Every dispatched request is submitted to {@link ServerExecutor}, so
  * the transport read loop never blocks on game logic.
- *
+ * <p>
  * <h3>Concurrency of downstream calls</h3>
  * Lobby calls are routed through {@link LobbyService}, whose mutators
  * are synchronised on the room itself ({@code GameRoomContext}) and
@@ -84,11 +83,6 @@ public class ServerRequestDispatcher {
         this.lobbyService = Objects.requireNonNull(lobbyService, "lobbyService");
         this.controllerApi = Objects.requireNonNull(controllerApi, "controllerApi");
         this.executor = Objects.requireNonNull(executor, "executor");
-    }
-
-    /** Returns the executor used for asynchronous dispatch. */
-    public ExecutorService getExecutor() {
-        return executor.getExecutor();
     }
 
     // ── Action classification ─────────────────────────────────────────
@@ -252,6 +246,15 @@ public class ServerRequestDispatcher {
         throw new IllegalArgumentException("Protocol error: payload field '" + key + "' must be an integer");
     }
 
+    /**
+     * Asserts that {@code payload[key]} is a non-blank string and returns
+     * it. Companion to {@link #requireInt} and {@link #requireBoolean};
+     * exists for symmetry — IntelliJ flags the {@code key} parameter as
+     * "always the same" because right now there is a single call site
+     * (color extraction), but this helper is part of the family of
+     * payload coercers and parameterising it is the consistent design.
+     */
+    @SuppressWarnings("SameParameterValue")
     private static String requireString(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
         if (value instanceof String s && !s.isBlank()) return s;

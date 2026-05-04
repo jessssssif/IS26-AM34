@@ -5,7 +5,6 @@ import it.polimi.ingsw.client.transport.ClientTransport;
 import it.polimi.ingsw.shared.protocol.NetworkEvent;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.protocol.TransportType;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
 
 import java.io.BufferedReader;
@@ -144,11 +143,6 @@ public class TcpClientTransport implements ClientTransport {
     @Override
     public void setEventSink(ClientEventSink eventSink) {
         this.eventSink = eventSink;
-    }
-
-    @Override
-    public TransportType getTransportType() {
-        return TransportType.TCP;
     }
 
     private void runReadLoop() {

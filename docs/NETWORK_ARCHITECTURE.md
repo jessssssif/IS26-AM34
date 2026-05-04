@@ -73,7 +73,8 @@ it.polimi.ingsw
 │   ├── transport    # ClientTransport (interface), ClientEventRouter
 │   │   ├── tcp      #   TcpClientTransport
 │   │   └── rmi      #   RmiClientTransport
-│   ├── middleware   # AbstractServerProxy + TcpServerProxy + RmiServerProxy
+│   ├── middleware   # AbstractServerProxy (transport-agnostic core);
+│   │                # tcp/TcpServerProxy and rmi/RmiServerProxy
 │   ├── lobby        # ClientLobbyController (interface),
 │   │                # DefaultClientLobbyController, ClientLobbyModel,
 │   │                # ClientLobbyEventApplier
@@ -109,7 +110,7 @@ it.polimi.ingsw
 View / CLI / GUI
       │   calls typed methods (e.g. proxy.pickCard(...))
       ▼
-client.middleware.{Tcp,Rmi}ServerProxy
+client.middleware.{tcp.Tcp,rmi.Rmi}ServerProxy
       │   builds a NetworkRequest envelope
       │   (using Action enum constants — never raw strings)
       ▼
@@ -378,7 +379,8 @@ The middleware layer makes this almost mechanical:
    with the connection registry.
 2. Implement a low-level `client.transport.ClientTransport` for the
    client side (read loop + write sink).
-3. Add a `client.middleware.ServerProxy` subclass extending
+3. Add a new `ServerProxy` subclass under
+   `client.middleware.<your-transport>/` extending
    `AbstractServerProxy` and wiring its `submitLobby`/`submitRoom`
    hooks to the new transport. `setEventSink` returns events from
    the wire to the `ClientEventRouter`.

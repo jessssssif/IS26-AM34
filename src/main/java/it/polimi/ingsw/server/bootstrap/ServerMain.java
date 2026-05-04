@@ -19,11 +19,10 @@ import it.polimi.ingsw.shared.match.*;
 import java.io.*;
 import java.net.*;
 import java.util.*;
-import java.util.stream.*;
 
 /**
  * Server bootstrap. Starts TCP and/or RMI network handlers, then blocks.
- *
+ * <p>
  * <pre>
  * Flags:
  *   --tcp-port  N          TCP listen port            (default 12345)
@@ -32,7 +31,7 @@ import java.util.stream.*;
  *   --tcp-only             Disable RMI handler
  *   --rmi-only             Disable TCP handler
  * </pre>
- *
+ * <p>
  * <h3>RMI hostname resolution</h3>
  * Java RMI embeds the server's IP address inside every exported stub. If that
  * address is {@code 127.0.0.1} (the JVM default when the property is unset),
@@ -119,12 +118,6 @@ public final class ServerMain {
     }
 
     /**
-     * Creates the lobby service.
-     *
-     * @param connectionRegistry required so that {@link LobbyServiceImpl#startRoom}
-     *                           can wire the new GameStateController to the network.
-     */
-    /**
      * Creates the repository. CLI flags ({@code --db-url}, {@code --db-user},
      * {@code --db-password}) override {@code config.properties}. If none of
      * these are provided and {@code db.enabled=false} the no-op is returned.
@@ -146,11 +139,6 @@ public final class ServerMain {
                 : it.polimi.ingsw.game.utility.ConfigLoader.getString("db.password", "mesos");
         System.out.println("[Server] DB enabled — " + url);
         return new SqlGameResultRepository(url, user, pass);
-    }
-
-    /** Convenience overload used when no CLI overrides are needed. */
-    public static GameResultRepository createResultRepository() {
-        return createResultRepository(null, null, null);
     }
 
     public static LobbyService createLobbyService(
@@ -222,7 +210,7 @@ public final class ServerMain {
         List<String> result = new ArrayList<>();
         try {
             Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
-            while (ifaces != null && ifaces.hasMoreElements()) {
+            while (ifaces.hasMoreElements()) {
                 NetworkInterface ni = ifaces.nextElement();
                 if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) continue;
                 Enumeration<InetAddress> addrs = ni.getInetAddresses();

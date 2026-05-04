@@ -12,18 +12,18 @@ import java.util.Objects;
 
 /**
  * Common envelope construction for {@link ServerProxy} implementations.
- *
+ * <p>
  * <p>Every {@link NetworkRequest} built here follows the rule
  * <em>"don't duplicate envelope fields in the payload"</em>:
  * {@code nickname} sits only on {@code NetworkRequest.nickname()},
  * {@code roomId} sits only on {@code NetworkRequest.roomId()}, and the
  * payload map only carries action-specific fields.
- *
+ * <p>
  * <p>The wire verb of every request comes from the
  * {@link Action} enum via {@link Action#wire()}, so a typo in the
  * action name fails to compile rather than producing a request the
  * server will reject at runtime.
- *
+ * <p>
  * <p>Subclasses override the two {@code submit*} hooks to actually
  * deliver the envelope.
  */

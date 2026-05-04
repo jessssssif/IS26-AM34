@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * Default in-game controller: a thin wrapper around {@link ServerProxy} that
  * implements the {@link ClientMatchController} contract used by the CLI/GUI.
- *
+ * <p>
  * <p>The {@code cardType} parameter from the legacy
  * {@code pickCard(cardType, cardName, fromUpperRow)} signature is dropped
  * because it was never used by the server — the dashboard resolves cards by
@@ -20,7 +20,15 @@ import java.util.Objects;
 public class DefaultClientMatchController implements ClientMatchController {
 
     private final ServerProxy serverProxy;
-    @SuppressWarnings("unused") // kept for symmetry; nickname lives in the proxy
+    /**
+     * Held as a field for symmetry with the controller's contract: the
+     * model is part of the controller's state even though no method
+     * currently reads it back (events update the model through the
+     * {@code ClientMatchEventApplier}, not through this controller).
+     * IntelliJ's "Field can be local variable" warning is a false
+     * positive here.
+     */
+    @SuppressWarnings({"unused", "FieldCanBeLocal"})
     private final ClientMatchModel model;
     private final RoomId roomId;
 

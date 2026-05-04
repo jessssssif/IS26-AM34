@@ -10,12 +10,12 @@ import it.polimi.ingsw.game.model.enums.Era;
 /**
  * Lightweight {@link Card} stub created by the TCP/RMI handler when the client
  * sends only the card name (string) rather than a full serialised object.
- *
+ * <p>
  * <p>{@link it.polimi.ingsw.game.controller.GameStateController#handleCardPick}
  * uses {@link #toString()} to locate the real {@link Card} reference from the
  * dashboard before delegating to the phase controller. This stub is never
  * added to any player's tribe.</p>
- *
+ * <p>
  * <p>Serialisable through the parent {@link Card} (required for RMI transport).</p>
  */
 public class CardStub extends Card {

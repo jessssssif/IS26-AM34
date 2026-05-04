@@ -1,7 +1,7 @@
 package it.polimi.ingsw.client.bootstrap;
 
-import it.polimi.ingsw.client.middleware.RmiServerProxy;
-import it.polimi.ingsw.client.middleware.TcpServerProxy;
+import it.polimi.ingsw.client.middleware.rmi.RmiServerProxy;
+import it.polimi.ingsw.client.middleware.tcp.TcpServerProxy;
 import it.polimi.ingsw.client.transport.ClientEventRouter;
 import it.polimi.ingsw.client.lobby.*;
 import it.polimi.ingsw.client.match.*;
@@ -12,24 +12,23 @@ import it.polimi.ingsw.shared.protocol.*;
 
 import java.net.*;
 import java.util.Enumeration;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
 /**
  * Client bootstrap.
- *
+ * <p>
  * <pre>
  * java -jar mesos.jar [--tcp|--rmi] [--host H] [--port P] [--nickname N]
  * </pre>
- *
+ * <p>
  * Default: TCP, localhost, port 12345, random nickname.
  */
 public final class ClientMain {
 
     private ClientMain() {}
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         String host = "localhost";
         int port = 12345;
         String nickname = "Player_" + (int)(Math.random() * 1000);
@@ -63,36 +62,33 @@ public final class ClientMain {
             System.out.println("[Client] RMI callback address: " + callbackAddr);
         }
 
-        ClientView view = cli;
         ServerProxy serverProxy = createServerProxy(transport);
 
         ClientLobbyModel lobbyModel = createLobbyModel(nickname);
         ClientMatchModel gameModel = createGameModel(nickname);
 
-        ClientMatchEventApplier gameAdapter = createGameAdapter(gameModel, view);
-        ClientLobbyEventApplier lobbyAdapter = createLobbyAdapter(lobbyModel, view);
+        ClientMatchEventApplier gameAdapter = createGameAdapter(gameModel, cli);
+        ClientLobbyEventApplier lobbyAdapter = createLobbyAdapter(lobbyModel, cli);
         ClientEventRouter dispatcher = createDispatcher(gameAdapter, lobbyAdapter);
 
         // Wire: events from network → dispatcher → adapters → model/view.
         serverProxy.setEventSink(dispatcher::dispatchEvent);
         serverProxy.connect(host, port, nickname);
 
-        view.showInfo("Connected as " + nickname + " via " + transport);
+        cli.showInfo("Connected as " + nickname + " via " + transport);
 
         ClientLobbyController lobbyController = createLobbyController(serverProxy, lobbyModel);
         lobbyController.refreshOpenRooms();
-        view.renderLobby(lobbyModel);
+        cli.renderLobby(lobbyModel);
 
         try {
-            runCommandLoop(cli, view, serverProxy, lobbyModel, gameModel, lobbyController);
+            runCommandLoop(cli, serverProxy, lobbyModel, gameModel, lobbyController);
         } finally {
             serverProxy.disconnect();
         }
     }
 
     // ── Factory methods ────────────────────────────────────────────────────
-
-    public static ClientView createView() { return new CliClientView(); }
 
     public static ServerProxy createServerProxy(TransportType transportType) {
         return switch (transportType) {
@@ -126,7 +122,6 @@ public final class ClientMain {
 
     private static void runCommandLoop(
             CliClientView cli,
-            ClientView view,
             ServerProxy serverProxy,
             ClientLobbyModel lobbyModel,
             ClientMatchModel gameModel,
@@ -151,7 +146,7 @@ public final class ClientMain {
             String command = parts[0].toLowerCase(Locale.ROOT);
 
             if (!isGloballyAllowed(command) && !allowedCommands(lobbyModel, gameModel).contains(command)) {
-                view.showError("Command not allowed right now. Allowed: "
+                cli.showError("Command not allowed right now. Allowed: "
                         + String.join(", ", allowedCommands(lobbyModel, gameModel)));
                 continue;
             }
@@ -163,20 +158,20 @@ public final class ClientMain {
 
                 if ("help".equals(command)) {
                     if (lobbyModel.isCurrentRoomInGame()) {
-                        view.renderGame(gameModel);
+                        cli.renderGame(gameModel);
                     } else {
-                        view.renderLobby(lobbyModel);
+                        cli.renderLobby(lobbyModel);
                     }
                     continue;
                 }
 
                 if (lobbyModel.isCurrentRoomInGame()) {
-                    handleGameCommand(view, gameController, parts);
+                    handleGameCommand(cli, gameController, parts);
                 } else {
-                    handleLobbyCommand(view, lobbyModel, lobbyController, parts);
+                    handleLobbyCommand(cli, lobbyModel, lobbyController, parts);
                 }
             } catch (IllegalArgumentException ex) {
-                view.showError(ex.getMessage());
+                cli.showError(ex.getMessage());
             }
         }
     }
@@ -194,7 +189,7 @@ public final class ClientMain {
             case "refresh" -> lobbyController.refreshOpenRooms();
             case "create" -> {
                 requireLength(parts, 2, "Usage: create <2-5>");
-                lobbyController.createRoom(parseIntInRange(parts[1], 2, 5, "Player count must be between 2 and 5."));
+                lobbyController.createRoom(parseTargetPlayers(parts[1]));
             }
             case "join" -> {
                 requireLength(parts, 2, "Usage: join <roomId>");
@@ -289,10 +284,18 @@ public final class ClientMain {
         };
     }
 
-    private static int parseIntInRange(String raw, int min, int max, String errorMessage) {
-        int value = parseInt(raw, errorMessage);
-        if (value < min || value > max) {
-            throw new IllegalArgumentException(errorMessage);
+    /**
+     * Parses the {@code targetPlayers} argument of the {@code create} CLI
+     * command. Valid range is 2..5 (the only inputs the protocol accepts);
+     * any other value triggers an {@link IllegalArgumentException} so the
+     * surrounding catch block in the command loop can show the error to
+     * the user.
+     */
+    private static int parseTargetPlayers(String raw) {
+        String error = "Player count must be between 2 and 5.";
+        int value = parseInt(raw, error);
+        if (value < 2 || value > 5) {
+            throw new IllegalArgumentException(error);
         }
         return value;
     }
@@ -329,7 +332,7 @@ public final class ClientMain {
         // Fallback: walk interfaces.
         try {
             Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
-            while (ifaces != null && ifaces.hasMoreElements()) {
+            while (ifaces.hasMoreElements()) {
                 NetworkInterface ni = ifaces.nextElement();
                 if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) continue;
                 Enumeration<InetAddress> addrs = ni.getInetAddresses();

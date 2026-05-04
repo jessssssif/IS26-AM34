@@ -1,11 +1,11 @@
-package it.polimi.ingsw.client.middleware;
+package it.polimi.ingsw.client.middleware.tcp;
 
+import it.polimi.ingsw.client.middleware.AbstractServerProxy;
 import it.polimi.ingsw.client.transport.tcp.TcpClientTransport;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.protocol.TransportType;
 
 import java.util.Objects;
 
@@ -57,11 +57,6 @@ public class TcpServerProxy extends AbstractServerProxy {
     @Override
     public void disconnect() {
         transport.disconnect();
-    }
-
-    @Override
-    public TransportType getTransportType() {
-        return TransportType.TCP;
     }
 
     @Override

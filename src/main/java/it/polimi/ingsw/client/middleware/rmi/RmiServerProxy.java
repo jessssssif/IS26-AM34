@@ -1,10 +1,10 @@
-package it.polimi.ingsw.client.middleware;
+package it.polimi.ingsw.client.middleware.rmi;
 
+import it.polimi.ingsw.client.middleware.AbstractServerProxy;
 import it.polimi.ingsw.client.transport.rmi.RmiClientTransport;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.protocol.TransportType;
 
 import java.rmi.RemoteException;
 import java.util.Objects;
@@ -57,11 +57,6 @@ public class RmiServerProxy extends AbstractServerProxy {
     @Override
     public void disconnect() {
         transport.disconnect();
-    }
-
-    @Override
-    public TransportType getTransportType() {
-        return TransportType.RMI;
     }
 
     @Override

@@ -26,10 +26,14 @@ import static org.mockito.Mockito.verify;
  * room</em>. Across different rooms, the same nickname is permitted —
  * this models two devices logged in with the same display name, each
  * playing in its own match.
- *
+ * <p>
  * <p>The cross-room "one room per nickname" restriction has been
  * deliberately removed; the tests below pin that down.
  */
+// Fields are intentionally instance-level (initialised in @BeforeEach) — this
+// is the standard JUnit + Mockito pattern. The "Field can be converted to a
+// local variable" inspection is suppressed here.
+@SuppressWarnings("FieldCanBeLocal")
 class LobbyServiceUniquenessTest {
 
     private ServerConnectionRegistry registry;
