@@ -1,5 +1,6 @@
 package it.polimi.ingsw.client.lobby;
 
+import it.polimi.ingsw.client.observer.ModelListener;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.lobby.RoomState;
@@ -9,9 +10,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Lightweight client-side lobby/room state container.
+ * Client-side lobby/room state container. Observable.
+ *
+ * <p>Every mutator notifies registered {@link ModelListener}s after
+ * changing state. Listeners pull what they need from the model on
+ * each notification.
  */
 public class ClientLobbyModel {
 
@@ -26,11 +32,34 @@ public class ClientLobbyModel {
      */
     private volatile String lastErrorMessage;
 
+    private final List<ModelListener> listeners = new CopyOnWriteArrayList<>();
+
     public ClientLobbyModel(String nickname) {
         if (nickname == null || nickname.isBlank()) {
             throw new IllegalArgumentException("nickname cannot be blank");
         }
         this.nickname = nickname;
+    }
+
+    public void addListener(ModelListener listener) {
+        if (listener != null) listeners.add(listener);
+    }
+
+    /**
+     * Detaches a previously registered listener. Currently unused by
+     * the CLI client (which keeps its single view registered for the
+     * whole session) but part of the Observer contract — a JavaFX
+     * view dismounting a screen will need it.
+     */
+    @SuppressWarnings("unused")
+    public void removeListener(ModelListener listener) {
+        listeners.remove(listener);
+    }
+
+    private void fireChanged() {
+        for (ModelListener l : listeners) {
+            l.onChanged();
+        }
     }
 
     public String getNickname() {
@@ -53,12 +82,12 @@ public class ClientLobbyModel {
 
     public void setOpenRooms(List<RoomSummaryView> rooms) {
         openRooms.clear();
-        if (rooms == null) {
-            return;
+        if (rooms != null) {
+            for (RoomSummaryView room : rooms) {
+                openRooms.put(room.roomId(), room);
+            }
         }
-        for (RoomSummaryView room : rooms) {
-            openRooms.put(room.roomId(), room);
-        }
+        fireChanged();
     }
 
     public void onRoomCreated(RoomSummaryView room) {
@@ -67,6 +96,7 @@ public class ClientLobbyModel {
         if (containsMe(room)) {
             currentRoom = room.roomId();
         }
+        fireChanged();
     }
 
     public void onRoomUpdated(RoomSummaryView room) {
@@ -75,6 +105,7 @@ public class ClientLobbyModel {
         if (containsMe(room)) {
             currentRoom = room.roomId();
         }
+        fireChanged();
     }
 
     public void onRoomClosed(RoomId roomId) {
@@ -82,14 +113,17 @@ public class ClientLobbyModel {
         if (Objects.equals(currentRoom, roomId)) {
             currentRoom = null;
         }
+        fireChanged();
     }
 
     public void setCurrentRoom(RoomId roomId) {
         this.currentRoom = roomId;
+        fireChanged();
     }
 
     public void clearCurrentRoom() {
         this.currentRoom = null;
+        fireChanged();
     }
 
     public RoomId getCurrentRoom() {

@@ -6,20 +6,18 @@ import it.polimi.ingsw.shared.protocol.RoomId;
 import java.util.Objects;
 
 /**
- * Default lobby controller: a thin wrapper around {@link ServerProxy} that
- * implements the {@link ClientLobbyController} contract used by the CLI/GUI.
- * <p>
- * <p>Previously this class built {@link it.polimi.ingsw.shared.protocol.NetworkRequest}
- * envelopes inline and embedded the same {@code roomId} both in
- * {@code NetworkRequest.roomId()} and in the payload map — that duplication
- * is gone. All envelope construction now happens in
- * {@link it.polimi.ingsw.client.middleware.AbstractServerProxy}, which puts
- * each field in exactly one place.
- * <p>
- * <p>The {@link ClientLobbyModel} reference is kept because some legacy
- * call-sites still query it for nickname-based UI rendering, but it is no
- * longer used to source the nickname for outbound requests — the proxy
- * already knows it from {@code connect(...)}.
+ * Default lobby controller: a thin wrapper around {@link ServerProxy}
+ * that implements the {@link ClientLobbyController} contract used by
+ * the CLI/GUI. Envelope construction is centralised in
+ * {@link it.polimi.ingsw.client.middleware.AbstractServerProxy}; this
+ * controller only translates intent ({@code createRoom},
+ * {@code joinRoom}, ...) into the matching proxy call.
+ *
+ * <p>The {@link ClientLobbyModel} reference is held but not consumed
+ * by any method here — incoming events update the model through
+ * {@link ClientLobbyEventApplier}, not through this controller. The
+ * field is kept as part of the controller's identity (and to make a
+ * future GUI's dependency injection consistent across controllers).
  */
 public class DefaultClientLobbyController implements ClientLobbyController {
 

@@ -4,7 +4,9 @@ import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.shared.protocol.NetworkEvent;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.match.VirtualView;
+import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
+import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
@@ -194,7 +196,7 @@ public class MatchEventBroadcaster implements VirtualView {
     }
 
     @Override
-    public void notifyPickableUpdated(List<String> upperPickable, List<String> lowerPickable) {
+    public void notifyPickableUpdated(List<CardView> upperPickable, List<CardView> lowerPickable) {
         sendToRoom(
                 roomId,
                 event("PICKABLE_UPDATED", null, payload("upper", upperPickable, "lower", lowerPickable))
@@ -202,9 +204,20 @@ public class MatchEventBroadcaster implements VirtualView {
     }
 
     @Override
+    public void notifyOfferTilesAvailable(String recipientNickname, List<OfferTileView> tiles) {
+        // Broadcast to the whole room so every client can show the
+        // current placement state, but the {@code recipient} field
+        // tells everyone whose turn it is.
+        sendToRoom(
+                roomId,
+                event("OFFER_TILES_AVAILABLE", recipientNickname, payload("tiles", tiles))
+        );
+    }
+
+    @Override
     public void notifyCardPicked(String recipientNickname, String cardType, int food, int prestige) {
-        sendTo(
-                recipientNickname,
+        sendToRoom(
+                roomId,
                 event(
                         "CARD_PICKED",
                         recipientNickname,
@@ -215,8 +228,8 @@ public class MatchEventBroadcaster implements VirtualView {
 
     @Override
     public void notifyCharacterAdded(String recipientNickname, String characterType, int food) {
-        sendTo(
-                recipientNickname,
+        sendToRoom(
+                roomId,
                 event(
                         "CHARACTER_ADDED",
                         recipientNickname,
@@ -227,8 +240,8 @@ public class MatchEventBroadcaster implements VirtualView {
 
     @Override
     public void notifyBuildingAdded(String recipientNickname, String buildingName, int costPaid, int food) {
-        sendTo(
-                recipientNickname,
+        sendToRoom(
+                roomId,
                 event(
                         "BUILDING_ADDED",
                         recipientNickname,
@@ -239,13 +252,13 @@ public class MatchEventBroadcaster implements VirtualView {
 
     @Override
     public void notifyFoodChanged(String recipientNickname, int food) {
-        sendTo(recipientNickname, event("FOOD_CHANGED", recipientNickname, payload("food", food)));
+        sendToRoom(roomId, event("FOOD_CHANGED", recipientNickname, payload("food", food)));
     }
 
     @Override
     public void notifyPrestigeChanged(String recipientNickname, int prestige) {
-        sendTo(
-                recipientNickname,
+        sendToRoom(
+                roomId,
                 event("PRESTIGE_CHANGED", recipientNickname, payload("prestige", prestige))
         );
     }

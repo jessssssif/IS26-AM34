@@ -234,12 +234,40 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         List<Player> order = dashboard.getPlayersInTurnOrder(players);
         if (!order.isEmpty()) {
             Player first = order.get(0);
+            broadcastOfferTilesAvailable(first.getNickname());
             eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
             eventHandler.AddEvent("recipient", first.getNickname());
             eventHandler.AddEvent("food",      first.getFood());
             eventHandler.AddEvent("prestige",  first.getPrestige());
             eventHandler.SendAllEvents();
         }
+    }
+
+    /**
+     * Emits the {@code OFFER_TILES_AVAILABLE} event with a fresh
+     * snapshot of every offer tile (free or occupied) so the
+     * recipient client can render its placement options.
+     */
+    private void broadcastOfferTilesAvailable(String recipientNickname) {
+        List<it.polimi.ingsw.shared.match.view.OfferTileView> tiles = new ArrayList<>();
+        it.polimi.ingsw.game.model.dashboard.OfferTrace trace =
+                dashboard == null ? null : dashboard.getOfferTrace();
+        if (trace != null) {
+            for (it.polimi.ingsw.game.model.dashboard.OfferCard oc : trace.getOfferCards()) {
+                String label = oc.getLetterOrder() >= 0 && oc.getLetterOrder() <= 25
+                        ? String.valueOf((char) ('A' + oc.getLetterOrder()))
+                        : String.valueOf(oc.getLetterOrder());
+                String occupiedColor = oc.getColor() == null ? null : oc.getColor().name();
+                boolean free = oc.getColor() == null;
+                tiles.add(new it.polimi.ingsw.shared.match.view.OfferTileView(
+                        oc.getLetterOrder(), label, free, occupiedColor,
+                        oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
+            }
+        }
+        eventHandler.AddEvent("event",     "OFFER_TILES_AVAILABLE");
+        eventHandler.AddEvent("recipient", recipientNickname);
+        eventHandler.AddEvent("tiles",     tiles);
+        eventHandler.SendAllEvents();
     }
 
     // ── PlayerListener ─────────────────────────────────────────────────────
@@ -347,9 +375,14 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     @Override public void onRefreshPickableCard(Player player, List<Card> upperPickable, List<Card> lowerPickable) {
-        List<String> upper = new ArrayList<>(), lower = new ArrayList<>();
-        for (Card c : upperPickable) upper.add(c.toString());
-        for (Card c : lowerPickable) lower.add(c.toString());
+        // Wrap each card as a CardView so the client can render it
+        // with kind, era and per-kind extras (meal, stars, discount,
+        // icon, cost, ...). The previous String-only path lost all
+        // that detail.
+        List<it.polimi.ingsw.shared.match.view.CardView> upper = new ArrayList<>();
+        List<it.polimi.ingsw.shared.match.view.CardView> lower = new ArrayList<>();
+        for (Card c : upperPickable) upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        for (Card c : lowerPickable) lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
         eventHandler.AddEvent("event",     "PICKABLE_UPDATED");
         eventHandler.AddEvent("recipient", player.getNickname());
         eventHandler.AddEvent("upper",     upper);

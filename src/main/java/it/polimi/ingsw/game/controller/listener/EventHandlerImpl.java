@@ -50,16 +50,21 @@ public class EventHandlerImpl implements EventHandler {
     }
 
     /**
-     * Serialises all accumulated fields as one JSON object and sends it.
-     * Clears the accumulator afterwards so the next event starts fresh.
-     * Does nothing if no fields have been added since the last flush.
+     * Serialises all accumulated fields as one JSON object and prints
+     * it. Clears the accumulator afterwards so the next event starts
+     * fresh. Does nothing if no fields have been added since the
+     * last flush.
+     *
+     * <p>This default implementation prints to {@code System.out} —
+     * useful for tests and standalone debug runs. In production
+     * server runs the controller is wired to
+     * {@link it.polimi.ingsw.server.match.GameEventBroadcaster}
+     * instead, which dispatches the event over the network.
      */
     @Override
     public void SendAllEvents() {
         if (current.isEmpty()) return;
         try {
-            // TODO: replace System.out with the real network send when the
-            //       transport layer is implemented.
             System.out.println(mapper.writeValueAsString(current));
         } catch (Exception e) {
             System.err.println("[EventHandler] Serialisation error: " + e.getMessage());

@@ -17,11 +17,9 @@ import java.util.stream.Collectors;
 
 /**
  * Handles the game-start phase: color/totem assignment and random placement
- * on the turn order tile.
- *
- * Each player picks a color from the client; once all players have chosen,
- * all totems are placed randomly on the turn order tile, defining the first
- * round's turn order.
+ * on the turn order tile. Each player picks a color from the client; once
+ * all players have chosen, all totems are placed randomly on the turn order
+ * tile, defining the first round's turn order.
  */
 public class GameStartController {
 
@@ -122,6 +120,7 @@ public class GameStartController {
         // Prompt the first player to place their totem
         if (!shuffled.isEmpty()) {
             Player first = shuffled.get(0);
+            broadcastOfferTilesAvailable(first.getNickname());
             eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
             eventHandler.AddEvent("recipient", first.getNickname());
             eventHandler.AddEvent("food",      first.getFood());
@@ -130,6 +129,46 @@ public class GameStartController {
         }
 
         onGameStarted.run();
+    }
+
+    /**
+     * Builds and broadcasts the {@code OFFER_TILES_AVAILABLE} event,
+     * carrying a snapshot of every offer tile (free or occupied) so the
+     * recipient client can render its placement options. Sent right
+     * before {@code PLACE_YOUR_TOTEM}.
+     */
+    private void broadcastOfferTilesAvailable(String recipientNickname) {
+        java.util.List<it.polimi.ingsw.shared.match.view.OfferTileView> tiles =
+                new java.util.ArrayList<>();
+        // Defensive: in unit tests Dashboard may be a mock without a
+        // wired OfferTrace. Skip the snapshot in that case — the
+        // broadcast becomes empty but does not NPE.
+        it.polimi.ingsw.game.model.dashboard.OfferTrace trace =
+                dashboard == null ? null : dashboard.getOfferTrace();
+        if (trace != null) {
+            for (it.polimi.ingsw.game.model.dashboard.OfferCard oc : trace.getOfferCards()) {
+                String label = letterLabelFor(oc.getLetterOrder());
+                String occupiedColor = oc.getColor() == null ? null : oc.getColor().name();
+                boolean free = oc.getColor() == null;
+                tiles.add(new it.polimi.ingsw.shared.match.view.OfferTileView(
+                        oc.getLetterOrder(), label, free, occupiedColor,
+                        oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
+            }
+        }
+        eventHandler.AddEvent("event",     "OFFER_TILES_AVAILABLE");
+        eventHandler.AddEvent("recipient", recipientNickname);
+        eventHandler.AddEvent("tiles",     tiles);
+        eventHandler.SendAllEvents();
+    }
+
+    private static String letterLabelFor(int letterOrder) {
+        // 0 → A, 1 → B, ... — must match the OFFER_TILE_DEFS order in
+        // DashboardFactory. Any value out of A..Z falls back to the
+        // numeric form.
+        if (letterOrder >= 0 && letterOrder <= 25) {
+            return String.valueOf((char) ('A' + letterOrder));
+        }
+        return String.valueOf(letterOrder);
     }
 
     private Player findByNickname(String nickname) {

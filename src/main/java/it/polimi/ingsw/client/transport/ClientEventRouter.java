@@ -8,12 +8,15 @@ import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.protocol.NetworkEvent;
 import it.polimi.ingsw.shared.protocol.RoomId;
+import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
+import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -139,8 +142,12 @@ public class ClientEventRouter {
                 case "UPPER_REFILLED" -> virtualViewAdapter.notifyUpperRefilled(intValue(payload, "count"));
                 case "LOWER_REFILLED" -> virtualViewAdapter.notifyLowerRefilled(intValue(payload, "count"));
                 case "PICKABLE_UPDATED" -> virtualViewAdapter.notifyPickableUpdated(
-                        stringList(payload, "upper"),
-                        stringList(payload, "lower")
+                        cardViewList(payload, "upper"),
+                        cardViewList(payload, "lower")
+                );
+                case "OFFER_TILES_AVAILABLE" -> virtualViewAdapter.notifyOfferTilesAvailable(
+                        recipientNickname,
+                        offerTileList(payload, "tiles")
                 );
                 case "CARD_PICKED" -> virtualViewAdapter.notifyCardPicked(
                         recipientNickname,
@@ -206,6 +213,7 @@ public class ClientEventRouter {
         throw new IllegalArgumentException("Missing or invalid int field: " + key);
     }
 
+    @SuppressWarnings("SameParameterValue")
     private static boolean booleanValue(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
         if (value instanceof Boolean b) {
@@ -224,6 +232,7 @@ public class ClientEventRouter {
         throw new IllegalArgumentException("Missing or invalid string field: " + String.join("/", keys));
     }
 
+    @SuppressWarnings("SameParameterValue")
     private static RoomId roomIdValue(Map<String, Object> payload, String key, RoomId fallback) {
         Object value = payload.get(key);
         RoomId parsed = roomIdFromRaw(value);
@@ -252,6 +261,7 @@ public class ClientEventRouter {
         return result;
     }
 
+    @SuppressWarnings("SameParameterValue")
     private static RoomSummaryView roomSummaryValue(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
         if (value == null) {
@@ -260,6 +270,7 @@ public class ClientEventRouter {
         return roomSummaryFromRaw(value);
     }
 
+    @SuppressWarnings("SameParameterValue")
     private static List<RoomSummaryView> roomSummaryList(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
         if (value == null) {
@@ -324,6 +335,7 @@ public class ClientEventRouter {
         return players;
     }
 
+    @SuppressWarnings("SameParameterValue")
     private static List<PlayerResourceView> playerResourceList(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
         if (value == null) {
@@ -351,6 +363,7 @@ public class ClientEventRouter {
         return players;
     }
 
+    @SuppressWarnings("SameParameterValue")
     private static List<TurnOrderEntryView> turnOrderList(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
         if (value == null) {
@@ -378,6 +391,7 @@ public class ClientEventRouter {
         return entries;
     }
 
+    @SuppressWarnings("SameParameterValue")
     private static List<EndGameScoreView> endGameScoreList(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
         if (value == null) {
@@ -404,6 +418,7 @@ public class ClientEventRouter {
         return entries;
     }
 
+    @SuppressWarnings("SameParameterValue")
     private static List<LeaderboardEntryView> leaderboardEntryList(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
         if (value == null) {
@@ -517,5 +532,60 @@ public class ClientEventRouter {
         } catch (IllegalArgumentException ex) {
             throw new IllegalArgumentException("Unable to convert payload to " + type.getSimpleName(), ex);
         }
+    }
+
+    /**
+     * Decodes a {@code List<CardView>} payload field. Each element may
+     * arrive as a {@link CardView} record (RMI in-process) or as a
+     * generic map (TCP via JSON). Both are handled.
+     */
+    private static List<CardView> cardViewList(Map<String, Object> payload, String key) {
+        Object value = payload.get(key);
+        if (value == null) return List.of();
+        if (!(value instanceof List<?> list)) {
+            throw new IllegalArgumentException("Field is not a list: " + key);
+        }
+        List<CardView> result = new ArrayList<>();
+        for (Object element : list) {
+            switch (element) {
+                case CardView cv -> result.add(cv);
+                case Map<?, ?> map -> result.add(JACKSON.convertValue(map, CardView.class));
+                // Backward-compat: a legacy server may still send plain names.
+                // Wrap them as a CardView with UNKNOWN kind; the CLI renders
+                // the name anyway.
+                case String text -> result.add(
+                        new CardView(text, "UNKNOWN", null, null, null, new LinkedHashMap<>()));
+                case null -> throw new IllegalArgumentException(
+                        "List field " + key + " contains a null element");
+                default -> throw new IllegalArgumentException(
+                        "List field " + key + " contains an unsupported element: " + element);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Decodes a {@code List<OfferTileView>} payload field — same dual
+     * shape (record or map) as {@link #cardViewList}.
+     */
+    @SuppressWarnings("SameParameterValue")
+    private static List<OfferTileView> offerTileList(Map<String, Object> payload, String key) {
+        Object value = payload.get(key);
+        if (value == null) return List.of();
+        if (!(value instanceof List<?> list)) {
+            throw new IllegalArgumentException("Field is not a list: " + key);
+        }
+        List<OfferTileView> result = new ArrayList<>();
+        for (Object element : list) {
+            if (element instanceof OfferTileView ov) {
+                result.add(ov);
+            } else if (element instanceof Map<?, ?>) {
+                result.add(JACKSON.convertValue(element, OfferTileView.class));
+            } else {
+                throw new IllegalArgumentException(
+                        "List field " + key + " contains an unsupported element: " + element);
+            }
+        }
+        return result;
     }
 }

@@ -132,7 +132,6 @@ public class RmiServerTransport extends UnicastRemoteObject
         ClientEventSink sink = event -> {
             try {
                 callback.onServerEvent(event);
-                System.out.println("[RMI] Event sent to " + nickname);
             } catch (RemoteException ex) {
                 System.err.println("[RMI] Push failed for " + nickname + ": " + ex.getMessage());
                 doUnregister(nickname);

@@ -120,12 +120,12 @@ class ClientEventRouterTest {
         }
 
         @Override
-        public void showError(String message) {
+        public void onError(String message) {
             errors.add(message);
         }
 
         @Override
-        public void showInfo(String message) {
+        public void onInfo(String message) {
         }
     }
 }

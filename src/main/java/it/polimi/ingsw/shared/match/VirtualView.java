@@ -1,6 +1,8 @@
 package it.polimi.ingsw.shared.match;
 
+import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
+import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
@@ -52,7 +54,21 @@ public interface VirtualView {
 
     void notifyLowerRefilled(int cardCount);
 
-    void notifyPickableUpdated(List<String> upperPickable, List<String> lowerPickable);
+    /**
+     * Pushes the current pickable rows to the recipient. Cards are
+     * delivered as {@link CardView} so the client can render kind,
+     * era and per-kind extras (meal, stars, discount, icon, cost,
+     * ...).
+     */
+    void notifyPickableUpdated(List<CardView> upperPickable, List<CardView> lowerPickable);
+
+    /**
+     * Sent when it is the recipient's turn to place their totem,
+     * delivering the full offer-track snapshot so the client can
+     * render the available tiles with their picks/food/occupied
+     * state.
+     */
+    void notifyOfferTilesAvailable(String recipientNickname, List<OfferTileView> tiles);
 
     void notifyCardPicked(String recipientNickname, String cardType, int food, int prestige);
 

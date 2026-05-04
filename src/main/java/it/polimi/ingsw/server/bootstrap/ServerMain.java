@@ -34,16 +34,18 @@ import java.util.*;
  * </pre>
  * <p>
  * <h3>RMI hostname resolution</h3>
- * Java RMI embeds the server's IP address inside every exported stub. If that
- * address is {@code 127.0.0.1} (the JVM default when the property is unset),
- * clients on other machines receive a stub that points back to localhost and
- * the subsequent RPC call fails. To fix this, {@link #selectRmiAddress(String)}
- * is called before the RMI registry is created: it walks the OS network interfaces
- * and returns the first non-loopback, non-link-local IPv4 address. The result
- * is written to the {@code java.rmi.server.hostname} system property, which the
- * JVM reads when building stubs. The detected address is printed at startup so
- * clients know which IP to connect to. Use {@code --rmi-host} to override if
- * the machine has multiple interfaces and the wrong one is selected.
+ * Java RMI embeds the server's IP address inside every exported stub.
+ * If that address is {@code 127.0.0.1} (the JVM default when the
+ * property is unset), clients on other machines would receive a stub
+ * pointing back to localhost and the subsequent RPC call would fail.
+ * To prevent this, {@link #selectRmiAddress(String)} is called before
+ * the RMI registry is created: it walks the OS network interfaces and
+ * returns the first non-loopback, non-link-local IPv4 address. The
+ * result is written to {@code java.rmi.server.hostname}, which the
+ * JVM reads when building stubs. The detected address is printed at
+ * startup so clients know which IP to connect to. Use
+ * {@code --rmi-host} to override if the machine has multiple
+ * interfaces and the wrong one is selected.
  */
 public final class ServerMain {
 

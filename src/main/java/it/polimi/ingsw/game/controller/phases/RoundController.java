@@ -135,6 +135,7 @@ public class RoundController {
             List<Player> order = dashboard.getPlayersInTurnOrder(players);
             if (!order.isEmpty()) {
                 Player next = order.get(0);
+                broadcastOfferTilesAvailable(next.getNickname());
                 eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
                 eventHandler.AddEvent("recipient", next.getNickname());
                 eventHandler.AddEvent("food",  next.getFood());
@@ -147,6 +148,40 @@ public class RoundController {
     }
 
     /**
+     * Builds and broadcasts the {@code OFFER_TILES_AVAILABLE} event,
+     * carrying a snapshot of every offer tile (free or occupied) so the
+     * recipient client can render its placement options. Sent right
+     * before {@code PLACE_YOUR_TOTEM}.
+     */
+    private void broadcastOfferTilesAvailable(String recipientNickname) {
+        java.util.List<it.polimi.ingsw.shared.match.view.OfferTileView> tiles =
+                new java.util.ArrayList<>();
+        it.polimi.ingsw.game.model.dashboard.OfferTrace trace =
+                dashboard == null ? null : dashboard.getOfferTrace();
+        if (trace != null) {
+            for (it.polimi.ingsw.game.model.dashboard.OfferCard oc : trace.getOfferCards()) {
+                String label = letterLabelFor(oc.getLetterOrder());
+                String occupiedColor = oc.getColor() == null ? null : oc.getColor().name();
+                boolean free = oc.getColor() == null;
+                tiles.add(new it.polimi.ingsw.shared.match.view.OfferTileView(
+                        oc.getLetterOrder(), label, free, occupiedColor,
+                        oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
+            }
+        }
+        eventHandler.AddEvent("event",     "OFFER_TILES_AVAILABLE");
+        eventHandler.AddEvent("recipient", recipientNickname);
+        eventHandler.AddEvent("tiles",     tiles);
+        eventHandler.SendAllEvents();
+    }
+
+    private static String letterLabelFor(int letterOrder) {
+        if (letterOrder >= 0 && letterOrder <= 25) {
+            return String.valueOf((char) ('A' + letterOrder));
+        }
+        return String.valueOf(letterOrder);
+    }
+
+    /**
      * Phase 2: handles a card pick.
      * Order: offer-track order (left → right).
      * Enforces pick limits per tile.
@@ -155,7 +190,7 @@ public class RoundController {
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
 
-        if (!isCurrentActionPlayer(player)) {
+        if (isNotCurrentActionPlayer(player)) {
             sendError(nickname, "Not your turn to pick cards.");
             return;
         }
@@ -220,7 +255,7 @@ public class RoundController {
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
 
-        if (!isCurrentActionPlayer(player)) {
+        if (isNotCurrentActionPlayer(player)) {
             sendError(nickname, "Not your turn.");
             return;
         }
@@ -345,9 +380,17 @@ public class RoundController {
         return !order.isEmpty() && order.get(0).equals(player);
     }
 
-    private boolean isCurrentActionPlayer(Player player) {
-        if (actionsResolvedThisRound >= actionOrder.size()) return false;
-        return actionOrder.get(actionsResolvedThisRound).equals(player);
+    /**
+     * True when the given player is <em>not</em> the one expected to
+     * resolve their action right now. Exposed in this inverted form
+     * because every caller is a guard that bails out when the player
+     * is out of turn — phrasing the predicate negatively keeps the
+     * call sites readable ({@code if (isNotCurrentActionPlayer(p))
+     * sendError(...)}).
+     */
+    private boolean isNotCurrentActionPlayer(Player player) {
+        if (actionsResolvedThisRound >= actionOrder.size()) return true;
+        return !actionOrder.get(actionsResolvedThisRound).equals(player);
     }
 
     private Player findByNickname(String nickname) {

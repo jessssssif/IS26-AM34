@@ -18,12 +18,10 @@ import it.polimi.ingsw.shared.protocol.RoomId;
  * are exactly the same.
  * <p>
  * <h3>Why a proxy and not raw {@code NetworkRequest}?</h3>
- * Higher layers used to build {@code NetworkRequest} envelopes inline and pass
- * them to the {@code ClientTransport}; this leaked the wire format into
- * the controllers and forced every payload key to be re-typed at every call
- * site. The proxy hides that envelope construction in one place per transport
- * and removes any chance of a payload field being duplicated with envelope
- * fields (e.g. {@code roomId} or {@code nickname}).
+ * The proxy hides envelope construction in one place per transport.
+ * Without it, every controller would have to spell out the wire
+ * format inline, leaking transport details into business logic and
+ * forcing every payload key to be retyped at every call site.
  */
 public interface ServerProxy {
 

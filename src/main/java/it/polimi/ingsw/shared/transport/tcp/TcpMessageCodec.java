@@ -33,7 +33,7 @@ public class TcpMessageCodec {
 
     public String encodeEvent(NetworkEvent event) {
         try {
-            // Keep compatibility with the legacy socket client format:
+            // Wire format expected by the socket client:
             // {"event":"...", "recipient":"...", ...payload...}
             Map<String, Object> wire = new LinkedHashMap<>();
             wire.put("event", event.eventType());

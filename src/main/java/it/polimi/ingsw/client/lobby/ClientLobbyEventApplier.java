@@ -1,6 +1,6 @@
 package it.polimi.ingsw.client.lobby;
 
-import it.polimi.ingsw.client.view.ClientView;
+import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
@@ -9,51 +9,55 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Client-side lobby notification adapter.
+ * Translates inbound lobby network events into model mutations +
+ * info messages. Mirrors the design of
+ * {@link it.polimi.ingsw.client.match.ClientMatchEventApplier}: the
+ * model is observable, transient strings flow through a separate
+ * {@link InfoListener}.
  */
 public class ClientLobbyEventApplier implements LobbyView {
 
     private final ClientLobbyModel model;
-    private final ClientView view;
+    private final InfoListener info;
 
-    public ClientLobbyEventApplier(ClientLobbyModel model, ClientView view) {
+    public ClientLobbyEventApplier(ClientLobbyModel model, InfoListener info) {
         this.model = Objects.requireNonNull(model, "model cannot be null");
-        this.view = Objects.requireNonNull(view, "view cannot be null");
+        this.info = Objects.requireNonNull(info, "info cannot be null");
     }
 
     @Override
     public void notifyRoomList(String recipientNickname, List<RoomSummaryView> rooms) {
-        if (!isForMe(recipientNickname)) {
-            return;
-        }
+        if (!isForMe(recipientNickname)) return;
         model.setOpenRooms(rooms);
-        view.renderLobby(model);
     }
 
     @Override
     public void notifyRoomCreated(RoomSummaryView room) {
         model.onRoomCreated(room);
-        view.renderLobby(model);
+        if (model.getNickname().equals(room.ownerNickname())) {
+            info.onInfo("Room created. Share this ID with your friends: "
+                    + room.roomId().value());
+        }
     }
 
     @Override
     public void notifyRoomUpdated(RoomSummaryView room) {
         model.onRoomUpdated(room);
-        view.renderLobby(model);
     }
 
     @Override
     public void notifyRoomClosed(RoomId roomId) {
         model.onRoomClosed(roomId);
-        view.renderLobby(model);
     }
 
     @Override
     public void notifyRoomJoined(String nickname, RoomId roomId) {
         if (model.getNickname().equals(nickname)) {
             model.setCurrentRoom(roomId);
+            info.onInfo("Joined room " + roomId.value() + ".");
+        } else if (Objects.equals(model.getCurrentRoom(), roomId)) {
+            info.onInfo(nickname + " joined the room.");
         }
-        view.renderLobby(model);
     }
 
     @Override
@@ -61,22 +65,21 @@ public class ClientLobbyEventApplier implements LobbyView {
         if (model.getNickname().equals(nickname) && Objects.equals(model.getCurrentRoom(), roomId)) {
             model.clearCurrentRoom();
         }
-        view.renderLobby(model);
     }
 
     @Override
     public void notifyRoomReadyChanged(String nickname, RoomId roomId, boolean ready) {
         if (Objects.equals(model.getCurrentRoom(), roomId)) {
-            view.showInfo(nickname + (ready ? " is ready." : " is not ready."));
+            info.onInfo(nickname + (ready ? " is ready." : " is not ready."));
         }
-        view.renderLobby(model);
+        // No model mutation here: the server immediately sends
+        // ROOM_UPDATED with the new state, which fires the listener.
     }
 
     @Override
     public void notifyRoomStarted(RoomId roomId) {
         if (Objects.equals(model.getCurrentRoom(), roomId)) {
-            view.showInfo("Room " + roomId.value() + " started. Waiting for game setup...");
-            view.renderLobby(model);
+            info.onInfo("Room " + roomId.value() + " started. Waiting for game setup...");
         }
     }
 
@@ -84,7 +87,7 @@ public class ClientLobbyEventApplier implements LobbyView {
     public void notifyLobbyError(String recipientNickname, String message) {
         if (isForMe(recipientNickname)) {
             model.setLastErrorMessage(message);
-            view.showError(message);
+            info.onError(message);
         }
     }
 

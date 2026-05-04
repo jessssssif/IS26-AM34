@@ -9,7 +9,12 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Adapter from legacy EventHandler contract to room-scoped VirtualView dispatch.
+ * Adapts the {@link EventHandler} accumulator API used by the game
+ * controllers into a room-scoped dispatch through
+ * {@link MatchEventBroadcaster}. Each {@code SendAllEvents} call
+ * builds a {@link it.polimi.ingsw.shared.protocol.NetworkEvent} and
+ * routes it: per-player ({@code recipient} set), per-room
+ * ({@code roomId} set), or broadcast (neither set).
  */
 public class GameEventBroadcaster implements EventHandler {
 
@@ -41,7 +46,7 @@ public class GameEventBroadcaster implements EventHandler {
             return;
         }
         try {
-            String eventType = asString(current.get("event"), "UNKNOWN_EVENT");
+            String eventType = asString(current.get("event"));
             String recipient = asNullableString(current.get("recipient"));
 
             RoomId scopedRoomId = roomId;
@@ -68,12 +73,18 @@ public class GameEventBroadcaster implements EventHandler {
         }
     }
 
-    private static String asString(Object value, String defaultValue) {
+    /**
+     * Coerces an event-type value into a non-blank string. Returns
+     * {@code "UNKNOWN_EVENT"} when the input is null or blank — used
+     * as a defensive default for malformed events that somehow lost
+     * their {@code event} field upstream.
+     */
+    private static String asString(Object value) {
         if (value == null) {
-            return defaultValue;
+            return "UNKNOWN_EVENT";
         }
         String text = value.toString();
-        return text.isBlank() ? defaultValue : text;
+        return text.isBlank() ? "UNKNOWN_EVENT" : text;
     }
 
     private static String asNullableString(Object value) {

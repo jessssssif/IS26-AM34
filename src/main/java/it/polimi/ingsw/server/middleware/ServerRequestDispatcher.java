@@ -23,12 +23,11 @@ import java.util.Optional;
 /**
  * Single-source dispatcher for client → server requests.
  * <p>
- * <p>Both transports — TCP via {@code TcpServerTransport} and RMI via
- * {@code RmiServerTransport} — used to host their own copy of the
- * lobby/room switch statement, plus their own private payload-coercion
- * helpers. That duplication is collapsed here: the transport is
- * responsible only for getting bytes off the wire and producing a
- * {@link NetworkRequest}; this class does everything else.
+ * <p>Both TCP ({@code TcpServerTransport}) and RMI
+ * ({@code RmiServerTransport}) delegate here for protocol validation
+ * and routing. The transport is responsible only for getting bytes
+ * off the wire and producing a {@link NetworkRequest}; this class
+ * does everything else.
  * <p>
  * <h3>Protocol validation</h3>
  * Every request is first parsed against the {@link Action} enum (the

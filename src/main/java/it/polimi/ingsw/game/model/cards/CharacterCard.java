@@ -8,12 +8,10 @@ import it.polimi.ingsw.game.model.enums.InventorIcon;
 
 /**
  * Base class for all Character cards (Hunters, Shamans, Artists, etc.).
- *
- * Character cards can always be picked at no food cost.
- * Their food requirement is deferred to the Sustentance event.
- *
- * The field {@code playersNumber} indicates the minimum player count
- * required for this card to be included in the tribal deck.
+ * Character cards can always be picked at no food cost; their food
+ * requirement is deferred to the Sustentance event. The field
+ * {@code playersNumber} indicates the minimum player count required
+ * for this card to be included in the tribal deck.
  */
 public abstract class CharacterCard extends Card {
 
@@ -32,7 +30,7 @@ public abstract class CharacterCard extends Card {
 
     @Override
     public boolean isCharacterCard() { return true; }
-    /** * Character cards are always pickable — no food cost at pick time. */
+    /** Character cards are always pickable — no food cost at pick time. */
     @Override
     public boolean isPickable(Player player) {
         return true;
@@ -55,6 +53,11 @@ public abstract class CharacterCard extends Card {
     public CharacterType getCharacterType() {
         return characterType;
     }
+
+    public int getPlayersNumber() {
+        return playersNumber;
+    }
+
     @Override
     public String toString() { return characterType.name(); }
 }

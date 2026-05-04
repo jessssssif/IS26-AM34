@@ -1,6 +1,7 @@
 package it.polimi.ingsw.client.transport.rmi;
 
 import it.polimi.ingsw.client.transport.ClientTransport;
+import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback;
 import it.polimi.ingsw.shared.transport.rmi.RemoteServerApi;
 import it.polimi.ingsw.shared.protocol.*;
@@ -60,7 +61,14 @@ public class RmiClientTransport extends UnicastRemoteObject
     // Tuttavia teniamo un timer per disconnetterci se non riceviamo PING entro 2 intervalli
     private final ScheduledExecutorService heartbeatReceiver = Executors.newSingleThreadScheduledExecutor();
     private final AtomicLong lastPingReceived = new AtomicLong(System.currentTimeMillis());
-    private static final long PING_TIMEOUT = 45_000; // 45 secondi senza PING → disconnessione
+    /**
+     * If we don't receive a PING from the server within this many ms,
+     * declare the connection dead. Read from {@code hb.timeout.ms} in
+     * {@code config.properties} so it stays in sync with the server-side
+     * timeout configured for the same flow.
+     */
+    private static final long PING_TIMEOUT =
+            ConfigLoader.getLong("hb.timeout.ms", 45_000);
 
     // Per evitare doppie disconnessioni e timeout falsi
     private final AtomicBoolean connected = new AtomicBoolean(false);
@@ -121,7 +129,7 @@ public class RmiClientTransport extends UnicastRemoteObject
         Objects.requireNonNull(request);
         try { server.submitLobbyRequest(withNickname(request)); }
         catch (RemoteException ex) { pushError("Lobby request failed: " + ex.getMessage());
-        disconnect(); }
+            disconnect(); }
     }
 
     @Override
@@ -129,7 +137,7 @@ public class RmiClientTransport extends UnicastRemoteObject
         Objects.requireNonNull(request);
         try { server.submitRoomRequest(roomId, withNickname(request)); }
         catch (RemoteException ex) { pushError("Room request failed: " + ex.getMessage());
-        disconnect();}
+            disconnect();}
     }
 
     @Override public void setEventSink(ClientEventSink sink) { this.eventSink = sink; }

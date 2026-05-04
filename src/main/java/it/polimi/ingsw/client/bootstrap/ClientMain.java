@@ -1,31 +1,64 @@
 package it.polimi.ingsw.client.bootstrap;
 
+import it.polimi.ingsw.client.lobby.ClientLobbyController;
+import it.polimi.ingsw.client.lobby.ClientLobbyEventApplier;
+import it.polimi.ingsw.client.lobby.ClientLobbyModel;
+import it.polimi.ingsw.client.lobby.DefaultClientLobbyController;
+import it.polimi.ingsw.client.match.ClientMatchController;
+import it.polimi.ingsw.client.match.ClientMatchEventApplier;
+import it.polimi.ingsw.client.match.ClientMatchModel;
+import it.polimi.ingsw.client.match.DefaultClientMatchController;
 import it.polimi.ingsw.client.middleware.rmi.RmiServerProxy;
 import it.polimi.ingsw.client.middleware.tcp.TcpServerProxy;
+import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.transport.ClientEventRouter;
-import it.polimi.ingsw.client.lobby.*;
-import it.polimi.ingsw.client.match.*;
-import it.polimi.ingsw.client.view.*;
-import it.polimi.ingsw.game.model.enums.Color;
+import it.polimi.ingsw.client.view.CliClientView;
+import it.polimi.ingsw.client.view.cli.CliCommandRouter;
 import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.shared.middleware.ServerProxy;
-import it.polimi.ingsw.shared.protocol.*;
+import it.polimi.ingsw.shared.protocol.RoomId;
+import it.polimi.ingsw.shared.protocol.TransportType;
 
-import java.net.*;
+import java.net.DatagramSocket;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.SocketException;
+import java.net.UnknownHostException;
 import java.util.Enumeration;
 import java.util.Locale;
-import java.util.Set;
 
 /**
  * Client bootstrap.
- * <p>
+ *
  * <pre>
  * java -jar mesos.jar [--tcp|--rmi] [--host H] [--port P] [--nickname N]
  * </pre>
- * <p>
- * Default: TCP, localhost, port 12345, random nickname.
+ *
+ * <p>Default: TCP, localhost, port from {@code config.properties}, prompt
+ * for nickname.
+ *
+ * <p>Responsibilities, and only these:
+ * <ul>
+ *   <li>parse CLI args + interactively prompt for missing ones</li>
+ *   <li>create the model / event-applier / controller / router graph
+ *       and wire the Observer pattern</li>
+ *   <li>run a thin read-line loop that hands each line to the
+ *       {@link CliCommandRouter}</li>
+ *   <li>handle the asynchronous nickname-rejection retry</li>
+ * </ul>
+ *
+ * <p>Command parsing, validation and inspect commands live in
+ * {@link CliCommandRouter}. Rendering is triggered automatically by
+ * the Observer pattern: the {@link CliClientView} subscribes to both
+ * models in {@link #connectAndRunSession} and re-renders whenever the
+ * model changes.
  */
 public final class ClientMain {
+
+    /** Time to wait for an asynchronous LOBBY_ERROR after create/join. */
+    private static final long JOIN_ACK_WAIT_MS =
+            ConfigLoader.getLong("client.join.ack.ms", 500);
 
     private ClientMain() {}
 
@@ -48,14 +81,17 @@ public final class ClientMain {
 
         if (args.length == 0) {
             String t = cli.readLine("Protocol (tcp/rmi) : ");
-            if ("rmi".equalsIgnoreCase(t)) { transport = TransportType.RMI; port = ConfigLoader.getInt("rmi.port", 1099); }
-            String h = cli.readLine("Host [localhost]: "); if (!h.isBlank()) host = h;
-            String p = cli.readLine("Port [" + port + "]: "); if (!p.isBlank()) port = Integer.parseInt(p);
+            if ("rmi".equalsIgnoreCase(t)) {
+                transport = TransportType.RMI;
+                port = ConfigLoader.getInt("rmi.port", 1099);
+            }
+            String h = cli.readLine("Host [localhost]: ");
+            if (!h.isBlank()) host = h;
+            String p = cli.readLine("Port [" + port + "]: ");
+            if (!p.isBlank()) port = Integer.parseInt(p);
         }
 
-        // Nickname is mandatory: keep asking until the user provides one.
-        // Applies both to fully-interactive launches and to flag launches
-        // that omit --nickname.
+        // Nickname is mandatory.
         while (nickname == null || nickname.isBlank()) {
             nickname = cli.readLine("Nickname: ");
         }
@@ -66,25 +102,20 @@ public final class ClientMain {
             System.out.println("[Client] RMI callback address: " + callbackAddr);
         }
 
-        // Re-entrant connect/run loop. If the user picks a nickname that
-        // collides with someone already in a room they tried to join,
-        // {@link #connectAndRunSession} returns the new nickname the user
-        // chose and we reconnect with it; otherwise it returns null and
-        // we exit normally.
+        // Re-entrant connect/run loop. If a session ends with the
+        // server having rejected the nickname, the user picks a new
+        // one and we reconnect.
         while (nickname != null) {
             nickname = connectAndRunSession(cli, host, port, transport, nickname);
         }
     }
 
     /**
-     * Single session: connect with the given nickname, refresh the lobby,
-     * run the command loop. If during the session the server rejects the
-     * nickname (because another player with the same nickname is already
-     * in the room being joined), this method asks the user for a new
-     * nickname and returns it; the caller will reconnect.
+     * Single session lifecycle: connect, wire Observer, run loop,
+     * disconnect.
      *
      * @return the new nickname to retry with, or {@code null} if the
-     *         session ended normally.
+     *         session ended normally (quit/exit).
      */
     private static String connectAndRunSession(
             CliClientView cli, String host, int port,
@@ -95,19 +126,40 @@ public final class ClientMain {
         ClientLobbyModel lobbyModel = createLobbyModel(nickname);
         ClientMatchModel gameModel = createGameModel(nickname);
 
+        // ── Observer wiring ───────────────────────────────────────
+        // The CLI view is the View in MVC: it subscribes to both
+        // models. Whenever a model mutates, the view re-renders by
+        // pulling state. The bootstrap is the only point that knows
+        // about both the view and the models — neither knows the
+        // other. A future JavaFX view would subscribe the same way.
+        lobbyModel.addListener(() -> cli.renderLobby(lobbyModel));
+        gameModel.addListener(() -> cli.renderGame(gameModel));
+
+        // EventAppliers receive the InfoListener (the CLI view, in
+        // its second role) and the model they have to mutate. They
+        // do NOT see the view directly — that is the whole point of
+        // the Observer split.
         ClientMatchEventApplier gameAdapter = createGameAdapter(gameModel, cli);
         ClientLobbyEventApplier lobbyAdapter = createLobbyAdapter(lobbyModel, cli);
         ClientEventRouter dispatcher = createDispatcher(gameAdapter, lobbyAdapter);
 
-        // Wire: events from network → dispatcher → adapters → model/view.
+        // Wire: events from network → dispatcher → adapters → model
+        // mutation → Observer fires → view re-renders.
         serverProxy.setEventSink(dispatcher::dispatchEvent);
         serverProxy.connect(host, port, nickname);
 
-        cli.showInfo("Connected as " + nickname + " via " + transport);
+        cli.onInfo("Connected as " + nickname + " via " + transport);
 
         ClientLobbyController lobbyController = createLobbyController(serverProxy, lobbyModel);
         lobbyController.refreshOpenRooms();
-        cli.renderLobby(lobbyModel);
+        // Give the server a brief moment to push ROOM_LIST before the
+        // first prompt — otherwise the prompt races ahead of the
+        // network round-trip and the user faces a bare "> ".
+        try {
+            Thread.sleep(200);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
 
         try {
             return runCommandLoop(cli, serverProxy, lobbyModel, gameModel, lobbyController);
@@ -116,38 +168,11 @@ public final class ClientMain {
         }
     }
 
-    // ── Factory methods ────────────────────────────────────────────────────
-
-    public static ServerProxy createServerProxy(TransportType transportType) {
-        return switch (transportType) {
-            case TCP -> new TcpServerProxy();
-            case RMI -> new RmiServerProxy();
-        };
-    }
-
-    public static ClientMatchModel createGameModel(String nickname) { return new ClientMatchModel(nickname); }
-    public static ClientLobbyModel createLobbyModel(String nickname) { return new ClientLobbyModel(nickname); }
-
-    public static ClientMatchEventApplier createGameAdapter(ClientMatchModel m, ClientView v) {
-        return new ClientMatchEventApplier(m, v);
-    }
-    public static ClientLobbyEventApplier createLobbyAdapter(ClientLobbyModel m, ClientView v) {
-        return new ClientLobbyEventApplier(m, v);
-    }
-    public static ClientEventRouter createDispatcher(ClientMatchEventApplier g, ClientLobbyEventApplier l) {
-        return new ClientEventRouter(g, l);
-    }
-    public static ClientLobbyController createLobbyController(
-            ServerProxy proxy, ClientLobbyModel m) {
-        return new DefaultClientLobbyController(proxy, m);
-    }
-
-    public static ClientMatchController createGameController(
-            ServerProxy proxy, ClientMatchModel m, RoomId roomId
-    ) {
-        return new DefaultClientMatchController(proxy, m, roomId);
-    }
-
+    /**
+     * Thin loop: read line, hand it to the {@link CliCommandRouter},
+     * act on the {@code Result}. The router owns parsing, validation
+     * and inspect commands.
+     */
     private static String runCommandLoop(
             CliClientView cli,
             ServerProxy serverProxy,
@@ -155,78 +180,45 @@ public final class ClientMain {
             ClientMatchModel gameModel,
             ClientLobbyController lobbyController
     ) {
+        CliCommandRouter router = new CliCommandRouter(
+                cli, cli, lobbyModel, gameModel, lobbyController);
+
         ClientMatchController gameController = null;
 
         while (true) {
             String line = cli.readLine("> ");
-            if (line.isBlank()) {
-                continue;
-            }
 
-            // Lifecycle: destroy when room is gone; create once when game begins.
+            // In-game controller lifecycle: spawn once when the room
+            // transitions to IN_GAME, drop when the room is gone.
             if (lobbyModel.getCurrentRoom() == null) {
                 gameController = null;
             } else if (lobbyModel.isCurrentRoomInGame() && gameController == null) {
                 gameController = createGameController(serverProxy, gameModel, lobbyModel.getCurrentRoom());
             }
 
-            String[] parts = line.trim().split("\\s+");
-            String command = parts[0].toLowerCase(Locale.ROOT);
+            CliCommandRouter.Result result = router.handle(line, gameController);
 
-            if (!isGloballyAllowed(command) && !allowedCommands(lobbyModel, gameModel).contains(command)) {
-                cli.showError("Command not allowed right now. Allowed: "
-                        + String.join(", ", allowedCommands(lobbyModel, gameModel)));
-                continue;
+            if (result instanceof CliCommandRouter.Result.Shutdown) {
+                return null;
             }
-
-            try {
-                if ("quit".equals(command) || "exit".equals(command)) {
-                    return null;
-                }
-
-                if ("help".equals(command)) {
-                    if (lobbyModel.isCurrentRoomInGame()) {
-                        cli.renderGame(gameModel);
-                    } else {
-                        cli.renderLobby(lobbyModel);
-                    }
-                    continue;
-                }
-
-                boolean isJoinAttempt = "create".equals(command) || "join".equals(command);
-
-                if (lobbyModel.isCurrentRoomInGame()) {
-                    handleGameCommand(cli, gameController, parts);
-                } else {
-                    handleLobbyCommand(cli, lobbyModel, lobbyController, parts);
-                }
-
-                // After a create/join, the server may have rejected the
-                // nickname for this room (regola B: same nick OK across
-                // rooms, but unique inside a room). The error event is
-                // asynchronous, so we wait briefly and check.
-                if (isJoinAttempt) {
-                    String newNick = handlePossibleNicknameRejection(cli, lobbyModel);
-                    if (newNick != null) {
-                        return newNick;
-                    }
-                }
-            } catch (IllegalArgumentException ex) {
-                cli.showError(ex.getMessage());
+            if (result instanceof CliCommandRouter.Result.JoinAttempt) {
+                String newNick = handlePossibleNicknameRejection(cli, lobbyModel);
+                if (newNick != null) return newNick;
+            }
+            if (result instanceof CliCommandRouter.Result.ReconnectAs r) {
+                return r.newNickname();
             }
         }
     }
 
     /**
      * After a create/join, the server may have replied with a
-     * {@code LOBBY_ERROR} carrying "Player already in room: ...". The
-     * event is asynchronous; we wait up to {@code client.join.ack.ms}
-     * milliseconds (configured in {@code config.properties}) for it
-     * to land in the model, and if it did, ask the user for a new
-     * nickname so the caller can reconnect.
+     * {@code LOBBY_ERROR} carrying "Player already in room: ...".
+     * The event is asynchronous; we wait briefly for it to land,
+     * and if it did, ask the user for a new nickname.
      *
-     * @return the new nickname to retry the session with, or {@code null}
-     *         if no rejection arrived (the command went through).
+     * @return the new nickname to retry with, or {@code null} if no
+     *         rejection arrived.
      */
     private static String handlePossibleNicknameRejection(
             CliClientView cli, ClientLobbyModel lobbyModel
@@ -241,7 +233,7 @@ public final class ClientMain {
         if (error == null || !error.toLowerCase(Locale.ROOT).contains("already in room")) {
             return null;
         }
-        cli.showInfo("Nickname already taken in that room. Please choose another one.");
+        cli.onInfo("Nickname already taken in that room. Please choose another one.");
         String newNickname = null;
         while (newNickname == null || newNickname.isBlank()) {
             newNickname = cli.readLine("New nickname: ");
@@ -249,166 +241,48 @@ public final class ClientMain {
         return newNickname;
     }
 
-    /**
-     * Time to wait for an asynchronous lobby ack (success or error)
-     * after a create/join command before returning control to the user.
-     * Long enough for the round-trip on localhost; short enough that
-     * the prompt does not feel sluggish. Configurable via
-     * {@code client.join.ack.ms} in {@code config.properties}.
-     */
-    private static final long JOIN_ACK_WAIT_MS =
-            ConfigLoader.getLong("client.join.ack.ms", 500);
+    // ── Factory methods (kept package-public so tests can substitute) ──
 
-    private static void handleLobbyCommand(
-            ClientView view,
-            ClientLobbyModel lobbyModel,
-            ClientLobbyController lobbyController,
-            String[] parts
+    public static ServerProxy createServerProxy(TransportType transportType) {
+        return switch (transportType) {
+            case TCP -> new TcpServerProxy();
+            case RMI -> new RmiServerProxy();
+        };
+    }
+
+    public static ClientMatchModel createGameModel(String nickname) {
+        return new ClientMatchModel(nickname);
+    }
+
+    public static ClientLobbyModel createLobbyModel(String nickname) {
+        return new ClientLobbyModel(nickname);
+    }
+
+    public static ClientMatchEventApplier createGameAdapter(ClientMatchModel m, InfoListener info) {
+        return new ClientMatchEventApplier(m, info);
+    }
+
+    public static ClientLobbyEventApplier createLobbyAdapter(ClientLobbyModel m, InfoListener info) {
+        return new ClientLobbyEventApplier(m, info);
+    }
+
+    public static ClientEventRouter createDispatcher(ClientMatchEventApplier g, ClientLobbyEventApplier l) {
+        return new ClientEventRouter(g, l);
+    }
+
+    public static ClientLobbyController createLobbyController(
+            ServerProxy proxy, ClientLobbyModel m
     ) {
-        String command = parts[0].toLowerCase(Locale.ROOT);
-        RoomId currentRoom = lobbyModel.getCurrentRoom();
-
-        switch (command) {
-            case "refresh" -> lobbyController.refreshOpenRooms();
-            case "create" -> {
-                int min = ConfigLoader.getInt("room.players.min", 2);
-                int max = ConfigLoader.getInt("room.players.max", 5);
-                requireLength(parts, 2, "Usage: create <" + min + "-" + max + ">");
-                lobbyController.createRoom(parseTargetPlayers(parts[1]));
-            }
-            case "join" -> {
-                requireLength(parts, 2, "Usage: join <roomId>");
-                lobbyController.joinRoom(new RoomId(parts[1]));
-            }
-            case "leave" -> {
-                if (currentRoom == null) {
-                    throw new IllegalArgumentException("You are not in a room.");
-                }
-                lobbyController.leaveRoom(currentRoom);
-            }
-            case "ready" -> {
-                if (currentRoom == null) {
-                    throw new IllegalArgumentException("You are not in a room.");
-                }
-                boolean target = parseReadyFlag(parts, lobbyModel.isCurrentUserReady());
-                lobbyController.setReady(currentRoom, target);
-            }
-            case "start" -> {
-                if (currentRoom == null) {
-                    throw new IllegalArgumentException("You are not in a room.");
-                }
-                lobbyController.startRoom(currentRoom);
-            }
-            default -> view.showError("Unknown lobby command.");
-        }
+        return new DefaultClientLobbyController(proxy, m);
     }
 
-    private static void handleGameCommand(
-            ClientView view,
-            ClientMatchController gameController,
-            String[] parts
+    public static ClientMatchController createGameController(
+            ServerProxy proxy, ClientMatchModel m, RoomId roomId
     ) {
-        String command = parts[0].toLowerCase(Locale.ROOT);
-
-        switch (command) {
-            case "color" -> {
-                requireLength(parts, 2, "Usage: color <RED|BLUE|BLACK|YELLOW|WHITE>");
-                gameController.chooseColor(Color.valueOf(parts[1].toUpperCase(Locale.ROOT)));
-            }
-            case "place" -> {
-                requireLength(parts, 2, "Usage: place <tileIndex>");
-                gameController.placeTotem(parseInt(parts[1], "tileIndex must be an integer."));
-            }
-            case "pick" -> {
-                requireLength(parts, 3, "Usage: pick <cardName> <upper|lower>");
-                boolean fromUpper = parseRow(parts[2]);
-                gameController.pickCard("", parts[1], fromUpper);
-            }
-            case "extra-pick" -> {
-                requireLength(parts, 2, "Usage: extra-pick <cardName>");
-                gameController.pickExtraCard("", parts[1]);
-            }
-            case "end" -> gameController.endTurn();
-            case "skip" -> gameController.skipExtraTurn();
-            default -> view.showError("Unknown game command.");
-        }
+        return new DefaultClientMatchController(proxy, m, roomId);
     }
 
-    private static Set<String> allowedCommands(ClientLobbyModel lobbyModel, ClientMatchModel gameModel) {
-        if (lobbyModel.getCurrentRoom() == null) {
-            return Set.of("create", "join", "refresh");
-        }
-        if (!lobbyModel.isCurrentRoomInGame()) {
-            Set<String> base = Set.of("leave", "ready", "refresh", "start");
-            if (lobbyModel.canCurrentHostStartRoom()) {
-                return base;
-            }
-            return Set.of("leave", "ready", "refresh");
-        }
-        return switch (gameModel.getInteractionState()) {
-            case CHOOSING_COLOR -> Set.of("color");
-            case PLACE_TOTEM -> Set.of("place");
-            case TURN_ACTION -> Set.of("pick", "end");
-            case EXTRA_TURN_ACTION -> Set.of("extra-pick", "skip");
-            case WAITING, GAME_ENDED -> Set.of();
-        };
-    }
-
-    private static boolean isGloballyAllowed(String command) {
-        return "help".equals(command) || "quit".equals(command) || "exit".equals(command);
-    }
-
-    private static boolean parseReadyFlag(String[] parts, boolean currentlyReady) {
-        if (parts.length == 1) {
-            return !currentlyReady;
-        }
-        return switch (parts[1].toLowerCase(Locale.ROOT)) {
-            case "on", "true", "1" -> true;
-            case "off", "false", "0" -> false;
-            default -> throw new IllegalArgumentException("Usage: ready [on|off]");
-        };
-    }
-
-    /**
-     * Parses the {@code targetPlayers} argument of the {@code create} CLI
-     * command. Valid range is 2..5 (the only inputs the protocol accepts);
-     * any other value triggers an {@link IllegalArgumentException} so the
-     * surrounding catch block in the command loop can show the error to
-     * the user.
-     */
-    private static int parseTargetPlayers(String raw) {
-        int min = ConfigLoader.getInt("room.players.min", 2);
-        int max = ConfigLoader.getInt("room.players.max", 5);
-        String error = "Player count must be between " + min + " and " + max + ".";
-        int value = parseInt(raw, error);
-        if (value < min || value > max) {
-            throw new IllegalArgumentException(error);
-        }
-        return value;
-    }
-
-    private static int parseInt(String raw, String errorMessage) {
-        try {
-            return Integer.parseInt(raw);
-        } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException(errorMessage);
-        }
-    }
-
-    private static boolean parseRow(String raw) {
-        String normalized = raw.toLowerCase(Locale.ROOT);
-        return switch (normalized) {
-            case "upper", "up", "u" -> true;
-            case "lower", "low", "l" -> false;
-            default -> throw new IllegalArgumentException("Row must be upper or lower.");
-        };
-    }
-
-    private static void requireLength(String[] parts, int minLength, String usage) {
-        if (parts.length < minLength) {
-            throw new IllegalArgumentException(usage);
-        }
-    }
+    // ── RMI callback hostname autodetection ───────────────────────
 
     private static String detectCallbackAddress(String serverHost) {
         try (DatagramSocket s = new DatagramSocket()) {
@@ -425,12 +299,18 @@ public final class ClientMain {
                 Enumeration<InetAddress> addrs = ni.getInetAddresses();
                 while (addrs.hasMoreElements()) {
                     InetAddress addr = addrs.nextElement();
-                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress() && !addr.isLinkLocalAddress())
+                    if (addr instanceof Inet4Address
+                            && !addr.isLoopbackAddress()
+                            && !addr.isLinkLocalAddress()) {
                         return addr.getHostAddress();
+                    }
                 }
             }
         } catch (SocketException ignored) {}
-        try { return InetAddress.getLocalHost().getHostAddress(); }
-        catch (UnknownHostException ignored) { return "localhost"; }
+        try {
+            return InetAddress.getLocalHost().getHostAddress();
+        } catch (UnknownHostException ignored) {
+            return "localhost";
+        }
     }
 }
