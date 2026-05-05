@@ -161,4 +161,14 @@ public interface VirtualView {
     void notifySustentanceResolved(List<SustentanceResultView> results);
 
     void notifyGameEnded(List<EndGameScoreView> scores);
+
+    void notifyPlayerDisconnected(String nickname);
+
+    void notifyPlayerReconnected(String nickname);
+
+    void notifyMatchTerminated(String reason);
+
+    void notifyMatchSuspended();
+
+    void notifyMatchResumed();
 }

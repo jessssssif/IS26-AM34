@@ -80,6 +80,11 @@ public interface ServerProxy {
     void startRoom(RoomId roomId);
 
     /**
+     * Attempts to reconnect to an ongoing match.
+     */
+    void reconnect(RoomId roomId);
+
+    /**
      * Asks the server for the list of currently open rooms. Reply arrives via
      * {@code ROOM_LIST}.
      */

@@ -25,5 +25,7 @@ public interface LobbyView {
 
     void notifyRoomStarted(RoomId roomId);
 
+    void notifyConnectionReady(String nickname, RoomId zombieRoomId);
+
     void notifyLobbyError(String recipientNickname, String message);
 }

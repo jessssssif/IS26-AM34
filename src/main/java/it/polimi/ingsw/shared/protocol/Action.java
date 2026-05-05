@@ -109,7 +109,12 @@ public enum Action {
     END_TURN(Scope.MATCH, true),
 
     /** Player declines an optional extra turn. RoomId on envelope. */
-    SKIP_EXTRA_TURN(Scope.MATCH, true);
+    SKIP_EXTRA_TURN(Scope.MATCH, true),
+
+    /**
+     * Player attempts to reconnect to an ongoing match. RoomId on envelope.
+     */
+    RECONNECT(Scope.MATCH, true);
 
     /**
      * Logical scope of an action — controls which entry point on the
