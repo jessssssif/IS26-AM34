@@ -84,6 +84,12 @@ public class ClientLobbyEventApplier implements LobbyView {
     }
 
     @Override
+    public void notifyConnectionReady(String nickname, RoomId zombieRoomId) {
+        if (!isForMe(nickname)) return;
+        model.setZombieRoomId(zombieRoomId);
+    }
+
+    @Override
     public void notifyLobbyError(String recipientNickname, String message) {
         if (isForMe(recipientNickname)) {
             model.setLastErrorMessage(message);

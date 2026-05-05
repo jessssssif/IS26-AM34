@@ -80,6 +80,9 @@ public class ClientEventRouter {
                         booleanValue(payload, "ready"));
                 case "ROOM_STARTED" -> lobbyViewAdapter.notifyRoomStarted(
                         roomIdOrFallback(payload, event.roomId()));
+                case "CONNECTION_READY" -> lobbyViewAdapter.notifyConnectionReady(
+                        recipientNickname,
+                        optionalValue(payload.get("zombieRoomId"), RoomId.class));
                 case "LOBBY_ERROR" -> lobbyViewAdapter.notifyLobbyError(
                         recipientNickname,
                         stringValue(payload, "message"));
@@ -182,6 +185,14 @@ public class ClientEventRouter {
                 case "TURN_ENDED" -> virtualViewAdapter.notifyTurnEnded(recipientNickname);
                 case "GAME_ENDED" -> virtualViewAdapter.notifyGameEnded(
                         recordList(payload, "scores", EndGameScoreView.class));
+                case "PLAYER_DISCONNECTED" -> virtualViewAdapter.notifyPlayerDisconnected(
+                        stringValue(payload, "nickname"));
+                case "PLAYER_RECONNECTED" -> virtualViewAdapter.notifyPlayerReconnected(
+                        stringValue(payload, "nickname"));
+                case "MATCH_TERMINATED" -> virtualViewAdapter.notifyMatchTerminated(
+                        stringValue(payload, "reason"));
+                case "MATCH_SUSPENDED" -> virtualViewAdapter.notifyMatchSuspended();
+                case "MATCH_RESUMED" -> virtualViewAdapter.notifyMatchResumed();
                 case "LEADERBOARD_RESULT" -> virtualViewAdapter.notifyLeaderboard(
                         intValue(payload, "playerCount"),
                         recordList(payload, "entries", LeaderboardEntryView.class));

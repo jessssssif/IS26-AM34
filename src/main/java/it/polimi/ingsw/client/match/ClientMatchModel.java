@@ -38,7 +38,8 @@ public class ClientMatchModel {
         PLACE_TOTEM,
         TURN_ACTION,
         EXTRA_TURN_ACTION,
-        GAME_ENDED
+        GAME_ENDED,
+        SUSPENDED
     }
 
     private String nickname;
@@ -65,6 +66,8 @@ public class ClientMatchModel {
     private int leaderboardPlayerCount = 0;
     private InteractionState interactionState = InteractionState.WAITING;
     private String assignedColor;
+    private final java.util.Set<String> disconnectedPlayers = new java.util.HashSet<>();
+    private String lastTerminationReason;
 
     private final Map<String, PlayerState> playerStates = new LinkedHashMap<>();
     private final List<ModelListener> listeners = new CopyOnWriteArrayList<>();
@@ -120,6 +123,8 @@ public class ClientMatchModel {
     public InteractionState getInteractionState() { return interactionState; }
     public String getAssignedColor() { return assignedColor; }
     public PlayerState getPlayerState(String nickname) { return playerStates.get(nickname); }
+    public java.util.Set<String> getDisconnectedPlayers() { return java.util.Collections.unmodifiableSet(disconnectedPlayers); }
+    public String getLastTerminationReason() { return lastTerminationReason; }
 
     /**
      * Read-only view of every {@link PlayerState} currently tracked.
@@ -243,6 +248,23 @@ public class ClientMatchModel {
 
     public void setAssignedColor(String assignedColor) {
         this.assignedColor = assignedColor;
+        fireChanged();
+    }
+
+    public void addDisconnectedPlayer(String nickname) {
+        if (disconnectedPlayers.add(nickname)) {
+            fireChanged();
+        }
+    }
+
+    public void removeDisconnectedPlayer(String nickname) {
+        if (disconnectedPlayers.remove(nickname)) {
+            fireChanged();
+        }
+    }
+
+    public void setLastTerminationReason(String reason) {
+        this.lastTerminationReason = reason;
         fireChanged();
     }
 

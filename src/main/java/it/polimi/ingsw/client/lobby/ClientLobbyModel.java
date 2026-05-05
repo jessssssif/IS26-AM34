@@ -24,6 +24,7 @@ public class ClientLobbyModel {
     private final String nickname;
     private final Map<RoomId, RoomSummaryView> openRooms = new LinkedHashMap<>();
     private RoomId currentRoom;
+    private RoomId zombieRoomId;
     /**
      * Set by {@code notifyLobbyError}; consumed by callers that need to
      * detect a server-side rejection synchronously (e.g. after a join
@@ -128,6 +129,14 @@ public class ClientLobbyModel {
 
     public RoomId getCurrentRoom() {
         return currentRoom;
+    }
+
+    public RoomId getZombieRoomId() {
+        return zombieRoomId;
+    }
+
+    public void setZombieRoomId(RoomId zombieRoomId) {
+        this.zombieRoomId = zombieRoomId;
     }
 
     public List<RoomSummaryView> getOpenRooms() {
