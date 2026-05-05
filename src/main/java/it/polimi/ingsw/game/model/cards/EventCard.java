@@ -59,4 +59,17 @@ public abstract class EventCard extends Card {
     }
     @Override
     public String toString() { return eventCardType.name(); }
+
+    /**
+     * Events expose their type name and era. They never carry
+     * cost/food/prestige in the view — their effects are run-time
+     * only, applied at end-of-round resolution.
+     */
+    @Override
+    public it.polimi.ingsw.shared.match.view.CardView toCardView() {
+        String era = getEra() == null ? null : getEra().name();
+        return new it.polimi.ingsw.shared.match.view.CardView(
+                eventCardType.name(), "EVENT", era, null, null,
+                new java.util.LinkedHashMap<>());
+    }
 }

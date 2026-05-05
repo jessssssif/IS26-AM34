@@ -9,11 +9,9 @@ import it.polimi.ingsw.game.model.enums.Era;
 import java.util.Collection;
 
 /**
- * Base class for all Building cards.
- *
- * A BuildingCard has a food cost and may provide various effects:
- * passive discounts, event bonuses, or end-game prestige.
- *
+ * Base class for all Building cards. A BuildingCard has a food cost
+ * and may provide various effects: passive discounts, event bonuses,
+ * or end-game prestige.
  */
 public class BuildingCard extends Card {
 
@@ -110,4 +108,18 @@ public class BuildingCard extends Card {
     public int getCost() { return cost; }
     @Override
     public String toString() { return name.name(); }
+
+    /**
+     * Buildings expose their cost as the only kind-specific extra.
+     * No top-level food/prestige: the building's effects are
+     * deferred to event resolution / end of game.
+     */
+    @Override
+    public it.polimi.ingsw.shared.match.view.CardView toCardView() {
+        java.util.Map<String, String> extras = new java.util.LinkedHashMap<>();
+        extras.put("cost", String.valueOf(cost));
+        String era = getEra() == null ? null : getEra().name();
+        return new it.polimi.ingsw.shared.match.view.CardView(
+                name.name(), "BUILDING", era, null, null, extras);
+    }
 }

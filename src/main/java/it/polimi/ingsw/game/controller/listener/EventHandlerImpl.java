@@ -22,8 +22,10 @@ import java.util.Map;
  * </pre>
  *
  * <p>The output is one JSON object per {@code SendAllEvents()} call,
- * printed to {@code System.out}.  When the real network layer is wired in,
- * replace the {@code System.out.println} line with the actual send logic.</p>
+ * printed to {@code System.out}. This is the standalone/test default
+ * implementation: in server runs the controller is wired to
+ * {@link it.polimi.ingsw.server.match.GameEventBroadcaster} instead,
+ * which dispatches each event over the network.</p>
  *
  * <p><strong>Thread safety:</strong> not thread-safe — each game session
  * should own one instance, accessed from a single thread.</p>

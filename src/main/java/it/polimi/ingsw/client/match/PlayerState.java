@@ -1,5 +1,7 @@
 package it.polimi.ingsw.client.match;
 
+import it.polimi.ingsw.shared.match.view.CardView;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -23,7 +25,7 @@ public final class PlayerState {
     private String color;
     private int food;
     private int prestige;
-    private final List<String> collectedCards = new ArrayList<>();
+    private final List<CardView> collectedCards = new ArrayList<>();
 
     public PlayerState(String nickname) {
         this.nickname = nickname;
@@ -33,10 +35,10 @@ public final class PlayerState {
     public String getColor() { return color; }
     public int getFood() { return food; }
     public int getPrestige() { return prestige; }
-    public List<String> getCollectedCards() { return Collections.unmodifiableList(collectedCards); }
+    public List<CardView> getCollectedCards() { return Collections.unmodifiableList(collectedCards); }
 
     void setColor(String color) { this.color = color; }
     void setFood(int food) { this.food = food; }
     void setPrestige(int prestige) { this.prestige = prestige; }
-    void addCollectedCard(String cardName) { collectedCards.add(cardName); }
+    void addCollectedCard(CardView card) { if (card != null) collectedCards.add(card); }
 }

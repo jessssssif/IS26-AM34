@@ -44,8 +44,20 @@ public class ClientMatchModel {
     private String nickname;
     private int food;
     private int prestige;
+    /**
+     * Cards the local player is allowed to pick on their next move.
+     * Filtered server-side: events are excluded, buildings the player
+     * cannot afford are excluded. Use this to validate a pick command.
+     */
     private List<CardView> upperPickable = List.of();
     private List<CardView> lowerPickable = List.of();
+    /**
+     * Full visible row content — every card on the physical board,
+     * including events (which are never pickable) and buildings the
+     * player can't afford. Use this to render the board.
+     */
+    private List<CardView> upperDisplay = List.of();
+    private List<CardView> lowerDisplay = List.of();
     private List<TurnOrderEntryView> turnOrder = List.of();
     private List<EndGameScoreView> finalScores = List.of();
     private List<LeaderboardEntryView> leaderboard = List.of();
@@ -71,10 +83,10 @@ public class ClientMatchModel {
     }
 
     /**
-     * Detaches a previously registered listener. Currently unused by
-     * the CLI client (which keeps its single view registered for the
-     * whole session) but part of the Observer contract — a JavaFX
-     * view dismounting a screen will need it.
+     * Detaches a registered listener so it no longer receives change
+     * notifications. Currently unused by the CLI (one view registered
+     * for the whole session), exposed as part of the Observer
+     * contract — a JavaFX view dismounting a screen will need it.
      */
     @SuppressWarnings("unused")
     public void removeListener(ModelListener listener) {
@@ -98,6 +110,8 @@ public class ClientMatchModel {
     public int getPrestige() { return prestige; }
     public List<CardView> getUpperPickable() { return new ArrayList<>(upperPickable); }
     public List<CardView> getLowerPickable() { return new ArrayList<>(lowerPickable); }
+    public List<CardView> getUpperDisplay() { return new ArrayList<>(upperDisplay); }
+    public List<CardView> getLowerDisplay() { return new ArrayList<>(lowerDisplay); }
     public List<TurnOrderEntryView> getTurnOrder() { return new ArrayList<>(turnOrder); }
     public List<EndGameScoreView> getFinalScores() { return new ArrayList<>(finalScores); }
     public List<LeaderboardEntryView> getLeaderboard() { return new ArrayList<>(leaderboard); }
@@ -142,6 +156,55 @@ public class ClientMatchModel {
         this.upperPickable = upperPickable == null ? List.of() : List.copyOf(upperPickable);
         this.lowerPickable = lowerPickable == null ? List.of() : List.copyOf(lowerPickable);
         fireChanged();
+    }
+
+    /**
+     * Updates the full visible board snapshot. Called whenever the
+     * server pushes a {@code BOARD_ROWS_UPDATED} event — every card on
+     * the physical board, including events and unaffordable buildings.
+     * Use {@link #setPickableCards} for the filtered subset the player
+     * is currently allowed to pick.
+     */
+    public void setBoardDisplay(List<CardView> upper, List<CardView> lower) {
+        this.upperDisplay = upper == null ? List.of() : List.copyOf(upper);
+        this.lowerDisplay = lower == null ? List.of() : List.copyOf(lower);
+        fireChanged();
+    }
+
+    /**
+     * Removes the first card whose name matches {@code cardName} from
+     * the upper-row display. Called on {@code CARD_REMOVED_UPPER} so
+     * the visible board stays in sync with the server between full
+     * {@code BOARD_ROWS_UPDATED} snapshots. No-op if no match is found
+     * (the snapshot already reflects the removal).
+     */
+    public void removeFromUpperDisplay(String cardName) {
+        if (cardName == null || upperDisplay.isEmpty()) return;
+        java.util.List<CardView> updated = new ArrayList<>(upperDisplay);
+        for (int i = 0; i < updated.size(); i++) {
+            CardView cv = updated.get(i);
+            if (cv != null && cardName.equals(cv.name())) {
+                updated.remove(i);
+                this.upperDisplay = List.copyOf(updated);
+                fireChanged();
+                return;
+            }
+        }
+    }
+
+    /** Lower-row counterpart of {@link #removeFromUpperDisplay}. */
+    public void removeFromLowerDisplay(String cardName) {
+        if (cardName == null || lowerDisplay.isEmpty()) return;
+        java.util.List<CardView> updated = new ArrayList<>(lowerDisplay);
+        for (int i = 0; i < updated.size(); i++) {
+            CardView cv = updated.get(i);
+            if (cv != null && cardName.equals(cv.name())) {
+                updated.remove(i);
+                this.lowerDisplay = List.copyOf(updated);
+                fireChanged();
+                return;
+            }
+        }
     }
 
     public void setTurnOrder(List<TurnOrderEntryView> turnOrder) {

@@ -99,7 +99,14 @@ class RoundControllerFlowTest {
         round.handleTotemPlacement("a", tileA); // a gets +3 food on action start
         round.handleTotemPlacement("b", tileB);
 
-        assertEquals(3, a.getFood(), "Tile A must grant 3 food to player a");
+        // After both placements, Phase 2 starts. Player a is first
+        // in offer order (tile A precedes tile B), so:
+        //   1. tile A bonus is applied   → a.food = +3
+        //   2. tile A has no picks → auto-end-turn triggers
+        //   3. returnTotem assigns a to leaderboard slot 0 → +3 food
+        // Total: 3 + 3 = 6.
+        assertEquals(6, a.getFood(),
+                "Tile A grants 3 food on action start, then leaderboard top slot grants 3 more on return");
         assertEquals(0, b.getFood(), "Player b on tile B must receive no food bonus");
     }
 

@@ -4,13 +4,17 @@ import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.shared.match.VirtualView;
 import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
+import it.polimi.ingsw.shared.match.view.HuntResultView;
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
+import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
+import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.logging.Logger;
 
 /**
  * Translates inbound network events into model mutations + info
@@ -43,6 +47,8 @@ import java.util.Objects;
  * </ul>
  */
 public class ClientMatchEventApplier implements VirtualView {
+
+    private static final Logger LOGGER = Logger.getLogger(ClientMatchEventApplier.class.getName());
 
     private final ClientMatchModel model;
     private final InfoListener info;
@@ -106,6 +112,11 @@ public class ClientMatchEventApplier implements VirtualView {
     @Override
     public void notifyPlaceYourTotem(String recipientNickname, int food, int prestige) {
         if (!isForMe(recipientNickname)) {
+            // Another player got the prompt — I'm an observer for this
+            // turn. Drop into WAITING so the CLI command filter
+            // disables interaction commands ('place', 'pick') on my
+            // side until the server explicitly addresses me.
+            model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
             info.onInfo("It's " + recipientNickname + "'s turn to place a totem. Waiting...");
             return;
         }
@@ -131,25 +142,52 @@ public class ClientMatchEventApplier implements VirtualView {
     }
 
     @Override
-    public void notifyYourTurn(String recipientNickname, int food, int prestige) {
+    public void notifyYourTurn(String recipientNickname, int food, int prestige,
+                               int picksUpper, int picksLower, String tileLabel) {
         if (!isForMe(recipientNickname)) {
+            // Another player got the prompt — drop into WAITING so my
+            // CLI command filter disables 'pick'/'end' until I'm
+            // prompted myself.
+            model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
             info.onInfo("It's " + recipientNickname + "'s turn to pick. Waiting...");
             return;
         }
         model.setFood(food);
         model.setPrestige(prestige);
         model.setInteractionState(ClientMatchModel.InteractionState.TURN_ACTION);
-        info.onInfo("Your action: pick a card. "
-                + "Specify the position: e.g. \"pick upper 1\" or \"pick lower 2\".");
+        info.onInfo("Your action: tile " + tileLabel + " gives you "
+                + picksUpper + " pick(s) from upper and "
+                + picksLower + " pick(s) from lower. "
+                + "Use \"pick upper <position>\" or \"pick lower <position>\". "
+                + "Note: event cards are never pickable. The turn ends "
+                + "automatically when no mandatory picks remain; type \"end\" "
+                + "only if you want to skip optional building purchases.");
     }
 
     @Override
     public void notifyAllTotemsPlaced() {
+        // Phase 1 is over. Drop into WAITING so the CLI command filter
+        // disables "place" until the per-player YOUR_TURN prompt
+        // arrives — without this, the user could still type "place N"
+        // for the brief window between this event and the first
+        // YOUR_TURN, and would get a confusing "not your turn" error
+        // from the server.
+        model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
         info.onInfo("All totems have been placed.");
     }
 
     @Override
     public void notifyTotemPlaced(String nickname, int tileIndex) {
+        if (isForMe(nickname)) {
+            // Phase 1: I just placed my totem successfully. Drop into
+            // WAITING so the CLI command filter disables "place" while
+            // remaining players take their turns. Without this, the
+            // user could re-issue "place N" between TOTEM_PLACED and
+            // either PLACE_YOUR_TOTEM (for the next player) or
+            // ALL_TOTEMS_PLACED — the server then rejects with "Not
+            // your turn to place".
+            model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
+        }
         info.onInfo(nickname + " placed totem on tile " + tileIndex + ".");
     }
 
@@ -168,11 +206,17 @@ public class ClientMatchEventApplier implements VirtualView {
 
     @Override
     public void notifyCardRemovedFromUpper(String cardType) {
+        // Apply the delta to the visible display so the user sees the
+        // card disappear immediately, without waiting for the next
+        // BOARD_ROWS_UPDATED snapshot. Pickability is refreshed via
+        // a separate PICKABLE_UPDATED.
+        model.removeFromUpperDisplay(cardType);
         info.onInfo("Upper row no longer holds: " + cardType + ".");
     }
 
     @Override
     public void notifyCardRemovedFromLower(String cardType) {
+        model.removeFromLowerDisplay(cardType);
         info.onInfo("Lower row no longer holds: " + cardType + ".");
     }
 
@@ -199,50 +243,77 @@ public class ClientMatchEventApplier implements VirtualView {
     @Override
     public void notifyPickableUpdated(List<CardView> upperPickable, List<CardView> lowerPickable) {
         model.setPickableCards(upperPickable, lowerPickable);
+        // If the player still has building purchases available but no
+        // mandatory characters left, the server has not auto-ended the
+        // turn. Suggest "end" so they can skip optional buys.
+        // (When all mandatory picks are consumed, the server auto-ends
+        // anyway and TURN_ACTION transitions to WAITING — no hint
+        // needed.)
+        if (model.getInteractionState() == ClientMatchModel.InteractionState.TURN_ACTION
+                && upperPickable.isEmpty() && lowerPickable.isEmpty()) {
+            info.onInfo("No more picks available. Type \"end\" to pass the turn.");
+        }
     }
 
     @Override
-    public void notifyCardPicked(String recipientNickname, String cardType, int food, int prestige) {
+    public void notifyBoardRowsUpdated(List<CardView> upperRow, List<CardView> lowerRow) {
+        // Full visible board snapshot — events and unaffordable
+        // buildings included. Use {@link #notifyPickableUpdated} for
+        // the filtered subset the player is allowed to pick.
+        LOGGER.info(() -> "[Client] BOARD_ROWS_UPDATED received: upper="
+                + (upperRow == null ? "null" : upperRow.size())
+                + " lower=" + (lowerRow == null ? "null" : lowerRow.size()));
+        model.setBoardDisplay(upperRow, lowerRow);
+    }
+
+    @Override
+    public void notifyCardPicked(String recipientNickname, String cardType, CardView card,
+                                 int food, int prestige) {
         PlayerState ps = model.ensurePlayerState(recipientNickname);
         ps.setFood(food);
         ps.setPrestige(prestige);
         model.notifyPlayerStateChanged();
+        String detail = card == null ? cardType : card.prettyFormat();
         if (isForMe(recipientNickname)) {
             model.setFood(food);
             model.setPrestige(prestige);
-            info.onInfo("You picked: " + cardType + ".");
+            info.onInfo("You picked: " + detail + ".");
         } else {
-            info.onInfo(recipientNickname + " picked: " + cardType + ".");
+            info.onInfo(recipientNickname + " picked: " + detail + ".");
         }
     }
 
     @Override
-    public void notifyCharacterAdded(String recipientNickname, String characterType, int food) {
+    public void notifyCharacterAdded(String recipientNickname, String characterType, CardView card,
+                                     int food) {
         PlayerState ps = model.ensurePlayerState(recipientNickname);
         ps.setFood(food);
-        ps.addCollectedCard(characterType);
+        ps.addCollectedCard(card);
         model.notifyPlayerStateChanged();
+        String detail = card == null ? characterType : card.prettyFormat();
         if (isForMe(recipientNickname)) {
             model.setFood(food);
-            info.onInfo("You added a character to your tribe: " + characterType + ".");
+            info.onInfo("You added a character to your tribe: " + detail + ".");
         } else {
-            info.onInfo(recipientNickname + " added a character: " + characterType + ".");
+            info.onInfo(recipientNickname + " added a character: " + detail + ".");
         }
     }
 
     @Override
-    public void notifyBuildingAdded(String recipientNickname, String buildingName, int costPaid, int food) {
+    public void notifyBuildingAdded(String recipientNickname, String buildingName, CardView card,
+                                    int costPaid, int food) {
         PlayerState ps = model.ensurePlayerState(recipientNickname);
         ps.setFood(food);
-        ps.addCollectedCard(buildingName);
+        ps.addCollectedCard(card);
         model.notifyPlayerStateChanged();
+        String detail = card == null ? buildingName : card.prettyFormat();
         if (isForMe(recipientNickname)) {
             model.setFood(food);
-            info.onInfo("You added a building to your tribe: " + buildingName
-                    + " (cost: " + costPaid + ").");
+            info.onInfo("You added a building to your tribe: " + detail
+                    + " (cost paid: " + costPaid + ").");
         } else {
-            info.onInfo(recipientNickname + " added a building: " + buildingName
-                    + " (cost: " + costPaid + ").");
+            info.onInfo(recipientNickname + " added a building: " + detail
+                    + " (cost paid: " + costPaid + ").");
         }
     }
 
@@ -269,6 +340,57 @@ public class ClientMatchEventApplier implements VirtualView {
     @Override
     public void notifyNewEra(String eraName, List<String> newBuildings) {
         info.onInfo("New era started: " + eraName + ".");
+    }
+
+    @Override
+    public void notifyHuntResolved(List<HuntResultView> results) {
+        if (results == null || results.isEmpty()) return;
+        info.onInfo("Hunt resolved:");
+        for (HuntResultView r : results) {
+            info.onInfo("  " + r.nickname()
+                    + " gained " + r.food() + " food and " + r.prestige() + " prestige.");
+        }
+        // Refresh own resources if the recipient is me. The
+        // food/prestige updates have already been applied server-side
+        // and broadcast as separate FOOD_CHANGED / PRESTIGE_CHANGED
+        // events to each affected player; here we only narrate the
+        // round-end summary.
+    }
+
+    @Override
+    public void notifyRitualResolved(List<String> winners, List<String> losers,
+                                     int gainPrestige, int losePrestige) {
+        info.onInfo("Ritual resolved:");
+        if (winners != null && !winners.isEmpty()) {
+            info.onInfo("  Winners (most stars, +" + gainPrestige + " PP): "
+                    + String.join(", ", winners));
+        }
+        if (losers != null && !losers.isEmpty()) {
+            info.onInfo("  Losers (fewest stars, -" + losePrestige + " PP, unless shielded): "
+                    + String.join(", ", losers));
+        }
+    }
+
+    @Override
+    public void notifyPaintingsResolved(List<PaintingsChangeView> changes) {
+        if (changes == null || changes.isEmpty()) return;
+        info.onInfo("Paintings resolved:");
+        for (PaintingsChangeView c : changes) {
+            int d = c.prestigeDelta();
+            String sign = d >= 0 ? "+" : "";
+            info.onInfo("  " + c.nickname() + ": " + sign + d + " prestige.");
+        }
+    }
+
+    @Override
+    public void notifySustentanceResolved(List<SustentanceResultView> results) {
+        if (results == null || results.isEmpty()) return;
+        info.onInfo("Sustentance resolved:");
+        for (SustentanceResultView r : results) {
+            info.onInfo("  " + r.nickname()
+                    + " paid " + r.foodPaid() + " food, lost "
+                    + r.prestigeLost() + " prestige.");
+        }
     }
 
     @Override

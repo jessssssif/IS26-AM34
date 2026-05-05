@@ -46,10 +46,10 @@ public class ClientLobbyModel {
     }
 
     /**
-     * Detaches a previously registered listener. Currently unused by
-     * the CLI client (which keeps its single view registered for the
-     * whole session) but part of the Observer contract — a JavaFX
-     * view dismounting a screen will need it.
+     * Detaches a registered listener so it no longer receives change
+     * notifications. Currently unused by the CLI (one view registered
+     * for the whole session), exposed as part of the Observer
+     * contract — a JavaFX view dismounting a screen will need it.
      */
     @SuppressWarnings("unused")
     public void removeListener(ModelListener listener) {

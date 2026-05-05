@@ -10,6 +10,7 @@ import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 
 import java.util.List;
+import java.util.logging.Logger;
 
 /**
  * Manages the action phase of a round: cycles through all players
@@ -20,6 +21,8 @@ import java.util.List;
  * the {@code onRoundEnded} callback is triggered.
  */
 public class RoundController {
+
+    private static final Logger LOGGER = Logger.getLogger(RoundController.class.getName());
 
     private final List<Player> players;
     private final Dashboard dashboard;
@@ -123,12 +126,9 @@ public class RoundController {
         playerTurn.placeTotem(player, chosenOffer);
         placementsThisRound++;
 
-        // Broadcast: totem placed (model listener already fired onTotemPlaced,
-        // but that is a model-state event; this is a phase-flow confirmation)
-        eventHandler.AddEvent("event",     "TOTEM_PLACED");
-        eventHandler.AddEvent("nickname",  nickname);
-        eventHandler.AddEvent("tileIndex", chosenOffer.getLetterOrder());
-        eventHandler.SendAllEvents();
+        // {@code TOTEM_PLACED} is emitted by the model listener
+        // ({@code GameStateController.onTotemPlaced}) — emitting it
+        // again here would double-print to every client.
 
         if (placementsThisRound < players.size()) {
             // Prompt the next player in leaderboard order
@@ -136,7 +136,7 @@ public class RoundController {
             if (!order.isEmpty()) {
                 Player next = order.get(0);
                 broadcastOfferTilesAvailable(next.getNickname());
-                broadcastRowsSnapshot(next.getNickname());
+                broadcastRowsSnapshot();
                 eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
                 eventHandler.AddEvent("recipient", next.getNickname());
                 eventHandler.AddEvent("food",  next.getFood());
@@ -176,24 +176,25 @@ public class RoundController {
     }
 
     /**
-     * Emits a {@code PICKABLE_UPDATED} event with the full upper/lower
-     * row contents so the placing player can decide which tile to
-     * take based on what's available.
+     * Emits a {@code BOARD_ROWS_UPDATED} event with the full visible
+     * row contents — broadcast to the whole room so every player can
+     * render the board, with events visible (never pickable) and
+     * unaffordable buildings visible. Pick legality is enforced via
+     * {@code PICKABLE_UPDATED}, which carries the filtered subset.
      */
-    private void broadcastRowsSnapshot(String recipientNickname) {
+    private void broadcastRowsSnapshot() {
         if (dashboard == null) return;
         java.util.List<it.polimi.ingsw.shared.match.view.CardView> upper = new java.util.ArrayList<>();
         java.util.List<it.polimi.ingsw.shared.match.view.CardView> lower = new java.util.ArrayList<>();
-        for (Card c : dashboard.getUpperRow()) {
+        for (Card c : dashboard.getUpperRowTotal()) {
             upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
         }
-        for (Card c : dashboard.getLowerRow()) {
+        for (Card c : dashboard.getLowerRowTotal()) {
             lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
         }
-        eventHandler.AddEvent("event",     "PICKABLE_UPDATED");
-        eventHandler.AddEvent("recipient", recipientNickname);
-        eventHandler.AddEvent("upper",     upper);
-        eventHandler.AddEvent("lower",     lower);
+        eventHandler.AddEvent("event", "BOARD_ROWS_UPDATED");
+        eventHandler.AddEvent("upper", upper);
+        eventHandler.AddEvent("lower", lower);
         eventHandler.SendAllEvents();
     }
 
@@ -210,6 +211,12 @@ public class RoundController {
      * Enforces pick limits per tile.
      */
     public void handleCardPick(String nickname, Card card, boolean fromUpperRow) {
+        if (card == null) {
+            sendError(nickname, "No card selected.");
+            return;
+        }
+        LOGGER.info(() -> "[RoundController] handleCardPick: " + nickname
+                + " " + card + " from " + (fromUpperRow ? "upper" : "lower"));
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
 
@@ -249,9 +256,14 @@ public class RoundController {
             if (fromUpperRow) currentPlayerUpperPicks++;
             else              currentPlayerLowerPicks++;
 
+            // {@code card.toString()} returns the specific identity
+            // ("CONSTRUCTOR", "HUNT", "WALL"). The {@code cardView}
+            // payload carries the full {@link CardView} so the client
+            // can render kind / era / per-kind extras inline.
             eventHandler.AddEvent("event",     "CARD_PICKED");
             eventHandler.AddEvent("recipient", nickname);
-            eventHandler.AddEvent("card",      card.getCardType().name());
+            eventHandler.AddEvent("card",      card.toString());
+            eventHandler.AddEvent("cardView",  it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(card));
             eventHandler.AddEvent("food",      player.getFood());
             eventHandler.AddEvent("prestige",  player.getPrestige());
             eventHandler.SendAllEvents();
@@ -265,9 +277,59 @@ public class RoundController {
                 dashboard.refreshPickableCards(player, remainingUpper, remainingLower);
             }
 
+            // Auto-end the turn when the player has no more legal
+            // moves. The rulebook (p.4) makes Character picks
+            // mandatory — Buildings are always optional. So the turn
+            // is over as soon as both rows have either run out of
+            // picks on the tile, or have no remaining mandatory
+            // characters within reach.
+            if (shouldAutoEndTurn(tile2)) {
+                handleTurnEnd(nickname);
+            }
+
         } catch (CardPickException e) {
             sendError(nickname, e.getMessage());
         }
+    }
+
+    /**
+     * True when the active player has no more legal moves on their
+     * current tile and the turn should end automatically.
+     *
+     * <p>The rule (rulebook p.4) is:
+     * <ul>
+     *   <li>Character picks are <strong>mandatory</strong> if any
+     *       character is reachable in a row with picks remaining;</li>
+     *   <li>Building picks are <strong>always optional</strong>;</li>
+     *   <li>Event cards are <strong>never pickable</strong>.</li>
+     * </ul>
+     * From this we derive auto-end as: <em>no row has both (a) picks
+     * remaining on the tile and (b) a mandatory character still
+     * reachable</em>. Buildings being optional, the player can always
+     * skip them — so we don't keep them in their turn just because
+     * they could buy something.
+     *
+     * <p>Note: this does NOT affect the {@code ExtraTurn} building.
+     * That building grants an additional pick <em>after</em> all
+     * action turns have finished — it lives in a separate phase
+     * driven by {@link #startExtraTurnAction}, not in this method.
+     */
+    private boolean shouldAutoEndTurn(OfferCard tile) {
+        if (tile == null || dashboard == null) return false;
+        int remainingUpper = tile.getPicksFromUpper() - currentPlayerUpperPicks;
+        int remainingLower = tile.getPicksFromLower() - currentPlayerLowerPicks;
+        // {@code getUpperRowTotal} / {@code getLowerRowTotal} may
+        // return null in test setups with stubbed dashboards — fall
+        // back to "no character reachable" rather than NPE.
+        java.util.List<Card> upperRow = dashboard.getUpperRowTotal();
+        java.util.List<Card> lowerRow = dashboard.getLowerRowTotal();
+        boolean upperStillMandatory = remainingUpper > 0
+                && upperRow != null
+                && upperRow.stream().anyMatch(Card::isCharacterCard);
+        boolean lowerStillMandatory = remainingLower > 0
+                && lowerRow != null
+                && lowerRow.stream().anyMatch(Card::isCharacterCard);
+        return !upperStillMandatory && !lowerStillMandatory;
     }
 
     /**
@@ -328,11 +390,22 @@ public class RoundController {
         eventHandler.AddEvent("event", "ALL_TOTEMS_PLACED");
         eventHandler.SendAllEvents();
 
+        // Push a fresh row snapshot at the boundary: every client gets
+        // a coherent picture of the board (including buildings) before
+        // the first action prompt fires.
+        broadcastRowsSnapshot();
+
         actionOrder = dashboard.getPlayersInOfferOrder(players);
         if (!actionOrder.isEmpty()) {
             Player first = actionOrder.get(0);
             applyOfferTileFood(first);
             notifyYourTurn(first);
+            // Same auto-end as advanceAction: if the player landed on
+            // a tile with no useful pick action, end immediately.
+            OfferCard tile = dashboard.getOfferCardForPlayer(first);
+            if (shouldAutoEndTurn(tile)) {
+                handleTurnEnd(first.getNickname());
+            }
         }
     }
 
@@ -361,6 +434,15 @@ public class RoundController {
                 Player next = actionOrder.get(actionsResolvedThisRound);
                 applyOfferTileFood(next);
                 notifyYourTurn(next);
+                // If the player's tile grants no useful action — e.g.
+                // the food-only tile A — auto-end the turn at once.
+                // Without this, the player would sit in TURN_ACTION
+                // with picksUpper=0 picksLower=0 and no command would
+                // make progress.
+                OfferCard tile = dashboard.getOfferCardForPlayer(next);
+                if (shouldAutoEndTurn(tile)) {
+                    handleTurnEnd(next.getNickname());
+                }
             }
         }
     }
@@ -382,15 +464,26 @@ public class RoundController {
     }
 
     private void notifyYourTurn(Player player) {
-        eventHandler.AddEvent("event",     "YOUR_TURN");
-        eventHandler.AddEvent("recipient", player.getNickname());
-        eventHandler.AddEvent("food",      player.getFood());
-        eventHandler.AddEvent("prestige",  player.getPrestige());
+        OfferCard tile = dashboard.getOfferCardForPlayer(player);
+        int picksUpper = tile == null ? 0 : tile.getPicksFromUpper();
+        int picksLower = tile == null ? 0 : tile.getPicksFromLower();
+        String tileLabel = tile == null
+                ? "?"
+                : (tile.getLetterOrder() >= 0 && tile.getLetterOrder() <= 25
+                    ? String.valueOf((char) ('A' + tile.getLetterOrder()))
+                    : String.valueOf(tile.getLetterOrder()));
+
+        eventHandler.AddEvent("event",      "YOUR_TURN");
+        eventHandler.AddEvent("recipient",  player.getNickname());
+        eventHandler.AddEvent("food",       player.getFood());
+        eventHandler.AddEvent("prestige",   player.getPrestige());
+        eventHandler.AddEvent("picksUpper", picksUpper);
+        eventHandler.AddEvent("picksLower", picksLower);
+        eventHandler.AddEvent("tileLabel",  tileLabel);
         eventHandler.SendAllEvents();
 
         // Refresh pickable state at the start of every action turn so the client
         // knows which cards are enabled/disabled before the player acts.
-        OfferCard tile = dashboard.getOfferCardForPlayer(player);
         if (tile != null) {
             int remainingUpper = tile.getPicksFromUpper() - currentPlayerUpperPicks;
             int remainingLower = tile.getPicksFromLower() - currentPlayerLowerPicks;
@@ -424,6 +517,7 @@ public class RoundController {
     }
 
     private void sendError(String nickname, String message) {
+        LOGGER.info(() -> "[RoundController] sendError to " + nickname + ": " + message);
         eventHandler.AddEvent("event",     "ERROR");
         eventHandler.AddEvent("recipient", nickname);
         eventHandler.AddEvent("message",   message);

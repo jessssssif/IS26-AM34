@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 /**
  * Single-source dispatcher for client → server requests.
@@ -63,6 +64,8 @@ import java.util.Optional;
  * player actions in the same room are serialised.
  */
 public class ServerRequestDispatcher {
+
+    private static final Logger LOGGER = Logger.getLogger(ServerRequestDispatcher.class.getName());
 
     private static final ObjectMapper JACKSON = new ObjectMapper();
 
@@ -114,6 +117,14 @@ public class ServerRequestDispatcher {
 
         Action action = parseOrReject(request.action());
         rejectIfInvalid(action, request);
+
+        // Single line per request: enough to track flow in production
+        // logs without flooding. Lobby actions print the connectionId
+        // (no nickname yet); match actions print the nickname.
+        LOGGER.info(() -> "[Dispatch] " + action.name()
+                + (action.scope() == Action.Scope.LOBBY
+                        ? " conn=" + connectionId.value()
+                        : " nick=" + nickname));
 
         switch (action.scope()) {
             case LOBBY -> dispatchLobby(connectionId, nickname, action, request);
@@ -238,51 +249,75 @@ public class ServerRequestDispatcher {
 
     private static int requireInt(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
-        if (value instanceof Number n) return n.intValue();
-        throw new IllegalArgumentException("Protocol error: payload field '" + key + "' must be an integer");
+        try {
+            return ((Number) value).intValue();
+        } catch (ClassCastException | NullPointerException ex) {
+            throw new IllegalArgumentException(
+                    "Protocol error: payload field '" + key + "' must be an integer");
+        }
     }
 
     /**
-     * Asserts that {@code payload[key]} is a non-blank string and returns
-     * it. Companion to {@link #requireInt} and {@link #requireBoolean};
-     * exists for symmetry — IntelliJ flags the {@code key} parameter as
-     * "always the same" because right now there is a single call site
-     * (color extraction), but this helper is part of the family of
-     * payload coercers and parameterising it is the consistent design.
+     * Asserts that {@code payload[key]} is a non-blank string and
+     * returns it. Companion to {@link #requireInt} and
+     * {@link #requireBoolean}; the key parameter is generic by
+     * design even though current call sites pass a single literal.
      */
     @SuppressWarnings("SameParameterValue")
     private static String requireString(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
-        if (value instanceof String s && !s.isBlank()) return s;
-        throw new IllegalArgumentException("Protocol error: payload field '" + key + "' must be a non-empty string");
+        try {
+            String s = (String) value;
+            if (s == null || s.isBlank()) {
+                throw new IllegalArgumentException(
+                        "Protocol error: payload field '" + key + "' must be a non-empty string");
+            }
+            return s;
+        } catch (ClassCastException ex) {
+            throw new IllegalArgumentException(
+                    "Protocol error: payload field '" + key + "' must be a non-empty string");
+        }
     }
 
     private static boolean requireBoolean(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
-        if (value instanceof Boolean b) return b;
-        throw new IllegalArgumentException("Protocol error: payload field '" + key + "' must be a boolean");
+        try {
+            return (Boolean) value;
+        } catch (ClassCastException | NullPointerException ex) {
+            throw new IllegalArgumentException(
+                    "Protocol error: payload field '" + key + "' must be a boolean");
+        }
     }
 
     /**
-     * Resolves the {@link Card} referenced by either {@code card} (full
-     * serialised object — RMI fast path) or {@code cardName} (compact
-     * form used by TCP). Existence of {@code cardName} is already
-     * guaranteed by {@link Action#validate(NetworkRequest)} for
-     * {@code PICK_CARD}/{@code EXTRA_CARD_PICK}.
+     * Resolves the {@link Card} referenced by either {@code card}
+     * (full serialised object — RMI fast path) or {@code cardName}
+     * (compact form used by TCP). Existence of {@code cardName} is
+     * already guaranteed by {@link Action#validate(NetworkRequest)}
+     * for {@code PICK_CARD}/{@code EXTRA_CARD_PICK}.
      */
     @SuppressWarnings("unused")
     private static Card asCard(Map<String, Object> payload) {
         Object raw = payload.get("card");
-        if (raw instanceof Card c) return c;
-        if (raw instanceof Map<?, ?>) {
+        if (raw != null) {
+            try {
+                return (Card) raw;
+            } catch (ClassCastException notACard) {
+                // Fall through to JSON-shape handling.
+            }
             try {
                 return JACKSON.convertValue(raw, Card.class);
             } catch (Exception ignored) {
-                /* fall through to cardName */
+                // Fall through to cardName.
             }
         }
         Object name = payload.get("cardName");
-        if (name instanceof String s && !s.isBlank()) return new CardStub(s);
+        try {
+            String s = (String) name;
+            if (s != null && !s.isBlank()) return new CardStub(s);
+        } catch (ClassCastException ignored) {
+            // Fall through to error.
+        }
         throw new IllegalArgumentException(
                 "Protocol error: PICK_CARD/EXTRA_CARD_PICK requires either 'card' or 'cardName'");
     }

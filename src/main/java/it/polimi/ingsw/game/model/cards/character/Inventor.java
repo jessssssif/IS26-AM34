@@ -26,4 +26,9 @@ public class Inventor extends CharacterCard {
     }
     @Override
     public boolean isInventor() { return true; }
+
+    @Override
+    protected void addCharacterExtras(java.util.Map<String, String> extras) {
+        if (icon != null) extras.put("icon", icon.name());
+    }
 }

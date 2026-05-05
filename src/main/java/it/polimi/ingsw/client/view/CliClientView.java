@@ -145,8 +145,16 @@ public class CliClientView implements ClientView {
             }
         }
 
-        renderRow("Upper row", gameModel.getUpperPickable());
-        renderRow("Lower row", gameModel.getLowerPickable());
+        // Render the full visible board (events and unaffordable
+        // buildings included). Pick attempts will be validated
+        // against the pickable subset by the controller, so we mark
+        // non-pickable cards inline with a hint instead of hiding
+        // them — this matches the physical game where every card on
+        // the table is always visible.
+        renderRowWithPickability("Upper row",
+                gameModel.getUpperDisplay(), gameModel.getUpperPickable());
+        renderRowWithPickability("Lower row",
+                gameModel.getLowerDisplay(), gameModel.getLowerPickable());
 
         if (!gameModel.getAvailableOfferTiles().isEmpty()
                 && gameModel.getInteractionState() == ClientMatchModel.InteractionState.PLACE_TOTEM) {
@@ -171,38 +179,46 @@ public class CliClientView implements ClientView {
     }
 
     /**
-     * Renders a row of pickable cards as a numbered list. Position is
-     * 1-based — that's the index the player passes to
-     * {@code pick upper N} / {@code pick lower N}.
+     * Renders the full visible row, marking non-pickable cards with
+     * a {@code (not pickable)} suffix. The position number is the
+     * 1-based row index — the same number the player passes to
+     * {@code pick upper N}. Pick attempts on a non-pickable position
+     * (events always; unaffordable buildings; unavailable picks for
+     * the current tile) are caught client-side by the controller and
+     * shown as an error.
      */
-    private void renderRow(String label, List<CardView> cards) {
-        if (cards.isEmpty()) return;
+    private void renderRowWithPickability(String label,
+                                          List<CardView> displayed,
+                                          List<CardView> pickable) {
+        if (displayed.isEmpty()) return;
+        // Build a multiset of pickable card names — using a count-map
+        // so identical duplicates (e.g. two HUNTERs in the row) are
+        // handled correctly: the first one we see is marked pickable
+        // and we decrement; the second (if no duplicate in pickable)
+        // is marked not pickable.
+        Map<String, Integer> remaining = new java.util.HashMap<>();
+        for (CardView c : pickable) {
+            String key = c == null ? "" : c.name() + "|" + c.kind();
+            remaining.merge(key, 1, Integer::sum);
+        }
         out.println(label + ":");
         int i = 1;
-        for (CardView card : cards) {
-            out.printf("  %d. %s%n", i++, formatCard(card));
+        for (CardView card : displayed) {
+            String key = card == null ? "" : card.name() + "|" + card.kind();
+            boolean isPickable = remaining.getOrDefault(key, 0) > 0;
+            if (isPickable) remaining.merge(key, -1, Integer::sum);
+            String marker = isPickable ? "" : "  [not pickable]";
+            out.printf("  %d. %s%s%n", i++, formatCard(card), marker);
         }
     }
 
     /**
-     * One-line description of a card. Format example:
-     * {@code HUNTER (CHARACTER, era I, meal=true, playersNumber=4)}
+     * One-line description of a card, null-safe. Returns {@code "?"}
+     * for {@code null}, otherwise delegates to
+     * {@link CardView#prettyFormat()}.
      */
     public static String formatCard(CardView card) {
-        if (card == null) return "?";
-        StringBuilder sb = new StringBuilder();
-        sb.append(card.name());
-        sb.append(" (").append(card.kind());
-        if (card.era() != null) sb.append(", era ").append(card.era());
-        if (card.food() != null) sb.append(", food=").append(card.food());
-        if (card.prestige() != null) sb.append(", PP=").append(card.prestige());
-        if (card.extras() != null) {
-            for (Map.Entry<String, String> e : card.extras().entrySet()) {
-                sb.append(", ").append(e.getKey()).append("=").append(e.getValue());
-            }
-        }
-        sb.append(")");
-        return sb.toString();
+        return card == null ? "?" : card.prettyFormat();
     }
 
     /**

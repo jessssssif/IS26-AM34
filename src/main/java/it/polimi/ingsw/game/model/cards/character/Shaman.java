@@ -24,4 +24,9 @@ public class Shaman extends CharacterCard {
     public int getStars() { return stars; }
     @Override
     public boolean isShaman() { return true; }
+
+    @Override
+    protected void addCharacterExtras(java.util.Map<String, String> extras) {
+        extras.put("stars", String.valueOf(stars));
+    }
 }

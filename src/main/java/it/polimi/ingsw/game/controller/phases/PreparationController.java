@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 
 /**
  * Handles the game preparation phase, executed once before the game starts.
@@ -33,6 +34,8 @@ import java.util.Map;
  * </ul>
  */
 public class PreparationController {
+
+    private static final Logger LOGGER = Logger.getLogger(PreparationController.class.getName());
 
     private final int playerCount;
     private final CardFactory cardFactory;
@@ -113,9 +116,27 @@ public class PreparationController {
         eventHandler.AddEvent("event",       "PREPARATION_COMPLETE");
         eventHandler.AddEvent("playerCount", playerCount);
         eventHandler.AddEvent("players",     playerList);
-        eventHandler.AddEvent("upperRow",    dashboard.getUpperRow().size());
-        eventHandler.AddEvent("lowerRow",    dashboard.getLowerRow().size());
+        eventHandler.AddEvent("upperRow",    dashboard.getUpperRowTotal().size());
+        eventHandler.AddEvent("lowerRow",    dashboard.getLowerRowTotal().size());
         eventHandler.SendAllEvents();
+
+        // Push the full row snapshot so every client can render the
+        // physical board (events, buildings, characters) right away,
+        // without having to wait for a turn-related refresh.
+        List<it.polimi.ingsw.shared.match.view.CardView> upper = new ArrayList<>();
+        List<it.polimi.ingsw.shared.match.view.CardView> lower = new ArrayList<>();
+        for (it.polimi.ingsw.game.model.cards.Card c : dashboard.getUpperRowTotal()) {
+            upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        }
+        for (it.polimi.ingsw.game.model.cards.Card c : dashboard.getLowerRowTotal()) {
+            lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        }
+        eventHandler.AddEvent("event", "BOARD_ROWS_UPDATED");
+        eventHandler.AddEvent("upper", upper);
+        eventHandler.AddEvent("lower", lower);
+        eventHandler.SendAllEvents();
+        LOGGER.info(() -> "[Preparation] BOARD_ROWS_UPDATED emitted: upper="
+                + upper.size() + " lower=" + lower.size());
     }
 
     private void assignNicknames(List<Player> players) {

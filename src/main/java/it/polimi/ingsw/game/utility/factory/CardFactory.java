@@ -10,11 +10,11 @@ import it.polimi.ingsw.game.utility.json.JsonLoader;
 import java.util.*;
 
 /**
- * Factory class responsible for initialising and constructing game card decks
- * and the player list.
- * The actual card data comes from JSON files loaded by {@link JsonLoader}.
- * Stub implementations below build minimal lists so the game loop compiles
- * and runs end-to-end; replace with real JSON loading when data files exist.
+ * Factory class responsible for initialising and constructing game
+ * card decks and the player list. Card data is loaded from JSON
+ * resources by {@link JsonLoader}: characters, events and buildings
+ * each have their own file, and the factory selects the relevant
+ * subset (per-era, per-player-count) for a given match.
  */
 public class CardFactory {
     private final JsonLoader loader;
@@ -173,7 +173,7 @@ public class CardFactory {
         return players;
     }
 
-    /** Alias for {@link #buildPlayers(int)} — kept for backward compatibility. */
+    /** Alias for {@link #buildPlayers(int)} with the same semantics. */
     public List<Player> createPlayers(int playerCount) {
         return buildPlayers(playerCount);
     }

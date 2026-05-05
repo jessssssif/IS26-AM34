@@ -2,8 +2,11 @@ package it.polimi.ingsw.shared.match;
 
 import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
+import it.polimi.ingsw.shared.match.view.HuntResultView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
+import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
+import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
 import java.util.List;
@@ -32,7 +35,17 @@ public interface VirtualView {
 
     void notifyNewRoundReady();
 
-    void notifyYourTurn(String recipientNickname, int food, int prestige);
+    /**
+     * Sent at the start of the recipient's pick action turn.
+     *
+     * @param picksUpper number of picks the player can take from the
+     *                   upper row (per their offer tile)
+     * @param picksLower number of picks the player can take from the
+     *                   lower row
+     * @param tileLabel  user-friendly tile letter ("A".."G")
+     */
+    void notifyYourTurn(String recipientNickname, int food, int prestige,
+                        int picksUpper, int picksLower, String tileLabel);
 
     void notifyAllTotemsPlaced();
 
@@ -63,6 +76,17 @@ public interface VirtualView {
     void notifyPickableUpdated(List<CardView> upperPickable, List<CardView> lowerPickable);
 
     /**
+     * Pushes the full visible content of the upper/lower rows — every
+     * card on the physical board, regardless of pickability. Used by
+     * the client to render the board exactly as it looks on the
+     * tabletop: events visible (but never pickable), buildings
+     * visible (even unaffordable ones), characters visible. The
+     * client should validate any pick attempt against
+     * {@link #notifyPickableUpdated} instead.
+     */
+    void notifyBoardRowsUpdated(List<CardView> upperRow, List<CardView> lowerRow);
+
+    /**
      * Sent when it is the recipient's turn to place their totem,
      * delivering the full offer-track snapshot so the client can
      * render the available tiles with their picks/food/occupied
@@ -70,17 +94,71 @@ public interface VirtualView {
      */
     void notifyOfferTilesAvailable(String recipientNickname, List<OfferTileView> tiles);
 
-    void notifyCardPicked(String recipientNickname, String cardType, int food, int prestige);
+    /**
+     * @param cardType identity name of the picked card ("CONSTRUCTOR",
+     *                 "WALL", "HUNT") — the bare token clients can
+     *                 use as a key.
+     * @param card     full {@link CardView} for rich rendering: kind,
+     *                 era, per-kind extras (meal, stars, discount,
+     *                 icon, cost...). Clients render
+     *                 {@code mario picked: CONSTRUCTOR (CHARACTER, era I,
+     *                 discount=1, playersNumber=2)}.
+     */
+    void notifyCardPicked(String recipientNickname, String cardType, CardView card,
+                          int food, int prestige);
 
-    void notifyCharacterAdded(String recipientNickname, String characterType, int food);
+    /**
+     * @param card the {@link CardView} of the character — full details
+     *             so {@code show <nick>} can list it as
+     *             {@code CONSTRUCTOR (CHARACTER, era I, discount=1, ...)}.
+     */
+    void notifyCharacterAdded(String recipientNickname, String characterType, CardView card,
+                              int food);
 
-    void notifyBuildingAdded(String recipientNickname, String buildingName, int costPaid, int food);
+    /**
+     * @param card the {@link CardView} of the building — full details
+     *             so {@code show <nick>} can list it with cost and era.
+     */
+    void notifyBuildingAdded(String recipientNickname, String buildingName, CardView card,
+                             int costPaid, int food);
 
     void notifyFoodChanged(String recipientNickname, int food);
 
     void notifyPrestigeChanged(String recipientNickname, int prestige);
 
     void notifyNewEra(String eraName, List<String> newBuildings);
+
+    /**
+     * Round-end Hunt resolution: each player gains food / prestige
+     * proportional to their Hunter count (plus any HuntBoost bonus).
+     * Broadcast — every client receives the full per-player breakdown.
+     */
+    void notifyHuntResolved(List<HuntResultView> results);
+
+    /**
+     * Round-end Ritual resolution: player(s) with the most Shaman
+     * stars gain {@code gainPrestige}; player(s) with the fewest lose
+     * {@code losePrestige} (unless shielded by a RitualShield). The
+     * winners/losers lists are nicknames in the order produced by
+     * the model.
+     */
+    void notifyRitualResolved(List<String> winners, List<String> losers,
+                              int gainPrestige, int losePrestige);
+
+    /**
+     * Round-end Paintings resolution: each player's prestige delta is
+     * negative (penalty) when they have at most {@code maxArtists}, or
+     * positive (gain per Artist) when they have more.
+     */
+    void notifyPaintingsResolved(List<PaintingsChangeView> changes);
+
+    /**
+     * Round-end Sustentance resolution: each player pays one food per
+     * Character (less Picker / DiscountSustentance offsets); any
+     * character left unfed costs {@code prestigeLost} PP. Always the
+     * last event resolved in the round.
+     */
+    void notifySustentanceResolved(List<SustentanceResultView> results);
 
     void notifyGameEnded(List<EndGameScoreView> scores);
 }

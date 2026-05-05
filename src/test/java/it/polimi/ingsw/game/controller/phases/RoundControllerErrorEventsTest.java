@@ -89,9 +89,12 @@ public class RoundControllerErrorEventsTest {
     private void assertErrorContains(String fragment) {
         assertTrue(eventHandler.events.stream().anyMatch(e -> {
                     Object message = e.get("message");
-                    return "ERROR".equals(e.get("event"))
-                            && message instanceof String
-                            && ((String) message).contains(fragment);
+                    if (!"ERROR".equals(e.get("event"))) return false;
+                    try {
+                        return ((String) message).contains(fragment);
+                    } catch (ClassCastException | NullPointerException notAString) {
+                        return false;
+                    }
                 }),
                 "Expected error containing: " + fragment);
     }

@@ -235,7 +235,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         if (!order.isEmpty()) {
             Player first = order.get(0);
             broadcastOfferTilesAvailable(first.getNickname());
-            broadcastRowsSnapshot(first.getNickname());
+            broadcastRowsSnapshot();
             eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
             eventHandler.AddEvent("recipient", first.getNickname());
             eventHandler.AddEvent("food",      first.getFood());
@@ -272,28 +272,28 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     /**
-     * Emits a {@code PICKABLE_UPDATED} event with the full upper/lower
-     * row contents. Used at placement time, where the player has not
-     * yet picked a tile and therefore the "pickable" notion does not
-     * yet apply — we send the rows anyway so the player can decide
-     * which tile to take based on what's available. Callers that emit
-     * this for placement preview should follow up with the proper
-     * {@code PICKABLE_UPDATED} after the pick action actually starts.
+     * Emits a {@code BOARD_ROWS_UPDATED} event carrying the full
+     * visible content of upper and lower rows — every card on the
+     * physical board, including events (never pickable) and
+     * unaffordable buildings. The client uses this to render the
+     * board exactly as it would look on the tabletop, while still
+     * validating pick attempts against the filtered
+     * {@code PICKABLE_UPDATED} event. Broadcast to the whole room:
+     * every player sees the same board.
      */
-    private void broadcastRowsSnapshot(String recipientNickname) {
+    private void broadcastRowsSnapshot() {
         if (dashboard == null) return;
         List<it.polimi.ingsw.shared.match.view.CardView> upper = new ArrayList<>();
         List<it.polimi.ingsw.shared.match.view.CardView> lower = new ArrayList<>();
-        for (Card c : dashboard.getUpperRow()) {
+        for (Card c : dashboard.getUpperRowTotal()) {
             upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
         }
-        for (Card c : dashboard.getLowerRow()) {
+        for (Card c : dashboard.getLowerRowTotal()) {
             lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
         }
-        eventHandler.AddEvent("event",     "PICKABLE_UPDATED");
-        eventHandler.AddEvent("recipient", recipientNickname);
-        eventHandler.AddEvent("upper",     upper);
-        eventHandler.AddEvent("lower",     lower);
+        eventHandler.AddEvent("event", "BOARD_ROWS_UPDATED");
+        eventHandler.AddEvent("upper", upper);
+        eventHandler.AddEvent("lower", lower);
         eventHandler.SendAllEvents();
     }
 
@@ -303,6 +303,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         eventHandler.AddEvent("event",     "CHARACTER_ADDED");
         eventHandler.AddEvent("recipient", player.getNickname());
         eventHandler.AddEvent("card",      card.getCharacterType().name());
+        eventHandler.AddEvent("cardView",  it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(card));
         eventHandler.AddEvent("food",      player.getFood());
         eventHandler.SendAllEvents();
     }
@@ -311,6 +312,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         eventHandler.AddEvent("event",     "BUILDING_ADDED");
         eventHandler.AddEvent("recipient", player.getNickname());
         eventHandler.AddEvent("card",      card.getName().name());
+        eventHandler.AddEvent("cardView",  it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(card));
         eventHandler.AddEvent("costPaid",  actualCost);
         eventHandler.AddEvent("food",      player.getFood());
         eventHandler.SendAllEvents();
@@ -364,16 +366,24 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     // ── DashBoardListener — rows ───────────────────────────────────────────
+    //
+    // The delta events below (CARD_REMOVED, UPPER_MOVED_TO_LOWER,
+    // LOWER_DISCARDED, *_REFILLED) are sufficient for the client to
+    // keep its row state in sync incrementally. The full-snapshot
+    // event {@code BOARD_ROWS_UPDATED} is reserved for phase
+    // boundaries (preparation, totem placement, round transitions),
+    // not for every single mutation — that would be redundant
+    // chatter on the wire.
 
     @Override public void onCardRemovedFromUpper(Card card) {
         eventHandler.AddEvent("event", "CARD_REMOVED_UPPER");
-        eventHandler.AddEvent("card",  card.getCardType().name());
+        eventHandler.AddEvent("card",  card.toString());
         eventHandler.SendAllEvents();
     }
 
     @Override public void onCardRemovedFromLower(Card card) {
         eventHandler.AddEvent("event", "CARD_REMOVED_LOWER");
-        eventHandler.AddEvent("card",  card.getCardType().name());
+        eventHandler.AddEvent("card",  card.toString());
         eventHandler.SendAllEvents();
     }
 
@@ -420,13 +430,12 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     // ── DashBoardListener — game events ───────────────────────────────────
 
     @Override public void onHuntResolved(Map<Player, Integer> foodGained, Map<Player, Integer> prestigeGained) {
-        List<Map<String, Object>> results = new ArrayList<>();
+        List<it.polimi.ingsw.shared.match.view.HuntResultView> results = new ArrayList<>();
         for (Player p : foodGained.keySet()) {
-            var e = new LinkedHashMap<String, Object>();
-            e.put("nickname", p.getNickname());
-            e.put("food",     foodGained.getOrDefault(p, 0));
-            e.put("prestige", prestigeGained.getOrDefault(p, 0));
-            results.add(e);
+            results.add(new it.polimi.ingsw.shared.match.view.HuntResultView(
+                    p.getNickname(),
+                    foodGained.getOrDefault(p, 0),
+                    prestigeGained.getOrDefault(p, 0)));
         }
         eventHandler.AddEvent("event",   "HUNT_RESOLVED");
         eventHandler.AddEvent("results", results);
@@ -447,12 +456,10 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     @Override public void onPaintingsResolved(Map<Player, Integer> prestigeChanged) {
-        List<Map<String, Object>> changes = new ArrayList<>();
+        List<it.polimi.ingsw.shared.match.view.PaintingsChangeView> changes = new ArrayList<>();
         for (var entry : prestigeChanged.entrySet()) {
-            var m = new LinkedHashMap<String, Object>();
-            m.put("nickname",      entry.getKey().getNickname());
-            m.put("prestigeDelta", entry.getValue());
-            changes.add(m);
+            changes.add(new it.polimi.ingsw.shared.match.view.PaintingsChangeView(
+                    entry.getKey().getNickname(), entry.getValue()));
         }
         eventHandler.AddEvent("event",   "PAINTINGS_RESOLVED");
         eventHandler.AddEvent("changes", changes);
@@ -461,13 +468,12 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
 
     @Override public void onSustentanceResolved(HashMap<Player, Integer> foodPaid,
                                                 HashMap<Player, Integer> prestigeLost) {
-        List<Map<String, Object>> results = new ArrayList<>();
+        List<it.polimi.ingsw.shared.match.view.SustentanceResultView> results = new ArrayList<>();
         for (Player p : foodPaid.keySet()) {
-            var m = new LinkedHashMap<String, Object>();
-            m.put("nickname",     p.getNickname());
-            m.put("foodPaid",     foodPaid.getOrDefault(p, 0));
-            m.put("prestigeLost", prestigeLost.getOrDefault(p, 0));
-            results.add(m);
+            results.add(new it.polimi.ingsw.shared.match.view.SustentanceResultView(
+                    p.getNickname(),
+                    foodPaid.getOrDefault(p, 0),
+                    prestigeLost.getOrDefault(p, 0)));
         }
         eventHandler.AddEvent("event",   "SUSTENTANCE_RESOLVED");
         eventHandler.AddEvent("results", results);

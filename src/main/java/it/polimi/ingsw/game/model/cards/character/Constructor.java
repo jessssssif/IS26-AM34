@@ -31,4 +31,9 @@ public class Constructor extends CharacterCard {
     }
     @Override
     public boolean isConstructor() { return true; }
+
+    @Override
+    protected void addCharacterExtras(java.util.Map<String, String> extras) {
+        extras.put("discount", String.valueOf(discountFood));
+    }
 }

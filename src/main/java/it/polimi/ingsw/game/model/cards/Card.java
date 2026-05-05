@@ -63,6 +63,22 @@ public abstract class Card implements java.io.Serializable {
     public boolean isCharacterCard() { return false; }
     public boolean isEventCard() { return false; }
 
+    /**
+     * Builds a {@link it.polimi.ingsw.shared.match.view.CardView}
+     * snapshot of this card. Each subclass knows the right shape of
+     * its own view (kind, name, per-kind extras), so the conversion
+     * goes through normal polymorphic dispatch — no
+     * {@code instanceof}, no central switch on the type. Default
+     * implementation returns an {@code "UNKNOWN"}-kind view: any
+     * subclass that wants to be visible on the client must override.
+     */
+    public it.polimi.ingsw.shared.match.view.CardView toCardView() {
+        String era = this.era == null ? null : this.era.name();
+        return new it.polimi.ingsw.shared.match.view.CardView(
+                toString(), "UNKNOWN", era, null, null,
+                new java.util.LinkedHashMap<>());
+    }
+
     public CardType getCardType() {
         return cardType;
     }

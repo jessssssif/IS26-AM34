@@ -58,6 +58,36 @@ public abstract class CharacterCard extends Card {
         return playersNumber;
     }
 
+    /**
+     * Builds the {@link it.polimi.ingsw.shared.match.view.CardView}
+     * shared by all character subtypes. Subclasses contribute their
+     * own kind-specific entries through the
+     * {@link #addCharacterExtras(java.util.Map)} hook — that's where
+     * Hunter adds {@code meal}, Shaman adds {@code stars}, etc.
+     * Character cards do not carry top-level food/prestige: their
+     * effects are deferred to events / end of game.
+     */
+    @Override
+    public final it.polimi.ingsw.shared.match.view.CardView toCardView() {
+        java.util.Map<String, String> extras = new java.util.LinkedHashMap<>();
+        extras.put("playersNumber", String.valueOf(playersNumber));
+        addCharacterExtras(extras);
+        String era = getEra() == null ? null : getEra().name();
+        return new it.polimi.ingsw.shared.match.view.CardView(
+                characterType.name(), "CHARACTER", era, null, null, extras);
+    }
+
+    /**
+     * Hook for character subtypes to contribute kind-specific entries
+     * to the {@code extras} map of their {@link
+     * it.polimi.ingsw.shared.match.view.CardView}. Default no-op:
+     * generic character cards expose only the {@code playersNumber}
+     * already added by the base implementation.
+     */
+    protected void addCharacterExtras(java.util.Map<String, String> extras) {
+        // generic character: no extra entries
+    }
+
     @Override
     public String toString() { return characterType.name(); }
 }

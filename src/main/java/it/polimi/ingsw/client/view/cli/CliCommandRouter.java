@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -67,17 +68,39 @@ public class CliCommandRouter {
     }
 
     /**
-     * Result of dispatching one command line. {@code SHUTDOWN} → user
-     * typed quit/exit; {@code RECONNECT_AS} → caller should restart
-     * the session with the carried nickname (post-rejection retry);
-     * {@code JOIN_ATTEMPT} → the user just typed create/join;
-     * {@code CONTINUE} → keep looping.
+     * Result of dispatching one command line. The caller reacts via
+     * {@link #accept(Handler)} (Visitor pattern): each subtype calls
+     * the matching handler method, which is the standard OO way to
+     * discriminate without runtime type checks.
+     *
+     * <p>Subtypes:
+     * <ul>
+     *   <li>{@code Continue} → keep looping</li>
+     *   <li>{@code Shutdown} → user typed quit/exit</li>
+     *   <li>{@code JoinAttempt} → the user just typed create/join;
+     *       caller may need to handle a delayed nickname rejection</li>
+     * </ul>
      */
     public sealed interface Result {
-        record Continue() implements Result {}
-        record Shutdown() implements Result {}
-        record JoinAttempt() implements Result {}
-        record ReconnectAs(String newNickname) implements Result {}
+        /** Visitor for {@link Result} — one method per subtype. */
+        interface Handler {
+            void onContinue();
+            void onShutdown();
+            void onJoinAttempt();
+        }
+
+        /** Dispatches this result to the matching {@link Handler} method. */
+        void accept(Handler handler);
+
+        record Continue() implements Result {
+            @Override public void accept(Handler h) { h.onContinue(); }
+        }
+        record Shutdown() implements Result {
+            @Override public void accept(Handler h) { h.onShutdown(); }
+        }
+        record JoinAttempt() implements Result {
+            @Override public void accept(Handler h) { h.onJoinAttempt(); }
+        }
     }
 
     /**
@@ -231,8 +254,10 @@ public class CliCommandRouter {
     private void handleShowCommand(String what) {
         String key = what.toLowerCase(Locale.ROOT);
         switch (key) {
-            case "upper" -> printRow("Upper", gameModel.getUpperPickable());
-            case "lower" -> printRow("Lower", gameModel.getLowerPickable());
+            case "upper" -> printRow("Upper",
+                    gameModel.getUpperDisplay(), gameModel.getUpperPickable());
+            case "lower" -> printRow("Lower",
+                    gameModel.getLowerDisplay(), gameModel.getLowerPickable());
             case "tile", "tiles" -> printTiles(gameModel.getAvailableOfferTiles());
             case "me" -> printMe();
             default -> printOtherPlayer(key, what);
@@ -247,9 +272,16 @@ public class CliCommandRouter {
         info.onInfo("food:     " + gameModel.getFood());
         info.onInfo("prestige: " + gameModel.getPrestige());
         PlayerState mine = gameModel.getPlayerState(gameModel.getNickname());
-        List<String> myCards = mine == null ? List.of() : mine.getCollectedCards();
-        info.onInfo("collected cards: "
-                + (myCards.isEmpty() ? "(none yet)" : String.join(", ", myCards)));
+        List<CardView> myCards = mine == null ? List.of() : mine.getCollectedCards();
+        if (myCards.isEmpty()) {
+            info.onInfo("collected cards: (none yet)");
+        } else {
+            info.onInfo("collected cards:");
+            int i = 1;
+            for (CardView c : myCards) {
+                info.onInfo("  " + i++ + ". " + c.prettyFormat());
+            }
+        }
     }
 
     private void printOtherPlayer(String key, String original) {
@@ -271,22 +303,40 @@ public class CliCommandRouter {
                 + (ps.getColor() == null ? "(not chosen)" : ps.getColor()));
         info.onInfo("food:     " + ps.getFood());
         info.onInfo("prestige: " + ps.getPrestige());
-        info.onInfo("collected cards: "
-                + (ps.getCollectedCards().isEmpty()
-                ? "(none yet)" : String.join(", ", ps.getCollectedCards())));
+        List<CardView> theirs = ps.getCollectedCards();
+        if (theirs.isEmpty()) {
+            info.onInfo("collected cards: (none yet)");
+        } else {
+            info.onInfo("collected cards:");
+            int i = 1;
+            for (CardView c : theirs) {
+                info.onInfo("  " + i++ + ". " + c.prettyFormat());
+            }
+        }
     }
 
-    private void printRow(String label, List<CardView> cards) {
-        if (cards.isEmpty()) {
-            info.onInfo(label + " row: no cards currently pickable.");
+    private void printRow(String label, List<CardView> displayed, List<CardView> pickable) {
+        if (displayed.isEmpty()) {
+            info.onInfo(label + " row: empty.");
             return;
         }
-        info.onInfo(label + " row pickable cards:");
-        int i = 1;
-        for (CardView card : cards) {
-            info.onInfo("  " + i++ + ". " + CliClientView.formatCard(card));
+        info.onInfo(label + " row:");
+        Map<String, Integer> remaining = new java.util.HashMap<>();
+        for (CardView c : pickable) {
+            String key = c == null ? "" : c.name() + "|" + c.kind();
+            remaining.merge(key, 1, Integer::sum);
         }
-        info.onInfo("To pick: \"pick " + label.toLowerCase(Locale.ROOT) + " <position>\".");
+        int i = 1;
+        for (CardView card : displayed) {
+            String key = card == null ? "" : card.name() + "|" + card.kind();
+            boolean isPickable = remaining.getOrDefault(key, 0) > 0;
+            if (isPickable) remaining.merge(key, -1, Integer::sum);
+            String marker = isPickable ? "" : "  [not pickable]";
+            info.onInfo("  " + i++ + ". " + CliClientView.formatCard(card) + marker);
+        }
+        if (!pickable.isEmpty()) {
+            info.onInfo("To pick: \"pick " + label.toLowerCase(Locale.ROOT) + " <position>\".");
+        }
     }
 
     private void printTiles(List<OfferTileView> tiles) {

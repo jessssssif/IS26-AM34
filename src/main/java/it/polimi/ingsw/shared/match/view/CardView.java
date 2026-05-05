@@ -31,4 +31,29 @@ public record CardView(
 ) implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
+
+    /**
+     * Single-line description suitable for CLI output. Format example:
+     * <pre>
+     * HUNTER (CHARACTER, era I, meal=true, playersNumber=4)
+     * </pre>
+     * Lives on the {@code CardView} record itself (not the View) so
+     * any layer — applier, view, controller — can format a card the
+     * same way without duplicating the logic.
+     */
+    public String prettyFormat() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(name == null ? "?" : name);
+        sb.append(" (").append(kind == null ? "?" : kind);
+        if (era != null) sb.append(", era ").append(era);
+        if (food != null) sb.append(", food=").append(food);
+        if (prestige != null) sb.append(", PP=").append(prestige);
+        if (extras != null) {
+            for (Map.Entry<String, String> e : extras.entrySet()) {
+                sb.append(", ").append(e.getKey()).append("=").append(e.getValue());
+            }
+        }
+        sb.append(")");
+        return sb.toString();
+    }
 }

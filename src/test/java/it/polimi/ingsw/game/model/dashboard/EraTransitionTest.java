@@ -2,10 +2,10 @@ package it.polimi.ingsw.game.model.dashboard;
 
 import it.polimi.ingsw.game.controller.listener.DashBoardListener;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
+import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
 import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
-import org.mockito.verification.VerificationMode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -109,7 +109,7 @@ class EraTransitionTest {
         // No transition: Era I building stays in upper
         assertTrue(d.getUpperRowTotal().contains(eraIBuilding));
         assertTrue(d.getLowerRowTotal().isEmpty() ||
-                d.getLowerRowTotal().stream().noneMatch(c -> c instanceof BuildingCard));
+                d.getLowerRowTotal().stream().noneMatch(Card::isBuildingCard));
 
         verify(listener, never()).onNewEraStarted(any(), anyList()); // not call
     }
@@ -142,7 +142,7 @@ class EraTransitionTest {
 
         // Lower should still only have Era I buildings, not duplicated
         long eraIBuildingsInLower = d.getLowerRowTotal().stream()
-                .filter(c -> c instanceof BuildingCard && c.getEra() == Era.I)
+                .filter(c -> c.isBuildingCard() && c.getEra() == Era.I)
                 .count();
         assertEquals(1, eraIBuildingsInLower, "Era transition must not fire twice for the same era");
 

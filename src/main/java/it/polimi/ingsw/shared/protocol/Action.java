@@ -34,12 +34,10 @@ import java.util.Optional;
  * <p>
  * <h3>Why an enum and not free strings?</h3>
  * Free strings would let either side emit values the other does not
- * know about; in practice the protocol drifted exactly that way before
- * (the server still accepted a defunct {@code EXTRA_TURN_SKIP} alias).
- * Having a single enum means: adding a new verb requires editing one
- * file; both sides are guaranteed to agree on the spelling; an
- * unrecognised verb is rejected with a structured error before any
- * dispatch can happen.
+ * know about, leading to silent protocol drift. Having a single enum
+ * means: adding a new verb requires editing one file; both sides are
+ * guaranteed to agree on the spelling; an unrecognised verb is
+ * rejected with a structured error before any dispatch can happen.
  * <p>
  * <h3>What this enum does NOT do</h3>
  * It does not check the <em>game-rules legality</em> of an action

@@ -225,7 +225,11 @@ public final class ServerMain {
                 Enumeration<InetAddress> addrs = ni.getInetAddresses();
                 while (addrs.hasMoreElements()) {
                     InetAddress addr = addrs.nextElement();
-                    if (addr instanceof Inet4Address
+                    // IPv4 addresses are 4 bytes; IPv6 are 16. Filtering
+                    // by raw-address length avoids a runtime type check
+                    // and reads cleanly: we want a real, routable v4.
+                    boolean isIPv4 = addr.getAddress().length == 4;
+                    if (isIPv4
                             && !addr.isLoopbackAddress()
                             && !addr.isLinkLocalAddress()) {
                         result.add(addr.getHostAddress());

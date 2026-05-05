@@ -6,8 +6,11 @@ import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.match.VirtualView;
 import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
+import it.polimi.ingsw.shared.match.view.HuntResultView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
+import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
+import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
 import java.util.LinkedHashMap;
@@ -121,13 +124,23 @@ public class MatchEventBroadcaster implements VirtualView {
     }
 
     @Override
-    public void notifyYourTurn(String recipientNickname, int food, int prestige) {
-        sendTo(
-                recipientNickname,
+    public void notifyYourTurn(String recipientNickname, int food, int prestige,
+                               int picksUpper, int picksLower, String tileLabel) {
+        // Broadcast to the whole room so non-active players can render
+        // "It's <X>'s turn to pick" — the {@code recipient} field
+        // tells everyone whose turn it is.
+        sendToRoom(
+                roomId,
                 event(
                         "YOUR_TURN",
                         recipientNickname,
-                        payload("food", food, "prestige", prestige)
+                        payload(
+                                "food", food,
+                                "prestige", prestige,
+                                "picksUpper", picksUpper,
+                                "picksLower", picksLower,
+                                "tileLabel", tileLabel
+                        )
                 )
         );
     }
@@ -204,6 +217,15 @@ public class MatchEventBroadcaster implements VirtualView {
     }
 
     @Override
+    public void notifyBoardRowsUpdated(List<CardView> upperRow, List<CardView> lowerRow) {
+        sendToRoom(
+                roomId,
+                event("BOARD_ROWS_UPDATED", null,
+                        payload("upper", upperRow, "lower", lowerRow))
+        );
+    }
+
+    @Override
     public void notifyOfferTilesAvailable(String recipientNickname, List<OfferTileView> tiles) {
         // Broadcast to the whole room so every client can show the
         // current placement state, but the {@code recipient} field
@@ -215,37 +237,42 @@ public class MatchEventBroadcaster implements VirtualView {
     }
 
     @Override
-    public void notifyCardPicked(String recipientNickname, String cardType, int food, int prestige) {
+    public void notifyCardPicked(String recipientNickname, String cardType, CardView card,
+                                 int food, int prestige) {
         sendToRoom(
                 roomId,
                 event(
                         "CARD_PICKED",
                         recipientNickname,
-                        payload("cardType", cardType, "food", food, "prestige", prestige)
+                        payload("cardType", cardType, "card", card,
+                                "food", food, "prestige", prestige)
                 )
         );
     }
 
     @Override
-    public void notifyCharacterAdded(String recipientNickname, String characterType, int food) {
+    public void notifyCharacterAdded(String recipientNickname, String characterType, CardView card,
+                                     int food) {
         sendToRoom(
                 roomId,
                 event(
                         "CHARACTER_ADDED",
                         recipientNickname,
-                        payload("characterType", characterType, "food", food)
+                        payload("characterType", characterType, "card", card, "food", food)
                 )
         );
     }
 
     @Override
-    public void notifyBuildingAdded(String recipientNickname, String buildingName, int costPaid, int food) {
+    public void notifyBuildingAdded(String recipientNickname, String buildingName, CardView card,
+                                    int costPaid, int food) {
         sendToRoom(
                 roomId,
                 event(
                         "BUILDING_ADDED",
                         recipientNickname,
-                        payload("buildingName", buildingName, "costPaid", costPaid, "food", food)
+                        payload("buildingName", buildingName, "card", card,
+                                "costPaid", costPaid, "food", food)
                 )
         );
     }
@@ -269,6 +296,29 @@ public class MatchEventBroadcaster implements VirtualView {
                 roomId,
                 event("NEW_ERA", null, payload("era", eraName, "newBuildings", newBuildings))
         );
+    }
+
+    @Override
+    public void notifyHuntResolved(List<HuntResultView> results) {
+        sendToRoom(roomId, event("HUNT_RESOLVED", null, payload("results", results)));
+    }
+
+    @Override
+    public void notifyRitualResolved(List<String> winners, List<String> losers,
+                                     int gainPrestige, int losePrestige) {
+        sendToRoom(roomId, event("RITUAL_RESOLVED", null,
+                payload("winners", winners, "losers", losers,
+                        "gainPrestige", gainPrestige, "losePrestige", losePrestige)));
+    }
+
+    @Override
+    public void notifyPaintingsResolved(List<PaintingsChangeView> changes) {
+        sendToRoom(roomId, event("PAINTINGS_RESOLVED", null, payload("changes", changes)));
+    }
+
+    @Override
+    public void notifySustentanceResolved(List<SustentanceResultView> results) {
+        sendToRoom(roomId, event("SUSTENTANCE_RESOLVED", null, payload("results", results)));
     }
 
     @Override

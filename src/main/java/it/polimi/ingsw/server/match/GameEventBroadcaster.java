@@ -7,6 +7,7 @@ import it.polimi.ingsw.shared.protocol.RoomId;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.logging.Logger;
 
 /**
  * Adapts the {@link EventHandler} accumulator API used by the game
@@ -17,6 +18,8 @@ import java.util.Objects;
  * ({@code roomId} set), or broadcast (neither set).
  */
 public class GameEventBroadcaster implements EventHandler {
+
+    private static final Logger LOGGER = Logger.getLogger(GameEventBroadcaster.class.getName());
 
     private final MatchEventBroadcaster virtualView;
     private final Map<String, Object> current = new LinkedHashMap<>();
@@ -50,15 +53,18 @@ public class GameEventBroadcaster implements EventHandler {
             String recipient = asNullableString(current.get("recipient"));
 
             RoomId scopedRoomId = roomId;
-            Object explicitRoomId = current.get("roomId");
-            if (explicitRoomId instanceof String roomIdValue && !roomIdValue.isBlank()) {
-                scopedRoomId = new RoomId(roomIdValue);
+            String explicitRoomId = asNullableString(current.get("roomId"));
+            if (explicitRoomId != null) {
+                scopedRoomId = new RoomId(explicitRoomId);
             }
 
             Map<String, Object> payload = new LinkedHashMap<>(current);
             payload.remove("event");
             payload.remove("recipient");
             payload.remove("roomId");
+
+            LOGGER.info(() -> "[Broadcaster] " + eventType
+                    + (recipient == null ? " (room)" : " → " + recipient));
 
             NetworkEvent event = new NetworkEvent(eventType, recipient, scopedRoomId, payload);
             if (recipient != null) {

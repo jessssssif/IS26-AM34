@@ -20,7 +20,6 @@ import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 
 import java.net.DatagramSocket;
-import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
@@ -171,7 +170,9 @@ public final class ClientMain {
     /**
      * Thin loop: read line, hand it to the {@link CliCommandRouter},
      * act on the {@code Result}. The router owns parsing, validation
-     * and inspect commands.
+     * and inspect commands. Result dispatch goes through
+     * {@link CliCommandRouter.Result#accept(CliCommandRouter.Result.Handler)}
+     * (Visitor pattern) — no runtime type checks here.
      */
     private static String runCommandLoop(
             CliClientView cli,
@@ -182,6 +183,22 @@ public final class ClientMain {
     ) {
         CliCommandRouter router = new CliCommandRouter(
                 cli, cli, lobbyModel, gameModel, lobbyController);
+
+        // The handler captures the loop's local state via mutable
+        // boxes — the inner record-instance methods can't reach
+        // {@code return} of the outer method directly, so we collect
+        // the decision and act on it after each round-trip.
+        class LoopState {
+            boolean shutdown = false;
+            boolean joinPending = false;
+        }
+        LoopState state = new LoopState();
+
+        CliCommandRouter.Result.Handler handler = new CliCommandRouter.Result.Handler() {
+            @Override public void onContinue()       { /* keep looping */ }
+            @Override public void onShutdown()       { state.shutdown = true; }
+            @Override public void onJoinAttempt()    { state.joinPending = true; }
+        };
 
         ClientMatchController gameController = null;
 
@@ -197,16 +214,16 @@ public final class ClientMain {
             }
 
             CliCommandRouter.Result result = router.handle(line, gameController);
+            // Reset per-iteration flags before the visitor runs.
+            state.joinPending = false;
+            result.accept(handler);
 
-            if (result instanceof CliCommandRouter.Result.Shutdown) {
+            if (state.shutdown) {
                 return null;
             }
-            if (result instanceof CliCommandRouter.Result.JoinAttempt) {
+            if (state.joinPending) {
                 String newNick = handlePossibleNicknameRejection(cli, lobbyModel);
                 if (newNick != null) return newNick;
-            }
-            if (result instanceof CliCommandRouter.Result.ReconnectAs r) {
-                return r.newNickname();
             }
         }
     }
@@ -299,7 +316,8 @@ public final class ClientMain {
                 Enumeration<InetAddress> addrs = ni.getInetAddresses();
                 while (addrs.hasMoreElements()) {
                     InetAddress addr = addrs.nextElement();
-                    if (addr instanceof Inet4Address
+                    boolean isIPv4 = addr.getAddress().length == 4;
+                    if (isIPv4
                             && !addr.isLoopbackAddress()
                             && !addr.isLinkLocalAddress()) {
                         return addr.getHostAddress();

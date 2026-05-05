@@ -101,18 +101,48 @@ public class DefaultClientMatchController implements ClientMatchController {
     }
 
     /**
-     * Translates a 1-based position into a card name by looking up
-     * the local model. Throws an {@link IllegalArgumentException}
-     * with a user-readable message when the position is out of range.
+     * Translates a 1-based position (the index the player sees on the
+     * board, including events and unaffordable buildings) into a card
+     * name to send to the server. Throws an {@link
+     * IllegalArgumentException} with a user-readable message when:
+     * <ul>
+     *   <li>the position is out of range</li>
+     *   <li>the card at that position is an event (never pickable)</li>
+     *   <li>the card at that position is otherwise not pickable —
+     *       e.g. a building the player cannot afford, or no picks
+     *       remaining from that row for the current tile</li>
+     * </ul>
+     * The server enforces the same rules on its side; this client-side
+     * check just gives the player an immediate, specific error
+     * message instead of a generic server rejection.
      */
     private String resolveCardName(boolean fromUpperRow, int position) {
-        List<CardView> row = fromUpperRow ? model.getUpperPickable() : model.getLowerPickable();
-        if (position < 1 || position > row.size()) {
-            String label = fromUpperRow ? "upper" : "lower";
+        List<CardView> displayed = fromUpperRow ? model.getUpperDisplay() : model.getLowerDisplay();
+        List<CardView> pickable  = fromUpperRow ? model.getUpperPickable() : model.getLowerPickable();
+        String label = fromUpperRow ? "upper" : "lower";
+        if (position < 1 || position > displayed.size()) {
             throw new IllegalArgumentException("Invalid position " + position
-                    + " for " + label + " row (currently has " + row.size() + " cards). "
+                    + " for " + label + " row (currently has " + displayed.size() + " cards). "
                     + "Use \"show " + label + "\" to list them.");
         }
-        return row.get(position - 1).name();
+        CardView target = displayed.get(position - 1);
+        if ("EVENT".equalsIgnoreCase(target.kind())) {
+            throw new IllegalArgumentException("Event cards (" + target.name()
+                    + ") are never pickable — they stay on the board to be resolved at end of round.");
+        }
+        // Multiset check: identical names may appear more than once
+        // (e.g. two HUNTERs in upper). The card is pickable iff the
+        // pickable list contains a matching (name, kind) entry, even
+        // if at a different position.
+        boolean isPickable = pickable.stream().anyMatch(c ->
+                c != null && target.name().equals(c.name())
+                && target.kind().equalsIgnoreCase(c.kind()));
+        if (!isPickable) {
+            throw new IllegalArgumentException("Cannot pick " + target.name()
+                    + " right now — it's not in your pickable set "
+                    + "(maybe it's a building you can't afford, or you have no picks left from the "
+                    + label + " row).");
+        }
+        return target.name();
     }
 }

@@ -11,11 +11,11 @@ import java.util.Optional;
 
 /**
  * {@link ServerControllerApi} that routes each call to the
- * {@link GameStateController} of the room the acting player currently belongs to.
- * If the player is not in an in-game room this class now throws an explicit
- * error so transport handlers can return feedback to the client instead of
- * silently dropping the command.
- * Lookup uses {@link ServerRoomDirectory#getControllerForPlayer(String)},
+ * {@link GameStateController} of the room the acting player currently
+ * belongs to. If the player is not in an in-game room this class
+ * throws an explicit error so transport handlers can return feedback
+ * to the client instead of silently dropping the command. Lookup
+ * uses {@link ServerRoomDirectory#getControllerForPlayer(String)},
  * which is populated by {@link it.polimi.ingsw.server.lobby.LobbyServiceImpl}
  * when {@code startRoom()} is called.
  */
