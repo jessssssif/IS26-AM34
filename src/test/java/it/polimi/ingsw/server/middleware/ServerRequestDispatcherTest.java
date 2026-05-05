@@ -126,6 +126,39 @@ class ServerRequestDispatcherTest {
     }
 
     @Test
+    void joinRoomBindsConnectionOnlyWhenJoinSucceeds() {
+        RoomId roomId = new RoomId("room-42");
+        when(lobbyService.joinRoom(any())).thenReturn(false).thenReturn(true);
+
+        NetworkRequest join = new NetworkRequest("JOIN_ROOM", "Alice", roomId, Map.of());
+
+        dispatcher.dispatch(aliceConn, "Alice", join);
+        assertTrue(registry.getRoomOf(aliceConn).isEmpty(),
+                "Connection must stay unbound when join is rejected");
+
+        dispatcher.dispatch(aliceConn, "Alice", join);
+        assertEquals(roomId, registry.getRoomOf(aliceConn).orElse(null),
+                "Connection must be bound only after a successful join");
+    }
+
+    @Test
+    void leaveRoomUnbindsConnectionOnlyWhenLeaveSucceeds() {
+        RoomId roomId = new RoomId("room-7");
+        registry.bindRoom(aliceConn, roomId);
+        when(lobbyService.leaveRoom("Alice", roomId)).thenReturn(false).thenReturn(true);
+
+        NetworkRequest leave = new NetworkRequest("LEAVE_ROOM", "Alice", roomId, Map.of());
+
+        dispatcher.dispatch(aliceConn, "Alice", leave);
+        assertEquals(roomId, registry.getRoomOf(aliceConn).orElse(null),
+                "Connection must remain bound when leave is rejected");
+
+        dispatcher.dispatch(aliceConn, "Alice", leave);
+        assertTrue(registry.getRoomOf(aliceConn).isEmpty(),
+                "Connection must be unbound after a successful leave");
+    }
+
+    @Test
     void wireValuesMatchEnumNames() {
         // Sanity: every enum constant must round-trip through its wire form.
         for (var action : it.polimi.ingsw.shared.protocol.Action.values()) {
