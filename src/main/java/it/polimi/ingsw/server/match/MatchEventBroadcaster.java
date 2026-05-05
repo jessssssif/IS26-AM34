@@ -326,6 +326,31 @@ public class MatchEventBroadcaster implements VirtualView {
         sendToRoom(roomId, event("GAME_ENDED", null, payload("scores", scores)));
     }
 
+    @Override
+    public void notifyPlayerDisconnected(String nickname) {
+        sendToRoom(roomId, event("PLAYER_DISCONNECTED", null, payload("nickname", nickname)));
+    }
+
+    @Override
+    public void notifyPlayerReconnected(String nickname) {
+        sendToRoom(roomId, event("PLAYER_RECONNECTED", null, payload("nickname", nickname)));
+    }
+
+    @Override
+    public void notifyMatchTerminated(String reason) {
+        sendToRoom(roomId, event("MATCH_TERMINATED", null, payload("reason", reason)));
+    }
+
+    @Override
+    public void notifyMatchSuspended() {
+        sendToRoom(roomId, event("MATCH_SUSPENDED", null, payload()));
+    }
+
+    @Override
+    public void notifyMatchResumed() {
+        sendToRoom(roomId, event("MATCH_RESUMED", null, payload()));
+    }
+
     private NetworkEvent event(
             String eventType,
             String recipientNickname,

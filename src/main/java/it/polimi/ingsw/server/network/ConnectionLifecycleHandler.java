@@ -1,12 +1,15 @@
 package it.polimi.ingsw.server.network;
 
 import it.polimi.ingsw.game.controller.GameStateController;
+import it.polimi.ingsw.server.match.MatchEventBroadcaster;
 import it.polimi.ingsw.shared.lobby.LobbyService;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Single point that reacts to a connection going away (TCP socket
@@ -64,28 +67,58 @@ public final class ConnectionLifecycleHandler {
         Optional<RoomId> roomOpt = connectionRegistry.getRoomOf(connectionId);
 
         if (nicknameOpt.isEmpty() || roomOpt.isEmpty()) {
-            // Connection was not in a room (e.g. died right after register
-            // before any joinRoom). Nothing to propagate.
             return;
         }
 
         String nickname = nicknameOpt.get();
         RoomId roomId = roomOpt.get();
 
-        // Pre-game vs in-game decision: ask the room directory.
         Optional<GameStateController> activeController = roomDirectory.getController(roomId);
+        Optional<GameRoomContext> roomContext = roomDirectory.getRoom(roomId);
 
         try {
             if (activeController.isPresent()) {
-                // Game already running: skip the player's turn so the
-                // game does not stall. Per project policy: continue the
-                // match, the player simply won't play again.
+                // Broadcaster for this room
+                MatchEventBroadcaster virtualView = new MatchEventBroadcaster(connectionRegistry, roomId);
+                virtualView.notifyPlayerDisconnected(nickname);
+
+                // Resilience logic: check how many players are still connected
+                List<String> roomPlayers = roomContext.map(GameRoomContext::getPlayers).orElse(List.of());
+                long activeCount = roomPlayers.stream()
+                        .filter(p -> {
+                            Set<ConnectionId> ids = connectionRegistry.getConnectionIds(p);
+                            return ids.stream().anyMatch(id -> connectionRegistry.getRoomOf(id).map(r -> r.equals(roomId)).orElse(false));
+                        })
+                        .count();
+
+                // Note: since this is called BEFORE registry removal, the current connection is still counted.
+                // We want the count AFTER removal.
+                activeCount--;
+
+                if (activeCount <= 0) {
+                    // No one left: terminate and close
+                    activeController.get().terminateMatch("All players disconnected.");
+                    roomDirectory.closeRoom(roomId);
+                } else if (activeCount == 1) {
+                    // Only one left: suspend (FA4)
+                    virtualView.notifyMatchSuspended();
+                    // In a real implementation we would start a timer here.
+                }
+
+                // Still skip the turn if it was their turn
                 activeController.get().handleTurnEnd(nickname);
             } else {
-                // Pre-game: standard leave-room path. Re-promotion of
-                // the host (if this player was the owner) is handled
-                // inside GameRoomContext.detachPlayer.
+                // Pre-game: Base Requirement says terminate if ANYONE drops.
+                // But typically we just remove them from lobby unless we want to be strict.
+                // The prompt says "terminate even if in startup phase".
                 lobbyService.leaveRoom(nickname, roomId);
+                // If room still exists, notify others it was terminated?
+                // Actually, let's just close it to be safe and match the requirement.
+                if (roomDirectory.getRoom(roomId).isPresent()) {
+                    MatchEventBroadcaster virtualView = new MatchEventBroadcaster(connectionRegistry, roomId);
+                    virtualView.notifyMatchTerminated("A player disconnected during setup.");
+                    roomDirectory.closeRoom(roomId);
+                }
             }
         } catch (RuntimeException ex) {
             System.err.println("[disconnect] Failed to propagate disconnect of "

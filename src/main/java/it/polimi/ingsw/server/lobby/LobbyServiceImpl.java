@@ -16,6 +16,7 @@ import it.polimi.ingsw.game.utility.ConfigLoader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Lobby service: handles room lifecycle and launches the game when a room is
@@ -89,7 +90,7 @@ public class LobbyServiceImpl implements LobbyService {
     }
 
     @Override
-    public void joinRoom(JoinRoomRequest request) {
+    public boolean joinRoom(JoinRoomRequest request) {
         Objects.requireNonNull(request, "request cannot be null");
 
         // Canonicalise the nickname once: the rest of the system (registry,
@@ -104,33 +105,36 @@ public class LobbyServiceImpl implements LobbyService {
         // legitimate. Intra-room duplicates are rejected by
         // GameRoomContext.attachPlayer below.
         GameRoomContext room = findRoomOrNotify(request.roomId(), nickname);
-        if (room == null) return;
+        if (room == null) return false;
         try {
             room.attachPlayer(nickname);
             lobbyView.notifyRoomJoined(nickname, request.roomId());
             lobbyView.notifyRoomUpdated(room.toSummaryView());
+            return true;
         } catch (IllegalArgumentException | IllegalStateException ex) {
             lobbyView.notifyLobbyError(nickname, ex.getMessage());
+            return false;
         }
     }
 
     @Override
-    public void leaveRoom(String nickname, RoomId roomId) {
+    public boolean leaveRoom(String nickname, RoomId roomId) {
         String normalised = IdentityNormalizer.normalizeNickname(nickname);
         GameRoomContext room = findRoomOrNotify(roomId, normalised);
-        if (room == null) return;
+        if (room == null) return false;
         if (!room.getPlayers().contains(normalised)) {
             lobbyView.notifyLobbyError(normalised, "Player is not in room " + roomId.value());
-            return;
+            return false;
         }
         room.detachPlayer(normalised);
         lobbyView.notifyRoomLeft(normalised, roomId);
         if (room.getPlayers().isEmpty() || !room.isOpen()) {
             roomDirectory.closeRoom(roomId);
             lobbyView.notifyRoomClosed(roomId);
-            return;
+            return true;
         }
         lobbyView.notifyRoomUpdated(room.toSummaryView());
+        return true;
     }
 
     @Override
@@ -146,35 +150,67 @@ public class LobbyServiceImpl implements LobbyService {
             lobbyView.notifyLobbyError(normalised, ex.getMessage());
         }
     }
-
-    @Override
-    public void startRoom(String nickname, RoomId roomId) {
-        String normalised = IdentityNormalizer.normalizeNickname(nickname);
-        GameRoomContext room = findRoomOrNotify(roomId, normalised);
-        if (room == null) return;
-        if (!room.getOwnerNickname().equals(normalised)) {
-            lobbyView.notifyLobbyError(normalised, "Only the host can start the room.");
-            return;
-        }
-        if (!room.canHostStartNow()) {
-            lobbyView.notifyLobbyError(normalised, "Not enough ready players to start.");
-            return;
-        }
-
-        room.setInGame();
-        lobbyView.notifyRoomStarted(roomId);
-        lobbyView.notifyRoomUpdated(room.toSummaryView());
-
-        launchGame(room);
+@Override
+public void startRoom(String nickname, RoomId roomId) {
+    String normalised = IdentityNormalizer.normalizeNickname(nickname);
+    GameRoomContext room = findRoomOrNotify(roomId, normalised);
+    if (room == null) return;
+    if (!room.getOwnerNickname().equals(normalised)) {
+        lobbyView.notifyLobbyError(normalised, "Only the host can start the room.");
+        return;
+    }
+    if (!room.canHostStartNow()) {
+        lobbyView.notifyLobbyError(normalised, "Not enough ready players to start.");
+        return;
     }
 
-    @Override
-    public List<RoomSummaryView> listOpenRooms() {
-        return roomDirectory.getOpenRooms().stream()
-                .map(GameRoomContext::toSummaryView)
-                .toList();
+    room.setInGame();
+    lobbyView.notifyRoomStarted(roomId);
+    lobbyView.notifyRoomUpdated(room.toSummaryView());
+
+    launchGame(room);
+}
+
+@Override
+public boolean reconnect(String nickname, RoomId roomId) {
+    String normalised = IdentityNormalizer.normalizeNickname(nickname);
+    Optional<RoomId> zombieRoom = connectionRegistry.getZombieRoomFor(normalised);
+
+    if (zombieRoom.isPresent() && zombieRoom.get().equals(roomId)) {
+        // Found a valid zombie session. Re-bind the current connection to this room.
+        // Note: the current ConnectionId was already registered with the nickname
+        // when the client sent the RECONNECT request (via ServerRequestDispatcher).
+        // We just need to bind it to the room.
+        connectionRegistry.getSinkInRoom(normalised, null) // get connection without room
+                .ifPresent(sink -> {
+                    // find the ConnectionId for this sink
+                    connectionRegistry.getConnectionIds(normalised).forEach(cid -> {
+                        if (connectionRegistry.getRoomOf(cid).isEmpty()) {
+                            connectionRegistry.bindRoom(cid, roomId);
+                        }
+                    });
+                });
+
+        connectionRegistry.clearZombieRoom(normalised);
+
+        // Notify everyone in the room
+        MatchEventBroadcaster virtualView = new MatchEventBroadcaster(connectionRegistry, roomId);
+        virtualView.notifyPlayerReconnected(normalised);
+
+        System.out.println("[LobbyServiceImpl] Player " + normalised + " reconnected to room " + roomId.value());
+        return true;
     }
 
+    lobbyView.notifyLobbyError(normalised, "No disconnect session found for this room.");
+    return false;
+}
+
+@Override
+public List<RoomSummaryView> listOpenRooms() {
+    return roomDirectory.getOpenRooms().stream()
+            .map(GameRoomContext::toSummaryView)
+            .toList();
+}
     // ── Game initialisation ────────────────────────────────────────────────
 
     /**

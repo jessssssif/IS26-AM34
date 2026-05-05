@@ -32,6 +32,13 @@ public class LobbyEventBroadcaster implements LobbyView {
     @Override public void notifyRoomStarted(RoomId roomId) { broadcast("ROOM_STARTED", Map.of("roomId", roomId.value())); }
 
     @Override
+    public void notifyConnectionReady(String nickname, RoomId zombieRoomId) {
+        Map<String, Object> payload = new java.util.HashMap<>();
+        if (zombieRoomId != null) payload.put("zombieRoomId", zombieRoomId.value());
+        unicast(nickname, "CONNECTION_READY", payload);
+    }
+
+    @Override
     public void notifyRoomList(String recipientNickname, List<RoomSummaryView> rooms) {
         unicast(recipientNickname, "ROOM_LIST", Map.of("rooms", rooms));
     }

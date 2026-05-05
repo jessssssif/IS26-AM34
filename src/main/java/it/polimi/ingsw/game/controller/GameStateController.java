@@ -179,6 +179,12 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         roundController.handleTurnEnd(nickname);
     }
 
+    public void terminateMatch(String reason) {
+        eventHandler.AddEvent("event", "MATCH_TERMINATED");
+        eventHandler.AddEvent("reason", reason);
+        eventHandler.SendAllEvents();
+    }
+
     // ── Card / OfferCard resolution ────────────────────────────────────────
 
     /**
