@@ -43,6 +43,13 @@ public class ServerConnectionRegistry {
     private final Map<String, Set<ConnectionId>> byNickname = new HashMap<>();
     private final Map<RoomId, Set<ConnectionId>> byRoomId = new HashMap<>();
 
+    /**
+     * Maps a canonical nickname to the RoomId it was disconnected from.
+     * This allows a re-connecting client to re-bind to an ongoing match
+     * even after the previous ConnectionId has been wiped.
+     */
+    private final Map<String, RoomId> zombieRooms = new HashMap<>();
+
     public ServerConnectionRegistry() {
     }
 
@@ -83,10 +90,31 @@ public class ServerConnectionRegistry {
             }
             if (entry.nickname != null) {
                 removeFromMultiMap(byNickname, entry.nickname, connectionId);
+                // FA4: If the player was in a room, store it as a zombie
+                // so they can reconnect.
+                if (entry.roomId != null) {
+                    zombieRooms.put(entry.nickname, entry.roomId);
+                }
             }
             if (entry.roomId != null) {
                 removeFromMultiMap(byRoomId, entry.roomId, connectionId);
             }
+        }
+    }
+
+    public Optional<RoomId> getZombieRoomFor(String nickname) {
+        String normalized = normalizeOptionalNickname(nickname);
+        if (normalized == null) return Optional.empty();
+        synchronized (this) {
+            return Optional.ofNullable(zombieRooms.get(normalized));
+        }
+    }
+
+    public void clearZombieRoom(String nickname) {
+        String normalized = normalizeOptionalNickname(nickname);
+        if (normalized == null) return;
+        synchronized (this) {
+            zombieRooms.remove(normalized);
         }
     }
 
