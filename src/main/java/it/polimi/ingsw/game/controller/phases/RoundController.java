@@ -211,14 +211,15 @@ public class RoundController {
      * Enforces pick limits per tile.
      */
     public void handleCardPick(String nickname, Card card, boolean fromUpperRow) {
+        Player player = findByNickname(nickname);
+        if (player == null) { sendError(nickname, "Unknown player."); return; }
+
         if (card == null) {
             sendError(nickname, "No card selected.");
             return;
         }
         LOGGER.info(() -> "[RoundController] handleCardPick: " + nickname
                 + " " + card + " from " + (fromUpperRow ? "upper" : "lower"));
-        Player player = findByNickname(nickname);
-        if (player == null) { sendError(nickname, "Unknown player."); return; }
 
         if (isNotCurrentActionPlayer(player)) {
             sendError(nickname, "Not your turn to pick cards.");
