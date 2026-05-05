@@ -48,9 +48,9 @@ public class RmiServerTransport extends UnicastRemoteObject
 
     private final ServerConnectionRegistry connectionRegistry;
     private final ServerRequestDispatcher dispatcher;
-    @SuppressWarnings("unused") // kept for API symmetry; lobby calls go through the dispatcher
     private final LobbyService lobbyService;
     private final ConnectionLifecycleHandler lifecycle;
+    private final it.polimi.ingsw.shared.lobby.LobbyView lobbyView;
 
     /** Map for tracking active RMI client callbacks keyed by nickname. */
     private final ConcurrentHashMap<String, RemoteClientCallback> rmiConnections = new ConcurrentHashMap<>();
@@ -64,13 +64,15 @@ public class RmiServerTransport extends UnicastRemoteObject
             ServerConnectionRegistry connectionRegistry,
             ServerRequestDispatcher dispatcher,
             LobbyService lobbyService,
-            ConnectionLifecycleHandler lifecycle
+            ConnectionLifecycleHandler lifecycle,
+            it.polimi.ingsw.shared.lobby.LobbyView lobbyView
     ) throws RemoteException {
         super();
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry);
         this.dispatcher = Objects.requireNonNull(dispatcher);
         this.lobbyService = Objects.requireNonNull(lobbyService);
         this.lifecycle = Objects.requireNonNull(lifecycle);
+        this.lobbyView = Objects.requireNonNull(lobbyView);
         this.heartbeatManager = new RmiHeartbeatManager(rmiConnections, this::doUnregister);
     }
 
@@ -140,6 +142,11 @@ public class RmiServerTransport extends UnicastRemoteObject
         rmiConnections.put(nickname, callback);
         registerClient(id, nickname, sink, TransportType.RMI);
         heartbeatManager.onClientRegister(nickname);
+
+        // FA4: notify that connection is ready and provide zombie info if any
+        String norm = it.polimi.ingsw.shared.protocol.IdentityNormalizer.normalizeNickname(nickname);
+        RoomId zombie = connectionRegistry.getZombieRoomFor(norm).orElse(null);
+        lobbyView.notifyConnectionReady(norm, zombie);
     }
 
     @Override

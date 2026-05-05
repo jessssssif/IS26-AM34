@@ -99,14 +99,14 @@ public final class ServerMain {
                 new ConnectionLifecycleHandler(registry, roomDir, lobbyService);
 
         if (!noTcp) {
-            createTcpHandler(registry, dispatcher, lifecycle).start(tcpPort);
+            createTcpHandler(registry, dispatcher, lifecycle, lobbyView).start(tcpPort);
             System.out.println("[Server] TCP port " + tcpPort);
         }
         if (!noRmi) {
             String hostname = selectRmiAddress(rmiHost);
             System.setProperty("java.rmi.server.hostname", hostname);
             System.out.println("[Server] RMI hostname: " + hostname);
-            createRmiHandler(registry, dispatcher, lobbyService, lifecycle).start(rmiPort);
+            createRmiHandler(registry, dispatcher, lobbyService, lifecycle, lobbyView).start(rmiPort);
             System.out.println("[Server] RMI port " + rmiPort);
         }
 
@@ -173,16 +173,18 @@ public final class ServerMain {
 
     public static ServerTransport createTcpHandler(ServerConnectionRegistry registry,
                                                    ServerRequestDispatcher dispatcher,
-                                                   ConnectionLifecycleHandler lifecycle) {
-        return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec(), lifecycle);
+                                                   ConnectionLifecycleHandler lifecycle,
+                                                   LobbyView lobbyView) {
+        return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec(), lifecycle, lobbyView);
     }
 
     public static ServerTransport createRmiHandler(ServerConnectionRegistry registry,
                                                    ServerRequestDispatcher dispatcher,
                                                    LobbyService lobbyService,
-                                                   ConnectionLifecycleHandler lifecycle) {
+                                                   ConnectionLifecycleHandler lifecycle,
+                                                   LobbyView lobbyView) {
         try {
-            return new RmiServerTransport(registry, dispatcher, lobbyService, lifecycle);
+            return new RmiServerTransport(registry, dispatcher, lobbyService, lifecycle, lobbyView);
         } catch (java.rmi.RemoteException ex) {
             throw new IllegalStateException("Cannot create RMI transport", ex);
         }

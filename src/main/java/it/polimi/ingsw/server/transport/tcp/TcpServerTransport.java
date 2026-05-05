@@ -45,6 +45,7 @@ public class TcpServerTransport implements ServerTransport {
     private final ServerRequestDispatcher dispatcher;
     private final TcpMessageCodec codec;
     private final ConnectionLifecycleHandler lifecycle;
+    private final it.polimi.ingsw.shared.lobby.LobbyView lobbyView;
 
     private final Map<ConnectionId, TcpClientSession> sessions = new ConcurrentHashMap<>();
     private final AtomicLong connectionCounter = new AtomicLong(0);
@@ -57,12 +58,14 @@ public class TcpServerTransport implements ServerTransport {
             ServerConnectionRegistry connectionRegistry,
             ServerRequestDispatcher dispatcher,
             TcpMessageCodec codec,
-            ConnectionLifecycleHandler lifecycle
+            ConnectionLifecycleHandler lifecycle,
+            it.polimi.ingsw.shared.lobby.LobbyView lobbyView
     ) {
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry);
         this.dispatcher = Objects.requireNonNull(dispatcher);
         this.codec = Objects.requireNonNull(codec);
         this.lifecycle = Objects.requireNonNull(lifecycle);
+        this.lobbyView = Objects.requireNonNull(lobbyView);
     }
 
     // ── Lifecycle ─────────────────────────────────────────────────────────
@@ -180,7 +183,13 @@ public class TcpServerTransport implements ServerTransport {
                 throw new IllegalArgumentException("Nickname required on first request");
             connectionRegistry.bindNickname(id, requested);
             // bindNickname normalises internally; read back the canonical form.
-            return connectionRegistry.getNickname(id).orElseThrow();
+            String norm = connectionRegistry.getNickname(id).orElseThrow();
+            
+            // FA4: notify that connection is ready and provide zombie info if any
+            RoomId zombie = connectionRegistry.getZombieRoomFor(norm).orElse(null);
+            lobbyView.notifyConnectionReady(norm, zombie);
+            
+            return norm;
         }
         if (requested != null && !requested.isBlank()) {
             // Compare in canonical form so "Alice" and "alice" match.

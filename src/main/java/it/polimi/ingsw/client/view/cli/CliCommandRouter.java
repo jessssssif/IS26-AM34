@@ -344,16 +344,18 @@ public class CliCommandRouter {
             info.onInfo("No offer tiles available right now (not your turn to place).");
             return;
         }
-        info.onInfo("Available offer tiles:");
-        for (OfferTileView t : tiles) {
+        info.onInfo("Offer track tiles:");
+        for (OfferTileView t : tiles.stream()
+                .sorted(java.util.Comparator.comparingInt(OfferTileView::letterOrder))
+                .toList()) {
             String label = t.letterLabel() == null ? String.valueOf(t.letterOrder()) : t.letterLabel();
             String status = t.free()
                     ? "free"
                     : "occupied by " + (t.occupiedByColor() == null ? "?" : t.occupiedByColor());
             info.onInfo(String.format(
-                    "  [%d] %s — %s | picks: upper=%d, lower=%d | food bonus=%d",
+                    "  [%d] %s — %s | action: %s",
                     t.letterOrder(), label, status,
-                    t.picksFromUpper(), t.picksFromLower(), t.foodAction()));
+                    CliClientView.formatOfferTileAction(t)));
         }
         info.onInfo("To place: \"place <letterOrder>\" with a free tile's number.");
     }
@@ -379,7 +381,7 @@ public class CliCommandRouter {
             case PLACE_TOTEM -> Set.of("place");
             case TURN_ACTION -> Set.of("pick", "end");
             case EXTRA_TURN_ACTION -> Set.of("extra-pick", "skip");
-            case WAITING, GAME_ENDED -> Set.of();
+            case WAITING, GAME_ENDED, SUSPENDED -> Set.of();
         };
         Set<String> all = new HashSet<>(stateAllowed);
         all.add("show");

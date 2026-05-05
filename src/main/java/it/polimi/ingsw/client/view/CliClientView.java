@@ -2,6 +2,7 @@ package it.polimi.ingsw.client.view;
 
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientMatchModel;
+import it.polimi.ingsw.client.match.PlayerState;
 import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.match.view.CardView;
@@ -13,6 +14,7 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -128,22 +130,35 @@ public class CliClientView implements ClientView {
     public void renderGame(ClientMatchModel gameModel) {
         out.println();
         out.println("=== GAME ===");
+        if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.SUSPENDED) {
+            out.println("\n*** MATCH SUSPENDED ***");
+            out.println("Waiting for players to reconnect...");
+        }
         out.println("Resources: food=" + gameModel.getFood() + ", prestige=" + gameModel.getPrestige());
         if (gameModel.getAssignedColor() != null) {
             out.println("Your color: " + gameModel.getAssignedColor());
         }
         out.println("State: " + gameModel.getInteractionState().name());
 
+        java.util.Set<String> disconnected = gameModel.getDisconnectedPlayers();
+        if (!disconnected.isEmpty()) {
+            out.println("Disconnected: " + String.join(", ", disconnected));
+        }
+
         if (!gameModel.getTurnOrder().isEmpty()) {
             out.println("Turn order:");
             String myNickname = gameModel.getNickname();
+            int playerCount = gameModel.getTurnOrder().size();
             for (TurnOrderEntryView entry : gameModel.getTurnOrder()) {
                 String marker = entry.nickname().equals(myNickname) ? " ← you" : "";
-                out.printf("  %d. %-20s [%s]  food=%d%s%n",
+                out.printf("  %d. %-20s [%s]  food=%d | slot effect: %s%s%n",
                         entry.position(), entry.nickname(), entry.color(),
-                        entry.food(), marker);
+                        entry.food(),
+                        formatTurnOrderSlotEffect(playerCount, entry.position()),
+                        marker);
             }
         }
+        renderPlayersSnapshot(gameModel);
 
         // Render the full visible board (events and unaffordable
         // buildings included). Pick attempts will be validated
@@ -156,9 +171,11 @@ public class CliClientView implements ClientView {
         renderRowWithPickability("Lower row",
                 gameModel.getLowerDisplay(), gameModel.getLowerPickable());
 
-        if (!gameModel.getAvailableOfferTiles().isEmpty()
-                && gameModel.getInteractionState() == ClientMatchModel.InteractionState.PLACE_TOTEM) {
-            renderTiles(gameModel.getAvailableOfferTiles());
+        if (!gameModel.getAvailableOfferTiles().isEmpty()) {
+            renderTiles(
+                    gameModel.getAvailableOfferTiles(),
+                    gameModel.getInteractionState() == ClientMatchModel.InteractionState.PLACE_TOTEM
+            );
         }
 
         if (!gameModel.getFinalScores().isEmpty()) {
@@ -201,7 +218,8 @@ public class CliClientView implements ClientView {
             String key = c == null ? "" : c.name() + "|" + c.kind();
             remaining.merge(key, 1, Integer::sum);
         }
-        out.println(label + ":");
+        out.println(label + " (" + displayed.size()
+                + " cards, currently pickable: " + pickable.size() + "):");
         int i = 1;
         for (CardView card : displayed) {
             String key = card == null ? "" : card.name() + "|" + card.kind();
@@ -215,29 +233,138 @@ public class CliClientView implements ClientView {
     /**
      * One-line description of a card, null-safe. Returns {@code "?"}
      * for {@code null}, otherwise delegates to
-     * {@link CardView#prettyFormat()}.
+     * a CLI-oriented formatter that keeps key gameplay fields visible.
      */
     public static String formatCard(CardView card) {
-        return card == null ? "?" : card.prettyFormat();
+        if (card == null) return "?";
+        StringBuilder sb = new StringBuilder();
+        sb.append(card.name() == null ? "?" : card.name());
+        sb.append(" [").append(card.kind() == null ? "?" : card.kind());
+        if (card.era() != null) sb.append(" | era=").append(card.era());
+        if (card.food() != null) sb.append(" | food=").append(card.food());
+        if (card.prestige() != null) sb.append(" | PP=").append(card.prestige());
+        if (card.extras() != null && !card.extras().isEmpty()) {
+            String extras = card.extras().entrySet().stream()
+                    .sorted(Map.Entry.comparingByKey())
+                    .map(e -> e.getKey() + "=" + e.getValue())
+                    .collect(Collectors.joining(", "));
+            sb.append(" | ").append(extras);
+        }
+        sb.append("]");
+        return sb.toString();
     }
 
     /**
      * Pretty-print of the available offer tiles: index, free/occupied,
      * picks, food bonus.
      */
-    private void renderTiles(List<OfferTileView> tiles) {
-        out.println("Available tiles for placement:");
-        for (OfferTileView t : tiles) {
+    private void renderTiles(List<OfferTileView> tiles, boolean forPlacement) {
+        out.println("Offer track tiles:");
+        for (OfferTileView t : tiles.stream()
+                .sorted(java.util.Comparator.comparingInt(OfferTileView::letterOrder))
+                .toList()) {
             String label = t.letterLabel() == null ? String.valueOf(t.letterOrder()) : t.letterLabel();
             String status = t.free()
                     ? "free"
                     : "occupied by " + (t.occupiedByColor() == null ? "?" : t.occupiedByColor());
-            out.printf("  [%d] %s — %s | picks: upper=%d, lower=%d | food bonus=%d%n",
+            out.printf("  [%d] %s — %s | action: %s%n",
                     t.letterOrder(), label, status,
-                    t.picksFromUpper(), t.picksFromLower(), t.foodAction());
+                    formatOfferTileAction(t));
         }
-        out.println("Type \"place <letterOrder>\" with a free tile's number "
-                + "(or \"show tiles\" to refresh this list).");
+        if (forPlacement) {
+            out.println("Type \"place <letterOrder>\" with a free tile's number "
+                    + "(or \"show tiles\" to refresh this list).");
+        }
+    }
+
+    public static String formatOfferTileAction(OfferTileView tile) {
+        if (tile == null) return "?";
+        List<String> parts = new ArrayList<>();
+        if (tile.picksFromUpper() > 0 || tile.picksFromLower() > 0) {
+            parts.add("pick upper=" + tile.picksFromUpper() + ", lower=" + tile.picksFromLower());
+        }
+        if (tile.foodAction() > 0) {
+            parts.add("gain food=" + tile.foodAction());
+        }
+        if (parts.isEmpty()) {
+            return "no card/food action";
+        }
+        return String.join(" + ", parts);
+    }
+
+    private void renderPlayersSnapshot(ClientMatchModel gameModel) {
+        if (gameModel.getTurnOrder().isEmpty()) return;
+        out.println("Players snapshot:");
+        String myNickname = gameModel.getNickname();
+        for (TurnOrderEntryView entry : gameModel.getTurnOrder()) {
+            PlayerState state = gameModel.getPlayerState(entry.nickname());
+            String color = state != null && state.getColor() != null ? state.getColor() : entry.color();
+            int food = state != null ? state.getFood() : entry.food();
+            int prestige = state != null
+                    ? state.getPrestige()
+                    : (entry.nickname().equals(myNickname) ? gameModel.getPrestige() : 0);
+            List<CardView> cards = state == null ? List.of() : state.getCollectedCards();
+            String marker = entry.nickname().equals(myNickname) ? " (you)" : "";
+            out.printf("  - %s%s | color=%s | food=%d | prestige=%d | cards=%d%n",
+                    entry.nickname(), marker, color, food, prestige, cards.size());
+            if (!cards.isEmpty()) {
+                renderCollectedCardSummary(cards);
+            }
+        }
+    }
+
+    private void renderCollectedCardSummary(List<CardView> cards) {
+        Map<String, Integer> characterCounts = new LinkedHashMap<>();
+        Map<String, Integer> buildingCounts = new LinkedHashMap<>();
+        for (CardView card : cards) {
+            if (card == null || card.name() == null) continue;
+            String kind = card.kind() == null ? "" : card.kind();
+            if ("CHARACTER".equals(kind)) {
+                characterCounts.merge(card.name(), 1, Integer::sum);
+            } else if ("BUILDING".equals(kind)) {
+                buildingCounts.merge(card.name(), 1, Integer::sum);
+            }
+        }
+        if (!characterCounts.isEmpty()) {
+            out.println("      characters: " + summarizeCounts(characterCounts));
+        }
+        if (!buildingCounts.isEmpty()) {
+            out.println("      buildings:  " + summarizeCounts(buildingCounts));
+        }
+    }
+
+    private static String summarizeCounts(Map<String, Integer> counts) {
+        return counts.entrySet().stream()
+                .map(e -> e.getKey() + " x" + e.getValue())
+                .collect(Collectors.joining(", "));
+    }
+
+    private static String formatTurnOrderSlotEffect(int playerCount, int oneBasedPosition) {
+        return switch (playerCount) {
+            case 2 -> switch (oneBasedPosition) {
+                case 1 -> "+1 food";
+                case 2 -> "last: pay 1 food or lose 2 PP";
+                default -> "none";
+            };
+            case 3 -> switch (oneBasedPosition) {
+                case 1 -> "+2 food";
+                case 3 -> "last: pay 1 food or lose 2 PP";
+                default -> "none";
+            };
+            case 4 -> switch (oneBasedPosition) {
+                case 1 -> "+2 food";
+                case 2 -> "+1 food";
+                case 4 -> "last: pay 1 food or lose 2 PP";
+                default -> "none";
+            };
+            case 5 -> switch (oneBasedPosition) {
+                case 1 -> "+3 food";
+                case 2 -> "+1 food";
+                case 5 -> "last: pay 1 food or lose 2 PP";
+                default -> "none";
+            };
+            default -> "none";
+        };
     }
 
     @Override
@@ -282,7 +409,7 @@ public class CliClientView implements ClientView {
             case PLACE_TOTEM -> List.of("place <letterOrder>");
             case TURN_ACTION -> List.of("pick <upper|lower> <position>", "end");
             case EXTRA_TURN_ACTION -> List.of("extra-pick <upper|lower> <position>", "skip");
-            case GAME_ENDED, WAITING -> List.of();
+            case GAME_ENDED, WAITING, SUSPENDED -> List.of();
         };
         List<String> all = new ArrayList<>(stateCommands);
         all.add("show <upper|lower|tiles|me|<nickname>>");

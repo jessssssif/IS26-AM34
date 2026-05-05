@@ -198,13 +198,17 @@ public class ServerRequestDispatcher {
             }
             case JOIN_ROOM -> {
                 RoomId roomId = request.roomId();
-                lobbyService.joinRoom(new JoinRoomRequest(nickname, roomId));
-                connectionRegistry.bindRoom(connectionId, roomId);
+                boolean joined = lobbyService.joinRoom(new JoinRoomRequest(nickname, roomId));
+                if (joined) {
+                    connectionRegistry.bindRoom(connectionId, roomId);
+                }
             }
             case LEAVE_ROOM -> {
                 RoomId roomId = request.roomId();
-                lobbyService.leaveRoom(nickname, roomId);
-                connectionRegistry.unbindRoom(connectionId, roomId);
+                boolean left = lobbyService.leaveRoom(nickname, roomId);
+                if (left) {
+                    connectionRegistry.unbindRoom(connectionId, roomId);
+                }
             }
             case MARK_READY -> lobbyService.markReady(
                     nickname, request.roomId(), requireBoolean(payload, "ready"));
@@ -236,6 +240,12 @@ public class ServerRequestDispatcher {
                     nickname, asCard(payload));
             case END_TURN -> controllerApi.handleTurnEnd(nickname);
             case SKIP_EXTRA_TURN -> controllerApi.handleExtraTurnSkip(nickname);
+            case RECONNECT -> {
+                boolean success = lobbyService.reconnect(nickname, request.roomId());
+                if (!success) {
+                    throw new IllegalStateException("Reconnection failed: no disconnected session found.");
+                }
+            }
             default -> throw new IllegalArgumentException(
                     "Protocol error: action " + action + " is not match-scoped");
         }
