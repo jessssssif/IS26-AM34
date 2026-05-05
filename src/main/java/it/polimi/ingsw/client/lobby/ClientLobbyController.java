@@ -17,6 +17,7 @@ public interface ClientLobbyController {
 
     void startRoom(RoomId roomId);
 
+    void reconnect(RoomId roomId);
+
     void refreshOpenRooms();
 }
-

@@ -47,5 +47,6 @@ public class DefaultClientLobbyController implements ClientLobbyController {
     @Override public void leaveRoom(RoomId roomId) { serverProxy.leaveRoom(roomId); }
     @Override public void setReady(RoomId roomId, boolean ready) { serverProxy.markReady(roomId, ready); }
     @Override public void startRoom(RoomId roomId) { serverProxy.startRoom(roomId); }
+    @Override public void reconnect(RoomId roomId) { serverProxy.reconnect(roomId); }
     @Override public void refreshOpenRooms() { serverProxy.listOpenRooms(); }
 }

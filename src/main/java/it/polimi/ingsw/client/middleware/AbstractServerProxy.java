@@ -92,6 +92,12 @@ public abstract class AbstractServerProxy implements ServerProxy {
     }
 
     @Override
+    public void reconnect(RoomId roomId) {
+        Objects.requireNonNull(roomId, "roomId");
+        submitRoom(roomId, envelope(Action.RECONNECT, roomId, Map.of()));
+    }
+
+    @Override
     public void listOpenRooms() {
         submitLobby(envelope(Action.LIST_OPEN_ROOMS, null, Map.of()));
     }
