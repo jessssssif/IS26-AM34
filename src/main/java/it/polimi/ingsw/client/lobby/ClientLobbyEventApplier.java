@@ -1,5 +1,6 @@
 package it.polimi.ingsw.client.lobby;
 
+import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.lobby.LobbyView;
@@ -14,14 +15,22 @@ import java.util.Objects;
  * {@link it.polimi.ingsw.client.match.ClientMatchEventApplier}: the
  * model is observable, transient strings flow through a separate
  * {@link InfoListener}.
+ * <p>The match model reference is used to wipe match state when the
+ * local player leaves a room (in-game or lobby), so the next render
+ * after returning to the lobby doesn't briefly flash the old game
+ * snapshot.
  */
 public class ClientLobbyEventApplier implements LobbyView {
 
     private final ClientLobbyModel model;
+    private final ClientMatchModel matchModel;
     private final InfoListener info;
 
-    public ClientLobbyEventApplier(ClientLobbyModel model, InfoListener info) {
+    public ClientLobbyEventApplier(ClientLobbyModel model,
+                                   ClientMatchModel matchModel,
+                                   InfoListener info) {
         this.model = Objects.requireNonNull(model, "model cannot be null");
+        this.matchModel = Objects.requireNonNull(matchModel, "matchModel cannot be null");
         this.info = Objects.requireNonNull(info, "info cannot be null");
     }
 
@@ -64,6 +73,8 @@ public class ClientLobbyEventApplier implements LobbyView {
     public void notifyRoomLeft(String nickname, RoomId roomId) {
         if (model.getNickname().equals(nickname) && Objects.equals(model.getCurrentRoom(), roomId)) {
             model.clearCurrentRoom();
+            matchModel.resetForLobby();
+            info.onInfo("You left room " + roomId.value() + ".");
         }
     }
 

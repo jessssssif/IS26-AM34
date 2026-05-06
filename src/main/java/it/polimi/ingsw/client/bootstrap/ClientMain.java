@@ -139,7 +139,7 @@ public final class ClientMain {
         // do NOT see the view directly — that is the whole point of
         // the Observer split.
         ClientMatchEventApplier gameAdapter = createGameAdapter(gameModel, cli);
-        ClientLobbyEventApplier lobbyAdapter = createLobbyAdapter(lobbyModel, cli);
+        ClientLobbyEventApplier lobbyAdapter = createLobbyAdapter(lobbyModel, gameModel, cli);
         ClientEventRouter dispatcher = createDispatcher(gameAdapter, lobbyAdapter);
 
         // Wire: events from network → dispatcher → adapters → model
@@ -296,8 +296,10 @@ public final class ClientMain {
         return new ClientMatchEventApplier(m, info);
     }
 
-    public static ClientLobbyEventApplier createLobbyAdapter(ClientLobbyModel m, InfoListener info) {
-        return new ClientLobbyEventApplier(m, info);
+    public static ClientLobbyEventApplier createLobbyAdapter(ClientLobbyModel m,
+                                                              ClientMatchModel match,
+                                                              InfoListener info) {
+        return new ClientLobbyEventApplier(m, match, info);
     }
 
     public static ClientEventRouter createDispatcher(ClientMatchEventApplier g, ClientLobbyEventApplier l) {

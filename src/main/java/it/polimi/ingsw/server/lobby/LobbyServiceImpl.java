@@ -126,6 +126,24 @@ public class LobbyServiceImpl implements LobbyService {
             lobbyView.notifyLobbyError(normalised, "Player is not in room " + roomId.value());
             return false;
         }
+
+        // In-game leave: the model can't continue with a missing player, so
+        // we tear the match down for everyone still in the room (including
+        // any zombie sessions of disconnected players).
+        Optional<GameStateController> controller = roomDirectory.getController(roomId);
+        if (controller.isPresent()) {
+            controller.get().terminateMatch("Player " + normalised + " left the match.");
+            for (String player : room.getPlayers()) {
+                connectionRegistry.clearZombieRoom(IdentityNormalizer.normalizeNickname(player));
+            }
+            roomDirectory.closeRoom(roomId);
+            lobbyView.notifyRoomLeft(normalised, roomId);
+            lobbyView.notifyRoomClosed(roomId);
+            return true;
+        }
+
+        // Lobby state: just detach; close the room only when it becomes
+        // empty (or was already closed for some other reason).
         room.detachPlayer(normalised);
         lobbyView.notifyRoomLeft(normalised, roomId);
         if (room.getPlayers().isEmpty() || !room.isOpen()) {
@@ -177,6 +195,17 @@ public boolean reconnect(String nickname, RoomId roomId) {
     Optional<RoomId> zombieRoom = connectionRegistry.getZombieRoomFor(normalised);
 
     if (zombieRoom.isPresent() && zombieRoom.get().equals(roomId)) {
+        // Verify the room still exists in the directory. If everyone left
+        // and the room was destroyed, the zombie marker is stale — clear
+        // it and tell the client so they can fall back to lobby actions.
+        if (roomDirectory.getRoom(roomId).isEmpty()) {
+            connectionRegistry.clearZombieRoom(normalised);
+            lobbyView.notifyLobbyError(normalised,
+                    "Room " + roomId.value() + " no longer exists. "
+                            + "It was destroyed after all players disconnected.");
+            return false;
+        }
+
         // Found a valid zombie session. Re-bind the current connection to this room.
         // Note: the current ConnectionId was already registered with the nickname
         // when the client sent the RECONNECT request (via ServerRequestDispatcher).

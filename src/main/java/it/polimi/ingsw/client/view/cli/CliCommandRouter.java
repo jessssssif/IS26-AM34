@@ -239,6 +239,13 @@ public class CliCommandRouter {
             }
             case "end" -> gameController.endTurn();
             case "skip" -> gameController.skipExtraTurn();
+            case "leave" -> {
+                RoomId currentRoom = lobbyModel.getCurrentRoom();
+                if (currentRoom == null) {
+                    throw new IllegalArgumentException("You are not in a room.");
+                }
+                lobbyController.leaveRoom(currentRoom);
+            }
             case "show" -> {
                 requireLength(parts, 2, "Usage: show <upper|lower|tiles|me|<nickname>>");
                 handleShowCommand(parts[1]);
@@ -383,7 +390,8 @@ public class CliCommandRouter {
             case PLACE_TOTEM -> Set.of("place");
             case TURN_ACTION -> Set.of("pick", "end");
             case EXTRA_TURN_ACTION -> Set.of("extra-pick", "skip");
-            case WAITING, GAME_ENDED, SUSPENDED -> Set.of();
+            case WAITING, GAME_ENDED -> Set.of();
+            case SUSPENDED -> Set.of("leave");
         };
         Set<String> all = new HashSet<>(stateAllowed);
         all.add("show");

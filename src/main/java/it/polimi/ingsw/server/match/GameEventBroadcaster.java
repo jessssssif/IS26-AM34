@@ -51,6 +51,7 @@ public class GameEventBroadcaster implements EventHandler {
         try {
             String eventType = asString(current.get("event"));
             String recipient = asNullableString(current.get("recipient"));
+            String scope     = asNullableString(current.get("scope"));   // optional: "ROOM" forces broadcast
 
             RoomId scopedRoomId = roomId;
             String explicitRoomId = asNullableString(current.get("roomId"));
@@ -62,12 +63,20 @@ public class GameEventBroadcaster implements EventHandler {
             payload.remove("event");
             payload.remove("recipient");
             payload.remove("roomId");
+            payload.remove("scope");
 
+            boolean forceRoom = "ROOM".equalsIgnoreCase(scope);
             LOGGER.info(() -> "[Broadcaster] " + eventType
-                    + (recipient == null ? " (room)" : " → " + recipient));
+                    + (forceRoom
+                        ? " (room, subject=" + (recipient == null ? "-" : recipient) + ")"
+                        : (recipient == null ? " (room)" : " → " + recipient)));
 
             NetworkEvent event = new NetworkEvent(eventType, recipient, scopedRoomId, payload);
-            if (recipient != null) {
+            if (forceRoom && scopedRoomId != null) {
+                // recipient stays in the envelope as the event's subject,
+                // but the message reaches every member of the room.
+                virtualView.sendToRoom(scopedRoomId, event);
+            } else if (recipient != null) {
                 virtualView.sendTo(recipient, event);
             } else if (scopedRoomId != null) {
                 virtualView.sendToRoom(scopedRoomId, event);

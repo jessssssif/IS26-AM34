@@ -248,6 +248,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
             broadcastRowsSnapshot();
             eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
             eventHandler.AddEvent("recipient", first.getNickname());
+            eventHandler.AddEvent("scope",     "ROOM");
             eventHandler.AddEvent("food",      first.getFood());
             eventHandler.AddEvent("prestige",  first.getPrestige());
             eventHandler.SendAllEvents();
@@ -312,6 +313,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     @Override public void onCharacterCardAdded(Player player, CharacterCard card) {
         eventHandler.AddEvent("event",     "CHARACTER_ADDED");
         eventHandler.AddEvent("recipient", player.getNickname());
+        eventHandler.AddEvent("scope",     "ROOM");
         eventHandler.AddEvent("card",      card.getCharacterType().name());
         eventHandler.AddEvent("cardView",  CardViewBuilder.fromCard(card));
         eventHandler.AddEvent("food",      player.getFood());
@@ -321,6 +323,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     @Override public void onBuildingCardAdded(Player player, BuildingCard card, int actualCost) {
         eventHandler.AddEvent("event",     "BUILDING_ADDED");
         eventHandler.AddEvent("recipient", player.getNickname());
+        eventHandler.AddEvent("scope",     "ROOM");
         eventHandler.AddEvent("card",      card.getName().name());
         eventHandler.AddEvent("cardView",  CardViewBuilder.fromCard(card));
         eventHandler.AddEvent("costPaid",  actualCost);
@@ -331,6 +334,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     @Override public void onFoodChanged(Player player, int newFood) {
         eventHandler.AddEvent("event",     "FOOD_CHANGED");
         eventHandler.AddEvent("recipient", player.getNickname());
+        eventHandler.AddEvent("scope",     "ROOM");
         eventHandler.AddEvent("food",      newFood);
         eventHandler.SendAllEvents();
     }
@@ -338,6 +342,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     @Override public void onPrestigeChanged(Player player, int newPrestige) {
         eventHandler.AddEvent("event",     "PRESTIGE_CHANGED");
         eventHandler.AddEvent("recipient", player.getNickname());
+        eventHandler.AddEvent("scope",     "ROOM");
         eventHandler.AddEvent("prestige",  newPrestige);
         eventHandler.SendAllEvents();
     }
@@ -346,6 +351,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
                                                           int computedPrestige) {
         eventHandler.AddEvent("event",            "ENDGAME_BUILDING_EFFECT");
         eventHandler.AddEvent("recipient",        player.getNickname());
+        eventHandler.AddEvent("scope",     "ROOM");
         eventHandler.AddEvent("building",         building.getName().name());
         eventHandler.AddEvent("computedPrestige", computedPrestige);
         eventHandler.SendAllEvents();

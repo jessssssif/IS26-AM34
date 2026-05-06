@@ -81,6 +81,7 @@ public class RoundController {
         extraTurnPlayer = player;
         eventHandler.AddEvent("event",     "EXTRA_TURN_ACTION");
         eventHandler.AddEvent("recipient", player.getNickname());
+        eventHandler.AddEvent("scope",     "ROOM");
         eventHandler.SendAllEvents();
 
         // Refresh: extra turn grants 1 upper pick from the upper row.
@@ -111,6 +112,7 @@ public class RoundController {
         extraTurnPlayer = null;
         eventHandler.AddEvent("event",     "EXTRA_TURN_SKIPPED");
         eventHandler.AddEvent("recipient", nickname);
+        eventHandler.AddEvent("scope",     "ROOM");
         eventHandler.SendAllEvents();
         onRoundEnded.execute();
     }
@@ -144,6 +146,7 @@ public class RoundController {
                 broadcastRowsSnapshot();
                 eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
                 eventHandler.AddEvent("recipient", next.getNickname());
+                eventHandler.AddEvent("scope",     "ROOM");
                 eventHandler.AddEvent("food",  next.getFood());
                 eventHandler.AddEvent("prestige",  next.getPrestige());
                 eventHandler.SendAllEvents();
@@ -268,6 +271,7 @@ public class RoundController {
             // can render kind / era / per-kind extras inline.
             eventHandler.AddEvent("event",     "CARD_PICKED");
             eventHandler.AddEvent("recipient", nickname);
+            eventHandler.AddEvent("scope",     "ROOM");
             eventHandler.AddEvent("card",      card.toString());
             eventHandler.AddEvent("cardView",  CardViewBuilder.fromCard(card));
             eventHandler.AddEvent("food",      player.getFood());
@@ -371,6 +375,7 @@ public class RoundController {
 
         eventHandler.AddEvent("event",     "TURN_ENDED");
         eventHandler.AddEvent("recipient", nickname);
+        eventHandler.AddEvent("scope",     "ROOM");
         eventHandler.AddEvent("food",      player.getFood());
         eventHandler.SendAllEvents();
 
@@ -481,6 +486,7 @@ public class RoundController {
 
         eventHandler.AddEvent("event",      "YOUR_TURN");
         eventHandler.AddEvent("recipient",  player.getNickname());
+        eventHandler.AddEvent("scope",     "ROOM");
         eventHandler.AddEvent("food",       player.getFood());
         eventHandler.AddEvent("prestige",   player.getPrestige());
         eventHandler.AddEvent("picksUpper", picksUpper);

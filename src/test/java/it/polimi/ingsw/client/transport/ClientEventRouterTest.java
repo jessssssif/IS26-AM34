@@ -25,7 +25,7 @@ class ClientEventRouterTest {
         ClientMatchModel gameModel = new ClientMatchModel("alice");
         CapturingView view = new CapturingView();
 
-        ClientLobbyEventApplier lobbyAdapter = new ClientLobbyEventApplier(lobbyModel, view);
+        ClientLobbyEventApplier lobbyAdapter = new ClientLobbyEventApplier(lobbyModel, new it.polimi.ingsw.client.match.ClientMatchModel("test"), view);
         ClientMatchEventApplier gameAdapter = new ClientMatchEventApplier(gameModel, view);
         ClientEventRouter dispatcher = new ClientEventRouter(gameAdapter, lobbyAdapter);
 
@@ -99,7 +99,7 @@ class ClientEventRouterTest {
         ClientMatchModel gameModel = new ClientMatchModel("alice");
         CapturingView view = new CapturingView();
 
-        ClientLobbyEventApplier lobbyAdapter = new ClientLobbyEventApplier(lobbyModel, view);
+        ClientLobbyEventApplier lobbyAdapter = new ClientLobbyEventApplier(lobbyModel, new it.polimi.ingsw.client.match.ClientMatchModel("test"), view);
         ClientMatchEventApplier gameAdapter = new ClientMatchEventApplier(gameModel, view);
         ClientEventRouter dispatcher = new ClientEventRouter(gameAdapter, lobbyAdapter);
 

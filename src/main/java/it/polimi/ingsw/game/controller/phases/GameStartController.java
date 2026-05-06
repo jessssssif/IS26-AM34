@@ -130,6 +130,7 @@ public class GameStartController {
             broadcastRowsSnapshot();
             eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
             eventHandler.AddEvent("recipient", first.getNickname());
+            eventHandler.AddEvent("scope",     "ROOM");
             eventHandler.AddEvent("food",      first.getFood());
             eventHandler.AddEvent("prestige",  first.getPrestige());
             eventHandler.SendAllEvents();

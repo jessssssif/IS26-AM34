@@ -280,6 +280,33 @@ public class ClientMatchModel {
     }
 
     /**
+     * Clears every match-specific field so the next render after the
+     * player leaves the room (or the room is otherwise torn down) shows
+     * a clean state. Player-state map and listener registrations are
+     * reset; the local nickname is preserved because the same client
+     * may immediately rejoin a different room.
+     */
+    public void resetForLobby() {
+        this.food = 0;
+        this.prestige = 0;
+        this.upperPickable = List.of();
+        this.lowerPickable = List.of();
+        this.upperDisplay = List.of();
+        this.lowerDisplay = List.of();
+        this.turnOrder = List.of();
+        this.finalScores = List.of();
+        this.leaderboard = List.of();
+        this.availableOfferTiles = List.of();
+        this.leaderboardPlayerCount = 0;
+        this.interactionState = InteractionState.WAITING;
+        this.assignedColor = null;
+        this.currentActor = null;
+        this.disconnectedPlayers.clear();
+        this.playerStates.clear();
+        fireChanged();
+    }
+
+    /**
      * Get-or-create a PlayerState for incremental updates. Package-
      * private: only the EventApplier calls this. Note this method
      * does <em>not</em> fire {@code onChanged} — the caller is expected

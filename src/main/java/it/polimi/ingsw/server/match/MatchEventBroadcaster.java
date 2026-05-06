@@ -108,8 +108,12 @@ public class MatchEventBroadcaster implements VirtualView {
 
     @Override
     public void notifyPlaceYourTotem(String recipientNickname, int food, int prestige) {
-        sendTo(
-                recipientNickname,
+        // Broadcast to the whole room so non-active players can render
+        // "It's <X>'s turn to place" — the {@code recipient} field tells
+        // everyone whose turn it is. {@code food}/{@code prestige} only
+        // matter to the recipient; observers ignore them in the applier.
+        sendToRoom(
+                roomId,
                 event(
                         "PLACE_YOUR_TOTEM",
                         recipientNickname,

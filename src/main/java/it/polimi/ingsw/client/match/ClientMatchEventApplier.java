@@ -12,6 +12,7 @@ import it.polimi.ingsw.shared.match.view.PlayerResourceView;
 import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.logging.Logger;
@@ -180,14 +181,31 @@ public class ClientMatchEventApplier implements VirtualView {
 
     @Override
     public void notifyTotemPlaced(String nickname, int tileIndex) {
+        // Mark the tile as occupied in the local snapshot so the next render
+        // shows it taken. The server doesn't re-broadcast OFFER_TILES_AVAILABLE
+        // until the next placement turn, so we update locally instead.
+        PlayerState ps = model.getPlayerState(nickname);
+        String color = ps != null ? ps.getColor() : null;
+        List<OfferTileView> updated = new ArrayList<>();
+        for (OfferTileView t : model.getAvailableOfferTiles()) {
+            if (t.letterOrder() == tileIndex) {
+                updated.add(new OfferTileView(
+                        t.letterOrder(), t.letterLabel(),
+                        false, color,
+                        t.picksFromUpper(), t.picksFromLower(), t.foodAction()));
+            } else {
+                updated.add(t);
+            }
+        }
+        model.setAvailableOfferTiles(updated);
+
         if (isForMe(nickname)) {
-            // Phase 1: I just placed my totem successfully. Drop into
-            // WAITING so the CLI command filter disables "place" while
-            // remaining players take their turns. Without this, the
-            // user could re-issue "place N" between TOTEM_PLACED and
-            // either PLACE_YOUR_TOTEM (for the next player) or
-            // ALL_TOTEMS_PLACED — the server then rejects with "Not
-            // your turn to place".
+            // I just placed my totem successfully. Drop into WAITING so the
+            // CLI command filter disables "place" while remaining players
+            // take their turns. Without this, the user could re-issue
+            // "place N" between TOTEM_PLACED and either PLACE_YOUR_TOTEM
+            // (for the next player) or ALL_TOTEMS_PLACED — the server then
+            // rejects with "Not your turn to place".
             model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
         }
         info.onInfo(nickname + " placed totem on tile " + tileIndex + ".");
