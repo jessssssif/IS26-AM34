@@ -58,24 +58,14 @@
     "prestigeGain": 3
   },
   {
-    "type": "SUSTENANCE",
-    "era": "III",
-    "pointLostPerCharacter": 3
-  },
-  {
     "type": "RITUAL",
-    "era": "III",
+    "era": "X",
     "gainPrestige": 15,
     "losePrestige": 7
   },
   {
-    "type": "HUNT",
-    "era": "X",
-    "prestige": 4
-  },
-  {
     "type": "SUSTENANCE",
     "era": "X",
-    "pointLostPerCharacter": 4
+    "pointLostPerCharacter": 3
   }
 ]
