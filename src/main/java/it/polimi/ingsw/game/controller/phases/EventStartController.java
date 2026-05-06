@@ -9,14 +9,12 @@ import java.util.List;
 
 /**
  * Handles event resolution at the end of each round.
- *
- * Events in the lower row are resolved in the order defined by
+ * <p>Events in the lower row are resolved in the order defined by
  * {@link it.polimi.ingsw.game.model.cards.EventCard#getPriority()}:
  * <ul>
  *   <li>Hunt, Ritual, Paintings → priority 0 (natural left-to-right order)</li>
  *   <li>Sustentance → priority 1 (always last)</li>
  * </ul>
- *
  * After resolving events, triggers {@link ChangeDashboardController}.
  */
 public class EventStartController {
@@ -26,11 +24,11 @@ public class EventStartController {
     private final ChangeDashboardController dashboardRefresh;
     private final EventHandler eventHandler;
 
-    private RoundController roundController;   // set post-construction to break circular dep
+    private RoundController roundController;
 
     // ── Constructors ──────────────────────────────────────────────────────
 
-    /** Backward-compatible constructor — creates a default {@link EventHandlerImpl}. */
+    /** Convenience constructor that wires a default {@link EventHandlerImpl}. */
     public EventStartController(List<Player> players,
                                 Dashboard dashboard,
                                 RoundController roundController,
@@ -51,8 +49,9 @@ public class EventStartController {
     }
 
     /**
-     * Breaks the circular dependency: called by GameStateController immediately
-     * after RoundController is constructed.
+     * Wires the {@link RoundController} after both controllers have been
+     * constructed; called by {@link it.polimi.ingsw.game.controller.GameStateController}
+     * during setup.
      */
     public void setRoundController(RoundController roundController) {
         this.roundController = roundController;

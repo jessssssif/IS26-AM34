@@ -9,8 +9,7 @@ import java.util.List;
 
 /**
  * Handles the dashboard refresh sequence after events are resolved each round.
- *
- * Steps executed in order:
+ * <p>Steps executed in order:
  * <ol>
  *   <li>Discard all Character and Event cards from the lower row (Buildings stay)</li>
  *   <li>Move all Character and Event cards from the upper row to the lower row (Buildings stay)</li>
@@ -27,12 +26,11 @@ public class ChangeDashboardController {
     private final Runnable onGameOver;
     private final EventHandler eventHandler;
 
-    private RoundController roundController;  // set post-construction (circular dep)
     private int currentRound = 0;
 
     // ── Constructors ──────────────────────────────────────────────────────
 
-    /** Backward-compatible constructor — creates a default {@link EventHandlerImpl}. */
+    /** Convenience constructor that wires a default {@link EventHandlerImpl}. */
     public ChangeDashboardController(List<Player> players,
                                      Dashboard dashboard,
                                      Runnable onNewRoundReady,
@@ -50,15 +48,6 @@ public class ChangeDashboardController {
         this.onNewRoundReady = onNewRoundReady;
         this.onGameOver     = onGameOver;
         this.eventHandler   = eventHandler;
-    }
-
-    /**
-     * Wires the roundController so this class can trigger the pickable broadcast
-     * after refreshing the dashboard.
-     * Called by GameStateController after all controllers are constructed.
-     */
-    public void setRoundController(RoundController roundController) {
-        this.roundController = roundController;
     }
 
     // ── Main action ───────────────────────────────────────────────────────

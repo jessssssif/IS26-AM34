@@ -1,5 +1,6 @@
 package it.polimi.ingsw.shared.lobby;
 
+import java.io.Serializable;
 
 import java.io.Serial;
 import it.polimi.ingsw.shared.protocol.RoomId;
@@ -17,7 +18,7 @@ public record RoomSummaryView(
         int minimumPlayersToStart,
         RoomState state,
         List<RoomPlayerView> players
-) implements java.io.Serializable {
+) implements Serializable {
     @Serial
 
     private static final long serialVersionUID = 1L;

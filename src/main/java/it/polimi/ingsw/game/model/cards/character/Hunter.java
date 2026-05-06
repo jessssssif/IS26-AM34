@@ -9,6 +9,7 @@ import it.polimi.ingsw.game.model.enums.Era;
 
 import java.util.List;
 
+import java.util.Map;
 /**
  * Hunter character card.
  * On pick: if {@code meal == true}, grants 1 food per Hunter in the tribe
@@ -35,7 +36,7 @@ public class Hunter extends CharacterCard {
     public boolean isHunter() { return true; }
 
     @Override
-    protected void addCharacterExtras(java.util.Map<String, String> extras) {
+    protected void addCharacterExtras(Map<String, String> extras) {
         extras.put("meal", String.valueOf(meal));
     }
 }

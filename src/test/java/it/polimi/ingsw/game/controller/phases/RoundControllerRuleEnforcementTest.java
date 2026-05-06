@@ -115,7 +115,7 @@ class RoundControllerRuleEnforcementTest {
     @Test
     void playerCannotExceedUpperPickLimit() {
         Card extraUpper = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
-        dashboard.getUpperRow().add(extraUpper);
+        dashboard.placeOnUpperRow(extraUpper);
 
         ctrl.handleTotemPlacement("alice", tileB); // first in offer order
         ctrl.handleTotemPlacement("bob", tileC);
@@ -130,7 +130,7 @@ class RoundControllerRuleEnforcementTest {
     @Test
     void playerCannotExceedLowerPickLimit() {
         Card extraLower = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
-        dashboard.getLowerRow().add(extraLower);
+        dashboard.placeOnLowerRow(extraLower);
 
         ctrl.handleTotemPlacement("alice", tileB); // 1 lower pick
         ctrl.handleTotemPlacement("bob", tileC);
@@ -155,7 +155,7 @@ class RoundControllerRuleEnforcementTest {
     // ── Mandatory character pick enforcement ───────────────────────────────
 
     @Test
-    void turnEndRejectedWhenOnlyCharactersInRowAndPickNotUsed() {
+    void turnEndBlockedByUnpickedCharacters() {
         // lowerCard is a Hunter; tileB gives 1 lower pick; no buildings in lower row
         ctrl.handleTotemPlacement("alice", tileB);
         ctrl.handleTotemPlacement("bob", tileC);
@@ -170,7 +170,7 @@ class RoundControllerRuleEnforcementTest {
     void turnEndRejectedEvenWhenBuildingAlsoPresentInRow() {
         // Building in lower row alongside character: character is still mandatory
         BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
-        dashboard.getLowerRow().add(building);
+        dashboard.placeOnLowerRow(building);
 
         ctrl.handleTotemPlacement("alice", tileB); // 1 lower pick
         ctrl.handleTotemPlacement("bob", tileC);
@@ -183,10 +183,10 @@ class RoundControllerRuleEnforcementTest {
 
     @Test
     void turnEndAllowedWhenOnlyBuildingsAvailable() {
-        dashboard.getLowerRow().clear();
+        dashboard.clearLowerRow();
         BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
-        dashboard.getUpperRow().clear();
-        dashboard.getUpperRow().add(building);
+        dashboard.clearUpperRow();
+        dashboard.placeOnUpperRow(building);
 
         ctrl.handleTotemPlacement("alice", tileB); // first in offer order
         ctrl.handleTotemPlacement("bob", tileC);
@@ -212,7 +212,7 @@ class RoundControllerRuleEnforcementTest {
     }
 
     @Test
-    void turnEndRejectedWhenOnlyCharactersInUpperRowAndPickNotUsed() {
+    void turnEndBlockedByUnpickedUpperCharacters() {
         Card upper = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         OfferCard tileC = new OfferCard(null, 0, 2, 0, 1); // 1 upper pick
         Dashboard single = singlePlayerDashboard(
@@ -232,7 +232,7 @@ class RoundControllerRuleEnforcementTest {
     }
 
     @Test
-    void turnEndRejectedWhenUpperRowHasCharacterAndBuilding() {
+    void turnEndBlockedWithMixedUpperRow() {
         Card upper = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 4);
         OfferCard tileC = new OfferCard(null, 0, 2, 0, 1); // 1 upper pick

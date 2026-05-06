@@ -19,6 +19,7 @@ import it.polimi.ingsw.game.utility.ConfigLoader;
 
 import java.io.*;
 import java.net.*;
+import java.rmi.RemoteException;
 import java.util.*;
 
 /**
@@ -157,16 +158,6 @@ public final class ServerMain {
         return new LobbyServiceImpl(roomDirectory, lobbyView, connectionRegistry, resultRepository);
     }
 
-    /** @deprecated Use {@link #createLobbyService(ServerRoomDirectory, LobbyView, ServerConnectionRegistry, GameResultRepository)} */
-    @Deprecated
-    public static LobbyService createLobbyService(
-            ServerRoomDirectory roomDirectory,
-            LobbyView lobbyView,
-            ServerConnectionRegistry connectionRegistry
-    ) {
-        return new LobbyServiceImpl(roomDirectory, lobbyView, connectionRegistry);
-    }
-
     public static ServerControllerApi createControllerApi(ServerRoomDirectory roomDirectory) {
         return new RoomScopedServerController(roomDirectory);
     }
@@ -185,7 +176,7 @@ public final class ServerMain {
                                                    LobbyView lobbyView) {
         try {
             return new RmiServerTransport(registry, dispatcher, lobbyService, lifecycle, lobbyView);
-        } catch (java.rmi.RemoteException ex) {
+        } catch (RemoteException ex) {
             throw new IllegalStateException("Cannot create RMI transport", ex);
         }
     }

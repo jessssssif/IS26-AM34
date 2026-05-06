@@ -406,7 +406,7 @@ class it.polimi.ingsw.model.cards.character.Shaman {
 }
 
 
-class it.polimi.ingsw.model.cards.buildings.DiscoutSustentance {
+class it.polimi.ingsw.model.cards.buildings.DiscountSustentance {
 - CharacterType targetType
 + int getSustentanceDiscountPerCharacterOfType(CharacterType)
 }
@@ -596,7 +596,7 @@ it.polimi.ingsw.model.cards.CharacterCard <|-- it.polimi.ingsw.model.cards.chara
 it.polimi.ingsw.model.cards.Card <|-- it.polimi.ingsw.model.cards.CharacterCard
 it.polimi.ingsw.model.cards.BuildingCard <|-- it.polimi.ingsw.model.cards.buildings.TotemBonus
 it.polimi.ingsw.model.cards.CharacterCard <|-- it.polimi.ingsw.model.cards.character.Shaman
-it.polimi.ingsw.model.cards.BuildingCard <|-- it.polimi.ingsw.model.cards.buildings.DiscoutSustentance
+it.polimi.ingsw.model.cards.BuildingCard <|-- it.polimi.ingsw.model.cards.buildings.DiscountSustentance
 it.polimi.ingsw.model.cards.EventCard <|-- it.polimi.ingsw.model.cards.events.Paintings
 it.polimi.ingsw.model.cards.BuildingCard <|-- it.polimi.ingsw.model.cards.buildings.ExtraTurn
 it.polimi.ingsw.model.cards.BuildingCard <|-- it.polimi.ingsw.model.cards.buildings.HuntBoost

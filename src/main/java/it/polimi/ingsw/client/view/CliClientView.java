@@ -2,9 +2,9 @@ package it.polimi.ingsw.client.view;
 
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientMatchModel;
-import it.polimi.ingsw.client.match.PlayerState;
 import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
+import it.polimi.ingsw.shared.lobby.RoomPlayerView;
 import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
@@ -14,11 +14,16 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Scanner;
+import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -104,7 +109,7 @@ public class CliClientView implements ClientView {
                 && current.players().stream()
                 .anyMatch(p -> p.nickname().equals(me) && p.ready());
         long readyCount = current.players() == null ? 0 :
-                current.players().stream().filter(it.polimi.ingsw.shared.lobby.RoomPlayerView::ready).count();
+                current.players().stream().filter(RoomPlayerView::ready).count();
         int connected = current.connectedPlayers();
         int target = current.targetPlayers();
 
@@ -126,108 +131,174 @@ public class CliClientView implements ClientView {
 
     // ── Game ───────────────────────────────────────────────────────────────
 
+    /**
+     * Last-printed snapshot. We only print when the rendered text actually
+     * changed: every server event mutates the model and fires a re-render,
+     * so without dedup the screen is spammed with identical sections (food
+     * deltas, color-taken broadcasts, board updates etc. all fire one each).
+     */
+    private String lastGameSnapshot = "";
+
+    /**
+     * Renders are debounced: every server event mutates the model and fires
+     * a re-render, but events arrive in bursts of 2-4 within a few ms (e.g.
+     * TOTEM_PLACED → OFFER_TILES_AVAILABLE → PLACE_YOUR_TOTEM). Without
+     * debounce the player sees an intermediate WAITING render immediately
+     * replaced by the final state — visual noise. Coalescing all fires
+     * within the window into one render keeps the screen stable.
+     */
+    private static final long RENDER_DEBOUNCE_MS = 80;
+    private final ScheduledExecutorService renderScheduler =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "cli-render");
+                t.setDaemon(true);
+                return t;
+            });
+    private ScheduledFuture<?> pendingRender;
+
     @Override
-    public void renderGame(ClientMatchModel gameModel) {
-        out.println();
-        out.println("=== GAME ===");
-        if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.SUSPENDED) {
-            out.println("\n*** MATCH SUSPENDED ***");
-            out.println("Waiting for players to reconnect...");
+    public synchronized void renderGame(ClientMatchModel gameModel) {
+        lastModelForFlush = gameModel;
+        if (pendingRender != null) {
+            pendingRender.cancel(false);
         }
-        out.println("Resources: food=" + gameModel.getFood() + ", prestige=" + gameModel.getPrestige());
-        if (gameModel.getAssignedColor() != null) {
-            out.println("Your color: " + gameModel.getAssignedColor());
-        }
-        out.println("State: " + gameModel.getInteractionState().name());
+        pendingRender = renderScheduler.schedule(
+                () -> doRenderGame(gameModel),
+                RENDER_DEBOUNCE_MS, TimeUnit.MILLISECONDS);
+    }
 
-        java.util.Set<String> disconnected = gameModel.getDisconnectedPlayers();
-        if (!disconnected.isEmpty()) {
-            out.println("Disconnected: " + String.join(", ", disconnected));
+    private synchronized void doRenderGame(ClientMatchModel gameModel) {
+        StringBuilder sb = new StringBuilder();
+        appendGameRender(sb, gameModel);
+        String snapshot = sb.toString();
+        if (snapshot.equals(lastGameSnapshot)) {
+            return; // nothing visible changed since last render — skip the noise
         }
-
-        if (!gameModel.getTurnOrder().isEmpty()) {
-            out.println("Turn order:");
-            String myNickname = gameModel.getNickname();
-            int playerCount = gameModel.getTurnOrder().size();
-            for (TurnOrderEntryView entry : gameModel.getTurnOrder()) {
-                String marker = entry.nickname().equals(myNickname) ? " ← you" : "";
-                out.printf("  %d. %-20s [%s]  food=%d | slot effect: %s%s%n",
-                        entry.position(), entry.nickname(), entry.color(),
-                        entry.food(),
-                        formatTurnOrderSlotEffect(playerCount, entry.position()),
-                        marker);
-            }
-        }
-        renderPlayersSnapshot(gameModel);
-
-        // Render the full visible board (events and unaffordable
-        // buildings included). Pick attempts will be validated
-        // against the pickable subset by the controller, so we mark
-        // non-pickable cards inline with a hint instead of hiding
-        // them — this matches the physical game where every card on
-        // the table is always visible.
-        renderRowWithPickability("Upper row",
-                gameModel.getUpperDisplay(), gameModel.getUpperPickable());
-        renderRowWithPickability("Lower row",
-                gameModel.getLowerDisplay(), gameModel.getLowerPickable());
-
-        if (!gameModel.getAvailableOfferTiles().isEmpty()) {
-            renderTiles(
-                    gameModel.getAvailableOfferTiles(),
-                    gameModel.getInteractionState() == ClientMatchModel.InteractionState.PLACE_TOTEM
-            );
-        }
-
-        if (!gameModel.getFinalScores().isEmpty()) {
-            out.println("Final scores:");
-            gameModel.getFinalScores().forEach(s ->
-                    out.printf("  %-20s %5d PP  %3d food%n", s.nickname(), s.prestige(), s.food()));
-        }
-        if (!gameModel.getLeaderboard().isEmpty()) {
-            out.println("All-time leaderboard (" + gameModel.getLeaderboardPlayerCount() + "-player games):");
-            out.printf("  %-4s %-20s %5s  %4s  %s%n", "Rank", "Nickname", "PP", "Food", "Date");
-            for (LeaderboardEntryView e : gameModel.getLeaderboard()) {
-                out.printf("  #%-3d %-20s %5d  %4d  %s%n",
-                        e.rank(), e.nickname(), e.prestige(), e.food(), e.gameDate());
-            }
-        }
-        out.println("Allowed commands: " + String.join(", ", gameCommands(gameModel)));
-        out.println("Global commands: help, quit");
+        lastGameSnapshot = snapshot;
+        out.print(snapshot);
     }
 
     /**
-     * Renders the full visible row, marking non-pickable cards with
-     * a {@code (not pickable)} suffix. The position number is the
-     * 1-based row index — the same number the player passes to
-     * {@code pick upper N}. Pick attempts on a non-pickable position
-     * (events always; unaffordable buildings; unavailable picks for
-     * the current tile) are caught client-side by the controller and
-     * shown as an error.
+     * Test hook: forces any pending debounced render to run immediately on
+     * the calling thread. Useful in unit tests that assert on the output
+     * stream right after calling {@link #renderGame} — the production
+     * debounce window of {@value #RENDER_DEBOUNCE_MS}ms would otherwise
+     * make the assertion race the scheduler. No-op if no render is
+     * pending. Safe to call from any thread.
      */
-    private void renderRowWithPickability(String label,
-                                          List<CardView> displayed,
-                                          List<CardView> pickable) {
-        if (displayed.isEmpty()) return;
-        // Build a multiset of pickable card names — using a count-map
-        // so identical duplicates (e.g. two HUNTERs in the row) are
-        // handled correctly: the first one we see is marked pickable
-        // and we decrement; the second (if no duplicate in pickable)
-        // is marked not pickable.
-        Map<String, Integer> remaining = new java.util.HashMap<>();
-        for (CardView c : pickable) {
-            String key = c == null ? "" : c.name() + "|" + c.kind();
-            remaining.merge(key, 1, Integer::sum);
+    public synchronized void flushPendingRender() {
+        if (pendingRender == null) return;
+        ScheduledFuture<?> task = pendingRender;
+        pendingRender = null;
+        task.cancel(false);
+        if (lastModelForFlush != null) {
+            doRenderGame(lastModelForFlush);
         }
-        out.println(label + " (" + displayed.size()
-                + " cards, currently pickable: " + pickable.size() + "):");
-        int i = 1;
-        for (CardView card : displayed) {
-            String key = card == null ? "" : card.name() + "|" + card.kind();
-            boolean isPickable = remaining.getOrDefault(key, 0) > 0;
-            if (isPickable) remaining.merge(key, -1, Integer::sum);
-            String marker = isPickable ? "" : "  [not pickable]";
-            out.printf("  %d. %s%s%n", i++, formatCard(card), marker);
+    }
+
+    /**
+     * Cached so {@link #flushPendingRender()} can render synchronously
+     * without needing the caller to re-supply the model.
+     */
+    private ClientMatchModel lastModelForFlush;
+
+    /**
+     * Builds the default game render. Kept intentionally lean: only the
+     * persistent context the player needs at-a-glance (resources, state,
+     * turn order, offer tiles) plus the action commands. The board rows
+     * (upper/lower), per-player details and personal collected cards are
+     * available on demand via {@code show upper|lower|me|<nickname>} —
+     * not printed here to avoid drowning the screen on every event.
+     */
+    private void appendGameRender(StringBuilder sb, ClientMatchModel gameModel) {
+        sb.append('\n');
+        sb.append("=== GAME ===\n");
+        if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.SUSPENDED) {
+            sb.append("\n*** MATCH SUSPENDED ***\n");
+            sb.append("Waiting for players to reconnect...\n");
         }
+        sb.append("Resources: food=").append(gameModel.getFood())
+                .append(", prestige=").append(gameModel.getPrestige()).append('\n');
+        if (gameModel.getAssignedColor() != null) {
+            sb.append("Your color: ").append(gameModel.getAssignedColor()).append('\n');
+        }
+        sb.append("State: ").append(gameModel.getInteractionState().name()).append('\n');
+
+        // When I'm in WAITING and the server has told us whose turn it is,
+        // surface the active player's nickname so the screen doesn't just
+        // say "WAITING" with no context.
+        String currentActor = gameModel.getCurrentActor();
+        String myNickname = gameModel.getNickname();
+        if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.WAITING
+                && currentActor != null
+                && !currentActor.equals(myNickname)) {
+            sb.append("Waiting for: ").append(currentActor).append("'s turn\n");
+        }
+
+        Set<String> disconnected = gameModel.getDisconnectedPlayers();
+        if (!disconnected.isEmpty()) {
+            sb.append("Disconnected: ").append(String.join(", ", disconnected)).append('\n');
+        }
+
+        // Turn order: always visible (cheap and the player wants to see
+        // whose turn it is at all times).
+        if (!gameModel.getTurnOrder().isEmpty()) {
+            sb.append("Turn order:\n");
+            int playerCount = gameModel.getTurnOrder().size();
+            for (TurnOrderEntryView entry : gameModel.getTurnOrder()) {
+                String marker = entry.nickname().equals(myNickname) ? " ← you" : "";
+                sb.append(String.format("  %d. %-20s [%s]  food=%d | slot effect: %s%s%n",
+                        entry.position(), entry.nickname(), entry.color(),
+                        entry.food(),
+                        formatTurnOrderSlotEffect(playerCount, entry.position()),
+                        marker));
+            }
+        }
+
+        // Offer track tiles: always visible when present (small footprint
+        // and the player needs them to plan placements).
+        if (!gameModel.getAvailableOfferTiles().isEmpty()) {
+            sb.append("Offer track tiles:\n");
+            boolean forPlacement =
+                    gameModel.getInteractionState() == ClientMatchModel.InteractionState.PLACE_TOTEM;
+            for (OfferTileView t : gameModel.getAvailableOfferTiles().stream()
+                    .sorted(Comparator.comparingInt(OfferTileView::letterOrder))
+                    .toList()) {
+                String label = t.letterLabel() == null ? String.valueOf(t.letterOrder()) : t.letterLabel();
+                String status = t.free()
+                        ? "free"
+                        : "occupied by " + (t.occupiedByColor() == null ? "?" : t.occupiedByColor());
+                sb.append(String.format("  [%d] %s — %s | action: %s%n",
+                        t.letterOrder(), label, status, formatOfferTileAction(t)));
+            }
+            if (forPlacement) {
+                sb.append("Type \"place <letterOrder>\" with a free tile's number "
+                        + "(or \"show tiles\" to refresh this list).\n");
+            }
+        }
+
+        // End-of-game blocks (one-shot, included as soon as they arrive).
+        if (!gameModel.getFinalScores().isEmpty()) {
+            sb.append("Final scores:\n");
+            for (var s : gameModel.getFinalScores()) {
+                sb.append(String.format("  %-20s %5d PP  %3d food%n",
+                        s.nickname(), s.prestige(), s.food()));
+            }
+        }
+        if (!gameModel.getLeaderboard().isEmpty()) {
+            sb.append("All-time leaderboard (")
+                    .append(gameModel.getLeaderboardPlayerCount())
+                    .append("-player games):\n");
+            sb.append(String.format("  %-4s %-20s %5s  %4s  %s%n",
+                    "Rank", "Nickname", "PP", "Food", "Date"));
+            for (LeaderboardEntryView e : gameModel.getLeaderboard()) {
+                sb.append(String.format("  #%-3d %-20s %5d  %4d  %s%n",
+                        e.rank(), e.nickname(), e.prestige(), e.food(), e.gameDate()));
+            }
+        }
+
+        sb.append("Allowed commands: ").append(String.join(", ", gameCommands(gameModel))).append('\n');
+        sb.append("Global commands: help, quit\n");
     }
 
     /**
@@ -254,29 +325,6 @@ public class CliClientView implements ClientView {
         return sb.toString();
     }
 
-    /**
-     * Pretty-print of the available offer tiles: index, free/occupied,
-     * picks, food bonus.
-     */
-    private void renderTiles(List<OfferTileView> tiles, boolean forPlacement) {
-        out.println("Offer track tiles:");
-        for (OfferTileView t : tiles.stream()
-                .sorted(java.util.Comparator.comparingInt(OfferTileView::letterOrder))
-                .toList()) {
-            String label = t.letterLabel() == null ? String.valueOf(t.letterOrder()) : t.letterLabel();
-            String status = t.free()
-                    ? "free"
-                    : "occupied by " + (t.occupiedByColor() == null ? "?" : t.occupiedByColor());
-            out.printf("  [%d] %s — %s | action: %s%n",
-                    t.letterOrder(), label, status,
-                    formatOfferTileAction(t));
-        }
-        if (forPlacement) {
-            out.println("Type \"place <letterOrder>\" with a free tile's number "
-                    + "(or \"show tiles\" to refresh this list).");
-        }
-    }
-
     public static String formatOfferTileAction(OfferTileView tile) {
         if (tile == null) return "?";
         List<String> parts = new ArrayList<>();
@@ -290,53 +338,6 @@ public class CliClientView implements ClientView {
             return "no card/food action";
         }
         return String.join(" + ", parts);
-    }
-
-    private void renderPlayersSnapshot(ClientMatchModel gameModel) {
-        if (gameModel.getTurnOrder().isEmpty()) return;
-        out.println("Players snapshot:");
-        String myNickname = gameModel.getNickname();
-        for (TurnOrderEntryView entry : gameModel.getTurnOrder()) {
-            PlayerState state = gameModel.getPlayerState(entry.nickname());
-            String color = state != null && state.getColor() != null ? state.getColor() : entry.color();
-            int food = state != null ? state.getFood() : entry.food();
-            int prestige = state != null
-                    ? state.getPrestige()
-                    : (entry.nickname().equals(myNickname) ? gameModel.getPrestige() : 0);
-            List<CardView> cards = state == null ? List.of() : state.getCollectedCards();
-            String marker = entry.nickname().equals(myNickname) ? " (you)" : "";
-            out.printf("  - %s%s | color=%s | food=%d | prestige=%d | cards=%d%n",
-                    entry.nickname(), marker, color, food, prestige, cards.size());
-            if (!cards.isEmpty()) {
-                renderCollectedCardSummary(cards);
-            }
-        }
-    }
-
-    private void renderCollectedCardSummary(List<CardView> cards) {
-        Map<String, Integer> characterCounts = new LinkedHashMap<>();
-        Map<String, Integer> buildingCounts = new LinkedHashMap<>();
-        for (CardView card : cards) {
-            if (card == null || card.name() == null) continue;
-            String kind = card.kind() == null ? "" : card.kind();
-            if ("CHARACTER".equals(kind)) {
-                characterCounts.merge(card.name(), 1, Integer::sum);
-            } else if ("BUILDING".equals(kind)) {
-                buildingCounts.merge(card.name(), 1, Integer::sum);
-            }
-        }
-        if (!characterCounts.isEmpty()) {
-            out.println("      characters: " + summarizeCounts(characterCounts));
-        }
-        if (!buildingCounts.isEmpty()) {
-            out.println("      buildings:  " + summarizeCounts(buildingCounts));
-        }
-    }
-
-    private static String summarizeCounts(Map<String, Integer> counts) {
-        return counts.entrySet().stream()
-                .map(e -> e.getKey() + " x" + e.getValue())
-                .collect(Collectors.joining(", "));
     }
 
     private static String formatTurnOrderSlotEffect(int playerCount, int oneBasedPosition) {

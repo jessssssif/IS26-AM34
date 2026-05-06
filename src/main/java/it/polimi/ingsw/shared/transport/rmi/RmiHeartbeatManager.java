@@ -1,6 +1,7 @@
 package it.polimi.ingsw.shared.transport.rmi;
 
 import it.polimi.ingsw.game.utility.ConfigLoader;
+import it.polimi.ingsw.shared.transport.HeartbeatPolicy;
 
 import java.rmi.RemoteException;
 import java.util.Map;
@@ -41,6 +42,11 @@ import java.util.function.Consumer;
         }
 
         private void startHeartbeat() {
+            if (!HeartbeatPolicy.isEnabled()) {
+                System.err.println("[Heartbeat] RMI heartbeat disabled "
+                        + "(hb.enabled=false in config.properties)");
+                return;
+            }
             scheduler.scheduleAtFixedRate(() -> {
 
                 long now = System.currentTimeMillis();

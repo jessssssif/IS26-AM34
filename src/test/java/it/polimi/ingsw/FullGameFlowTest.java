@@ -14,6 +14,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import it.polimi.ingsw.game.model.cards.CharacterCard;
+import it.polimi.ingsw.game.model.cards.buildings.ExtraTurn;
+import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.CardType;
+import it.polimi.ingsw.game.model.enums.Era;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -77,7 +85,7 @@ public class FullGameFlowTest {
 
         // Manually give ExtraTurn building to Player1 to trigger the logic
         Player p1 = players.stream().filter(pl -> pl.getNickname().equals("Player1")).findFirst().orElseThrow();
-        p1.addBuildingCard(new it.polimi.ingsw.game.model.cards.buildings.ExtraTurn(it.polimi.ingsw.game.model.enums.Era.II, it.polimi.ingsw.game.model.enums.CardType.BUILDING, it.polimi.ingsw.game.model.enums.BuildingName.EXTRA_TURN, 5));
+        p1.addBuildingCard(new ExtraTurn(Era.II, CardType.BUILDING, BuildingName.EXTRA_TURN, 5));
 
         // 2. Loop until game ends
         int maxRounds = 12; // MESOS lasts 10 rounds
@@ -152,7 +160,7 @@ public class FullGameFlowTest {
                     // We can either pick or skip. Let's try to pick if available.
                     List<Card> upper = dashboard.getUpperRowTotal();
                     Player p = players.stream().filter(pl -> pl.getNickname().equals(extraNick)).findFirst().orElseThrow();
-                    java.util.Optional<Card> toPickOpt = upper.stream().filter(c -> c.isPickable(p)).findFirst();
+                    Optional<Card> toPickOpt = upper.stream().filter(c -> c.isPickable(p)).findFirst();
                     if (toPickOpt.isPresent()) {
                         controller.handleExtraCardPick(extraNick, toPickOpt.get());
                     } else {
@@ -186,9 +194,9 @@ public class FullGameFlowTest {
 
         Player p1 = players.get(0);
 
-        it.polimi.ingsw.game.model.cards.CharacterCard cc =
-                (it.polimi.ingsw.game.model.cards.CharacterCard) dashboard.getDeque().stream()
-                .filter(it.polimi.ingsw.game.model.cards.Card::isCharacterCard)
+        CharacterCard cc =
+                (CharacterCard) dashboard.getDeque().stream()
+                .filter(Card::isCharacterCard)
                 .findFirst().orElseThrow();
 
         // Directly call listener methods to ensure coverage
@@ -204,10 +212,10 @@ public class FullGameFlowTest {
         gsc.onUpperRowRefilled(new ArrayList<>());
         gsc.onLowerRowRefilled(new ArrayList<>());
         gsc.onRefreshPickableCard(p1, new ArrayList<>(), new ArrayList<>());
-        gsc.onHuntResolved(java.util.Collections.emptyMap(), java.util.Collections.emptyMap());
+        gsc.onHuntResolved(Collections.emptyMap(), Collections.emptyMap());
         gsc.onRitualResolved(new ArrayList<>(), new ArrayList<>(), 10, 5);
-        gsc.onPaintingsResolved(java.util.Collections.emptyMap());
-        gsc.onSustentanceResolved(new java.util.HashMap<>(), new java.util.HashMap<>());
+        gsc.onPaintingsResolved(Collections.emptyMap());
+        gsc.onSustentanceResolved(new HashMap<>(), new HashMap<>());
 
         // Error cases for extra pick
         gsc.handleExtraCardPick("Player1", dashboard.getUpperRow().get(0));

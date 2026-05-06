@@ -8,24 +8,39 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class PaintingsEventTest {
     @Test
-    void belowOrEqualThresholdLosesPrestige() {
+    void zeroArtistsLosesPrestige() {
         Player p = new Player("p", Color.RED);
-        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
-
         Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
         paintings.activateEffect(List.of(p), null);
-
         assertEquals(-3, p.getPrestige());
-        assertEquals(0, p.getFood());
     }
 
     @Test
-    void aboveThresholdGainsPrestigePerArtistAndPaintingBoostFood() {
-        Player p = new Player("p", Color.BLUE);
+    void atThresholdLosesPrestige() {
+        Player p = new Player("p", Color.RED);
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
+        paintings.activateEffect(List.of(p), null);
+        assertEquals(-3, p.getPrestige());
+    }
+
+    @Test
+    void aboveThresholdGainsPrestigePerArtist() {
+        Player p = new Player("p", Color.RED);
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
+        paintings.activateEffect(List.of(p), null);
+        assertEquals(4, p.getPrestige());
+    }
+
+    @Test
+    void paintingBoostGrantsFoodOnlyAboveThreshold() {
+        Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
@@ -36,5 +51,40 @@ class PaintingsEventTest {
 
         assertEquals(6, p.getPrestige());
         assertEquals(3, p.getFood());
+    }
+
+    @Test
+    void paintingBoostDoesNotApplyWhenLosingPrestige() {
+        Player p = new Player("p", Color.RED);
+        p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingName.PAINTING_BOOST, 0));
+
+        Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
+        paintings.activateEffect(List.of(p), null);
+
+        assertEquals(-3, p.getPrestige());
+        assertEquals(0, p.getFood());
+    }
+
+    @Test
+    void multiplePlayersResolvedIndependently() {
+        Player winner = new Player("w", Color.RED);
+        Player loser  = new Player("l", Color.BLUE);
+        winner.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+        winner.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
+
+        Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
+        paintings.activateEffect(List.of(winner, loser), null);
+
+        assertEquals(4, winner.getPrestige());
+        assertEquals(-3, loser.getPrestige());
+    }
+
+    @Test
+    void paintingsFieldsPreserved() {
+        Paintings p = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 2, 5, 3);
+        assertEquals(2, p.getMaxArtists());
+        assertEquals(5, p.getPrestigeLoss());
+        assertEquals(3, p.getPrestigeGain());
     }
 }

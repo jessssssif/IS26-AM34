@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -84,8 +87,7 @@ class ConnectionLifecycleHandlerTest {
 
         verify(controller, times(1)).handleTurnEnd("alice");
         // Lobby is NOT touched in-game: the player stays in the room.
-        verify(lobbyService, never()).leaveRoom(org.mockito.ArgumentMatchers.anyString(),
-                                                org.mockito.ArgumentMatchers.any());
+        verify(lobbyService, never()).leaveRoom(anyString(), any());
     }
 
     @Test
@@ -104,7 +106,7 @@ class ConnectionLifecycleHandlerTest {
         registry.register(id, "Alice", mock(ClientEventSink.class), TransportType.TCP);
         registry.bindRoom(id, roomId);
         when(roomDirectory.getController(roomId)).thenReturn(Optional.empty());
-        org.mockito.Mockito.doThrow(new IllegalStateException("boom"))
+        doThrow(new IllegalStateException("boom"))
                 .when(lobbyService).leaveRoom("alice", roomId);
 
         // Must not throw — the close-hook caller has no client to report to.

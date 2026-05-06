@@ -45,7 +45,7 @@ public class LobbyServiceImpl implements LobbyService {
     private final ServerConnectionRegistry connectionRegistry;
     private final GameResultRepository resultRepository;
 
-    /** Backward-compatible constructor — no DB. */
+    /** Convenience constructor for setups without a persistent database. */
     public LobbyServiceImpl(
             ServerRoomDirectory roomDirectory,
             LobbyView lobbyView,

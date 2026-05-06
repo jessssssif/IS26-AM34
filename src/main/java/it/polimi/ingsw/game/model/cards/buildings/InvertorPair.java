@@ -18,10 +18,14 @@ public class InvertorPair extends BuildingCard {
 
     private final int food;
     private final Map<InventorIcon, Integer> iconCount = new EnumMap<>(InventorIcon.class);
-    private int pairCompleted = 0;
 
     public InvertorPair(Era era, CardType cardType, BuildingName name, int cost, int food) {
         super(era, cardType, name, cost);
+        this.food = food;
+    }
+
+    public InvertorPair(Era era, CardType cardType, BuildingName name, int cost, int food, int basePrestige) {
+        super(era, cardType, name, cost, basePrestige);
         this.food = food;
     }
 
@@ -50,12 +54,14 @@ public class InvertorPair extends BuildingCard {
         if (icon != null) {
             int newCount = iconCount.merge(icon, 1, Integer::sum);
             if (newCount % 2 == 0) {
-                pairCompleted++;
                 player.addFood(food);
             }
         }
     }
-
+    @Override
+    protected void addBuildingExtras(Map<String, String> extras) {
+        extras.put("foodPerPair", String.valueOf(food));
+    }
     public int getFood() {
         return food;
     }

@@ -1,10 +1,13 @@
 package it.polimi.ingsw.game.model.cards;
 
-
-import java.io.Serial;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
+import it.polimi.ingsw.shared.match.view.CardView;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.util.LinkedHashMap;
 
 /**
  * Base class for all cards in the game.
@@ -15,9 +18,8 @@ import it.polimi.ingsw.game.model.enums.Era;
  * Effects are activated either immediately on pick ({@link #activateOnPickEffect})
  * or deferred to event resolution / end of game.
  */
-public abstract class Card implements java.io.Serializable {
+public abstract class Card implements Serializable {
     @Serial
-
     private static final long serialVersionUID = 1L;
 
     private final Era era;
@@ -29,11 +31,13 @@ public abstract class Card implements java.io.Serializable {
     }
 
     /**
-     * Returns whether this card can currently be picked by {@code player}.* <ul>
+     * Returns whether this card can currently be picked by {@code player}.
+     * <ul>
      *   <li>{@link CharacterCard}: always {@code true}</li>
      *   <li>{@link BuildingCard}: {@code true} iff the player can afford it (food >= effective cost)</li>
      *   <li>{@link EventCard}: always {@code false}</li>
-     * </ul>* <b>Must not throw.</b> Called proactively to build pickable-state JSON
+     * </ul>
+     * <b>Must not throw.</b> Called proactively to build pickable-state JSON
      * sent to clients after every pick and after every dashboard refresh.
      */
     public abstract boolean isPickable(Player player);
@@ -45,12 +49,14 @@ public abstract class Card implements java.io.Serializable {
      * Implementations with no immediate effect should be a no-op.
      * Note: the player already has its {@link it.polimi.ingsw.game.controller.listener.PlayerListener}
      * wired directly, so any resource changes made here (via player.addFood etc.)
-     * will automatically notify the listener.* @param player the player who picked the card
+     * will automatically notify the listener.
+     *
+     * @param player the player who picked the card
      */
-
     public void activateOnPickEffect(Player player) {
         // no-op by default
     }
+
     /**
      * Returns the food discount this card provides on building purchases.
      * Default is {@code 0}; overridden by Constructors.
@@ -64,19 +70,19 @@ public abstract class Card implements java.io.Serializable {
     public boolean isEventCard() { return false; }
 
     /**
-     * Builds a {@link it.polimi.ingsw.shared.match.view.CardView}
-     * snapshot of this card. Each subclass knows the right shape of
-     * its own view (kind, name, per-kind extras), so the conversion
-     * goes through normal polymorphic dispatch — no
-     * {@code instanceof}, no central switch on the type. Default
-     * implementation returns an {@code "UNKNOWN"}-kind view: any
-     * subclass that wants to be visible on the client must override.
+     * Builds a {@link CardView} snapshot of this card. Each subclass
+     * knows the right shape of its own view (kind, name, per-kind
+     * extras), so the conversion goes through normal polymorphic
+     * dispatch — no {@code instanceof}, no central switch on the
+     * type. Default implementation returns an {@code "UNKNOWN"}-kind
+     * view: any subclass that wants to be visible on the client must
+     * override.
      */
-    public it.polimi.ingsw.shared.match.view.CardView toCardView() {
-        String era = this.era == null ? null : this.era.name();
-        return new it.polimi.ingsw.shared.match.view.CardView(
-                toString(), "UNKNOWN", era, null, null,
-                new java.util.LinkedHashMap<>());
+    public CardView toCardView() {
+        String eraName = this.era == null ? null : this.era.name();
+        return new CardView(
+                toString(), "UNKNOWN", eraName, null, null,
+                new LinkedHashMap<>());
     }
 
     public CardType getCardType() {

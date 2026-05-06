@@ -68,7 +68,7 @@ class PlayerControllerPickCardTest {
     void characterCardIsAddedToPlayerAndRemovedFromRow() throws Exception {
         Card hunter = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         Dashboard d = emptyDashboard();
-        d.getUpperRow().add(hunter);
+        d.placeOnUpperRow(hunter);
         PlayerController c = new PlayerController(d);
 
         c.pickCard(player, hunter, true);
@@ -110,7 +110,7 @@ class PlayerControllerPickCardTest {
     void eventCardThrowsUnsupportedType() {
         Card event = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);
         Dashboard d = emptyDashboard();
-        d.getUpperRow().add(event);
+        d.placeOnUpperRow(event);
         PlayerController c = new PlayerController(d);
 
         CardPickException ex = assertThrows(CardPickException.class,

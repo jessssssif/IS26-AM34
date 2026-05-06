@@ -6,6 +6,10 @@ import it.polimi.ingsw.game.controller.listener.DashBoardListener;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
+import it.polimi.ingsw.shared.match.view.CardView;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 
 import java.util.List;
 
@@ -66,10 +70,20 @@ public abstract class EventCard extends Card {
      * only, applied at end-of-round resolution.
      */
     @Override
-    public it.polimi.ingsw.shared.match.view.CardView toCardView() {
+    public final CardView toCardView() {
+        Map<String, String> extras = new LinkedHashMap<>();
+        addEventExtras(extras);
         String era = getEra() == null ? null : getEra().name();
-        return new it.polimi.ingsw.shared.match.view.CardView(
-                eventCardType.name(), "EVENT", era, null, null,
-                new java.util.LinkedHashMap<>());
+        return new CardView(
+                eventCardType.name(), "EVENT", era, null, null, extras);
+    }
+
+    /**
+     * Hook for event subtypes to expose their per-Era values
+     * (Sustentance.pointLostPerCharacter, Hunt.prestige, Ritual gain/lose, etc.).
+     * Default no-op.
+     */
+    protected void addEventExtras(Map<String, String> extras) {
+        // generic event: no extras
     }
 }

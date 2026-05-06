@@ -2,14 +2,12 @@ package it.polimi.ingsw.game.model.cards.events;
 
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.controller.listener.DashBoardListener;
-import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.cards.EventCard;
 
 import it.polimi.ingsw.game.model.cards.character.Hunter;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
-import it.polimi.ingsw.game.utility.ConfigLoader;
 
 import java.util.HashMap;
 import java.util.List;
@@ -17,7 +15,7 @@ import java.util.Map;
 
 /**
  * Hunt event card.
- *
+ * <p>
  * For each player: food += hunters × foodPerHunter (+ building bonuses),
  * prestige += hunters × ppPerHunter (+ building bonuses).
  * Building bonuses from {@link it.polimi.ingsw.game.model.cards.buildings.HuntBoost} are
@@ -59,5 +57,9 @@ public class Hunt extends EventCard {
         if (listener != null) {
             listener.onHuntResolved(foodGained, prestigeGained);
         }
+    }
+    @Override
+    protected void addEventExtras(Map<String, String> extras) {
+        extras.put("prestigePerHunter", String.valueOf(prestige));
     }
 }

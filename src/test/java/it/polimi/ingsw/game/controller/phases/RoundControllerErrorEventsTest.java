@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -58,16 +59,16 @@ public class RoundControllerErrorEventsTest {
         dashboard.initializeTurnOrderTile(players);
         
         // Ensure rows have character cards for mandatory pick tests
-        dashboard.getUpperRow().clear();
-        dashboard.getLowerRow().clear();
-        dashboard.getUpperRow().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        dashboard.getLowerRow().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        dashboard.clearUpperRow();
+        dashboard.clearLowerRow();
+        dashboard.placeOnUpperRow(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        dashboard.placeOnLowerRow(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
         eventHandler = new MockEventHandler();
         roundController = new RoundController(players, dashboard, () -> {}, eventHandler);
     }
 
-    private OfferCard findOfferTile(java.util.function.Predicate<OfferCard> predicate) {
+    private OfferCard findOfferTile(Predicate<OfferCard> predicate) {
         return dashboard.getOfferTrace().getOfferCards().stream()
                 .filter(predicate)
                 .findFirst()

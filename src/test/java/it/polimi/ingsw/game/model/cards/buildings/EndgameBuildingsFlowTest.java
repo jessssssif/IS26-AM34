@@ -44,7 +44,7 @@ class EndgameBuildingsFlowTest {
 
         player.addBuildingCard(new EndingBoost(Era.I, CardType.BUILDING, BuildingName.ENDING_BOOST, 0));
         player.addBuildingCard(new EndingCharacters(Era.I, CardType.BUILDING, BuildingName.ENDING_CHARACTERS, 0,
-                2, CharacterCard::isHunter));
+                2, CharacterCard::isHunter, "HUNTER"));
         player.addBuildingCard(new SetEndingPoints(Era.I, CardType.BUILDING, BuildingName.SET_ENDING_POINTS, 0));
 
         int total = player.calculateEndGamePrestige();

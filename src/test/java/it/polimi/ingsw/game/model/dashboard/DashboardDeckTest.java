@@ -5,7 +5,7 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
-import it.polimi.ingsw.game.model.cards.buildings.DiscoutSustentance;
+import it.polimi.ingsw.game.model.cards.buildings.DiscountSustentance;
 import it.polimi.ingsw.game.model.cards.buildings.HuntBoost;
 import it.polimi.ingsw.game.model.cards.buildings.PaintingBoost;
 import it.polimi.ingsw.game.model.cards.buildings.RitualShield;
@@ -72,7 +72,7 @@ class DashboardDeckTest {
     @Test
     void isDeckEmptyFalseWhenCardsPresent() {
         Dashboard d = emptyDashboard();
-        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
         assertFalse(d.isDeckEmpty());
     }
 // ── setDecks ────────────────────────────────────────────────────────
@@ -130,7 +130,7 @@ class DashboardDeckTest {
         d.setListener(listener);
 
         // --- Creo deck per ogni Era ---
-            BuildingCard b1 = new DiscoutSustentance(Era.I,CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 3, character -> character.getCharacterType() == CharacterType.INVENTOR);
+            BuildingCard b1 = new DiscountSustentance(Era.I,CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 3, character -> character.getCharacterType() == CharacterType.INVENTOR);
             BuildingCard b2 = new HuntBoost(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 2);
             BuildingCard b3 = new RitualShield(Era.II, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
             BuildingCard b4 = new PaintingBoost(Era.III, CardType.BUILDING, BuildingName.PAINTING_BOOST, 2);
@@ -174,7 +174,7 @@ class DashboardDeckTest {
         d.setListener(listener);
 
         for (int i = 0; i < 10; i++)
-            d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+            d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
 
         d.refillLowerRow(2); // should draw 2+1=3 cards
         assertEquals(3, d.getLowerRow().size());
@@ -193,9 +193,9 @@ class DashboardDeckTest {
         DashBoardListener listener = mock(DashBoardListener.class);
         d.setListener(listener);
 
-        d.getDeque().add(new Hunt(Era.I, CardType.EVENT,EventCardType.HUNT, 1)); // event
-        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
-        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunt(Era.I, CardType.EVENT,EventCardType.HUNT, 1)); // event
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
 
         d.refillLowerRow(1); // needs 2 cards in lower
         assertEquals(2, d.getLowerRow().size()); // 2 characters in lower
@@ -218,7 +218,7 @@ class DashboardDeckTest {
         DashBoardListener listener = mock(DashBoardListener.class);
         d.setListener(listener);
 
-        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
         d.refillLowerRow(5); // needs 6 cards but only 1 available
         assertEquals(1, d.getLowerRow().size());
 
@@ -239,7 +239,7 @@ class DashboardDeckTest {
         d.setListener(listener);
 
         for (int i = 0; i < 10; i++)
-            d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+            d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
 
         d.refillUpperRow(2); // should draw 2+4=6 cards
         assertEquals(6, d.getUpperRow().size());
@@ -260,9 +260,9 @@ class DashboardDeckTest {
         DashBoardListener listener = mock(DashBoardListener.class);
         d.setListener(listener);
 
-        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.PICKER, 3, false));
-        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 3, false));
-        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 3, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.PICKER, 3, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 3, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 3, false));
 
 
         // numPlayers = 3 → target would be 7 cards, but deck has only 3
@@ -302,7 +302,7 @@ class DashboardDeckTest {
 
         // Add 5 cards to deck
         for (int i = 0; i < 5; i++) {
-            d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+            d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         }
 
         d.refillUpperRow(2); // numPlayers=2 → max total 6 cards
@@ -311,7 +311,7 @@ class DashboardDeckTest {
         assertEquals(6, d.getUpperRow().size(), "Upper row capped at numPlayers+4 / Riga superiore limitata a numPlayers+4");
 
         // Ensure events remain
-        assertTrue(d.getUpperRow().stream().filter(Card::isEventCard).count() == 2, "Existing events preserved / Eventi esistenti preservati");
+        assertEquals(2, d.getUpperRow().stream().filter(Card::isEventCard).count(), "Existing events preserved / Eventi esistenti preservati");
 
         verify(listener, times(1)).onUpperRowRefilled(anyList());
     }
@@ -326,9 +326,9 @@ class DashboardDeckTest {
     void refillUpperRowPlacesEventsFirst() {
         Dashboard d = emptyDashboard();
 
-        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
-        d.getDeque().add(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1));
-        d.getDeque().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
 
         d.refillUpperRow(0); // needs 0+4=4 cards — only 3 available
         assertEquals(3, d.getUpperRow().size());
@@ -351,7 +351,7 @@ class DashboardDeckTest {
 
 
         Card card = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
-        d.getUpperRow().add(card);
+        d.placeOnUpperRow(card);
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
@@ -375,7 +375,7 @@ class DashboardDeckTest {
         d.setListener(listener);
 
         Card card = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
-        d.getDeque().add(card);
+        d.addToDeque(card);
         d.refillLowerRow(0); // draws 1 card
 
         Player p = new Player("p", Color.RED);
@@ -462,8 +462,8 @@ class DashboardDeckTest {
     @Test
     void currentEraBasedOnHighestEraCardInUpperRow() {
         Dashboard d = emptyDashboard();
-        d.getUpperRow().add(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
-        d.getUpperRow().add(new Hunter(Era.II, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.placeOnUpperRow(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.placeOnUpperRow(new Hunter(Era.II, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
         assertEquals(Era.II, d.getCurrentEra());
     }
 
@@ -490,8 +490,8 @@ class DashboardDeckTest {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
         d.setListener(listener);
-        d.getLowerRow().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        d.getLowerRow().add(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1));
+        d.placeOnLowerRow(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        d.placeOnLowerRow(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1));
 
         d.discardLowerRow();
 
@@ -529,7 +529,7 @@ class DashboardDeckTest {
      */
 
     @Test
-    void moveUpperToLowerMovesCharactersLeavingBuildingsInPlace() {
+    void moveUpperToLowerMovesOnlyCharacters() {
         BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 3);
         Card character = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
 

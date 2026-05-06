@@ -32,7 +32,7 @@ import static org.mockito.Mockito.mock;
  *
  * Test Methods :
  * {@link #sameTypeEventsResolveByEraAndSustentanceAlwaysLast()}:
- * {@link #finalRoundOrderingAcrossUpperAndLowerStillKeepsSustentanceLast()}:
+ * {@link #sustentanceStaysLastInFinalRound()}:
  *
  */
 
@@ -88,7 +88,7 @@ class EventOrderingTest {
 
 
     @Test
-    void finalRoundOrderingAcrossUpperAndLowerStillKeepsSustentanceLast() {
+    void sustentanceStaysLastInFinalRound() {
         TrackingEvent huntII = new TrackingEvent(Era.II, EventCardType.HUNT, 2);
         TrackingEvent huntI  = new TrackingEvent(Era.I,  EventCardType.HUNT, 1);
         TrackingSustenance sustI = new TrackingSustenance(Era.I, 3);
@@ -133,7 +133,7 @@ class EventOrderingTest {
 
         @Override
         public void activateEffect(List<Player> players,
-                                   it.polimi.ingsw.game.controller.listener.DashBoardListener listener) {
+                                   DashBoardListener listener) {
             sink.add("HUNT-" + (tag == 1 ? "I" : "II"));
         }
     }
@@ -151,7 +151,7 @@ class EventOrderingTest {
 
         @Override
         public void activateEffect(List<Player> players,
-                                   it.polimi.ingsw.game.controller.listener.DashBoardListener listener) {
+                                   DashBoardListener listener) {
             sink.add("SUST-" + (tag == 3 ? "I" : "X"));
         }
     }

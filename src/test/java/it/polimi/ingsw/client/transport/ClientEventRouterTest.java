@@ -15,6 +15,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.ArrayList;
 
 class ClientEventRouterTest {
 
@@ -109,7 +110,7 @@ class ClientEventRouterTest {
     }
 
     private static final class CapturingView implements ClientView {
-        private final java.util.ArrayList<String> errors = new java.util.ArrayList<>();
+        private final ArrayList<String> errors = new ArrayList<>();
 
         @Override
         public void renderLobby(ClientLobbyModel lobbyModel) {

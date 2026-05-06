@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.Map;
 
 class ServerConnectionRegistryTest {
 
@@ -42,7 +43,7 @@ class ServerConnectionRegistryTest {
         assertTrue(registry.getSinkInRoom("Alice", roomId).isPresent());
         assertTrue(registry.getSinkInRoom("Bob", roomId).isEmpty());
 
-        NetworkEvent event = new NetworkEvent("PING", "Alice", roomId, java.util.Map.of());
+        NetworkEvent event = new NetworkEvent("PING", "Alice", roomId, Map.of());
         registry.getRoomSinks(roomId).forEach(sink -> sink.pushEvent(event));
 
         assertEquals(1, pushedA.get());

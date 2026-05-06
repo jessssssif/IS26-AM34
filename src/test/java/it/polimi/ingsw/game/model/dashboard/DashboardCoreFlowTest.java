@@ -59,13 +59,13 @@ class DashboardCoreFlowTest {
             @Override
             public boolean isPickable(Player p) { return false; }
         };
-        dashboard.getUpperRow().addAll(List.of(upper1, upper2, upper3));
+        dashboard.placeOnUpperRow(upper1, upper2, upper3);
 
         Card lower1 = new Inventor(Era.III, CardType.CHARACTER, CharacterType.INVENTOR, 3, InventorIcon.BOAT);
         Card lower2 = new Inventor(Era.II, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT) {
             @Override public boolean isPickable(Player p) { return false; }
         };
-        dashboard.getLowerRow().addAll(List.of(lower1, lower2));
+        dashboard.placeOnLowerRow(lower1, lower2);
 
         // ── Caso 1: picks = 2 upper, 1 lower ──
         dashboard.refreshPickableCards(p, 2, 1);
@@ -111,7 +111,7 @@ class DashboardCoreFlowTest {
         p.setColor(Color.RED);
 
         Card upperCharacter = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
-        dashboard.getUpperRow().add(upperCharacter);
+        dashboard.placeOnUpperRow(upperCharacter);
 
         assertTrue(dashboard.getUpperRowTotal().contains(upperCharacter));
         assertTrue(dashboard.getLowerRowTotal().isEmpty());

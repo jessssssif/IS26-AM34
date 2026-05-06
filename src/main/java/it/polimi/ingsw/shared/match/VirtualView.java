@@ -160,6 +160,25 @@ public interface VirtualView {
      */
     void notifySustentanceResolved(List<SustentanceResultView> results);
 
+    /**
+     * The recipient is granted an Extra Turn (from an {@code ExtraTurn}
+     * building they own): they may pick 1 additional Character or Building
+     * card from the upper row, paying any cost normally, or skip.
+     * Triggered after every totem has been returned to the turn-order tile,
+     * before round-end events resolve.
+     */
+    void notifyExtraTurnAction(String recipientNickname);
+
+    /** The recipient declined their Extra Turn opportunity. */
+    void notifyExtraTurnSkipped(String recipientNickname);
+
+    /**
+     * The recipient's normal turn has finished. Sent after the player has
+     * placed their totem and any on-pick effects have been resolved, so
+     * the client can clear interaction state and wait for the next prompt.
+     */
+    void notifyTurnEnded(String recipientNickname);
+
     void notifyGameEnded(List<EndGameScoreView> scores);
 
     void notifyPlayerDisconnected(String nickname);

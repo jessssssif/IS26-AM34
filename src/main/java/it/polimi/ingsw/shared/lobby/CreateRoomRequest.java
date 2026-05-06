@@ -1,5 +1,7 @@
 package it.polimi.ingsw.shared.lobby;
 
+import java.io.Serializable;
+
 import java.io.Serial;
 
 /**
@@ -10,7 +12,7 @@ import java.io.Serial;
 public record CreateRoomRequest(
         String ownerNickname,
         int targetPlayers
-) implements java.io.Serializable {
+) implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 }

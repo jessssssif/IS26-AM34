@@ -21,7 +21,7 @@ class BuildingOwnershipEffectTest {
     // ── HuntBoost ────────────────────────────────────────────────────────────
 
     @Test
-    void huntBoostGrantsExtraFoodAndPrestigePerHunterDuringHunt() {
+    void huntBoostGrantsExtraPerHunter() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
@@ -38,7 +38,7 @@ class BuildingOwnershipEffectTest {
     // ── PaintingBoost ─────────────────────────────────────────────────────────
 
     @Test
-    void paintingBoostGrantsFoodPerArtistWhenWinningPaintings() {
+    void paintingBoostGrantsFoodOnPaintingsWin() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
@@ -109,16 +109,16 @@ class BuildingOwnershipEffectTest {
         assertEquals(-2, plain.getPrestige());
     }
 
-    // ── DiscoutSustentance ───────────────────────────────────────────────────
+    // ── DiscountSustentance ───────────────────────────────────────────────────
 
     @Test
-    void discoutSustentanceReducesFoodCostByOnePerTargetCharacter() {
+    void discountSustentanceReducesCostPerTarget() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         // 3 characters; 2 artists → discount = 2 → net cost = 1 food
-        p.addBuildingCard(new DiscoutSustentance(Era.I, CardType.BUILDING,
+        p.addBuildingCard(new DiscountSustentance(Era.I, CardType.BUILDING,
                 BuildingName.DISCOUNT_SUSTENTANCE, 0, CharacterCard::isArtist));
         // p has 0 food: 1 still unfed
 
@@ -131,7 +131,7 @@ class BuildingOwnershipEffectTest {
     // ── InvertorPair ────────────────────────────────────────────────────────
 
     @Test
-    void invertorPairGrantsFoodWhenMatchingIconPairCompleted() {
+    void invertorPairGrantsFoodOnMatchingPair() {
         Player p = new Player("p", Color.RED);
         p.addBuildingCard(new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
 
@@ -183,13 +183,13 @@ class BuildingOwnershipEffectTest {
     // ── EndingCharacters ────────────────────────────────────────────────────
 
     @Test
-    void endingCharactersScoresPPPerMatchingCharacterTypeAtEndGame() {
+    void endingCharactersScoresPerMatchingType() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addBuildingCard(new EndingCharacters(Era.I, CardType.BUILDING,
-                BuildingName.ENDING_CHARACTERS, 0, 2, CharacterCard::isHunter));
+                BuildingName.ENDING_CHARACTERS, 0, 2, CharacterCard::isHunter, "HUNTER"));
 
         // 3 hunters × 2 PP each = 6 PP from EndingCharacters
         assertEquals(6, p.calculateEndGamePrestige());

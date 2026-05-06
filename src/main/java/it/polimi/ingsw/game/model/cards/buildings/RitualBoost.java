@@ -17,6 +17,10 @@ public class RitualBoost extends BuildingCard {
         super(era, cardType, name, cost);
     }
 
+    public RitualBoost(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
+        super(era, cardType, name, cost, basePrestige);
+    }
+
     @Override
     public int applyRitualBoost(int prestige, boolean singleWinner){
         return singleWinner ? prestige * 2 : prestige;

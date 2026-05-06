@@ -6,8 +6,15 @@ import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
 import org.junit.jupiter.api.Test;
+import it.polimi.ingsw.game.controller.listener.DashBoardListener;
+import it.polimi.ingsw.game.model.cards.events.Hunt;
+import it.polimi.ingsw.game.model.cards.events.Paintings;
+import it.polimi.ingsw.game.model.cards.events.Ritual;
+import it.polimi.ingsw.game.model.cards.events.Sustentance;
+import it.polimi.ingsw.game.model.enums.Color;
+
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -42,7 +49,7 @@ public class BaseCardTest {
 
     @Test
     public void testPaintingsGetters() {
-        it.polimi.ingsw.game.model.cards.events.Paintings p = new it.polimi.ingsw.game.model.cards.events.Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
+        Paintings p = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
         assertEquals(1, p.getMaxArtists());
         assertEquals(3, p.getPrestigeLoss());
         assertEquals(2, p.getPrestigeGain());
@@ -50,20 +57,20 @@ public class BaseCardTest {
 
     @Test
     public void testSustentanceGetters() {
-        it.polimi.ingsw.game.model.cards.events.Sustentance s = new it.polimi.ingsw.game.model.cards.events.Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 2);
+        Sustentance s = new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 2);
         assertEquals(2, s.getPointLostPerCharacter());
         assertEquals(101, s.getPriority());
     }
 
     @Test
     public void testHuntGetters() {
-        it.polimi.ingsw.game.model.cards.events.Hunt h = new it.polimi.ingsw.game.model.cards.events.Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 2);
+        Hunt h = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 2);
         assertEquals(2, h.getPrestige());
     }
 
     @Test
     public void testRitualGetters() {
-        it.polimi.ingsw.game.model.cards.events.Ritual r = new it.polimi.ingsw.game.model.cards.events.Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 10, 5);
+        Ritual r = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 10, 5);
         assertEquals(10, r.getGainPrestige());
         assertEquals(5, r.getLosePrestige());
     }
@@ -82,14 +89,14 @@ public class BaseCardTest {
         assertEquals(CardType.EVENT, card.getCardType());
         assertEquals(Era.I, card.getEra());
         
-        card.activateOnPickEffect(new Player("test", it.polimi.ingsw.game.model.enums.Color.RED)); // no-op
+        card.activateOnPickEffect(new Player("test", Color.RED)); // no-op
     }
 
     @Test
     public void testBaseEventCard() {
         EventCard ec = new EventCard(Era.I, CardType.EVENT, EventCardType.HUNT) {
             @Override
-            public void activateEffect(java.util.List<Player> players, it.polimi.ingsw.game.controller.listener.DashBoardListener listener) {}
+            public void activateEffect(List<Player> players, DashBoardListener listener) {}
         };
         
         assertEquals(EventCardType.HUNT, ec.getEventCardType());

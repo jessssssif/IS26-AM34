@@ -21,6 +21,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.Comparator;
+import java.util.HashMap;
 
 /**
  * CLI-only adapter from raw input strings to controller calls.
@@ -321,7 +323,7 @@ public class CliCommandRouter {
             return;
         }
         info.onInfo(label + " row:");
-        Map<String, Integer> remaining = new java.util.HashMap<>();
+        Map<String, Integer> remaining = new HashMap<>();
         for (CardView c : pickable) {
             String key = c == null ? "" : c.name() + "|" + c.kind();
             remaining.merge(key, 1, Integer::sum);
@@ -346,7 +348,7 @@ public class CliCommandRouter {
         }
         info.onInfo("Offer track tiles:");
         for (OfferTileView t : tiles.stream()
-                .sorted(java.util.Comparator.comparingInt(OfferTileView::letterOrder))
+                .sorted(Comparator.comparingInt(OfferTileView::letterOrder))
                 .toList()) {
             String label = t.letterLabel() == null ? String.valueOf(t.letterOrder()) : t.letterLabel();
             String status = t.free()

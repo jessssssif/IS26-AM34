@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import it.polimi.ingsw.shared.lobby.LobbyView;
 
 /**
  * TCP transport for {@link ServerTransport}.
@@ -45,7 +46,7 @@ public class TcpServerTransport implements ServerTransport {
     private final ServerRequestDispatcher dispatcher;
     private final TcpMessageCodec codec;
     private final ConnectionLifecycleHandler lifecycle;
-    private final it.polimi.ingsw.shared.lobby.LobbyView lobbyView;
+    private final LobbyView lobbyView;
 
     private final Map<ConnectionId, TcpClientSession> sessions = new ConcurrentHashMap<>();
     private final AtomicLong connectionCounter = new AtomicLong(0);
@@ -59,7 +60,7 @@ public class TcpServerTransport implements ServerTransport {
             ServerRequestDispatcher dispatcher,
             TcpMessageCodec codec,
             ConnectionLifecycleHandler lifecycle,
-            it.polimi.ingsw.shared.lobby.LobbyView lobbyView
+            LobbyView lobbyView
     ) {
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry);
         this.dispatcher = Objects.requireNonNull(dispatcher);

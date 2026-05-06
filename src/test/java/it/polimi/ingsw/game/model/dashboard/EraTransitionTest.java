@@ -55,7 +55,7 @@ class EraTransitionTest {
      */
 
     @Test
-    void eraIToIIMovesUpperBuildingsToLowerAndPlacesEraIIBuildings() {
+    void eraIIPromotionMovesBuildingsAndPlacesNew() {
         BuildingCard eraIBuilding  = building(Era.I);
         BuildingCard eraIIBuilding = building(Era.II);
 
@@ -71,7 +71,7 @@ class EraTransitionTest {
         d.setListener(listener);
 
         // Simulate an Era II character appearing in the upper row
-        d.getUpperRow().add(new Hunter(Era.II, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        d.placeOnUpperRow(new Hunter(Era.II, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
         d.checkAndHandleNewEra();
 
@@ -103,7 +103,7 @@ class EraTransitionTest {
         d.setListener(listener);
 
         // Only Era I cards in upper row
-        d.getUpperRow().add(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        d.placeOnUpperRow(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.checkAndHandleNewEra();
 
         // No transition: Era I building stays in upper
@@ -136,7 +136,7 @@ class EraTransitionTest {
         DashBoardListener listener = mock(DashBoardListener.class);
         d.setListener(listener);
 
-        d.getUpperRow().add(new Hunter(Era.II, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        d.placeOnUpperRow(new Hunter(Era.II, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.checkAndHandleNewEra(); // first call → transitions to Era II
         d.checkAndHandleNewEra(); // second call → must NOT re-run
 
@@ -160,7 +160,7 @@ class EraTransitionTest {
      */
 
     @Test
-    void eraIIToIIIDiscardsPreviousLowerBuildingsAndPromodesEraIIThenPlacesEraIII() {
+    void eraIIIPromotionDiscardsAndPlacesNew() {
         BuildingCard eraIBuilding   = building(Era.I);  // Era I building left in lower (unsold)
         BuildingCard eraIIBuilding  = building(Era.II); // Era II building currently in upper
         BuildingCard eraIIIBuilding = building(Era.III);
@@ -176,7 +176,7 @@ class EraTransitionTest {
         DashBoardListener listener = mock(DashBoardListener.class);
         d.setListener(listener);
 
-        d.getUpperRow().add(new Hunter(Era.III, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        d.placeOnUpperRow(new Hunter(Era.III, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.checkAndHandleNewEra();
 
         // Regolamento: "Scartate le carte Edificio eventualmente presenti nella fila inferiore"

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import it.polimi.ingsw.game.controller.listener.DashBoardListener;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -87,7 +88,7 @@ class DashboardFinalRoundEventsTest {
 
         @Override
         public void activateEffect(List<Player> players,
-                                   it.polimi.ingsw.game.controller.listener.DashBoardListener listener) {
+                                   DashBoardListener listener) {
             activations.incrementAndGet();
         }
     }

@@ -18,10 +18,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import it.polimi.ingsw.shared.protocol.Action;
 
 /**
  * Tests for {@link ServerRequestDispatcher} focused on protocol-level
@@ -161,13 +163,13 @@ class ServerRequestDispatcherTest {
     @Test
     void wireValuesMatchEnumNames() {
         // Sanity: every enum constant must round-trip through its wire form.
-        for (var action : it.polimi.ingsw.shared.protocol.Action.values()) {
+        for (var action : Action.values()) {
             assertEquals(action,
-                    it.polimi.ingsw.shared.protocol.Action.fromWire(action.wire()).orElseThrow());
+                    Action.fromWire(action.wire()).orElseThrow());
         }
     }
 
     private static boolean anyBool() {
-        return org.mockito.ArgumentMatchers.anyBoolean();
+        return anyBoolean();
     }
 }

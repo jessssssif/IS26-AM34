@@ -2,30 +2,54 @@ package it.polimi.ingsw.game.model.cards;
 
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.enums.BuildingName;
-
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
+import it.polimi.ingsw.shared.match.view.CardView;
 
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
- * Base class for all Building cards. A BuildingCard has a food cost
- * and may provide various effects: passive discounts, event bonuses,
- * or end-game prestige.
+ * Base class for all Building cards. A BuildingCard has a food cost,
+ * a printed end-game prestige value (the laurel-wreath number on the
+ * card, may be {@code 0}), and may provide various effects: passive
+ * discounts, event bonuses, or end-game prestige multipliers.
+ *
+ * <p>Per the rulebook (page 7, "Fine della partita"):
+ * <em>"PP degli Edifici nella vostra tribù (i PP stampati sulle carte,
+ * più i PP derivanti dagli eventuali effetti di fine partita)"</em> —
+ * end-game scoring sums the {@link #getBasePrestige() printed PP} and
+ * the contribution from the per-subclass effect.
  */
 public class BuildingCard extends Card {
 
     private final BuildingName name;
     private final int cost;
+    /**
+     * Prestige stamped on the card (laurel wreath). Universal to every
+     * Building, defaults to {@code 0} when nothing is printed.
+     */
+    private final int basePrestige;
 
-    public BuildingCard(Era era, CardType cardType, BuildingName name, int cost) {
+    public BuildingCard(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
         super(era, cardType);
         this.name = name;
         this.cost = cost;
+        this.basePrestige = basePrestige;
+    }
+
+    /**
+     * Convenience constructor for buildings with no printed PP. Equivalent
+     * to {@code new BuildingCard(era, cardType, name, cost, 0)}.
+     */
+    public BuildingCard(Era era, CardType cardType, BuildingName name, int cost) {
+        this(era, cardType, name, cost, 0);
     }
 
     @Override
     public boolean isBuildingCard() { return true; }
+
     /**
      * Returns {@code true} iff the player can afford this building
      * after applying all Constructor discounts.
@@ -53,19 +77,26 @@ public class BuildingCard extends Card {
     public void onCharacterAdded(Player player, CharacterCard card) {
         // no-op by default
     }
+
     /** Called by {@link Player#addBuildingCard} when this building is acquired. */
     public void onBuildingAdded(Player player) {
         // default: nessuna reazione
     }
+
     // ── End-game prestige ────────────────────────────────────────────────────
 
     /**
-     * Calculates the end-game prestige contribution of this building for the given player.
-     * Default is {@code 0}; override in subclasses that award end-game PP.
+     * Returns this building's contribution to the player's end-game
+     * prestige. The base implementation returns the printed
+     * {@link #getBasePrestige() basePrestige}; subclasses with an
+     * end-game effect (Ending6Character, EndingCharacters, EndingBoost,
+     * …) MUST override and add their effect to
+     * {@code super.calculateEndGamePrestige(player)}.
      */
     public int calculateEndGamePrestige(Player player) {
-        return 0;
+        return basePrestige;
     }
+
     // ── Runtime building-effect hooks (queried by event cards / Dashboard) ──
 
     /** Extra food per Hunter during Hunt. Default: {@code 0}. Overridden by HuntBoost. */
@@ -89,13 +120,14 @@ public class BuildingCard extends Card {
     public int getPaintingFoodPerArtist() { return 0; }
 
     /**
-     * Sustentance food discount per character of the given type. Default: {@code null}.
-     * Overridden by DiscoutSustentance.
+     * Sustentance food discount per character of the given type. Default: {@code 0}.
+     * Overridden by DiscountSustentance.
      */
     public int getSustentanceDiscount(Collection<CharacterCard> cards) { return 0; }
 
     /** Extra food when totem lands on a bonus slot. Default: {@code 0}. Overridden by TotemBonus. */
     public int getTotemBonusExtraFood() { return 0; }
+
     public void extraPickCard(Player player, ExtraPickCallback callback) {
         // default: no post-resolution effect
     }
@@ -105,21 +137,44 @@ public class BuildingCard extends Card {
     public BuildingName getName() {
         return name;
     }
+
     public int getCost() { return cost; }
+
+    public int getBasePrestige() { return basePrestige; }
+
     @Override
     public String toString() { return name.name(); }
 
     /**
-     * Buildings expose their cost as the only kind-specific extra.
-     * No top-level food/prestige: the building's effects are
-     * deferred to event resolution / end of game.
+     * Buildings expose {@code cost} and (if non-zero) the printed
+     * {@code basePrestige} as common extras. Subclasses contribute
+     * effect-specific entries through the {@link #addBuildingExtras}
+     * hook (e.g. Set6Characters adds {@code foodPerSet}, EndingCharacters
+     * adds {@code prestigePerCharacter} + {@code targetType}).
+     * Top-level food/prestige are intentionally {@code null}: every
+     * Building number is per-condition (cost, per-set food, per-character
+     * PP, …) rather than a single canonical value of either.
      */
     @Override
-    public it.polimi.ingsw.shared.match.view.CardView toCardView() {
-        java.util.Map<String, String> extras = new java.util.LinkedHashMap<>();
+    public final CardView toCardView() {
+        Map<String, String> extras = new LinkedHashMap<>();
         extras.put("cost", String.valueOf(cost));
+        if (basePrestige > 0) {
+            extras.put("basePrestige", String.valueOf(basePrestige));
+        }
+        addBuildingExtras(extras);
         String era = getEra() == null ? null : getEra().name();
-        return new it.polimi.ingsw.shared.match.view.CardView(
+        return new CardView(
                 name.name(), "BUILDING", era, null, null, extras);
+    }
+
+    /**
+     * Hook for buildings that carry payload beyond {@code cost} and
+     * {@code basePrestige} (e.g. Set6Characters.food,
+     * EndingCharacters.prestigePerCharacter + targetType).
+     * Default no-op.
+     */
+    protected void addBuildingExtras(Map<String, String> extras) {
+        // generic building: only cost (and basePrestige if > 0) are exposed
     }
 }

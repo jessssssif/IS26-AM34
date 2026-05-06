@@ -6,7 +6,6 @@ import it.polimi.ingsw.game.controller.phases.PreparationController;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.Card;
-import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.cards.EventCard;
 import it.polimi.ingsw.game.model.cards.buildings.HuntBoost;
 import it.polimi.ingsw.game.model.cards.buildings.RitualShield;
@@ -31,12 +30,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import it.polimi.ingsw.game.controller.phases.EndGameController;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Comprehensive integration tests for the full MESOS game flow.
- *
+ * <p>
  * These tests exercise the game from PreparationController through
  * GameStateController to GAME_ENDED, covering:
  * - Multi-player game completion for 2–4 players
@@ -121,10 +121,10 @@ public class GameFlowIntegrationTest {
                 Map<String, Object> prompt = eh.findAndConsume("PLACE_YOUR_TOTEM");
                 if (prompt == null) break;
                 String nick = (String) prompt.get("recipient");
-                OfferCard tile = dashboard.getOfferTrace().getOfferCards().stream()
+                dashboard.getOfferTrace().getOfferCards().stream()
                         .filter(dashboard::isOfferCardFree)
-                        .findFirst().orElse(null);
-                if (tile != null) controller.handleTotemPlacement(nick, tile);
+                        .findFirst()
+                        .ifPresent(tile -> controller.handleTotemPlacement(nick, tile));
             }
 
             // Phase 2: actions in offer-track order
@@ -202,7 +202,7 @@ public class GameFlowIntegrationTest {
     @DisplayName("DASHBOARD_REFRESH fires at least once per game (round transitions)")
     void dashboardRefreshFiresEachRound() {
         MockEventHandler eh = runFullGame(2);
-        assertTrue(eh.allOf("DASHBOARD_REFRESH").size() >= 1,
+        assertFalse(eh.allOf("DASHBOARD_REFRESH").isEmpty(),
                 "DASHBOARD_REFRESH must fire at least once");
     }
 
@@ -670,8 +670,8 @@ public class GameFlowIntegrationTest {
         p2.removeFood(p2.getFood()); // zero out p2's food
 
         // Invoke EndGameController directly to test tiebreaker logic
-        it.polimi.ingsw.game.controller.phases.EndGameController endGame =
-                new it.polimi.ingsw.game.controller.phases.EndGameController(
+        EndGameController endGame =
+                new EndGameController(
                         players, dash, ctrl, eh);
         endGame.handle();
 
@@ -856,60 +856,5 @@ public class GameFlowIntegrationTest {
     /** Passthrough — returns the dashboard as-is (for readability at call sites). */
     private static Dashboard dashboard(Dashboard d) {
         return d;
-    }
-
-    /**
-     * Drives an already-initialised controller to GAME_ENDED.
-     * Used when the test has pre-configured player state before the game loop.
-     */
-    private void runFullGameFrom(GameStateController ctrl, MockEventHandler eh,
-                                  Dashboard dashboard, List<Player> players) {
-        for (int round = 0; round < 15; round++) {
-            if (eh.hasEvent("GAME_ENDED")) break;
-
-            // Phase 1
-            for (int i = 0; i < players.size(); i++) {
-                Map<String, Object> prompt = eh.findAndConsume("PLACE_YOUR_TOTEM");
-                if (prompt == null) break;
-                String nick = (String) prompt.get("recipient");
-                OfferCard tile = dashboard.getOfferTrace().getOfferCards().stream()
-                        .filter(dashboard::isOfferCardFree).findFirst().orElse(null);
-                if (tile != null) ctrl.handleTotemPlacement(nick, tile);
-            }
-
-            // Phase 2
-            for (int i = 0; i < players.size(); i++) {
-                Map<String, Object> turn = eh.findAndConsume("YOUR_TURN");
-                if (turn == null) break;
-                String nick = (String) turn.get("recipient");
-                Player p = players.stream().filter(pl -> pl.getNickname().equals(nick)).findFirst().orElseThrow();
-                OfferCard tile = dashboard.getOfferCardForPlayer(p);
-                if (tile == null) continue;
-
-                for (int j = 0; j < tile.getPicksFromUpper(); j++) {
-                    dashboard.getUpperRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> ctrl.handleCardPick(nick, c, true));
-                }
-                for (int j = 0; j < tile.getPicksFromLower(); j++) {
-                    dashboard.getLowerRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> ctrl.handleCardPick(nick, c, false));
-                }
-                if (dashboard.getOfferCardForPlayer(p) != null) {
-                    ctrl.handleTurnEnd(nick);
-                }
-            }
-
-            // Extra turns
-            for (int attempt = 0; attempt < players.size(); attempt++) {
-                Map<String, Object> extra = eh.findAndConsume("EXTRA_TURN_ACTION");
-                if (extra == null) break;
-                String nick = (String) extra.get("recipient");
-                Player p = players.stream().filter(pl -> pl.getNickname().equals(nick)).findFirst().orElseThrow();
-                dashboard.getUpperRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
-                        .ifPresentOrElse(
-                                c -> ctrl.handleExtraCardPick(nick, c),
-                                () -> ctrl.handleExtraTurnSkip(nick));
-            }
-        }
     }
 }

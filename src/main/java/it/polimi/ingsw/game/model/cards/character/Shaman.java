@@ -7,6 +7,8 @@ import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
 
+
+import java.util.Map;
 /**
  * Shaman character card.
  * Carries 1–3 star icons used in the Ritual Shamanic event.
@@ -26,7 +28,7 @@ public class Shaman extends CharacterCard {
     public boolean isShaman() { return true; }
 
     @Override
-    protected void addCharacterExtras(java.util.Map<String, String> extras) {
+    protected void addCharacterExtras(Map<String, String> extras) {
         extras.put("stars", String.valueOf(stars));
     }
 }

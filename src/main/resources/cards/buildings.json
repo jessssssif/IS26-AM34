@@ -2,117 +2,144 @@
   {
     "name": "SET6CHARACTER",
     "era": "I",
-    "cost": 3,
+    "cost": 4,
+    "basePrestige": 3,
     "food": 5
   },
   {
     "name": "DISCOUNT_SUSTENTANCE",
     "era": "I",
-    "cost": 2,
+    "cost": 4,
+    "basePrestige": 4,
+    "targetType": "PICKER"
+  },
+  {
+    "name": "DISCOUNT_SUSTENTANCE",
+    "era": "I",
+    "cost": 5,
+    "basePrestige": 3,
     "targetType": "ARTIST"
   },
   {
     "name": "RITUAL_SHIELD",
     "era": "I",
-    "cost": 3
+    "cost": 5,
+    "basePrestige": 2
   },
   {
     "name": "TOTEM_BONUS",
     "era": "I",
-    "cost": 2
-  },
-  {
-    "name": "HUNT_BOOST",
-    "era": "I",
-    "cost": 4
+    "cost": 3,
+    "basePrestige": 3
   },
   {
     "name": "INVENTOR_PAIR",
     "era": "I",
-    "cost": 2,
+    "cost": 3,
+    "basePrestige": 4,
     "food": 3
-  },
-
-  {
-    "name": "SHAMAN_DOMINANCE",
-    "era": "II",
-    "cost": 4
   },
   {
     "name": "RITUAL_BOOST",
     "era": "II",
-    "cost": 3
+    "cost": 7,
+    "basePrestige": 0
   },
   {
-    "name": "PAINTING_BOOST",
+    "name": "SHAMAN_DOMINANCE",
     "era": "II",
-    "cost": 3
-  },
-  {
-    "name": "EXTRA_TURN",
-    "era": "II",
-    "cost": 5
-  },
-  {
-    "name": "ENDING_BOOST",
-    "era": "II",
-    "cost": 4
+    "cost": 6,
+    "basePrestige": 4
   },
   {
     "name": "DISCOUNT_SUSTENTANCE",
     "era": "II",
-    "cost": 3,
+    "cost": 7,
+    "basePrestige": 4,
     "targetType": "INVENTOR"
   },
   {
     "name": "HUNT_BOOST",
     "era": "II",
-    "cost": 5
+    "cost": 7,
+    "basePrestige": 2
   },
-
+  {
+    "name": "ENDING_BOOST",
+    "era": "II",
+    "cost": 6,
+    "basePrestige": 4
+  },
+  {
+    "name": "PAINTING_BOOST",
+    "era": "II",
+    "cost": 5,
+    "basePrestige": 6
+  },
   {
     "name": "ENDING6CHARACTER",
-    "era": "III",
-    "cost": 5
+    "era": "II",
+    "cost": 5,
+    "basePrestige": 6
   },
   {
     "name": "ENDING_CHARACTERS",
     "era": "III",
-    "cost": 4,
-    "targetType": "HUNTER",
-    "ppPerCharacter": 3
+    "cost": 8,
+    "basePrestige": 8,
+    "ppPerCharacter": 3,
+    "targetType": "HUNTER"
+  },
+  {
+    "name": "ENDING_CHARACTERS",
+    "era": "III",
+    "cost": 7,
+    "basePrestige": 6,
+    "ppPerCharacter": 4,
+    "targetType": "PICKER"
+  },
+  {
+    "name": "ENDING_CHARACTERS",
+    "era": "III",
+    "cost": 7,
+    "basePrestige": 4,
+    "ppPerCharacter": 4,
+    "targetType": "SHAMAN"
+  },
+  {
+    "name": "ENDING_CHARACTERS",
+    "era": "III",
+    "cost": 6,
+    "basePrestige": 3,
+    "ppPerCharacter": 4,
+    "targetType": "CONSTRUCTOR"
+  },
+  {
+    "name": "ENDING_CHARACTERS",
+    "era": "III",
+    "cost": 7,
+    "basePrestige": 4,
+    "ppPerCharacter": 4,
+    "targetType": "ARTIST"
+  },
+  {
+    "name": "ENDING_CHARACTERS",
+    "era": "III",
+    "cost": 6,
+    "basePrestige": 6,
+    "ppPerCharacter": 2,
+    "targetType": "INVENTOR"
+  },
+  {
+    "name": "EXTRA_TURN",
+    "era": "III",
+    "cost": 9,
+    "basePrestige": 3
   },
   {
     "name": "SET_ENDING_POINTS",
     "era": "III",
-    "cost": 6
-  },
-  {
-    "name": "DISCOUNT_SUSTENTANCE",
-    "era": "III",
-    "cost": 3,
-    "targetType": "PICKER"
-  },
-  {
-    "name": "INVENTOR_PAIR",
-    "era": "III",
-    "cost": 4,
-    "food": 3
-  },
-  {
-    "name": "SET6CHARACTER",
-    "era": "III",
-    "cost": 5,
-    "food": 5
-  },
-  {
-    "name": "PAINTING_BOOST",
-    "era": "III",
-    "cost": 4
-  },
-  {
-    "name": "RITUAL_SHIELD",
-    "era": "III",
-    "cost": 4
+    "cost": 10,
+    "basePrestige": 25
   }
 ]

@@ -388,9 +388,14 @@ public class Dashboard {
         return deque.isEmpty();
     }
 
-    /** Returns an unmodifiable view of the lower row. */
+    /**
+     * Returns the lower row's pure-Card slice (events + characters).
+     * Building cards on the lower row are kept separately in
+     * {@link #getLowerBuildingCard()} and exposed through
+     * {@link #getLowerRowTotal()} when both are needed together.
+     */
     public List<Card> getLowerRow() {
-        return lowerRow;
+        return Collections.unmodifiableList(lowerRow);
     }
 
     public Era getCurrentEra() {
@@ -442,9 +447,10 @@ public class Dashboard {
     }
 
     /**
-     * Backward-compatible overload used by {@code removeCard} when remaining
-     * picks are unknown — assumes any row with picks &gt; 0 on the tile still has
-     * picks available.  Prefer the 3-arg overload from the controller.
+     * Convenience overload that derives the remaining-pick counts directly
+     * from the offer tile (assumes any row with picks &gt; 0 still has picks
+     * available). The 3-arg variant is preferred when the controller already
+     * tracks remaining picks precisely.
      */
     public void refreshPickableCards(Player player, OfferCard offerCard) {
         if (offerCard == null) return;
@@ -460,14 +466,55 @@ public class Dashboard {
         this.listener = listener;
     }
 
+    // ── Setup API ───────────────────────────────────────────────────────────
+    // These methods place cards directly into the dashboard's internal
+    // collections. They are used during preparation (initial deck load) and
+    // by tests building custom scenarios. Runtime gameplay flows through
+    // removeCard / refreshLowerRow / promoteEra etc.
+
+    /** Appends one or more cards to the upper row. */
+    public void placeOnUpperRow(Card... cards) {
+        Collections.addAll(upperRow, cards);
+    }
+
+    /** Appends one or more cards to the lower row. */
+    public void placeOnLowerRow(Card... cards) {
+        Collections.addAll(lowerRow, cards);
+    }
+
+    /** Appends one or more building cards to the upper building slot. */
+    public void placeOnUpperBuildings(BuildingCard... buildings) {
+        Collections.addAll(upperBuildingCard, buildings);
+    }
+
+    /** Appends one or more cards to the central deck. */
+    public void addToDeque(Card... cards) {
+        Collections.addAll(deque, cards);
+    }
+
+    /** Empties the upper row (events + characters slice). */
+    public void clearUpperRow() {
+        upperRow.clear();
+    }
+
+    /** Empties the lower row (events + characters slice). */
+    public void clearLowerRow() {
+        lowerRow.clear();
+    }
+
+    /** Empties the central deck. */
+    public void clearDeque() {
+        deque.clear();
+    }
+
     // ── Getters ─────────────────────────────────────────────────────────────
 
-    public List<Card> getUpperRow() { return upperRow; }
-    public OfferTrace getOfferTrace() { return offerTrace; }
-    public List<PositionCard> getLeaderboard() { return leaderboard; }
-    public List<Card> getDeque() { return deque; }
-    public DashBoardListener getListener() { return listener; }
-    public List<BuildingCard> getLowerBuildingCard() { return lowerBuildingCard;}
-    public List<BuildingCard> getUpperBuildingCard() {return upperBuildingCard;}
-    public List<BuildingCard> getBuildingDeque() { return buildingDeque; }
+    public List<Card> getUpperRow()                     { return Collections.unmodifiableList(upperRow); }
+    public OfferTrace getOfferTrace()                   { return offerTrace; }
+    public List<PositionCard> getLeaderboard()          { return Collections.unmodifiableList(leaderboard); }
+    public List<Card> getDeque()                        { return Collections.unmodifiableList(deque); }
+    public DashBoardListener getListener()              { return listener; }
+    public List<BuildingCard> getLowerBuildingCard()    { return Collections.unmodifiableList(lowerBuildingCard); }
+    public List<BuildingCard> getUpperBuildingCard()    { return Collections.unmodifiableList(upperBuildingCard); }
+    public List<BuildingCard> getBuildingDeque()        { return Collections.unmodifiableList(buildingDeque); }
 }

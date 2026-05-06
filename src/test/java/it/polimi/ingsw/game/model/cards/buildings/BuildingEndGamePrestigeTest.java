@@ -24,7 +24,7 @@ class BuildingEndGamePrestigeTest {
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 0));
 
         EndingCharacters b = new EndingCharacters(Era.I, CardType.BUILDING, BuildingName.ENDING_CHARACTERS, 0,
-                3, CharacterCard::isConstructor);
+                3, CharacterCard::isConstructor, "CONSTRUCTOR");
         assertEquals(6, b.calculateEndGamePrestige(p));
     }
 
@@ -32,7 +32,7 @@ class BuildingEndGamePrestigeTest {
     void endingCharactersReturnsZeroWhenNoMatchingType() {
         Player p = new Player("p", Color.RED);
         EndingCharacters b = new EndingCharacters(Era.I, CardType.BUILDING, BuildingName.ENDING_CHARACTERS, 0,
-                5, CharacterCard::isHunter);
+                5, CharacterCard::isHunter, "HUNTER");
         assertEquals(0, b.calculateEndGamePrestige(p));
     }
 
@@ -73,12 +73,12 @@ class BuildingEndGamePrestigeTest {
     }
 
     @Test
-    void discoutSustentanceCountsTargetTypeOnly() {
+    void DiscountSustentanceCountsTargetTypeOnly() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 0));
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 0));
 
-        DiscoutSustentance b = new DiscoutSustentance(Era.I, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 0,
+        DiscountSustentance b = new DiscountSustentance(Era.I, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 0,
                 CharacterCard::isConstructor);
         assertEquals(2, b.getSustentanceDiscount(p.getCharacterDeque()));
     }

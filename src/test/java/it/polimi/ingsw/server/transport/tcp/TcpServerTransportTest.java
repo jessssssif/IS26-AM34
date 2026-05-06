@@ -7,6 +7,7 @@ import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
 import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.NetworkEvent;
@@ -48,7 +49,8 @@ class TcpServerTransportTest {
         ServerRequestDispatcher dispatcher = new ServerRequestDispatcher(
                 registry, lobbyService, controllerApi, executor);
         ConnectionLifecycleHandler lifecycle = mock(ConnectionLifecycleHandler.class);
-        return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec(), lifecycle);
+        LobbyView lobbyView = mock(LobbyView.class);
+        return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec(), lifecycle, lobbyView);
     }
 
     private static void awaitTermination(ServerExecutor executor) {
@@ -64,7 +66,7 @@ class TcpServerTransportTest {
     }
 
     @Test
-    void createRoomRequestBindsNicknameAndDelegatesToLobbyService() {
+    void createRoomBindsNicknameAndDelegates() {
         ServerConnectionRegistry registry = new ServerConnectionRegistry();
         LobbyService lobbyService = mock(LobbyService.class);
         ServerControllerApi controllerApi = mock(ServerControllerApi.class);
