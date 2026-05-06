@@ -4,7 +4,6 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.enums.BuildingName;
-
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
@@ -16,16 +15,20 @@ import java.util.Map;
 /**
  * Ending6Character building.
  * At end of game, grants 6 PP for every complete set of all 6 different character types
- * in the tribe (one of each: Hunter, Shaman, Artist, Constructor, Inventor, Picker).
+ * in the tribe (one of each: Hunter, Shaman, Artist, Constructor, Inventor, Picker),
+ * plus the printed {@code basePrestige} on the card (default 0).
  */
 public class Ending6Character extends BuildingCard {
     private static final int POINTS_PER_SET = 6;
     /** Counts only characters acquired after this building is acquired. */
     private int lastComputedSets = 0;
-    private int lastComputedPrestige = 0;
 
     public Ending6Character(Era era, CardType cardType, BuildingName name, int cost) {
         super(era, cardType, name, cost);
+    }
+
+    public Ending6Character(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
+        super(era, cardType, name, cost, basePrestige);
     }
 
     @Override
@@ -38,8 +41,7 @@ public class Ending6Character extends BuildingCard {
             counts.merge(c.getCharacterType(), 1, Integer::sum);
         }
         lastComputedSets = Collections.min(counts.values());
-        lastComputedPrestige = lastComputedSets * POINTS_PER_SET;
-        return lastComputedPrestige;
+        return super.calculateEndGamePrestige(player) + lastComputedSets * POINTS_PER_SET;
     }
 
     public int getLastComputedSets() {

@@ -10,78 +10,106 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class RitualEventTest {
     @Test
-    void allPlayersTied_gainThenLoseAppliedToEveryone() {
+    void clearWinnerGainsAndClearLoserLoses() {
+        Player winner = new Player("w", Color.RED);
+        Player loser  = new Player("l", Color.BLUE);
+        winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
+        loser.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
+
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 3).activateEffect(List.of(winner, loser), null);
+
+        assertEquals(5, winner.getPrestige());
+        assertEquals(-3, loser.getPrestige());
+    }
+
+    @Test
+    void tiedWinnersEachGain() {
         Player a = new Player("a", Color.RED);
         Player b = new Player("b", Color.BLUE);
-        
-        // a has shield, b doesn't
-        a.addBuildingCard(new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0));
+        Player c = new Player("c", Color.YELLOW);
+        a.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
+        b.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
 
-        Ritual ritual = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 4, 2);
-        ritual.activateEffect(List.of(a, b), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 4, 2).activateEffect(List.of(a, b, c), null);
 
-        // a: 4 gain, 0 loss (shield) = 4
-        // b: 4 gain, 2 loss = 2
         assertEquals(4, a.getPrestige());
+        assertEquals(4, b.getPrestige());
+        assertEquals(-2, c.getPrestige());
+    }
+
+    @Test
+    void fullTieAllGainThenAllLose() {
+        Player a = new Player("a", Color.RED);
+        Player b = new Player("b", Color.BLUE);
+
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 4, 2).activateEffect(List.of(a, b), null);
+
+        assertEquals(2, a.getPrestige());
         assertEquals(2, b.getPrestige());
     }
 
     @Test
-    void partialTieForWinnerAndLoser() {
-        Player w1 = new Player("w1", Color.RED);
-        Player w2 = new Player("w2", Color.BLUE);
-        Player l1 = new Player("l1", Color.BLACK);
-        Player l2 = new Player("l2", Color.YELLOW);
-        
-        w1.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 4, 3));
-        w2.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 4, 3));
-        l1.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 4, 1));
-        l2.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 4, 1));
-        
-        Ritual ritual = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 10, 5);
-        ritual.activateEffect(List.of(w1, w2, l1, l2), null);
-        
-        assertEquals(10, w1.getPrestige());
-        assertEquals(10, w2.getPrestige());
-        assertEquals(-5, l1.getPrestige());
-        assertEquals(-5, l2.getPrestige());
-    }
-
-    @Test
-    void soleWinnerWithBoostGetsDouble_andShieldPreventsLoss() {
+    void ritualShieldPreventsPrestigeLoss() {
         Player winner = new Player("w", Color.RED);
         Player loser  = new Player("l", Color.BLUE);
-
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
-        winner.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0));
-
-        loser.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
         loser.addBuildingCard(new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0));
 
-        Ritual ritual = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 2);
-        ritual.activateEffect(List.of(winner, loser), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 5).activateEffect(List.of(winner, loser), null);
 
-        assertEquals(6, winner.getPrestige());
+        assertEquals(3, winner.getPrestige());
         assertEquals(0, loser.getPrestige());
     }
 
     @Test
-    void shamanDominanceAddsVirtualStarsToRitualCount() {
-        Player boosted = new Player("boosted", Color.YELLOW);
-        Player plain   = new Player("plain", Color.BLACK);
+    void ritualBoostDoublesPrestigeForSoleWinnerOnly() {
+        Player winner = new Player("w", Color.RED);
+        Player loser  = new Player("l", Color.BLUE);
+        winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
+        winner.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0));
+        loser.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
 
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 1).activateEffect(List.of(winner, loser), null);
+
+        assertEquals(6, winner.getPrestige());
+        assertEquals(-1, loser.getPrestige());
+    }
+
+    @Test
+    void ritualBoostDoesNotDoubleWhenWinnersTied() {
+        Player a = new Player("a", Color.RED);
+        Player b = new Player("b", Color.BLUE);
+        a.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
+        b.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
+        a.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0));
+
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 1).activateEffect(List.of(a, b), null);
+
+        assertEquals(2, a.getPrestige());
+        assertEquals(2, b.getPrestige());
+    }
+
+    @Test
+    void shamanDominanceAddsVirtualStars() {
+        Player boosted = new Player("b", Color.RED);
+        Player plain   = new Player("p", Color.BLUE);
         boosted.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
         boosted.addBuildingCard(new ShamanDominance(Era.I, CardType.BUILDING, BuildingName.SHAMAN_DOMINANCE, 0));
-        plain.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
 
-        Ritual ritual = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 2, 1);
-        ritual.activateEffect(List.of(boosted, plain), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 2, 1).activateEffect(List.of(boosted, plain), null);
 
         assertEquals(2, boosted.getPrestige());
         assertEquals(-1, plain.getPrestige());
+    }
+
+    @Test
+    void gainAndLosePrestigeValuesPreserved() {
+        Ritual r = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 7, 4);
+        assertEquals(7, r.getGainPrestige());
+        assertEquals(4, r.getLosePrestige());
     }
 }

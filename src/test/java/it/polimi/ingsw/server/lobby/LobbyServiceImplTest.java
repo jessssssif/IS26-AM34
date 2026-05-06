@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import it.polimi.ingsw.shared.lobby.JoinRoomRequest;
 
 class LobbyServiceImplTest {
 
@@ -21,7 +22,7 @@ class LobbyServiceImplTest {
         LobbyServiceImpl lobbyService = new LobbyServiceImpl(directory, lobbyView, registry);
 
         RoomId roomId = lobbyService.createRoom(new CreateRoomRequest("Alice", 3));
-        lobbyService.joinRoom(new it.polimi.ingsw.shared.lobby.JoinRoomRequest("Bob", roomId));
+        lobbyService.joinRoom(new JoinRoomRequest("Bob", roomId));
 
         lobbyService.markReady("Alice", roomId, true);
         lobbyService.markReady("Bob", roomId, true);

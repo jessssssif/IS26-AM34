@@ -7,6 +7,8 @@ import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
 
+
+import java.util.Map;
 /**
  * Constructor character card.
  * During game: reduces every Building food cost by {@code discountFood}.
@@ -33,7 +35,8 @@ public class Constructor extends CharacterCard {
     public boolean isConstructor() { return true; }
 
     @Override
-    protected void addCharacterExtras(java.util.Map<String, String> extras) {
+    protected void addCharacterExtras(Map<String, String> extras) {
         extras.put("discount", String.valueOf(discountFood));
+        extras.put("endGamePP", String.valueOf(endGamePrestige));
     }
 }

@@ -2,6 +2,7 @@ package it.polimi.ingsw.client.transport.rmi;
 
 import it.polimi.ingsw.client.transport.ClientTransport;
 import it.polimi.ingsw.game.utility.ConfigLoader;
+import it.polimi.ingsw.shared.transport.HeartbeatPolicy;
 import it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback;
 import it.polimi.ingsw.shared.transport.rmi.RemoteServerApi;
 import it.polimi.ingsw.shared.protocol.*;
@@ -79,6 +80,11 @@ public class RmiClientTransport extends UnicastRemoteObject
     }
 
     private void startHeartbeatReceiver() {
+        if (!HeartbeatPolicy.isEnabled()) {
+            System.err.println("[RMI Client] Heartbeat watcher disabled "
+                    + "(hb.enabled=false in config.properties)");
+            return;
+        }
         heartbeatReceiver.scheduleAtFixedRate(() -> {
             // controllo se è ancora connesso il giocatore se è disconesso non lo ri-disconetto
             if (connected.get() && System.currentTimeMillis() - lastPingReceived.get() > PING_TIMEOUT) {

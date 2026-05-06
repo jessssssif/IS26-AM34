@@ -9,20 +9,25 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import it.polimi.ingsw.game.model.cards.character.Hunter;
+import it.polimi.ingsw.game.model.enums.CardType;
+import it.polimi.ingsw.game.model.enums.CharacterType;
+import it.polimi.ingsw.game.model.enums.Era;
 
 /**
  * Unit tests for {@link ChangeDashboardController}.
- *
+ * <p>
  * This test class verifies the behavior of the dashboard refresh sequence
  * after each round in the game. It specifically checks if the controller
  * correctly triggers the appropriate callbacks depending on the state of
  * the tribal deck.
- *Comportamenti principali testati:
+ * <p>
+ * Comportamenti principali testati:
  *  <li>Callback di fine partita quando il mazzo tribale è vuoto.</li>
  *  <li>Callback di nuovo round quando il mazzo tribale contiene ancora carte.</li>
- *
- *La coverage include i principali branch condizionali in
- *{@link ChangeDashboardController#handle()}.
+ * <p>
+ * La coverage include i principali branch condizionali in
+ * {@link ChangeDashboardController#handle()}.
  */
 
 class ChangeDashboardControllerTest {
@@ -65,10 +70,10 @@ class ChangeDashboardControllerTest {
         Dashboard dashboard = DashboardFactory.create(2);
         // 0 players → refillUpperRow draws 0+4=4 cards; add 5 so 1 remains after the draw.
         for (int i = 0; i < 5; i++) {
-            dashboard.getDeque().add(new it.polimi.ingsw.game.model.cards.character.Hunter(
-                    it.polimi.ingsw.game.model.enums.Era.I,
-                    it.polimi.ingsw.game.model.enums.CardType.CHARACTER,
-                    it.polimi.ingsw.game.model.enums.CharacterType.HUNTER,
+            dashboard.addToDeque(new Hunter(
+                    Era.I,
+                    CardType.CHARACTER,
+                    CharacterType.HUNTER,
                     2,
                     false
             ));

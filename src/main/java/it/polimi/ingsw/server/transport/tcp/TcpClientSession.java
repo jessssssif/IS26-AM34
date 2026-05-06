@@ -1,6 +1,7 @@
 package it.polimi.ingsw.server.transport.tcp;
 
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
+import it.polimi.ingsw.shared.transport.HeartbeatPolicy;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.NetworkEvent;
@@ -14,6 +15,7 @@ import java.util.Objects;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Server-side TCP session managing one connected client.
@@ -52,7 +54,7 @@ public class TcpClientSession implements ClientEventSink {
 
     private Thread readThread;
     private volatile boolean running;
-    private final java.util.concurrent.atomic.AtomicBoolean closeHookFired = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private final AtomicBoolean closeHookFired = new AtomicBoolean(false);
 
     private final AtomicLong lastPongTime = new AtomicLong(System.currentTimeMillis());
     private ScheduledFuture<?> heartbeatTask;
@@ -137,6 +139,11 @@ public class TcpClientSession implements ClientEventSink {
     // ── Heartbeat ──────────────────────────────────────────────────────────
 
     private void startHeartbeat() {
+        if (!HeartbeatPolicy.isEnabled()) {
+            System.err.println("[Heartbeat] Disabled for " + connectionId.value()
+                    + " (hb.enabled=false in config.properties)");
+            return;
+        }
         heartbeatTask = scheduler.scheduleAtFixedRate(() -> {
             if (System.currentTimeMillis() - lastPongTime.get() > PONG_TIMEOUT_MS) {
                 System.err.println("[Heartbeat] Timeout for " + connectionId.value());

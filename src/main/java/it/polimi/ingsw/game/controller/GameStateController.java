@@ -16,6 +16,13 @@ import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.controller.listener.DashBoardListener;
 import it.polimi.ingsw.game.controller.listener.PlayerListener;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
+import it.polimi.ingsw.game.model.dashboard.OfferTrace;
+import it.polimi.ingsw.shared.match.view.CardView;
+import it.polimi.ingsw.shared.match.view.CardViewBuilder;
+import it.polimi.ingsw.shared.match.view.HuntResultView;
+import it.polimi.ingsw.shared.match.view.OfferTileView;
+import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
+import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 
 import java.util.*;
 
@@ -83,7 +90,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         this(players, dashboard, new EventHandlerImpl(), new NoOpGameResultRepository());
     }
 
-    /** Backward-compatible constructor without DB support. */
+    /** Convenience constructor for runs without database persistence. */
     public GameStateController(List<Player> players, Dashboard dashboard,
                                EventHandler eventHandler) {
         this(players, dashboard, eventHandler, new NoOpGameResultRepository());
@@ -122,9 +129,6 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
 
         // Break circular dependency: EventStartController ↔ RoundController.
         eventStartCtrl.setRoundController(roundController);
-
-        // Wire roundController into dashboardRefresh for pickable-card broadcast.
-        dashboardRefresh.setRoundController(roundController);
 
         this.gameStartController = new GameStartController(
                 players, dashboard, this::onGameStarted, eventHandler);
@@ -256,17 +260,17 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
      * recipient client can render its placement options.
      */
     private void broadcastOfferTilesAvailable(String recipientNickname) {
-        List<it.polimi.ingsw.shared.match.view.OfferTileView> tiles = new ArrayList<>();
-        it.polimi.ingsw.game.model.dashboard.OfferTrace trace =
+        List<OfferTileView> tiles = new ArrayList<>();
+        OfferTrace trace =
                 dashboard == null ? null : dashboard.getOfferTrace();
         if (trace != null) {
-            for (it.polimi.ingsw.game.model.dashboard.OfferCard oc : trace.getOfferCards()) {
+            for (OfferCard oc : trace.getOfferCards()) {
                 String label = oc.getLetterOrder() >= 0 && oc.getLetterOrder() <= 25
                         ? String.valueOf((char) ('A' + oc.getLetterOrder()))
                         : String.valueOf(oc.getLetterOrder());
                 String occupiedColor = oc.getColor() == null ? null : oc.getColor().name();
                 boolean free = oc.getColor() == null;
-                tiles.add(new it.polimi.ingsw.shared.match.view.OfferTileView(
+                tiles.add(new OfferTileView(
                         oc.getLetterOrder(), label, free, occupiedColor,
                         oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
             }
@@ -289,13 +293,13 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
      */
     private void broadcastRowsSnapshot() {
         if (dashboard == null) return;
-        List<it.polimi.ingsw.shared.match.view.CardView> upper = new ArrayList<>();
-        List<it.polimi.ingsw.shared.match.view.CardView> lower = new ArrayList<>();
+        List<CardView> upper = new ArrayList<>();
+        List<CardView> lower = new ArrayList<>();
         for (Card c : dashboard.getUpperRowTotal()) {
-            upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+            upper.add(CardViewBuilder.fromCard(c));
         }
         for (Card c : dashboard.getLowerRowTotal()) {
-            lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+            lower.add(CardViewBuilder.fromCard(c));
         }
         eventHandler.AddEvent("event", "BOARD_ROWS_UPDATED");
         eventHandler.AddEvent("upper", upper);
@@ -309,7 +313,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         eventHandler.AddEvent("event",     "CHARACTER_ADDED");
         eventHandler.AddEvent("recipient", player.getNickname());
         eventHandler.AddEvent("card",      card.getCharacterType().name());
-        eventHandler.AddEvent("cardView",  it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(card));
+        eventHandler.AddEvent("cardView",  CardViewBuilder.fromCard(card));
         eventHandler.AddEvent("food",      player.getFood());
         eventHandler.SendAllEvents();
     }
@@ -318,7 +322,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         eventHandler.AddEvent("event",     "BUILDING_ADDED");
         eventHandler.AddEvent("recipient", player.getNickname());
         eventHandler.AddEvent("card",      card.getName().name());
-        eventHandler.AddEvent("cardView",  it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(card));
+        eventHandler.AddEvent("cardView",  CardViewBuilder.fromCard(card));
         eventHandler.AddEvent("costPaid",  actualCost);
         eventHandler.AddEvent("food",      player.getFood());
         eventHandler.SendAllEvents();
@@ -422,10 +426,10 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         // with kind, era and per-kind extras (meal, stars, discount,
         // icon, cost, ...). The previous String-only path lost all
         // that detail.
-        List<it.polimi.ingsw.shared.match.view.CardView> upper = new ArrayList<>();
-        List<it.polimi.ingsw.shared.match.view.CardView> lower = new ArrayList<>();
-        for (Card c : upperPickable) upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
-        for (Card c : lowerPickable) lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        List<CardView> upper = new ArrayList<>();
+        List<CardView> lower = new ArrayList<>();
+        for (Card c : upperPickable) upper.add(CardViewBuilder.fromCard(c));
+        for (Card c : lowerPickable) lower.add(CardViewBuilder.fromCard(c));
         eventHandler.AddEvent("event",     "PICKABLE_UPDATED");
         eventHandler.AddEvent("recipient", player.getNickname());
         eventHandler.AddEvent("upper",     upper);
@@ -436,9 +440,9 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     // ── DashBoardListener — game events ───────────────────────────────────
 
     @Override public void onHuntResolved(Map<Player, Integer> foodGained, Map<Player, Integer> prestigeGained) {
-        List<it.polimi.ingsw.shared.match.view.HuntResultView> results = new ArrayList<>();
+        List<HuntResultView> results = new ArrayList<>();
         for (Player p : foodGained.keySet()) {
-            results.add(new it.polimi.ingsw.shared.match.view.HuntResultView(
+            results.add(new HuntResultView(
                     p.getNickname(),
                     foodGained.getOrDefault(p, 0),
                     prestigeGained.getOrDefault(p, 0)));
@@ -462,9 +466,9 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     @Override public void onPaintingsResolved(Map<Player, Integer> prestigeChanged) {
-        List<it.polimi.ingsw.shared.match.view.PaintingsChangeView> changes = new ArrayList<>();
+        List<PaintingsChangeView> changes = new ArrayList<>();
         for (var entry : prestigeChanged.entrySet()) {
-            changes.add(new it.polimi.ingsw.shared.match.view.PaintingsChangeView(
+            changes.add(new PaintingsChangeView(
                     entry.getKey().getNickname(), entry.getValue()));
         }
         eventHandler.AddEvent("event",   "PAINTINGS_RESOLVED");
@@ -474,9 +478,9 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
 
     @Override public void onSustentanceResolved(HashMap<Player, Integer> foodPaid,
                                                 HashMap<Player, Integer> prestigeLost) {
-        List<it.polimi.ingsw.shared.match.view.SustentanceResultView> results = new ArrayList<>();
+        List<SustentanceResultView> results = new ArrayList<>();
         for (Player p : foodPaid.keySet()) {
-            results.add(new it.polimi.ingsw.shared.match.view.SustentanceResultView(
+            results.add(new SustentanceResultView(
                     p.getNickname(),
                     foodPaid.getOrDefault(p, 0),
                     prestigeLost.getOrDefault(p, 0)));

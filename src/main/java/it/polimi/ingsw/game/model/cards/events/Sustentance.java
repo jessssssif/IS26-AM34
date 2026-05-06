@@ -6,7 +6,6 @@ import it.polimi.ingsw.game.model.cards.EventCard;
 import it.polimi.ingsw.game.model.cards.character.Picker;
 
 import it.polimi.ingsw.game.model.enums.CardType;
-import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
 import it.polimi.ingsw.game.utility.ConfigLoader;
@@ -14,10 +13,11 @@ import it.polimi.ingsw.game.utility.ConfigLoader;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Sustentance (Sostentamento) event card.
- *
+ * <p>
  * Resolution rules:
  * <ul>
  *   <li>Each player must pay 1 food per Character card in their tribe</li>
@@ -80,5 +80,9 @@ public class Sustentance extends EventCard {
         if (listener != null) {
             listener.onSustentanceResolved(foodPaid, prestigeLost);
         }
+    }
+    @Override
+    protected void addEventExtras(Map<String, String> extras) {
+        extras.put("prestigeLostPerCharacter", String.valueOf(pointLostPerCharacter));
     }
 }

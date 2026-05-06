@@ -1111,7 +1111,7 @@ class it.polimi.ingsw.shared.match.view.TurnOrderEntryView {
 }
 
 
-class it.polimi.ingsw.model.cards.buildings.DiscoutSustentance {
+class it.polimi.ingsw.model.cards.buildings.DiscountSustentance {
 - Predicate<CharacterCard> matcher
 + int getSustentanceDiscount(Collection<CharacterCard>)
 }
@@ -1270,6 +1270,6 @@ it.polimi.ingsw.shared.handler.rmi.RemoteServerApi <|.. it.polimi.ingsw.server.h
 it.polimi.ingsw.server.network.ServerNetworkHandler <|.. it.polimi.ingsw.server.handler.tcp.TcpServerNetworkHandler
 it.polimi.ingsw.model.cards.BuildingCard <|-- it.polimi.ingsw.model.cards.buildings.ExtraTurn
 it.polimi.ingsw.model.cards.BuildingCard <|-- it.polimi.ingsw.model.cards.buildings.RitualBoost
-it.polimi.ingsw.model.cards.BuildingCard <|-- it.polimi.ingsw.model.cards.buildings.DiscoutSustentance
+it.polimi.ingsw.model.cards.BuildingCard <|-- it.polimi.ingsw.model.cards.buildings.DiscountSustentance
 it.polimi.ingsw.model.cards.EventCard <|-- it.polimi.ingsw.model.cards.events.Sustentance
 @enduml

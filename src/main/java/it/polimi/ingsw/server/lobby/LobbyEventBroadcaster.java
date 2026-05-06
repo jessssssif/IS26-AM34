@@ -8,6 +8,7 @@ import it.polimi.ingsw.shared.protocol.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.HashMap;
 
 /**
  * {@link LobbyView} that pushes lobby events to clients via the
@@ -33,7 +34,7 @@ public class LobbyEventBroadcaster implements LobbyView {
 
     @Override
     public void notifyConnectionReady(String nickname, RoomId zombieRoomId) {
-        Map<String, Object> payload = new java.util.HashMap<>();
+        Map<String, Object> payload = new HashMap<>();
         if (zombieRoomId != null) payload.put("zombieRoomId", zombieRoomId.value());
         unicast(nickname, "CONNECTION_READY", payload);
     }

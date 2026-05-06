@@ -40,7 +40,7 @@ public class AdditionalBuildingsTest {
 
     @Test
     public void testEndingCharacters() {
-        EndingCharacters ec = new EndingCharacters(Era.III, CardType.BUILDING, BuildingName.ENDING_CHARACTERS, 4, 3, CharacterCard::isHunter);
+        EndingCharacters ec = new EndingCharacters(Era.III, CardType.BUILDING, BuildingName.ENDING_CHARACTERS, 4, 3, CharacterCard::isHunter, "HUNTER");
         Player p = new Player("test", null);
         assertEquals(0, ec.calculateEndGamePrestige(p));
     }
@@ -53,8 +53,8 @@ public class AdditionalBuildingsTest {
     }
 
     @Test
-    public void testDiscoutSustentance() {
-        DiscoutSustentance ds = new DiscoutSustentance(Era.I, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 2, CharacterCard::isArtist);
+    public void testDiscountSustentance() {
+        DiscountSustentance ds = new DiscountSustentance(Era.I, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 2, CharacterCard::isArtist);
         List<CharacterCard> cards = new ArrayList<>();
         assertEquals(0, ds.getSustentanceDiscount(cards));
     }

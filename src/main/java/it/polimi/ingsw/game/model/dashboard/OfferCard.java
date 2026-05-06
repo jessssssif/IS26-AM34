@@ -1,5 +1,6 @@
 package it.polimi.ingsw.game.model.dashboard;
 
+import java.io.Serializable;
 
 import java.io.Serial;
 import it.polimi.ingsw.game.model.enums.CardChoice;
@@ -7,7 +8,7 @@ import it.polimi.ingsw.game.model.enums.Color;
 import java.util.ArrayList;
 import java.util.List;
 
-public class OfferCard implements java.io.Serializable {
+public class OfferCard implements Serializable {
     @Serial
 
     private static final long serialVersionUID = 1L;

@@ -15,6 +15,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
+import it.polimi.ingsw.shared.match.view.CardView;
+import it.polimi.ingsw.shared.match.view.CardViewBuilder;
 
 /**
  * Handles the game preparation phase, executed once before the game starts.
@@ -123,13 +125,13 @@ public class PreparationController {
         // Push the full row snapshot so every client can render the
         // physical board (events, buildings, characters) right away,
         // without having to wait for a turn-related refresh.
-        List<it.polimi.ingsw.shared.match.view.CardView> upper = new ArrayList<>();
-        List<it.polimi.ingsw.shared.match.view.CardView> lower = new ArrayList<>();
-        for (it.polimi.ingsw.game.model.cards.Card c : dashboard.getUpperRowTotal()) {
-            upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        List<CardView> upper = new ArrayList<>();
+        List<CardView> lower = new ArrayList<>();
+        for (Card c : dashboard.getUpperRowTotal()) {
+            upper.add(CardViewBuilder.fromCard(c));
         }
-        for (it.polimi.ingsw.game.model.cards.Card c : dashboard.getLowerRowTotal()) {
-            lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        for (Card c : dashboard.getLowerRowTotal()) {
+            lower.add(CardViewBuilder.fromCard(c));
         }
         eventHandler.AddEvent("event", "BOARD_ROWS_UPDATED");
         eventHandler.AddEvent("upper", upper);

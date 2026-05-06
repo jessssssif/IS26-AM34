@@ -14,6 +14,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import it.polimi.ingsw.game.model.cards.Card;
+import it.polimi.ingsw.game.model.dashboard.OfferCard;
+import it.polimi.ingsw.game.model.dashboard.OfferTrace;
+import it.polimi.ingsw.shared.match.view.CardView;
+import it.polimi.ingsw.shared.match.view.CardViewBuilder;
+import it.polimi.ingsw.shared.match.view.OfferTileView;
 
 /**
  * Handles the game-start phase: color/totem assignment and random placement
@@ -33,7 +39,7 @@ public class GameStartController {
 
     // ── Constructors ──────────────────────────────────────────────────────
 
-    /** Backward-compatible constructor — creates a default {@link EventHandlerImpl}. */
+    /** Convenience constructor that wires a default {@link EventHandlerImpl}. */
     public GameStartController(List<Player> players, Dashboard dashboard,
                                Runnable onGameStarted) {
         this(players, dashboard, onGameStarted, new EventHandlerImpl());
@@ -139,13 +145,13 @@ public class GameStartController {
      */
     private void broadcastRowsSnapshot() {
         if (dashboard == null) return;
-        java.util.List<it.polimi.ingsw.shared.match.view.CardView> upper = new java.util.ArrayList<>();
-        java.util.List<it.polimi.ingsw.shared.match.view.CardView> lower = new java.util.ArrayList<>();
-        for (it.polimi.ingsw.game.model.cards.Card c : dashboard.getUpperRowTotal()) {
-            upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        List<CardView> upper = new ArrayList<>();
+        List<CardView> lower = new ArrayList<>();
+        for (Card c : dashboard.getUpperRowTotal()) {
+            upper.add(CardViewBuilder.fromCard(c));
         }
-        for (it.polimi.ingsw.game.model.cards.Card c : dashboard.getLowerRowTotal()) {
-            lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+        for (Card c : dashboard.getLowerRowTotal()) {
+            lower.add(CardViewBuilder.fromCard(c));
         }
         eventHandler.AddEvent("event", "BOARD_ROWS_UPDATED");
         eventHandler.AddEvent("upper", upper);
@@ -160,19 +166,19 @@ public class GameStartController {
      * before {@code PLACE_YOUR_TOTEM}.
      */
     private void broadcastOfferTilesAvailable(String recipientNickname) {
-        java.util.List<it.polimi.ingsw.shared.match.view.OfferTileView> tiles =
-                new java.util.ArrayList<>();
+        List<OfferTileView> tiles =
+                new ArrayList<>();
         // Defensive: in unit tests Dashboard may be a mock without a
         // wired OfferTrace. Skip the snapshot in that case — the
         // broadcast becomes empty but does not NPE.
-        it.polimi.ingsw.game.model.dashboard.OfferTrace trace =
+        OfferTrace trace =
                 dashboard == null ? null : dashboard.getOfferTrace();
         if (trace != null) {
-            for (it.polimi.ingsw.game.model.dashboard.OfferCard oc : trace.getOfferCards()) {
+            for (OfferCard oc : trace.getOfferCards()) {
                 String label = letterLabelFor(oc.getLetterOrder());
                 String occupiedColor = oc.getColor() == null ? null : oc.getColor().name();
                 boolean free = oc.getColor() == null;
-                tiles.add(new it.polimi.ingsw.shared.match.view.OfferTileView(
+                tiles.add(new OfferTileView(
                         oc.getLetterOrder(), label, free, occupiedColor,
                         oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
             }

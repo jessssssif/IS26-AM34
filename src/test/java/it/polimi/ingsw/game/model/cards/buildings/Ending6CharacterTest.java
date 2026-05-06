@@ -3,6 +3,13 @@ package it.polimi.ingsw.game.model.cards.buildings;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
+import it.polimi.ingsw.game.model.cards.character.Artist;
+import it.polimi.ingsw.game.model.cards.character.Constructor;
+import it.polimi.ingsw.game.model.cards.character.Hunter;
+import it.polimi.ingsw.game.model.cards.character.Inventor;
+import it.polimi.ingsw.game.model.cards.character.Picker;
+import it.polimi.ingsw.game.model.cards.character.Shaman;
+import it.polimi.ingsw.game.model.enums.InventorIcon;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,17 +45,17 @@ class Ending6CharacterTest {
     void noSetGivesZeroPoints() {
         Player player = new Player("bob", Color.BLUE);
         // Only 5 types - no complete set
-        player.addCharacterCard(new it.polimi.ingsw.game.model.cards.character.Hunter(
+        player.addCharacterCard(new Hunter(
                 Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        player.addCharacterCard(new it.polimi.ingsw.game.model.cards.character.Shaman(
+        player.addCharacterCard(new Shaman(
                 Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
-        player.addCharacterCard(new it.polimi.ingsw.game.model.cards.character.Artist(
+        player.addCharacterCard(new Artist(
                 Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
-        player.addCharacterCard(new it.polimi.ingsw.game.model.cards.character.Constructor(
+        player.addCharacterCard(new Constructor(
                 Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 1, 2));
-        player.addCharacterCard(new it.polimi.ingsw.game.model.cards.character.Inventor(
+        player.addCharacterCard(new Inventor(
                 Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2,
-                it.polimi.ingsw.game.model.enums.InventorIcon.BREAD));
+                InventorIcon.BREAD));
         // No Picker → no complete set
 
         Ending6Character ending6 = new Ending6Character(Era.I, CardType.BUILDING, BuildingName.ENDING6CHARACTER, 0);
@@ -60,18 +67,18 @@ class Ending6CharacterTest {
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private void addFullCharacterSet(Player player) {
-        player.addCharacterCard(new it.polimi.ingsw.game.model.cards.character.Hunter(
+        player.addCharacterCard(new Hunter(
                 Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        player.addCharacterCard(new it.polimi.ingsw.game.model.cards.character.Shaman(
+        player.addCharacterCard(new Shaman(
                 Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
-        player.addCharacterCard(new it.polimi.ingsw.game.model.cards.character.Artist(
+        player.addCharacterCard(new Artist(
                 Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
-        player.addCharacterCard(new it.polimi.ingsw.game.model.cards.character.Constructor(
+        player.addCharacterCard(new Constructor(
                 Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 1, 2));
-        player.addCharacterCard(new it.polimi.ingsw.game.model.cards.character.Inventor(
+        player.addCharacterCard(new Inventor(
                 Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2,
-                it.polimi.ingsw.game.model.enums.InventorIcon.BREAD));
-        player.addCharacterCard(new it.polimi.ingsw.game.model.cards.character.Picker(
+                InventorIcon.BREAD));
+        player.addCharacterCard(new Picker(
                 Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3));
     }
 }

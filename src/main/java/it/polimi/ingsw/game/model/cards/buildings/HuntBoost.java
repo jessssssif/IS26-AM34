@@ -17,6 +17,10 @@ public class HuntBoost extends BuildingCard {
         super(era, cardType, name, cost);
     }
 
+    public HuntBoost(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
+        super(era, cardType, name, cost, basePrestige);
+    }
+
     @Override
     public int getHuntFoodBonus() {
         return ConfigLoader.getInt("hunt.food.bonus", 1);

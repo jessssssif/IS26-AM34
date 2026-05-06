@@ -111,6 +111,7 @@ public class ClientMatchEventApplier implements VirtualView {
 
     @Override
     public void notifyPlaceYourTotem(String recipientNickname, int food, int prestige) {
+        model.setCurrentActor(recipientNickname);
         if (!isForMe(recipientNickname)) {
             // Another player got the prompt — I'm an observer for this
             // turn. Drop into WAITING so the CLI command filter
@@ -144,6 +145,7 @@ public class ClientMatchEventApplier implements VirtualView {
     @Override
     public void notifyYourTurn(String recipientNickname, int food, int prestige,
                                int picksUpper, int picksLower, String tileLabel) {
+        model.setCurrentActor(recipientNickname);
         if (!isForMe(recipientNickname)) {
             // Another player got the prompt — drop into WAITING so my
             // CLI command filter disables 'pick'/'end' until I'm
@@ -269,7 +271,11 @@ public class ClientMatchEventApplier implements VirtualView {
         // Full visible board snapshot — events and unaffordable
         // buildings included. Use {@link #notifyPickableUpdated} for
         // the filtered subset the player is allowed to pick.
-        LOGGER.info(() -> "[Client] BOARD_ROWS_UPDATED received: upper="
+        // FINE level: this fires on every model refresh (multiple times
+        // per turn) and would otherwise interleave with the user-facing
+        // CLI output. Visible only when the developer raises the JUL
+        // level explicitly.
+        LOGGER.fine(() -> "[Client] BOARD_ROWS_UPDATED received: upper="
                 + (upperRow == null ? "null" : upperRow.size())
                 + " lower=" + (lowerRow == null ? "null" : lowerRow.size()));
         model.setBoardDisplay(upperRow, lowerRow);
@@ -422,7 +428,6 @@ public void notifyPlayerReconnected(String nickname) {
 
 @Override
 public void notifyMatchTerminated(String reason) {
-    model.setLastTerminationReason(reason);
     model.setInteractionState(ClientMatchModel.InteractionState.GAME_ENDED);
     info.onInfo("Match terminated: " + reason);
 }
@@ -441,7 +446,9 @@ public void notifyMatchResumed() {
     info.onInfo("Match resumed.");
 }
 
-public void notifyExtraTurnAction(String recipientNickname) {
+    @Override
+    public void notifyExtraTurnAction(String recipientNickname) {
+        model.setCurrentActor(recipientNickname);
         if (!isForMe(recipientNickname)) {
             return;
         }
@@ -449,6 +456,7 @@ public void notifyExtraTurnAction(String recipientNickname) {
         info.onInfo("Extra turn action: pick 1 card from upper row or skip.");
     }
 
+    @Override
     public void notifyExtraTurnSkipped(String recipientNickname) {
         if (!isForMe(recipientNickname)) {
             return;
@@ -457,6 +465,7 @@ public void notifyExtraTurnAction(String recipientNickname) {
         info.onInfo("Extra turn skipped.");
     }
 
+    @Override
     public void notifyTurnEnded(String recipientNickname) {
         if (!isForMe(recipientNickname)) {
             return;

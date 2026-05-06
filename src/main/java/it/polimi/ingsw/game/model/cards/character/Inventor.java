@@ -7,6 +7,8 @@ import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.InventorIcon;
 
+
+import java.util.Map;
 /**
  * Inventor character card.
  * At end of game: contributes (inventorCount × distinctIconCount) PP.
@@ -28,7 +30,7 @@ public class Inventor extends CharacterCard {
     public boolean isInventor() { return true; }
 
     @Override
-    protected void addCharacterExtras(java.util.Map<String, String> extras) {
+    protected void addCharacterExtras(Map<String, String> extras) {
         if (icon != null) extras.put("icon", icon.name());
     }
 }

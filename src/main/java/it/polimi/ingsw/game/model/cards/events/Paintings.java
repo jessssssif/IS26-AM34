@@ -2,12 +2,10 @@ package it.polimi.ingsw.game.model.cards.events;
 
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.controller.listener.DashBoardListener;
-import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.cards.EventCard;
 import it.polimi.ingsw.game.model.cards.character.Artist;
 
 import it.polimi.ingsw.game.model.enums.CardType;
-import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
 
@@ -17,7 +15,7 @@ import java.util.Map;
 
 /**
  * Paintings (Pitture Rupestri) event card.
- *
+ * <p>
  * Resolution rules:
  * <ul>
  *   <li>If a player has {@code [0, maxArtists]} Artists → loses {@code prestigeLoss} prestige</li>
@@ -50,26 +48,33 @@ public class Paintings extends EventCard {
         Map<Player, Integer> prestigeChanged = new LinkedHashMap<>();
         for (Player p : players) {
             int artists = Artist.countIn(p.getCharacterDeque());
-            int delta = 0;
+            int delta;
             if (artists <= maxArtists) {
                 // too few artists: lose prestige
                 delta = -prestigeLoss;
                 p.removePrestige(prestigeLoss);
-            } else if (artists > maxArtists) {
+            } else {
                 // enough artists: gain PP per Artist
                 delta = artists * prestigeGain;
                 p.addPrestige(delta);
                 // PaintingBoost buildings grant extra food per Artist
                 int foodBonus = p.getPaintingFoodBonusFromBuildings();
-                 if (foodBonus > 0) {
-                     p.addFood(foodBonus);
-                 }
+                if (foodBonus > 0) {
+                    p.addFood(foodBonus);
+                }
             }
             prestigeChanged.put(p, delta);
         }
         if (listener != null) {
             listener.onPaintingsResolved(prestigeChanged);
         }
+    }
+
+    @Override
+    protected void addEventExtras(Map<String, String> extras) {
+        extras.put("maxArtists",         String.valueOf(maxArtists));
+        extras.put("prestigeLoss",       String.valueOf(prestigeLoss));
+        extras.put("prestigePerArtist",  String.valueOf(prestigeGain));
     }
 
     public int getMaxArtists() {

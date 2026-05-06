@@ -1,5 +1,7 @@
 package it.polimi.ingsw.shared.protocol;
 
+import java.io.Serializable;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import java.io.Serial;
 
@@ -22,7 +24,7 @@ import java.io.Serial;
  * client never branches on payload shape, just asks Jackson for a
  * {@code RoomId.class}.
  */
-public record RoomId(String value) implements java.io.Serializable {
+public record RoomId(String value) implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 

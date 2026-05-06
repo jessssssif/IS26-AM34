@@ -1,5 +1,6 @@
 package it.polimi.ingsw.shared.protocol;
 
+import java.io.Serializable;
 
 import java.io.Serial;
 import java.util.Map;
@@ -12,7 +13,7 @@ public record NetworkEvent(
         String recipientNickname,
         RoomId roomId,
         Map<String, Object> payload
-) implements java.io.Serializable {
+) implements Serializable {
     @Serial
 
     private static final long serialVersionUID = 1L;

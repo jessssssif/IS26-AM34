@@ -5,6 +5,10 @@ import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.InventorIcon;
+import it.polimi.ingsw.shared.match.view.CardView;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Base class for all Character cards (Hunters, Shamans, Artists, etc.).
@@ -68,12 +72,12 @@ public abstract class CharacterCard extends Card {
      * effects are deferred to events / end of game.
      */
     @Override
-    public final it.polimi.ingsw.shared.match.view.CardView toCardView() {
-        java.util.Map<String, String> extras = new java.util.LinkedHashMap<>();
+    public final CardView toCardView() {
+        Map<String, String> extras = new LinkedHashMap<>();
         extras.put("playersNumber", String.valueOf(playersNumber));
         addCharacterExtras(extras);
         String era = getEra() == null ? null : getEra().name();
-        return new it.polimi.ingsw.shared.match.view.CardView(
+        return new CardView(
                 characterType.name(), "CHARACTER", era, null, null, extras);
     }
 
@@ -84,7 +88,7 @@ public abstract class CharacterCard extends Card {
      * generic character cards expose only the {@code playersNumber}
      * already added by the base implementation.
      */
-    protected void addCharacterExtras(java.util.Map<String, String> extras) {
+    protected void addCharacterExtras(Map<String, String> extras) {
         // generic character: no extra entries
     }
 

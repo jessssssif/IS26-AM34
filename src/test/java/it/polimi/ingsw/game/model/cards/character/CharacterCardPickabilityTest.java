@@ -81,7 +81,7 @@ class CharacterCardPickabilityTest {
     }
 
     @Test
-    void buildingNotPickableAfterPlayerSpendsFoodOnAnotherBuilding() {
+    void buildingPickabilityRefreshedAfterSpend() {
         // Verifies pickability is re-evaluated dynamically after resource changes
         Player p = new Player("p", Color.RED);
         p.addFood(3);

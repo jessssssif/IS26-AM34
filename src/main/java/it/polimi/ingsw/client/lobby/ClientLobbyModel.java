@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
+import it.polimi.ingsw.shared.lobby.RoomPlayerView;
 
 /**
  * Client-side lobby/room state container. Observable.
@@ -163,7 +164,7 @@ public class ClientLobbyModel {
         return room.players().stream()
                 .filter(player -> nickname.equals(player.nickname()))
                 .findFirst()
-                .map(it.polimi.ingsw.shared.lobby.RoomPlayerView::ready)
+                .map(RoomPlayerView::ready)
                 .orElse(false);
     }
 
@@ -173,7 +174,7 @@ public class ClientLobbyModel {
             return false;
         }
         long readyPlayers = room.players().stream()
-                .filter(it.polimi.ingsw.shared.lobby.RoomPlayerView::ready)
+                .filter(RoomPlayerView::ready)
                 .count();
         return readyPlayers >= room.minimumPlayersToStart();
     }

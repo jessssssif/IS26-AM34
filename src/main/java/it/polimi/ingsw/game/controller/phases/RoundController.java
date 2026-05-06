@@ -11,6 +11,11 @@ import it.polimi.ingsw.game.model.dashboard.OfferCard;
 
 import java.util.List;
 import java.util.logging.Logger;
+import it.polimi.ingsw.game.model.dashboard.OfferTrace;
+import it.polimi.ingsw.shared.match.view.CardView;
+import it.polimi.ingsw.shared.match.view.CardViewBuilder;
+import it.polimi.ingsw.shared.match.view.OfferTileView;
+import java.util.ArrayList;
 
 /**
  * Manages the action phase of a round: cycles through all players
@@ -48,7 +53,7 @@ public class RoundController {
 
     // ── Constructors ──────────────────────────────────────────────────────
 
-    /** Backward-compatible constructor — creates a default {@link EventHandlerImpl}. */
+    /** Convenience constructor that wires a default {@link EventHandlerImpl}. */
     public RoundController(List<Player> players,
                            Dashboard dashboard,
                            PhaseCallback onRoundEnded) {
@@ -155,16 +160,16 @@ public class RoundController {
      * before {@code PLACE_YOUR_TOTEM}.
      */
     private void broadcastOfferTilesAvailable(String recipientNickname) {
-        java.util.List<it.polimi.ingsw.shared.match.view.OfferTileView> tiles =
-                new java.util.ArrayList<>();
-        it.polimi.ingsw.game.model.dashboard.OfferTrace trace =
+        List<OfferTileView> tiles =
+                new ArrayList<>();
+        OfferTrace trace =
                 dashboard == null ? null : dashboard.getOfferTrace();
         if (trace != null) {
-            for (it.polimi.ingsw.game.model.dashboard.OfferCard oc : trace.getOfferCards()) {
+            for (OfferCard oc : trace.getOfferCards()) {
                 String label = letterLabelFor(oc.getLetterOrder());
                 String occupiedColor = oc.getColor() == null ? null : oc.getColor().name();
                 boolean free = oc.getColor() == null;
-                tiles.add(new it.polimi.ingsw.shared.match.view.OfferTileView(
+                tiles.add(new OfferTileView(
                         oc.getLetterOrder(), label, free, occupiedColor,
                         oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
             }
@@ -184,13 +189,13 @@ public class RoundController {
      */
     private void broadcastRowsSnapshot() {
         if (dashboard == null) return;
-        java.util.List<it.polimi.ingsw.shared.match.view.CardView> upper = new java.util.ArrayList<>();
-        java.util.List<it.polimi.ingsw.shared.match.view.CardView> lower = new java.util.ArrayList<>();
+        List<CardView> upper = new ArrayList<>();
+        List<CardView> lower = new ArrayList<>();
         for (Card c : dashboard.getUpperRowTotal()) {
-            upper.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+            upper.add(CardViewBuilder.fromCard(c));
         }
         for (Card c : dashboard.getLowerRowTotal()) {
-            lower.add(it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(c));
+            lower.add(CardViewBuilder.fromCard(c));
         }
         eventHandler.AddEvent("event", "BOARD_ROWS_UPDATED");
         eventHandler.AddEvent("upper", upper);
@@ -264,7 +269,7 @@ public class RoundController {
             eventHandler.AddEvent("event",     "CARD_PICKED");
             eventHandler.AddEvent("recipient", nickname);
             eventHandler.AddEvent("card",      card.toString());
-            eventHandler.AddEvent("cardView",  it.polimi.ingsw.shared.match.view.CardViewBuilder.fromCard(card));
+            eventHandler.AddEvent("cardView",  CardViewBuilder.fromCard(card));
             eventHandler.AddEvent("food",      player.getFood());
             eventHandler.AddEvent("prestige",  player.getPrestige());
             eventHandler.SendAllEvents();
@@ -322,8 +327,8 @@ public class RoundController {
         // {@code getUpperRowTotal} / {@code getLowerRowTotal} may
         // return null in test setups with stubbed dashboards — fall
         // back to "no character reachable" rather than NPE.
-        java.util.List<Card> upperRow = dashboard.getUpperRowTotal();
-        java.util.List<Card> lowerRow = dashboard.getLowerRowTotal();
+        List<Card> upperRow = dashboard.getUpperRowTotal();
+        List<Card> lowerRow = dashboard.getLowerRowTotal();
         boolean upperStillMandatory = remainingUpper > 0
                 && upperRow != null
                 && upperRow.stream().anyMatch(Card::isCharacterCard);

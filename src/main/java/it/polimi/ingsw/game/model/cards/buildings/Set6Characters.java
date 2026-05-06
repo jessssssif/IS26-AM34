@@ -34,7 +34,17 @@ public class Set6Characters extends BuildingCard {
     public Set6Characters(Era era, CardType cardType, BuildingName name, int cost, int food) {
         super(era, cardType, name, cost);
         this.food = food;
-        // Initialize all types to 0 so missing types correctly prevent set completion
+        initialiseCounters();
+    }
+
+    public Set6Characters(Era era, CardType cardType, BuildingName name, int cost, int food, int basePrestige) {
+        super(era, cardType, name, cost, basePrestige);
+        this.food = food;
+        initialiseCounters();
+    }
+
+    /** Initialise all character-type counts to 0 so missing types correctly prevent set completion. */
+    private void initialiseCounters() {
         for (CharacterType t : CharacterType.values()) {
             characterCount.put(t, 0);
         }
@@ -70,6 +80,10 @@ public class Set6Characters extends BuildingCard {
             setsCompleted++;
             player.addFood(food);
         }
+    }
+    @Override
+    protected void addBuildingExtras(Map<String, String> extras) {
+        extras.put("foodPerSet", String.valueOf(food));
     }
     public int getFood() { return food; }
 }

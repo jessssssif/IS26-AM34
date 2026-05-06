@@ -11,6 +11,7 @@ import it.polimi.ingsw.game.model.enums.EventCardType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Ritual Shamanic (Rituale Sciamanico) event card.
@@ -75,29 +76,34 @@ public class Ritual extends EventCard {
                 if (!p.hasRitualShield()) {
                     p.removePrestige(losePrestige);
                 }
-                }
-                } else {
-                // Add prestige to winner(s),
-                for (Player w : winners) {
-                int award = gainPrestige;
-                // RitualBoost: double if this player is the sole winner
-                for (BuildingCard b : w.getBuildingDeque()) {
-                    award = b.applyRitualBoost(award, winners.size() == 1);
-                }
-                w.addPrestige(award);
-                }
+            }
+        } else {
+            // Add prestige to winner(s),
+            for (Player w : winners) {
+                    int award = gainPrestige;
+                    // RitualBoost: double if this player is the sole winner
+                    for (BuildingCard b : w.getBuildingDeque()) {
+                        award = b.applyRitualBoost(award, winners.size() == 1);
+                    }
+                    w.addPrestige(award);
+            }
 
-                // RitualShield protects losers from prestige loss
-                for (Player l : losers) {
+            // RitualShield protects losers from prestige loss
+            for (Player l : losers) {
                 if (!l.hasRitualShield()) {
                     l.removePrestige(losePrestige);
                 }
-                }
-                }
+            }
+        }
 
         if (listener != null) {
             listener.onRitualResolved(winners, losers, gainPrestige, losePrestige);
         }
+    }
+    @Override
+    protected void addEventExtras(Map<String, String> extras) {
+        extras.put("prestigeMajority", String.valueOf(gainPrestige));
+        extras.put("prestigeMinority", String.valueOf(losePrestige));
     }
     public int getGainPrestige() {
         return gainPrestige;

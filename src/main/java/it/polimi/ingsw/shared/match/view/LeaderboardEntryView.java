@@ -1,5 +1,7 @@
 package it.polimi.ingsw.shared.match.view;
 
+import java.io.Serializable;
+
 import java.io.Serial;
 
 /**
@@ -11,7 +13,7 @@ public record LeaderboardEntryView(
         int    prestige,
         int    food,
         String gameDate
-) implements java.io.Serializable {
+) implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 }

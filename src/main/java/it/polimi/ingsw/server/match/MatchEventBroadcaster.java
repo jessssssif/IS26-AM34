@@ -322,6 +322,25 @@ public class MatchEventBroadcaster implements VirtualView {
     }
 
     @Override
+    public void notifyExtraTurnAction(String recipientNickname) {
+        // Broadcast to the whole room (with recipient set) so non-active
+        // players can render "It's <X>'s extra turn" — same pattern as
+        // YOUR_TURN. The active client's ClientMatchEventApplier filters
+        // via isForMe() to update its own interaction state.
+        sendToRoom(roomId, event("EXTRA_TURN_ACTION", recipientNickname, payload()));
+    }
+
+    @Override
+    public void notifyExtraTurnSkipped(String recipientNickname) {
+        sendToRoom(roomId, event("EXTRA_TURN_SKIPPED", recipientNickname, payload()));
+    }
+
+    @Override
+    public void notifyTurnEnded(String recipientNickname) {
+        sendToRoom(roomId, event("TURN_ENDED", recipientNickname, payload()));
+    }
+
+    @Override
     public void notifyGameEnded(List<EndGameScoreView> scores) {
         sendToRoom(roomId, event("GAME_ENDED", null, payload("scores", scores)));
     }

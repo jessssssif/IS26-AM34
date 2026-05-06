@@ -5,58 +5,27 @@
     "prestige": 1
   },
   {
-    "type": "HUNT",
-    "era": "II",
-    "prestige": 2
-  },
-  {
-    "type": "HUNT",
-    "era": "III",
-    "prestige": 3
-  },
-  {
-    "type": "RITUAL",
-    "era": "I",
-    "gainPrestige": 4,
-    "losePrestige": 2
-  },
-  {
-    "type": "RITUAL",
-    "era": "II",
-    "gainPrestige": 7,
-    "losePrestige": 3
-  },
-  {
-    "type": "RITUAL",
-    "era": "III",
-    "gainPrestige": 10,
-    "losePrestige": 5
-  },
-  {
-    "type": "PAINTINGS",
-    "era": "I",
-    "maxArtists": 1,
-    "prestigeLoss": 3,
-    "prestigeGain": 2
-  },
-  {
-    "type": "PAINTINGS",
-    "era": "II",
-    "maxArtists": 1,
-    "prestigeLoss": 4,
-    "prestigeGain": 3
-  },
-  {
-    "type": "PAINTINGS",
-    "era": "III",
-    "maxArtists": 1,
-    "prestigeLoss": 5,
-    "prestigeGain": 4
-  },
-  {
     "type": "SUSTENANCE",
     "era": "I",
     "pointLostPerCharacter": 1
+  },
+  {
+    "type": "RITUAL",
+    "era": "I",
+    "gainPrestige": 5,
+    "losePrestige": 3
+  },
+  {
+    "type": "PAINTINGS",
+    "era": "I",
+    "maxArtists": 0,
+    "prestigeLoss": 2,
+    "prestigeGain": 1
+  },
+  {
+    "type": "HUNT",
+    "era": "II",
+    "prestige": 2
   },
   {
     "type": "SUSTENANCE",
@@ -64,9 +33,40 @@
     "pointLostPerCharacter": 2
   },
   {
+    "type": "RITUAL",
+    "era": "II",
+    "gainPrestige": 10,
+    "losePrestige": 5
+  },
+  {
+    "type": "PAINTINGS",
+    "era": "II",
+    "maxArtists": 1,
+    "prestigeLoss": 2,
+    "prestigeGain": 2
+  },
+  {
+    "type": "HUNT",
+    "era": "III",
+    "prestige": 3
+  },
+  {
+    "type": "PAINTINGS",
+    "era": "III",
+    "maxArtists": 2,
+    "prestigeLoss": 2,
+    "prestigeGain": 3
+  },
+  {
     "type": "SUSTENANCE",
     "era": "III",
     "pointLostPerCharacter": 3
+  },
+  {
+    "type": "RITUAL",
+    "era": "III",
+    "gainPrestige": 15,
+    "losePrestige": 7
   },
   {
     "type": "HUNT",

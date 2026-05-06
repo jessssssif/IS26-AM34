@@ -32,4 +32,8 @@ public class ConfigLoader {
         return properties.getProperty(key, defaultValue);
     }
 
+    public static boolean getBoolean(String key, boolean defaultValue) {
+        return Boolean.parseBoolean(properties.getProperty(key, String.valueOf(defaultValue)));
+    }
+
 }

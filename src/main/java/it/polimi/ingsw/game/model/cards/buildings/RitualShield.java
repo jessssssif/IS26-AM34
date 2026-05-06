@@ -16,6 +16,10 @@ public class RitualShield extends BuildingCard {
         super(era, cardType, name, cost);
     }
 
+    public RitualShield(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
+        super(era, cardType, name, cost, basePrestige);
+    }
+
     @Override
     public boolean isRitualShield() {
         return true;

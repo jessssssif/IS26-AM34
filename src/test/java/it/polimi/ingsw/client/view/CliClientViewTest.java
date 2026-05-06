@@ -89,6 +89,7 @@ class CliClientViewTest {
         gameModel.setPickableCards(List.of(hunter), List.of(shaman));
 
         view.renderGame(gameModel);
+        view.flushPendingRender();
 
         String text = output.toString();
         // The TURN_ACTION command line uses positional pick syntax now.
@@ -98,7 +99,11 @@ class CliClientViewTest {
     }
 
     @Test
-    void gameShowsOtherPlayersSnapshotAndDetailedDashboardCards() {
+    void defaultRenderIsLean() {
+        // The default render is intentionally lean: turn order and tiles
+        // are always present; upper/lower rows and per-player details are
+        // accessible via "show upper|lower|me|<nickname>" instead of
+        // being dumped on every event burst. This test pins that contract.
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         CliClientView view = new CliClientView(
                 new ByteArrayInputStream(new byte[0]),
@@ -124,20 +129,30 @@ class CliClientViewTest {
         applier.notifyBuildingAdded("bob", "RITUAL_SHIELD", bobBuilding, 3, 1);
         applier.notifyPrestigeChanged("bob", 6);
 
-        // extras intentionally unsorted to verify key-order normalization in CLI formatting.
         CardView dashboardCard = new CardView("CONSTRUCTOR", "CHARACTER", "I", null, null,
                 new LinkedHashMap<>(Map.of("playersNumber", "2", "discount", "1")));
         gameModel.setBoardDisplay(List.of(dashboardCard), List.of());
         gameModel.setPickableCards(List.of(dashboardCard), List.of());
 
         view.renderGame(gameModel);
+        view.flushPendingRender();
 
         String text = output.toString();
-        assertTrue(text.contains("Players snapshot:"));
-        assertTrue(text.contains("bob | color=BLUE | food=1 | prestige=6 | cards=2"));
-        assertTrue(text.contains("characters: HUNTER x1"));
-        assertTrue(text.contains("buildings:  RITUAL_SHIELD x1"));
-        assertTrue(text.contains("CONSTRUCTOR [CHARACTER | era=I | discount=1, playersNumber=2]"));
+        // Always-on sections:
+        assertTrue(text.contains("Turn order:"), "Turn order should always be visible");
+        assertTrue(text.contains("alice"));
+        assertTrue(text.contains("bob"));
+        // On-demand sections (must NOT be in default render):
+        assertFalse(text.contains("Players snapshot:"),
+                "Players snapshot must be off by default — accessed via 'show me' / 'show <nick>'");
+        assertFalse(text.contains("Upper row"),
+                "Upper row must be off by default — accessed via 'show upper'");
+        assertFalse(text.contains("Lower row"),
+                "Lower row must be off by default — accessed via 'show lower'");
+        assertFalse(text.contains("CONSTRUCTOR [CHARACTER"),
+                "Board card details must be off the default render");
+        // Help line should advertise the show variants:
+        assertTrue(text.contains("show <upper|lower|tiles|me|<nickname>>"));
     }
 
     @Test
@@ -156,6 +171,7 @@ class CliClientViewTest {
         ));
 
         view.renderGame(gameModel);
+        view.flushPendingRender();
 
         String text = output.toString();
         assertTrue(text.contains("Offer track tiles:"));
@@ -179,6 +195,7 @@ class CliClientViewTest {
         gameModel.setInteractionState(ClientMatchModel.InteractionState.WAITING);
 
         view.renderGame(gameModel);
+        view.flushPendingRender();
         String text = output.toString();
 
         assertTrue(text.contains("slot effect: +1 food"));

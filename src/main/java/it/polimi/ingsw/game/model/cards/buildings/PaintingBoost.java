@@ -16,6 +16,10 @@ public class PaintingBoost extends BuildingCard {
         super(era, cardType, name, cost);
     }
 
+    public PaintingBoost(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
+        super(era, cardType, name, cost, basePrestige);
+    }
+
     @Override
     public int getPaintingFoodPerArtist() {
         return ConfigLoader.getInt("painting.food.per.artist", 1);

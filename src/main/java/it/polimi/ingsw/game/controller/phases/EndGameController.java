@@ -12,12 +12,10 @@ import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 
 import java.time.LocalDate;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Handles the end-of-game sequence after the tribal deck is exhausted.
- *
- * Steps:
+ * <p>Steps:
  * <ol>
  *   <li>Resolve all visible events (upper + lower row). Sustentance still last.</li>
  *   <li>Add end-game prestige to each player:
@@ -38,13 +36,13 @@ public class EndGameController {
 
     // ── Constructors ──────────────────────────────────────────────────────
 
-    /** Backward-compatible constructor — no DB, default EventHandler. */
+    /** Convenience constructor without database persistence; wires a default EventHandler. */
     public EndGameController(List<Player> players, Dashboard dashboard,
                              DashBoardListener listener) {
         this(players, dashboard, listener, new EventHandlerImpl(), new NoOpGameResultRepository());
     }
 
-    /** Backward-compatible constructor — no DB. */
+    /** Convenience constructor for runs without database persistence. */
     public EndGameController(List<Player> players, Dashboard dashboard,
                              DashBoardListener listener, EventHandler eventHandler) {
         this(players, dashboard, listener, eventHandler, new NoOpGameResultRepository());
@@ -88,7 +86,7 @@ public class EndGameController {
         List<Player> topScorers = finalScores.entrySet().stream()
                 .filter(e -> e.getValue() == maxScore)
                 .map(Map.Entry::getKey)
-                .collect(Collectors.toList());
+                .toList();
 
         int maxFood = topScorers.stream()
                 .mapToInt(Player::getFood)
@@ -98,7 +96,7 @@ public class EndGameController {
         List<String> winners = topScorers.stream()
                 .filter(p -> p.getFood() == maxFood)
                 .map(Player::getNickname)
-                .collect(Collectors.toList());
+                .toList();
 
         // Step 4: notify listener (GameStateController.onGameEnded handles per-player events)
         listener.onGameEnded(finalScores);

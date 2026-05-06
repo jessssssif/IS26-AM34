@@ -104,7 +104,7 @@ class PickableRefreshTest {
     }
 
     @Test
-    void unaffordableBuildingNotPickableEvenWithPicksRemaining() {
+    void unaffordableBuildingHidesFromPickable() {
         BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 5);
         Dashboard d = dashboardWith(List.of(b), List.of());
         Player p = new Player("p", Color.RED);
@@ -147,7 +147,7 @@ class PickableRefreshTest {
     // ── Constructor discount ──────────────────────────────────────────────────
 
     @Test
-    void constructorDiscountMakesPreviouslyUnaffordableBuildingPickable() {
+    void discountUnlocksUnaffordableBuilding() {
         BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 4);
         Dashboard d = dashboardWith(List.of(building), List.of());
         Player p = new Player("p", Color.RED);

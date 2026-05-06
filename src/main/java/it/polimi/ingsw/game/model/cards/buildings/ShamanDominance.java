@@ -18,6 +18,10 @@ public class ShamanDominance extends BuildingCard {
         super(era, cardType, name, cost);
     }
 
+    public ShamanDominance(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
+        super(era, cardType, name, cost, basePrestige);
+    }
+
     @Override
     public int getShamanStarBonus() {
         return ConfigLoader.getInt("shaman.star.bonus", 0);

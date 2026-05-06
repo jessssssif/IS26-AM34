@@ -1,5 +1,6 @@
 package it.polimi.ingsw.shared.match.view;
 
+import java.io.Serializable;
 
 import java.io.Serial;
 /**
@@ -9,7 +10,7 @@ public record PlayerResourceView(
         String nickname,
         int food,
         int prestige
-) implements java.io.Serializable {
+) implements Serializable {
     @Serial
 
     private static final long serialVersionUID = 1L;

@@ -56,7 +56,7 @@ class LobbyServiceUniquenessTest {
     }
 
     @Test
-    void sameNicknameCanCreateRoomsConcurrentlyFromTwoConnections() {
+    void sameNicknameAllowsConcurrentRoomCreation() {
         // Two devices both logged in as "alice". Each opens its own
         // room — under the current rules this must succeed.
         ConnectionId aliceFromPc = registerConnection("conn-pc", "Alice");

@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.logging.Logger;
+import java.util.function.Consumer;
 
 /**
  * Single-source dispatcher for client → server requests.
@@ -109,7 +110,7 @@ public class ServerRequestDispatcher {
      * {@link IllegalArgumentException} on protocol violations
      * (unknown verb, missing fields, wrong scope). For asynchronous
      * dispatch use
-     * {@link #submitAsync(ConnectionId, String, NetworkRequest, java.util.function.Consumer)}.
+     * {@link #submitAsync(ConnectionId, String, NetworkRequest, Consumer)}.
      */
     public void dispatch(ConnectionId connectionId, String nickname,
                          NetworkRequest request) {
@@ -142,7 +143,7 @@ public class ServerRequestDispatcher {
             ConnectionId connectionId,
             String nickname,
             NetworkRequest request,
-            java.util.function.Consumer<String> errorSink
+            Consumer<String> errorSink
     ) {
         executor.getExecutor().submit(() -> {
             try {
@@ -342,7 +343,7 @@ public class ServerRequestDispatcher {
      */
     private static OfferCard asOfferCardStub(int tileIndex) {
         return new OfferCard(
-                it.polimi.ingsw.game.model.enums.Color.WHITE, // placeholder
+                Color.WHITE, // placeholder
                 0, // placeholder food
                 tileIndex, // letterOrder — the only field that matters here
                 0, // placeholder picksFromLower

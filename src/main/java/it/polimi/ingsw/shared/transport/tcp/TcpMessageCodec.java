@@ -94,7 +94,7 @@ public class TcpMessageCodec {
             if (root.hasNonNull("command")) {
                 return decodeLegacyCommand(root);
             }
-            throw new IllegalArgumentException("Missing 'action' or legacy 'command' field");
+            throw new IllegalArgumentException("Missing 'action' or 'command' field");
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (Exception ex) {

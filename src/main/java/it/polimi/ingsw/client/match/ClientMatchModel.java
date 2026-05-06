@@ -13,6 +13,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Client-side in-game state container. Observable.
@@ -66,8 +68,17 @@ public class ClientMatchModel {
     private int leaderboardPlayerCount = 0;
     private InteractionState interactionState = InteractionState.WAITING;
     private String assignedColor;
-    private final java.util.Set<String> disconnectedPlayers = new java.util.HashSet<>();
-    private String lastTerminationReason;
+    /**
+     * Nickname of the player currently expected to act, as told by the
+     * latest {@code PLACE_YOUR_TOTEM} / {@code YOUR_TURN} /
+     * {@code EXTRA_TURN_ACTION} notification (which carry the recipient).
+     * Surfaced in the CLI as "Waiting for: X's turn" while we are in
+     * {@link InteractionState#WAITING}, so the player isn't left wondering
+     * who the round is blocked on. {@code null} before any prompt has
+     * been issued (lobby/setup phase) and after the game ends.
+     */
+    private String currentActor;
+    private final Set<String> disconnectedPlayers = new HashSet<>();
 
     private final Map<String, PlayerState> playerStates = new LinkedHashMap<>();
     private final List<ModelListener> listeners = new CopyOnWriteArrayList<>();
@@ -122,9 +133,9 @@ public class ClientMatchModel {
     public int getLeaderboardPlayerCount() { return leaderboardPlayerCount; }
     public InteractionState getInteractionState() { return interactionState; }
     public String getAssignedColor() { return assignedColor; }
+    public String getCurrentActor() { return currentActor; }
     public PlayerState getPlayerState(String nickname) { return playerStates.get(nickname); }
-    public java.util.Set<String> getDisconnectedPlayers() { return java.util.Collections.unmodifiableSet(disconnectedPlayers); }
-    public String getLastTerminationReason() { return lastTerminationReason; }
+    public Set<String> getDisconnectedPlayers() { return Collections.unmodifiableSet(disconnectedPlayers); }
 
     /**
      * Read-only view of every {@link PlayerState} currently tracked.
@@ -185,7 +196,7 @@ public class ClientMatchModel {
      */
     public void removeFromUpperDisplay(String cardName) {
         if (cardName == null || upperDisplay.isEmpty()) return;
-        java.util.List<CardView> updated = new ArrayList<>(upperDisplay);
+        List<CardView> updated = new ArrayList<>(upperDisplay);
         for (int i = 0; i < updated.size(); i++) {
             CardView cv = updated.get(i);
             if (cv != null && cardName.equals(cv.name())) {
@@ -200,7 +211,7 @@ public class ClientMatchModel {
     /** Lower-row counterpart of {@link #removeFromUpperDisplay}. */
     public void removeFromLowerDisplay(String cardName) {
         if (cardName == null || lowerDisplay.isEmpty()) return;
-        java.util.List<CardView> updated = new ArrayList<>(lowerDisplay);
+        List<CardView> updated = new ArrayList<>(lowerDisplay);
         for (int i = 0; i < updated.size(); i++) {
             CardView cv = updated.get(i);
             if (cv != null && cardName.equals(cv.name())) {
@@ -251,6 +262,11 @@ public class ClientMatchModel {
         fireChanged();
     }
 
+    public void setCurrentActor(String currentActor) {
+        this.currentActor = currentActor;
+        fireChanged();
+    }
+
     public void addDisconnectedPlayer(String nickname) {
         if (disconnectedPlayers.add(nickname)) {
             fireChanged();
@@ -261,11 +277,6 @@ public class ClientMatchModel {
         if (disconnectedPlayers.remove(nickname)) {
             fireChanged();
         }
-    }
-
-    public void setLastTerminationReason(String reason) {
-        this.lastTerminationReason = reason;
-        fireChanged();
     }
 
     /**

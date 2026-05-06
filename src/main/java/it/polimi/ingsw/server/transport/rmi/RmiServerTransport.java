@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import it.polimi.ingsw.shared.lobby.LobbyView;
+import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 
 /**
  * RMI transport for {@link ServerTransport} and {@link RemoteServerApi}.
@@ -50,7 +52,7 @@ public class RmiServerTransport extends UnicastRemoteObject
     private final ServerRequestDispatcher dispatcher;
     private final LobbyService lobbyService;
     private final ConnectionLifecycleHandler lifecycle;
-    private final it.polimi.ingsw.shared.lobby.LobbyView lobbyView;
+    private final LobbyView lobbyView;
 
     /** Map for tracking active RMI client callbacks keyed by nickname. */
     private final ConcurrentHashMap<String, RemoteClientCallback> rmiConnections = new ConcurrentHashMap<>();
@@ -65,7 +67,7 @@ public class RmiServerTransport extends UnicastRemoteObject
             ServerRequestDispatcher dispatcher,
             LobbyService lobbyService,
             ConnectionLifecycleHandler lifecycle,
-            it.polimi.ingsw.shared.lobby.LobbyView lobbyView
+            LobbyView lobbyView
     ) throws RemoteException {
         super();
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry);
@@ -144,7 +146,7 @@ public class RmiServerTransport extends UnicastRemoteObject
         heartbeatManager.onClientRegister(nickname);
 
         // FA4: notify that connection is ready and provide zombie info if any
-        String norm = it.polimi.ingsw.shared.protocol.IdentityNormalizer.normalizeNickname(nickname);
+        String norm = IdentityNormalizer.normalizeNickname(nickname);
         RoomId zombie = connectionRegistry.getZombieRoomFor(norm).orElse(null);
         lobbyView.notifyConnectionReady(norm, zombie);
     }

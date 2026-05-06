@@ -171,8 +171,8 @@ class DashboardPlacementTest {
         dashboard.setListener(listener);
         Card c1 = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         Card c2 = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
-        dashboard.getDeque().add(c1);
-        dashboard.getDeque().add(c2);
+        dashboard.addToDeque(c1);
+        dashboard.addToDeque(c2);
         dashboard.refillLowerRow(1); // fills with 2 cards (1 player + 1)
 
         assertEquals(2, dashboard.getLowerRow().size());
@@ -198,7 +198,7 @@ class DashboardPlacementTest {
         DashBoardListener listener = mock(DashBoardListener.class);
         dashboard.setListener(listener);
         Card c = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
-        dashboard.getUpperRow().add(c);
+        dashboard.placeOnUpperRow(c);
 
         dashboard.moveUpperToLower();
 
@@ -220,8 +220,8 @@ class DashboardPlacementTest {
         dashboard.setListener(listener);
         Card upper = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         Card lower = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
-        dashboard.getUpperRow().add(upper);
-        dashboard.getDeque().add(lower);
+        dashboard.placeOnUpperRow(upper);
+        dashboard.addToDeque(lower);
         dashboard.refillLowerRow(0); // fill lower with 1 card
 
         int lowerSizeBefore = dashboard.getLowerRow().size();

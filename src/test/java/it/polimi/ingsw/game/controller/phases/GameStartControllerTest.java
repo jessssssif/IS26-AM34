@@ -12,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -154,8 +155,8 @@ class GameStartControllerTest {
         }
 
         // Sort for order-agnostic comparison (Handling the shuffle)
-        java.util.Collections.sort(expectedFoodValues);
-        java.util.Collections.sort(actualFoodValues);
+        Collections.sort(expectedFoodValues);
+        Collections.sort(actualFoodValues);
 
         assertEquals(expectedFoodValues, actualFoodValues,
                 "The distributed starting food does not match the expected rules for " + playerCount + " players.");
