@@ -1,9 +1,7 @@
-package it.polimi.ingsw.client.view.gui;
-
-import javafx.fxml.FXML;
+package it.polimi.ingsw.client.view.gui.controller;
 
 public class WinnerSceneController {
-    @FXML
+
     public void initialize() {
     }
 }

@@ -1,38 +1,30 @@
-package it.polimi.ingsw.client.view.gui;
-import javafx.fxml.FXML;
+package it.polimi.ingsw.client.view.gui.controller;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 
 
 public class ColorChoiceController {
 
-    @FXML
     private HBox colorBox;
 
-    @FXML
     private Label statusLabel;
 
-    @FXML
     public void handleRed() {
         selectColor("RED");
     }
 
-    @FXML
     public void handleBlue() {
         selectColor("BLUE");
     }
 
-    @FXML
     public void handleBlack() {
         selectColor("BLACK");
     }
 
-    @FXML
     public void handleYellow() {
         selectColor("YELLOW");
     }
 
-    @FXML
     public void handleWhite() {
         selectColor("WHITE");
     }

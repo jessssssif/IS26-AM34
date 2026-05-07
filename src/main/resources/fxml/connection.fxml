@@ -1,43 +1,43 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<!--<?xml version="1.0" encoding="UTF-8"?>-->
 
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.*?>
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.image.Image?>
-<?import javafx.scene.image.ImageView?>
+<!--<?import javafx.scene.control.*?>-->
+<!--<?import javafx.scene.layout.*?>-->
+<!--<?import javafx.geometry.Insets?>-->
+<!--<?import javafx.scene.image.Image?>-->
+<!--<?import javafx.scene.image.ImageView?>-->
 
-<StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-           fx:controller="it.polimi.ingsw.client.view.gui.ConnectionSceneController">
+<!--<StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"-->
+<!--           fx:controller="it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController">-->
 
-    <ImageView fitWidth="1024" fitHeight="768" preserveRatio="true">
-        <image>
-            <Image url="@/images/mesos.loading.jpg"/>
-        </image>
-    </ImageView>
+<!--    <ImageView fitWidth="1024" fitHeight="768" preserveRatio="true">-->
+<!--        <image>-->
+<!--            <Image url="@/images/mesos.loading.jpg"/>-->
+<!--        </image>-->
+<!--    </ImageView>-->
 
-    <VBox spacing="15" alignment="CENTER" maxWidth="400" maxHeight="300"
-          style="-fx-background-color: rgba(255, 255, 255, 0.85); -fx-background-radius: 10;">
-        <padding>
-            <Insets top="20" right="20" bottom="20" left="20"/>
-        </padding>
+<!--    <VBox spacing="15" alignment="CENTER" maxWidth="400" maxHeight="300"-->
+<!--          style="-fx-background-color: rgba(255, 255, 255, 0.85); -fx-background-radius: 10;">-->
+<!--        <padding>-->
+<!--            <Insets top="20" right="20" bottom="20" left="20"/>-->
+<!--        </padding>-->
 
-        <Label text="Mesos Board Game" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
+<!--        <Label text="Mesos Board Game" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>-->
 
-        <GridPane hgap="10" vgap="10" alignment="CENTER">
-            <Label text="Server IP:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
-            <TextField fx:id="hostField" text="localhost" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+<!--        <GridPane hgap="10" vgap="10" alignment="CENTER">-->
+<!--            <Label text="Server IP:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>-->
+<!--            <TextField fx:id="hostField" text="localhost" GridPane.columnIndex="1" GridPane.rowIndex="0"/>-->
 
-            <Label text="Protocol:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-            <HBox spacing="10" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                <RadioButton fx:id="tcpRadio" text="TCP" selected="true"/>
-                <RadioButton fx:id="rmiRadio" text="RMI"/>
-            </HBox>
+<!--            <Label text="Protocol:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>-->
+<!--            <HBox spacing="10" GridPane.columnIndex="1" GridPane.rowIndex="1">-->
+<!--                <RadioButton fx:id="tcpRadio" text="TCP" selected="true"/>-->
+<!--                <RadioButton fx:id="rmiRadio" text="RMI"/>-->
+<!--            </HBox>-->
 
-            <Label text="Nickname:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
-            <TextField fx:id="nicknameField" promptText="Enter your name" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-        </GridPane>
+<!--            <Label text="Nickname:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>-->
+<!--            <TextField fx:id="nicknameField" promptText="Enter your name" GridPane.columnIndex="1" GridPane.rowIndex="2"/>-->
+<!--        </GridPane>-->
 
-        <Button fx:id="connectButton" text="Connect to Server" onAction="#handleConnect" prefWidth="200" style="-fx-base: #4CAF50;"/>
-    </VBox>
+<!--        <Button fx:id="connectButton" text="Connect to Server" onAction="#handleConnect" prefWidth="200" style="-fx-base: #4CAF50;"/>-->
+<!--    </VBox>-->
 
-</StackPane>
+<!--</StackPane>-->

@@ -1,9 +1,9 @@
-package it.polimi.ingsw.client.view.gui;
+package it.polimi.ingsw.client.view.gui.controller;
 
 import javafx.fxml.FXML;
 
 public class GameSceneController {
-    @FXML
+
     public void initialize() {
     }
 }
