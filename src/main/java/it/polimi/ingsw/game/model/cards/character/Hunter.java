@@ -33,4 +33,6 @@ public class Hunter extends CharacterCard {
                 .count();
     }
     public boolean isHunter() { return true; }
+    public boolean hasMeal(){return meal;}
 }
+

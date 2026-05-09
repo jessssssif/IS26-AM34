@@ -31,4 +31,6 @@ public class Constructor extends CharacterCard {
     }
     @Override
     public boolean isConstructor() { return true; }
+    public int getDiscountFood(){return discountFood;}
+    public int getEndGamePrestige(){return endGamePrestige;}
 }

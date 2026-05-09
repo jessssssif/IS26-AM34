@@ -3,11 +3,9 @@ package it.polimi.ingsw.client;
 import it.polimi.ingsw.client.view.gui.RoomSceneController;
 import it.polimi.ingsw.client.view.gui.controller.ColorChoiceController;
 import it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController;
+import it.polimi.ingsw.client.view.gui.controller.GameSceneController;
 import it.polimi.ingsw.client.view.gui.controller.LobbySceneController;
-import it.polimi.ingsw.client.view.gui.view.ColorChoiceView;
-import it.polimi.ingsw.client.view.gui.view.ConnectionSceneView;
-import it.polimi.ingsw.client.view.gui.view.LobbySceneView;
-import it.polimi.ingsw.client.view.gui.view.RoomSceneView;
+import it.polimi.ingsw.client.view.gui.view.*;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -24,11 +22,20 @@ public class JavaFXApp extends Application {
 
     @Override
     public void start(Stage primaryStage) throws Exception {
-        mainStage = primaryStage;
-        // Launch the application by showing the initial connection screen
-        showConnectionScene();
-        primaryStage.show();
-    }
+            mainStage = primaryStage;
+
+            // --- MOCK---
+            // showConnectionScene();
+            showGameScene();
+            // ----------------------------
+
+            mainStage.show();
+        }
+//        mainStage = primaryStage;
+//        // Launch the application by showing the initial connection screen
+//        showConnectionScene();
+//        primaryStage.show();
+//    }
 
     // ── Scene Navigation Methods ────────────────────────────────────────────
     public static void showConnectionScene() {
@@ -94,14 +101,26 @@ public class JavaFXApp extends Application {
     }
 
 
-    public static void showGameScene() throws Exception {
-        //todo
+    public static void showGameScene() {
+        //Todo
+        GameSceneController controller = new GameSceneController();
+        GameCenterSceneView view = new GameCenterSceneView(controller);
+
+        Parent root = view.createContent();
+
+        if (mainStage.getScene() == null) {
+            mainStage.setScene(new Scene(root, 1280, 800));
+        } else {
+            mainStage.getScene().setRoot(root);
+        }
+
+        mainStage.setTitle("Mesos - Game Center (Mock Mode)");
+        mainStage.centerOnScreen();
+    }
+    public static void showWinnerScene() {
+        //Todo
     }
 
-
-    public static void showWinnerScene() throws Exception {
-        //todo
-    }
 
     private static void setRoot(String fxml, String title) throws Exception {
         FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource(fxml));

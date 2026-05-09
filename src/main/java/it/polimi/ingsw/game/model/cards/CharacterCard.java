@@ -57,4 +57,5 @@ public abstract class CharacterCard extends Card {
     }
     @Override
     public String toString() { return characterType.name(); }
+    public int getPlayersNumber(){return playersNumber;}
 }
