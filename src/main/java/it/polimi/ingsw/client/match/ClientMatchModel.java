@@ -324,4 +324,23 @@ public class ClientMatchModel {
     void notifyPlayerStateChanged() {
         fireChanged();
     }
+
+
+
+    public void refreshTurnOrderFood(){
+        List <TurnOrderEntryView> newOrder = new ArrayList<>();
+        for (TurnOrderEntryView entry : turnOrder) {
+            PlayerState ps = playerStates.get(entry.food());
+            int currentFood = (ps != null) ? ps.getFood() : entry.food();
+            newOrder.add(new TurnOrderEntryView(
+                    entry.position(),
+                    entry.nickname(),
+                    entry.color(),
+                    currentFood
+            ));
+        }
+        this.turnOrder = newOrder;
+        fireChanged();
+    }
+
 }

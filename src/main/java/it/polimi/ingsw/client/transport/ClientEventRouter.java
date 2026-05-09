@@ -113,6 +113,10 @@ public class ClientEventRouter {
                         intValue(payload, "picksUpper"),
                         intValue(payload, "picksLower"),
                         stringValue(payload, "tileLabel"));
+                case "TURN_ORDER_REFRESH" ->{
+                    List<TurnOrderEntryView> newOrder = recordList (payload, "turnOrder", TurnOrderEntryView.class);
+                    virtualViewAdapter.notifyGameStarted(newOrder);
+                }
                 case "ALL_TOTEMS_PLACED" -> virtualViewAdapter.notifyAllTotemsPlaced();
                 case "TOTEM_PLACED" -> virtualViewAdapter.notifyTotemPlaced(
                         stringValue(payload, "nickname"),

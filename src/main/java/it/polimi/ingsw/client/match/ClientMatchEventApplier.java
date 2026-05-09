@@ -105,9 +105,13 @@ public class ClientMatchEventApplier implements VirtualView {
     }
 
     @Override
-    public void notifyGameStarted(List<TurnOrderEntryView> turnOrder) {
+    public void notifyGameStarted( List<TurnOrderEntryView> turnOrder/*List<TurnOrderEntryView> turnOrder*/) {
+       // model.setTurnOrder(turnOrder);
+        //info.onInfo("Game started.");
         model.setTurnOrder(turnOrder);
-        info.onInfo("Game started.");
+        if (model.getTurnOrder().isEmpty() || model.getTurnOrder().size() != turnOrder.size()) {
+            info.onInfo("Game started" );
+        }
     }
 
     @Override
@@ -358,6 +362,9 @@ public class ClientMatchEventApplier implements VirtualView {
         if (isForMe(recipientNickname)) {
             model.setFood(food);
         }
+        // refresh a food for Turn order
+        model.refreshTurnOrderFood();
+
     }
 
     @Override

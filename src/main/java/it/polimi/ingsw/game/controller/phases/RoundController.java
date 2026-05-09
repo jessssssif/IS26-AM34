@@ -15,6 +15,8 @@ import it.polimi.ingsw.game.model.dashboard.OfferTrace;
 import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.CardViewBuilder;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
+import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
+
 import java.util.ArrayList;
 
 /**
@@ -405,6 +407,7 @@ public class RoundController {
         // a coherent picture of the board (including buildings) before
         // the first action prompt fires.
         broadcastRowsSnapshot();
+        refreshTurnOrderDisplay();
 
         actionOrder = dashboard.getPlayersInOfferOrder(players);
         if (!actionOrder.isEmpty()) {
@@ -438,6 +441,7 @@ public class RoundController {
         currentPlayerLowerPicks = 0;
 
         if (actionsResolvedThisRound >= players.size()) {
+            refreshTurnOrderDisplay();
             // All players resolved — check ExtraTurn buildings before end-of-round events
             checkExtraTurns();
         } else {
@@ -502,6 +506,32 @@ public class RoundController {
             dashboard.refreshPickableCards(player, remainingUpper, remainingLower);
         }
     }
+
+
+    // refresh food for Turn Order
+
+    public void refreshTurnOrderDisplay(){
+        List<TurnOrderEntryView> turnOrder = new ArrayList<>();
+        List<Player> ordered = dashboard.getPlayersInTurnOrder(players);
+        for (int i = 0; i < ordered.size(); i++) {
+            Player p = ordered.get(i);
+            turnOrder.add(new TurnOrderEntryView (
+                    i+1,
+                    p.getNickname(),
+                    p.getColor().name(),
+                    p.getFood()
+            ));
+        }
+
+        eventHandler.AddEvent("event", "TURN_ORDER_REFRESH");
+        eventHandler.AddEvent("turnOrder", turnOrder);
+        eventHandler.SendAllEvents();
+    }
+
+
+
+
+
 
     private boolean isCurrentPlacementPlayer(Player player) {
         List<Player> order = dashboard.getPlayersInTurnOrder(players);

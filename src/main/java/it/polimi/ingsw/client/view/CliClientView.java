@@ -396,7 +396,7 @@ public class CliClientView implements ClientView {
         commands.add("leave");
         commands.add(lobbyModel.isCurrentUserReady() ? "ready off" : "ready on");
         commands.add("refresh");
-        if (lobbyModel.canCurrentHostStartRoom()) {
+        if (lobbyModel.isCurrentUserHost()) {
             commands.add("start");
         }
         return commands;
