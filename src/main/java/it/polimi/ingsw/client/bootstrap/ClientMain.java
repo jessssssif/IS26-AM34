@@ -16,6 +16,7 @@ import it.polimi.ingsw.client.view.CliClientView;
 import it.polimi.ingsw.client.view.cli.CliCommandRouter;
 import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.shared.middleware.ServerProxy;
+import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 
@@ -94,6 +95,13 @@ public final class ClientMain {
         while (nickname == null || nickname.isBlank()) {
             nickname = cli.readLine("Nickname: ");
         }
+        // Normalise once at entry — the server stores nicknames in canonical
+        // (lowercase, trimmed) form and tags every recipient-addressed event
+        // with that form. The local model must agree, otherwise the
+        // {@code isForMe} filters in the lobby/match appliers drop every
+        // event whose recipient comes back normalised. Do the same on the
+        // retry path in {@link #handlePossibleNicknameRejection}.
+        nickname = IdentityNormalizer.normalizeNickname(nickname);
 
         if (transport == TransportType.RMI) {
             String callbackAddr = detectCallbackAddress(host);
@@ -272,7 +280,7 @@ public final class ClientMain {
         while (newNickname == null || newNickname.isBlank()) {
             newNickname = cli.readLine("New nickname: ");
         }
-        return newNickname;
+        return IdentityNormalizer.normalizeNickname(newNickname);
     }
 
     // ── Factory methods (kept package-public so tests can substitute) ──
@@ -297,8 +305,8 @@ public final class ClientMain {
     }
 
     public static ClientLobbyEventApplier createLobbyAdapter(ClientLobbyModel m,
-                                                              ClientMatchModel match,
-                                                              InfoListener info) {
+                                                             ClientMatchModel match,
+                                                             InfoListener info) {
         return new ClientLobbyEventApplier(m, match, info);
     }
 

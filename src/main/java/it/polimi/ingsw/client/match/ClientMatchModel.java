@@ -325,12 +325,10 @@ public class ClientMatchModel {
         fireChanged();
     }
 
-
-
-    public void refreshTurnOrderFood(){
-        List <TurnOrderEntryView> newOrder = new ArrayList<>();
+    public void refreshTurnOrderFood() {
+        List<TurnOrderEntryView> newOrder = new ArrayList<>();
         for (TurnOrderEntryView entry : turnOrder) {
-            PlayerState ps = playerStates.get(entry.food());
+            PlayerState ps = playerStates.get(entry.nickname());
             int currentFood = (ps != null) ? ps.getFood() : entry.food();
             newOrder.add(new TurnOrderEntryView(
                     entry.position(),
@@ -339,7 +337,7 @@ public class ClientMatchModel {
                     currentFood
             ));
         }
-        this.turnOrder = newOrder;
+        this.turnOrder = List.copyOf(newOrder);
         fireChanged();
     }
 

@@ -105,13 +105,9 @@ public class ClientMatchEventApplier implements VirtualView {
     }
 
     @Override
-    public void notifyGameStarted( List<TurnOrderEntryView> turnOrder/*List<TurnOrderEntryView> turnOrder*/) {
-       // model.setTurnOrder(turnOrder);
-        //info.onInfo("Game started.");
+    public void notifyGameStarted(List<TurnOrderEntryView> turnOrder) {
         model.setTurnOrder(turnOrder);
-        if (model.getTurnOrder().isEmpty() || model.getTurnOrder().size() != turnOrder.size()) {
-            info.onInfo("Game started" );
-        }
+        info.onInfo("Game started.");
     }
 
     @Override
@@ -432,44 +428,44 @@ public class ClientMatchEventApplier implements VirtualView {
                     + r.prestigeLost() + " prestige.");
         }
     }
-@Override
-public void notifyGameEnded(List<EndGameScoreView> scores) {
-    model.setFinalScores(scores);
-    model.setInteractionState(ClientMatchModel.InteractionState.GAME_ENDED);
-    info.onInfo("Game ended.");
-}
+    @Override
+    public void notifyGameEnded(List<EndGameScoreView> scores) {
+        model.setFinalScores(scores);
+        model.setInteractionState(ClientMatchModel.InteractionState.GAME_ENDED);
+        info.onInfo("Game ended.");
+    }
 
-@Override
-public void notifyPlayerDisconnected(String nickname) {
-    model.addDisconnectedPlayer(nickname);
-    info.onInfo("Player " + nickname + " disconnected.");
-}
+    @Override
+    public void notifyPlayerDisconnected(String nickname) {
+        model.addDisconnectedPlayer(nickname);
+        info.onInfo("Player " + nickname + " disconnected.");
+    }
 
-@Override
-public void notifyPlayerReconnected(String nickname) {
-    model.removeDisconnectedPlayer(nickname);
-    info.onInfo("Player " + nickname + " reconnected.");
-}
+    @Override
+    public void notifyPlayerReconnected(String nickname) {
+        model.removeDisconnectedPlayer(nickname);
+        info.onInfo("Player " + nickname + " reconnected.");
+    }
 
-@Override
-public void notifyMatchTerminated(String reason) {
-    model.setInteractionState(ClientMatchModel.InteractionState.GAME_ENDED);
-    info.onInfo("Match terminated: " + reason);
-}
+    @Override
+    public void notifyMatchTerminated(String reason) {
+        model.setInteractionState(ClientMatchModel.InteractionState.GAME_ENDED);
+        info.onInfo("Match terminated: " + reason);
+    }
 
-@Override
-public void notifyMatchSuspended() {
-    model.setInteractionState(ClientMatchModel.InteractionState.SUSPENDED);
-    info.onInfo("Match suspended: waiting for more players to reconnect...");
-}
+    @Override
+    public void notifyMatchSuspended() {
+        model.setInteractionState(ClientMatchModel.InteractionState.SUSPENDED);
+        info.onInfo("Match suspended: waiting for more players to reconnect...");
+    }
 
-@Override
-public void notifyMatchResumed() {
-    // Upon resumption, the next event (e.g. YOUR_TURN) will correctly
-    // transition the interaction state. We drop into WAITING for now.
-    model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
-    info.onInfo("Match resumed.");
-}
+    @Override
+    public void notifyMatchResumed() {
+        // Upon resumption, the next event (e.g. YOUR_TURN) will correctly
+        // transition the interaction state. We drop into WAITING for now.
+        model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
+        info.onInfo("Match resumed.");
+    }
 
     @Override
     public void notifyExtraTurnAction(String recipientNickname) {

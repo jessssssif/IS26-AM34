@@ -138,6 +138,7 @@ public class ClientLobbyModel {
 
     public void setZombieRoomId(RoomId zombieRoomId) {
         this.zombieRoomId = zombieRoomId;
+        fireChanged();
     }
 
     public List<RoomSummaryView> getOpenRooms() {

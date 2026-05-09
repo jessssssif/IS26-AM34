@@ -59,7 +59,7 @@ public final class IdentityNormalizer {
      */
     public static String normalizeNickname(String raw) {
         String trimmed = requireNonBlank(raw, "nickname");
-        return trimmed;
+        return trimmed.toLowerCase(Locale.ROOT);
     }
 
     /**

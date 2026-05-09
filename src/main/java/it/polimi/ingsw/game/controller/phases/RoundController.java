@@ -402,7 +402,6 @@ public class RoundController {
     private void startPhase2() {
         eventHandler.AddEvent("event", "ALL_TOTEMS_PLACED");
         eventHandler.SendAllEvents();
-
         // Push a fresh row snapshot at the boundary: every client gets
         // a coherent picture of the board (including buildings) before
         // the first action prompt fires.
@@ -507,9 +506,7 @@ public class RoundController {
         }
     }
 
-
     // refresh food for Turn Order
-
     public void refreshTurnOrderDisplay(){
         List<TurnOrderEntryView> turnOrder = new ArrayList<>();
         List<Player> ordered = dashboard.getPlayersInTurnOrder(players);
@@ -522,16 +519,10 @@ public class RoundController {
                     p.getFood()
             ));
         }
-
         eventHandler.AddEvent("event", "TURN_ORDER_REFRESH");
         eventHandler.AddEvent("turnOrder", turnOrder);
         eventHandler.SendAllEvents();
     }
-
-
-
-
-
 
     private boolean isCurrentPlacementPlayer(Player player) {
         List<Player> order = dashboard.getPlayersInTurnOrder(players);
