@@ -66,6 +66,13 @@ public class ClientMatchModel {
     private List<LeaderboardEntryView> leaderboard = List.of();
     private List<OfferTileView> availableOfferTiles = List.of();
     private int leaderboardPlayerCount = 0;
+    /**
+     * Local player's rank in the most recent leaderboard broadcast,
+     * or {@code 0} if the broadcast didn't carry a position for this
+     * client (spectator, or pre-position protocol). Read by the CLI
+     * to render the "Your position: #N" line above the table.
+     */
+    private int myLeaderboardPosition = 0;
     private InteractionState interactionState = InteractionState.WAITING;
     private String assignedColor;
     /**
@@ -131,6 +138,7 @@ public class ClientMatchModel {
     public List<LeaderboardEntryView> getLeaderboard() { return new ArrayList<>(leaderboard); }
     public List<OfferTileView> getAvailableOfferTiles() { return new ArrayList<>(availableOfferTiles); }
     public int getLeaderboardPlayerCount() { return leaderboardPlayerCount; }
+    public int getMyLeaderboardPosition() { return myLeaderboardPosition; }
     public InteractionState getInteractionState() { return interactionState; }
     public String getAssignedColor() { return assignedColor; }
     public String getCurrentActor() { return currentActor; }
@@ -241,9 +249,10 @@ public class ClientMatchModel {
         fireChanged();
     }
 
-    public void setLeaderboard(int playerCount, List<LeaderboardEntryView> entries) {
+    public void setLeaderboard(int playerCount, List<LeaderboardEntryView> entries, int myPosition) {
         this.leaderboardPlayerCount = playerCount;
         this.leaderboard = entries == null ? List.of() : List.copyOf(entries);
+        this.myLeaderboardPosition = myPosition;
         fireChanged();
     }
 
@@ -298,6 +307,7 @@ public class ClientMatchModel {
         this.leaderboard = List.of();
         this.availableOfferTiles = List.of();
         this.leaderboardPlayerCount = 0;
+        this.myLeaderboardPosition = 0;
         this.interactionState = InteractionState.WAITING;
         this.assignedColor = null;
         this.currentActor = null;

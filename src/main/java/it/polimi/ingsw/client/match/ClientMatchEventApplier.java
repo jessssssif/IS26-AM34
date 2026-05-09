@@ -14,6 +14,7 @@ import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Logger;
 
@@ -495,8 +496,20 @@ public class ClientMatchEventApplier implements VirtualView {
         info.onInfo("Turn ended. Waiting for the next action.");
     }
 
-    public void notifyLeaderboard(int playerCount, List<LeaderboardEntryView> entries) {
-        model.setLeaderboard(playerCount, entries);
+    /**
+     * Updates the cached leaderboard and the local player's position
+     * from a {@code LEADERBOARD_RESULT} broadcast. The event carries
+     * one map entry per just-finished match player; the local applier
+     * extracts its own rank by nickname and stores it on the model so
+     * the CLI can render "Your position: #N" alongside the table.
+     * Players not in {@code myPositions} (spectators, or replays of
+     * an old protocol that omits the field) get position {@code 0},
+     * meaning "unknown — don't render the line".
+     */
+    public void notifyLeaderboard(int playerCount, List<LeaderboardEntryView> entries,
+                                  Map<String, Integer> myPositions) {
+        Integer myPosition = myPositions == null ? null : myPositions.get(model.getNickname());
+        model.setLeaderboard(playerCount, entries, myPosition == null ? 0 : myPosition);
     }
 
     private boolean isForMe(String recipientNickname) {

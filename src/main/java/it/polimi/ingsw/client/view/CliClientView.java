@@ -286,8 +286,17 @@ public class CliClientView implements ClientView {
             }
         }
         if (!gameModel.getLeaderboard().isEmpty()) {
+            int myPos = gameModel.getMyLeaderboardPosition();
+            int total = gameModel.getLeaderboard().size();
+            int playerCount = gameModel.getLeaderboardPlayerCount();
+            if (myPos > 0) {
+                sb.append("Your position: #").append(myPos)
+                        .append(" of ").append(total)
+                        .append(" in ").append(playerCount)
+                        .append("-player games.\n");
+            }
             sb.append("All-time leaderboard (")
-                    .append(gameModel.getLeaderboardPlayerCount())
+                    .append(playerCount)
                     .append("-player games):\n");
             sb.append(String.format("  %-4s %-20s %5s  %4s  %s%n",
                     "Rank", "Nickname", "PP", "Food", "Date"));

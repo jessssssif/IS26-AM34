@@ -116,7 +116,7 @@ public class EndGameController {
         eventHandler.AddEvent("scores",  scoreList);
         eventHandler.SendAllEvents();
 
-        // Step 6: persist results and broadcast leaderboard
+        // Step 6: persist results, compute each player's position, broadcast leaderboard
         LocalDate today = LocalDate.now();
         int playerCount = players.size();
         for (Player p : players) {
@@ -126,9 +126,29 @@ public class EndGameController {
 
         List<LeaderboardEntryView> ranking = resultRepository.getRanking(playerCount);
         if (!ranking.isEmpty()) {
+            // Look up the rank of the entry we just inserted for each player.
+            // A nickname can appear multiple times in the historic ranking, so
+            // we identify the just-saved row by the unique tuple
+            // (nickname, prestige, food, gameDate). The same tuple matches at
+            // most one freshly inserted row per player. The map is broadcast
+            // as part of LEADERBOARD_RESULT; each client extracts its own
+            // position by nickname.
+            String todayStr = today.toString();
+            Map<String, Integer> myPositions = new LinkedHashMap<>();
+            for (Player p : players) {
+                ranking.stream()
+                        .filter(e -> p.getNickname().equals(e.nickname())
+                                && e.prestige() == p.getPrestige()
+                                && e.food() == p.getFood()
+                                && todayStr.equals(e.gameDate()))
+                        .findFirst()
+                        .ifPresent(e -> myPositions.put(p.getNickname(), e.rank()));
+            }
+
             eventHandler.AddEvent("event",       "LEADERBOARD_RESULT");
             eventHandler.AddEvent("playerCount", playerCount);
             eventHandler.AddEvent("entries",     ranking);
+            eventHandler.AddEvent("myPositions", myPositions);
             eventHandler.SendAllEvents();
         }
     }

@@ -11,6 +11,7 @@ import it.polimi.ingsw.client.view.ClientView;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.shared.match.view.CardView;
+import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 import it.polimi.ingsw.shared.protocol.RoomId;
@@ -247,7 +248,7 @@ public class CliCommandRouter {
                 lobbyController.leaveRoom(currentRoom);
             }
             case "show" -> {
-                requireLength(parts, 2, "Usage: show <upper|lower|tiles|me|<nickname>>");
+                requireLength(parts, 2, "Usage: show <upper|lower|tiles|me|leaderboard|<nickname>>");
                 handleShowCommand(parts[1]);
             }
             case "me" -> handleShowCommand("me");
@@ -269,6 +270,7 @@ public class CliCommandRouter {
                     gameModel.getLowerDisplay(), gameModel.getLowerPickable());
             case "tile", "tiles" -> printTiles(gameModel.getAvailableOfferTiles());
             case "me" -> printMe();
+            case "leaderboard", "ranking" -> printLeaderboard();
             default -> printOtherPlayer(key, what);
         }
     }
@@ -293,6 +295,42 @@ public class CliCommandRouter {
         }
     }
 
+    /**
+     * Renders the cached all-time leaderboard for the current
+     * {@code playerCount} bucket. The cache lives in
+     * {@link ClientMatchModel#getLeaderboard()}; it is filled by the
+     * {@code LEADERBOARD_RESULT} broadcast that arrives at end of game
+     * and cleared by {@code resetForLobby} when the player leaves the
+     * room — so this command is meaningful between game-end and the
+     * "leave" command, but is offered as an explicit lookup rather
+     * than relying on the one-shot render of the end-of-game screen.
+     * <p>If the cache is empty (server running without DB persistence,
+     * or no game has finished yet in this session) the method emits a
+     * single info line explaining why nothing is available.
+     */
+    private void printLeaderboard() {
+        List<LeaderboardEntryView> entries = gameModel.getLeaderboard();
+        if (entries.isEmpty()) {
+            info.onInfo("No leaderboard available yet — finish a game first "
+                    + "(or the server is running without database persistence).");
+            return;
+        }
+        int myPos = gameModel.getMyLeaderboardPosition();
+        int total = entries.size();
+        int playerCount = gameModel.getLeaderboardPlayerCount();
+        if (myPos > 0) {
+            info.onInfo("Your position: #" + myPos + " of " + total
+                    + " in " + playerCount + "-player games.");
+        }
+        info.onInfo("All-time leaderboard (" + playerCount + "-player games):");
+        info.onInfo(String.format("  %-4s %-20s %5s  %4s  %s",
+                "Rank", "Nickname", "PP", "Food", "Date"));
+        for (LeaderboardEntryView e : entries) {
+            info.onInfo(String.format("  #%-3d %-20s %5d  %4d  %s",
+                    e.rank(), e.nickname(), e.prestige(), e.food(), e.gameDate()));
+        }
+    }
+
     private void printOtherPlayer(String key, String original) {
         String targetNick = key;
         for (TurnOrderEntryView entry : gameModel.getTurnOrder()) {
@@ -303,7 +341,7 @@ public class CliCommandRouter {
         }
         PlayerState ps = gameModel.getPlayerState(targetNick);
         if (ps == null) {
-            info.onError("Usage: show <upper|lower|tiles|me|<nickname>>. "
+            info.onError("Usage: show <upper|lower|tiles|me|leaderboard|<nickname>>. "
                     + "Unknown player or option: " + original);
             return;
         }

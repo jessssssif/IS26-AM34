@@ -2,6 +2,7 @@ package it.polimi.ingsw.client.transport;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.type.CollectionType;
+import com.fasterxml.jackson.databind.type.MapType;
 import it.polimi.ingsw.client.lobby.ClientLobbyEventApplier;
 import it.polimi.ingsw.client.match.ClientMatchEventApplier;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
@@ -199,7 +200,8 @@ public class ClientEventRouter {
                 case "MATCH_RESUMED" -> virtualViewAdapter.notifyMatchResumed();
                 case "LEADERBOARD_RESULT" -> virtualViewAdapter.notifyLeaderboard(
                         intValue(payload, "playerCount"),
-                        recordList(payload, "entries", LeaderboardEntryView.class));
+                        recordList(payload, "entries", LeaderboardEntryView.class),
+                        intMap(payload, "myPositions"));
                 default -> {
                     // Unknown events are ignored to keep transport
                     // compatibility simple.
@@ -297,6 +299,22 @@ public class ClientEventRouter {
         CollectionType collectionType = JACKSON.getTypeFactory()
                 .constructCollectionType(List.class, elementType);
         return JACKSON.convertValue(raw, collectionType);
+    }
+
+    /**
+     * Reads a {@code Map<String, Integer>} field. Missing field returns
+     * an empty map. Used by {@code LEADERBOARD_RESULT} to carry each
+     * just-finished player's rank keyed by nickname; the local applier
+     * then extracts its own position.
+     */
+    @SuppressWarnings("SameParameterValue")
+    private static Map<String, Integer> intMap(
+            Map<String, Object> payload, String key) {
+        Object raw = payload.get(key);
+        if (raw == null) return Map.of();
+        MapType mapType = JACKSON.getTypeFactory()
+                .constructMapType(Map.class, String.class, Integer.class);
+        return JACKSON.convertValue(raw, mapType);
     }
 
     /**
