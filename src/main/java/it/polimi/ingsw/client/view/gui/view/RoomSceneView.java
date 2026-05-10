@@ -1,83 +1,85 @@
 package it.polimi.ingsw.client.view.gui.view;
 
-import it.polimi.ingsw.client.view.gui.RoomSceneController;
+import it.polimi.ingsw.client.lobby.ClientLobbyModel;
+import it.polimi.ingsw.client.view.gui.controller.RoomSceneController;
+import it.polimi.ingsw.shared.lobby.RoomPlayerView;
+import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
-/**
- * View class for the Waiting Room scene
- */
 public class RoomSceneView {
 
     private final RoomSceneController controller;
+    private final ClientLobbyModel model;
 
-    public RoomSceneView(RoomSceneController controller) {
+    public RoomSceneView(RoomSceneController controller, ClientLobbyModel model) {
         this.controller = controller;
+        this.model = model;
     }
-    public Parent createContent() {
 
+    public Parent createContent() {
+        RoomSummaryView room = model.getCurrentRoomSummary();
         BorderPane root = new BorderPane();
         root.setStyle("-fx-background-color: #2b2b2b;");
         root.setPadding(new Insets(30));
 
-
-        Label titleLabel = new Label("WAITING ROOM");
+        Label titleLabel = new Label("WAITING ROOM: " + (room != null ? room.roomId() : "UNKOUWN"));
         titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 28));
-        titleLabel.setStyle("-fx-text-fill: #ffffff; -fx-padding: 0 0 20 0;");
-        BorderPane.setAlignment(titleLabel, Pos.CENTER);
+        titleLabel.setStyle("-fx-text-fill: #ffffff;");
         root.setTop(titleLabel);
+        BorderPane.setAlignment(titleLabel, Pos.CENTER);
 
-
+        // Player List
         VBox centerBox = new VBox(10);
-        Label listLabel = new Label("Players in Room:");
-        listLabel.setStyle("-fx-text-fill: #cccccc;");
+        ListView<RoomPlayerView> playerListView = new ListView<>();
+        if (room != null) {
+            playerListView.getItems().addAll(room.players());
+        }
 
-        ListView<String> playerListView = new ListView<>();
-        playerListView.getItems().add("player1- READY");
-        playerListView.getItems().add("player2 - NOT READY");
-        playerListView.getItems().add("player3(You) - NOT READY");
-
-        playerListView.setStyle("-fx-control-inner-background: #3c3f41; -fx-text-fill: white; -fx-font-size: 14px;");
-
-        centerBox.getChildren().addAll(listLabel, playerListView);
+        playerListView.setCellFactory(param -> new ListCell<>() {
+            @Override
+            protected void updateItem(RoomPlayerView p, boolean empty) {
+                super.updateItem(p, empty);
+                if (empty || p == null) {
+                    setText(null);
+                } else {
+                    String status = p.ready() ? "● " : "○ NOT READY";
+                    String role = p.host() ? "[HOST] " : "READY";
+                    setText(role + p.nickname() + "  " + status);
+                    setStyle(p.ready() ? "-fx-text-fill: #4CAF50;" : "-fx-text-fill: #f44336;");
+                }
+            }
+        });
+        playerListView.setStyle("-fx-control-inner-background: #3c3f41;");
+        centerBox.getChildren().addAll(new Label("YOU:"), playerListView);
         root.setCenter(centerBox);
 
+        // Buttons
         HBox bottomBar = new HBox(20);
         bottomBar.setAlignment(Pos.CENTER);
         bottomBar.setPadding(new Insets(20, 0, 0, 0));
 
-        Button leaveBtn = new Button("Leave Room");
-        Button readyBtn = new Button("Ready");
-        Button startBtn = new Button("Start Game");
+        Button leaveBtn = new Button("Leave room");
+        Button readyBtn = new Button(model.isCurrentUserReady() ? "Ready on" : "Ready");
+        Button startBtn = new Button("Start");
 
-        leaveBtn.setStyle("-fx-background-color: #f44336; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;");
-        readyBtn.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;");
-        startBtn.setStyle("-fx-background-color: #ff9800; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;");
 
+        startBtn.setVisible(model.isCurrentUserHost());
+        startBtn.setDisable(!model.canCurrentHostStartRoom());
 
         leaveBtn.setOnAction(e -> controller.handleLeave());
+        readyBtn.setOnAction(e -> controller.handleReady());
         startBtn.setOnAction(e -> controller.handleStartGame());
 
-        readyBtn.setOnAction(e -> {
-            int myIndex = 2;
-            playerListView.getItems().set(myIndex, "(You) - READY");
-            controller.handleReady();
+        bottomBar.getChildren().addAll(leaveBtn, readyBtn);
+        if (model.isCurrentUserHost()) bottomBar.getChildren().add(startBtn);
 
-            readyBtn.setDisable(true);
-        });
-
-        bottomBar.getChildren().addAll(leaveBtn, readyBtn, startBtn);
         root.setBottom(bottomBar);
-
         return root;
     }
 }

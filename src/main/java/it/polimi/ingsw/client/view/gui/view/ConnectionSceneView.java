@@ -28,7 +28,6 @@ public class ConnectionSceneView {
     public Parent createContent() {
         StackPane root = new StackPane();
 
-
         ImageView background = new ImageView();
         try {
             background.setImage(new Image(getClass().getResourceAsStream("/images/mesos.loading.jpg")));
