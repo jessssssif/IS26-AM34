@@ -162,6 +162,10 @@ public class BuildingCard extends Card {
         if (basePrestige > 0) {
             extras.put("basePrestige", String.valueOf(basePrestige));
         }
+        String desc = getEffectDescription();
+        if (desc != null && !desc.isBlank()) {
+            extras.put("effect", desc);
+        }
         addBuildingExtras(extras);
         String era = getEra() == null ? null : getEra().name();
         return new CardView(
@@ -176,5 +180,20 @@ public class BuildingCard extends Card {
      */
     protected void addBuildingExtras(Map<String, String> extras) {
         // generic building: only cost (and basePrestige if > 0) are exposed
+    }
+
+    /**
+     * Human-readable description of the building's effect, surfaced as
+     * the {@code "effect"} extra in {@link #toCardView()}. The CLI/UI
+     * shows it verbatim so a player who doesn't have the rulebook open
+     * can understand what the card does. Defaults to {@code null} (no
+     * description); every subclass with a real effect should override.
+     *
+     * <p>Keep it short and active-voice — one sentence at most. Effect
+     * triggers ("on pick", "during Hunt", "at end of game") matter more
+     * than mechanics ("uses a Predicate matcher").
+     */
+    protected String getEffectDescription() {
+        return null;
     }
 }

@@ -206,20 +206,53 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
 
     /**
      * Returns the Card from the dashboard rows that matches the given card.
-     * Tries identity equality first (works for RMI where the same object is
-     * passed), then falls back to name-based lookup (works for TCP stubs).
+     * Resolution strategy, in order of priority:
+     * <ol>
+     *   <li>{@link Card#getPickPosition()} &gt; 0 — use the position as the
+     *       authoritative identifier on the row indicated by {@code fromUpperRow}.
+     *       This is the primary path for TCP requests, where the wire payload
+     *       carries the on-board position. Position is unique by construction;
+     *       names collapse to the character type ("INVENTOR" for all three
+     *       Inventor variants on a row), so name-only lookup would silently
+     *       pick the wrong card.</li>
+     *   <li>Identity equality — works for RMI / full-object serialisation
+     *       where the same {@link Card} reference is round-tripped.</li>
+     *   <li>Name-based fallback via {@link Card#toString()} — kept for tests
+     *       that drive the controller directly with a stub built without a
+     *       position, and for backward-compat with hypothetical legacy clients.</li>
+     * </ol>
+     * Returns the original {@code card} if no match is found, so the
+     * downstream pickability check produces a {@code CardPickException}
+     * with a useful message instead of a confusing NPE.
      */
     private Card resolveCard(Card card, boolean fromUpperRow) {
         if (card == null) return null;
         List<Card> primary   = fromUpperRow ? dashboard.getUpperRowTotal() : dashboard.getLowerRowTotal();
         List<Card> secondary = fromUpperRow ? dashboard.getLowerRowTotal() : dashboard.getUpperRowTotal();
 
-        // Identity match first (RMI or full-object serialisation).
+        // Position-based resolution: authoritative when the request supplies it.
+        int position = card.getPickPosition();
+        if (position > 0 && position <= primary.size()) {
+            Card byPosition = primary.get(position - 1);
+            // Sanity check: if the wire-sent name matches what's at that
+            // position, we're golden. If it doesn't, the player's view of
+            // the row is out of sync with the server's — fall through to
+            // identity/name match instead of returning the wrong card silently.
+            String expected = card.toString();
+            if (byPosition != null
+                    && (expected == null || expected.equals(byPosition.toString()))) {
+                return byPosition;
+            }
+        }
+
+        // Identity match (RMI or full-object serialisation).
         for (Card c : primary)   if (c == card) return c;
         for (Card c : secondary) if (c == card) return c;
 
-        // Name-based fallback for stubs: subclasses override toString() to return
-        // their canonical name (characterType.name(), BuildingName.name(), etc.).
+        // Name-based fallback for stubs without position: subclasses override
+        // toString() to return their canonical name (characterType.name(),
+        // BuildingName.name(), etc.). Cards sharing a name resolve to the
+        // first match — caller is expected to disambiguate via position.
         String name = card.toString();
         if (name != null) {
             for (Card c : primary)   if (name.equals(c.toString())) return c;

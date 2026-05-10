@@ -92,7 +92,7 @@ public class AdditionalBuildingsTest {
 
     @Test
     public void testInvertorPairGetters() {
-        InvertorPair ip = new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 2, 3);
+        InventorPair ip = new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 2, 3);
         assertEquals(3, ip.getFood());
     }
 }

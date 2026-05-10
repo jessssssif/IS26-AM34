@@ -28,4 +28,9 @@ public class TotemBonus extends BuildingCard {
     public int getTotemBonusExtraFood() {
         return ConfigLoader.getInt("totem.extra.food", 1);
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "Totem returns to a food-bonus slot: +1 food extra.";
+    }
 }

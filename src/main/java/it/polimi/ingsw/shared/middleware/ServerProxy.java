@@ -103,14 +103,28 @@ public interface ServerProxy {
     void placeTotem(RoomId roomId, int tileIndex);
 
     /**
-     * Picks a card from the dashboard. {@code fromUpperRow} selects the row.
+     * Picks a card from the dashboard. {@code fromUpperRow} selects the row;
+     * {@code position} is the 1-based index of the card in that row as the
+     * player sees it on the board ({@code show upper}/{@code show lower}).
+     *
+     * <p>Position is the authoritative identifier on the wire because card
+     * names are not unique within a row — multiple Inventors share the
+     * name "INVENTOR" and only the {@code icon} extra distinguishes them,
+     * multiple Hunters share the name "HUNTER", etc. Sending {@code cardName}
+     * alone would let the server resolve to the first match and silently
+     * pick the wrong card. Position disambiguates without coupling the
+     * protocol to any subclass-specific field. {@code cardName} is still
+     * sent as a sanity check / human-readable trace.
      */
-    void pickCard(RoomId roomId, String cardName, boolean fromUpperRow);
+    void pickCard(RoomId roomId, String cardName, boolean fromUpperRow, int position);
 
     /**
      * Picks an extra card granted by an Inventor effect.
+     * Always from the upper row. {@code position} is the 1-based index of
+     * the chosen card on the upper row — see the rationale on
+     * {@link #pickCard}.
      */
-    void pickExtraCard(RoomId roomId, String cardName);
+    void pickExtraCard(RoomId roomId, String cardName, int position);
 
     /**
      * Ends the current player's turn.

@@ -9,22 +9,22 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * InvertorPair building.
+ * InventorPair building.
  * From the moment this building is acquired, grants {@code food} food each time
  * the player completes a new pair of Inventors sharing the same invention icon.
  * Pairs already owned at acquisition time do not count.
  */
-public class InvertorPair extends BuildingCard {
+public class InventorPair extends BuildingCard {
 
     private final int food;
     private final Map<InventorIcon, Integer> iconCount = new EnumMap<>(InventorIcon.class);
 
-    public InvertorPair(Era era, CardType cardType, BuildingName name, int cost, int food) {
+    public InventorPair(Era era, CardType cardType, BuildingName name, int cost, int food) {
         super(era, cardType, name, cost);
         this.food = food;
     }
 
-    public InvertorPair(Era era, CardType cardType, BuildingName name, int cost, int food, int basePrestige) {
+    public InventorPair(Era era, CardType cardType, BuildingName name, int cost, int food, int basePrestige) {
         super(era, cardType, name, cost, basePrestige);
         this.food = food;
     }
@@ -64,5 +64,10 @@ public class InvertorPair extends BuildingCard {
     }
     public int getFood() {
         return food;
+    }
+
+    @Override
+    protected String getEffectDescription() {
+        return "Each new pair of Inventors with the same icon: +" + food + " food.";
     }
 }

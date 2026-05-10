@@ -118,18 +118,19 @@ public abstract class AbstractServerProxy implements ServerProxy {
     }
 
     @Override
-    public void pickCard(RoomId roomId, String cardName, boolean fromUpperRow) {
+    public void pickCard(RoomId roomId, String cardName, boolean fromUpperRow, int position) {
         Objects.requireNonNull(roomId, "roomId");
         Objects.requireNonNull(cardName, "cardName");
         submitRoom(roomId, envelope(Action.PICK_CARD, roomId,
-                Map.of("cardName", cardName, "fromUpperRow", fromUpperRow)));
+                Map.of("cardName", cardName, "fromUpperRow", fromUpperRow, "position", position)));
     }
 
     @Override
-    public void pickExtraCard(RoomId roomId, String cardName) {
+    public void pickExtraCard(RoomId roomId, String cardName, int position) {
         Objects.requireNonNull(roomId, "roomId");
         Objects.requireNonNull(cardName, "cardName");
-        submitRoom(roomId, envelope(Action.EXTRA_CARD_PICK, roomId, Map.of("cardName", cardName)));
+        submitRoom(roomId, envelope(Action.EXTRA_CARD_PICK, roomId,
+                Map.of("cardName", cardName, "position", position)));
     }
 
     @Override

@@ -28,4 +28,9 @@ public class EndingBoost extends BuildingCard {
                 .sum();
         return super.calculateEndGamePrestige(player) + constructorContribution;
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "End of game: matches the total end-game PP earned by your Constructors.";
+    }
 }

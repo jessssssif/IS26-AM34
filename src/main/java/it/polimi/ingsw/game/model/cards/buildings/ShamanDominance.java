@@ -26,4 +26,9 @@ public class ShamanDominance extends BuildingCard {
     public int getShamanStarBonus() {
         return ConfigLoader.getInt("shaman.star.bonus", 0);
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "Adds 3 virtual Shaman star icons to your total during Ritual.";
+    }
 }

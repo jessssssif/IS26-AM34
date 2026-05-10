@@ -211,6 +211,29 @@ public class CliClientView implements ClientView {
      * not printed here to avoid drowning the screen on every event.
      */
     private void appendGameRender(StringBuilder sb, ClientMatchModel gameModel) {
+        // No active game → no game render. The exact "no game" fingerprint
+        // is the shape resetForLobby() leaves the model in: every collection
+        // empty AND interactionState back at WAITING. If even one of these
+        // carries data, there is something to render — covers (a) tests
+        // that exercise individual render branches by setting only one
+        // field at a time, and (b) intermediate states between events
+        // where, say, GAME_STARTED has populated turn order but the first
+        // turn hasn't begun yet.
+        //
+        // Why the guard exists: the listener registered on the gameModel
+        // fires synchronously on every fireChanged(), and resetForLobby()
+        // calls fireChanged() at the end. Without this guard the player
+        // who just typed `leave` would see a spurious "=== GAME ===" banner
+        // with food=0, prestige=0, State=WAITING — confusing because they
+        // are in the lobby, no longer in any game.
+        if (gameModel.getTurnOrder().isEmpty()
+                && gameModel.getUpperPickable().isEmpty()
+                && gameModel.getLowerPickable().isEmpty()
+                && gameModel.getAvailableOfferTiles().isEmpty()
+                && gameModel.getFinalScores().isEmpty()
+                && gameModel.getInteractionState() == ClientMatchModel.InteractionState.WAITING) {
+            return;
+        }
         sb.append('\n');
         sb.append("=== GAME ===\n");
         if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.SUSPENDED) {

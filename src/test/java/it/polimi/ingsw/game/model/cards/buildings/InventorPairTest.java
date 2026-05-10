@@ -7,12 +7,12 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class InvertorPairTest {
+class InventorPairTest {
 
     @Test
     void completingPairAfterAcquisitionGrantsFood() {
         Player p = new Player("p", Color.RED);
-        InvertorPair b = new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
+        InventorPair b = new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
         p.addBuildingCard(b);
 
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
@@ -25,7 +25,7 @@ class InvertorPairTest {
     @Test
     void differentIconsDoNotFormPair() {
         Player p = new Player("p", Color.RED);
-        InvertorPair b = new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
+        InventorPair b = new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
         p.addBuildingCard(b);
 
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
@@ -39,7 +39,7 @@ class InvertorPairTest {
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
 
-        InvertorPair b = new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
+        InventorPair b = new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
         p.addBuildingCard(b);
         assertEquals(0, p.getFood());
     }
@@ -47,7 +47,7 @@ class InvertorPairTest {
     @Test
     void thirdInventorWithSameIconDoesNotTriggerSecondPair() {
         Player p = new Player("p", Color.RED);
-        InvertorPair b = new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
+        InventorPair b = new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3);
         p.addBuildingCard(b);
 
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BREAD));

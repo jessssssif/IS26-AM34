@@ -35,4 +35,9 @@ public class ExtraTurn extends BuildingCard {
     public void extraPickCard(Player player, ExtraPickCallback callback) {
         callback.onExtraPickRequested(player);
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "End of round, before events: pick 1 extra card from the upper row.";
+    }
 }

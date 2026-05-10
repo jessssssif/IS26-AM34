@@ -47,4 +47,9 @@ public class Ending6Character extends BuildingCard {
     public int getLastComputedSets() {
         return lastComputedSets;
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "End of game: +6 PP per complete set of all 6 character types in your tribe.";
+    }
 }

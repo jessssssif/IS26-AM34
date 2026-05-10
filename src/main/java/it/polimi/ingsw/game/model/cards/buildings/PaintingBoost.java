@@ -24,4 +24,9 @@ public class PaintingBoost extends BuildingCard {
     public int getPaintingFoodPerArtist() {
         return ConfigLoader.getInt("painting.food.per.artist", 1);
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "During Paintings: +1 food per Artist in your tribe.";
+    }
 }

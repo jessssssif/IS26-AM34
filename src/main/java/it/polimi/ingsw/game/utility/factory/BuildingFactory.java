@@ -55,7 +55,7 @@ public class BuildingFactory {
             case HUNT_BOOST -> new HuntBoost(
                     era, CardType.BUILDING, BuildingName.HUNT_BOOST,
                     cost, basePrestige);
-            case INVENTOR_PAIR -> new InvertorPair(
+            case INVENTOR_PAIR -> new InventorPair(
                     era, CardType.BUILDING, BuildingName.INVENTOR_PAIR,
                     cost, node.get("food").asInt(), basePrestige);
             case PAINTING_BOOST -> new PaintingBoost(

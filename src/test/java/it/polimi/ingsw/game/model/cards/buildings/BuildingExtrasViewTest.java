@@ -52,7 +52,7 @@ class BuildingExtrasViewTest {
 
     @Test
     void invertorPairExposesFoodPerPair() {
-        BuildingCard b = new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 2, 3);
+        BuildingCard b = new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 2, 3);
         Map<String, String> extras = b.toCardView().extras();
         assertEquals("2", extras.get("cost"));
         assertEquals("3", extras.get("foodPerPair"));

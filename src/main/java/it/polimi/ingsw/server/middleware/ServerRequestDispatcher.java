@@ -325,7 +325,18 @@ public class ServerRequestDispatcher {
         Object name = payload.get("cardName");
         try {
             String s = (String) name;
-            if (s != null && !s.isBlank()) return new CardStub(s);
+            if (s != null && !s.isBlank()) {
+                // Position is optional on the wire (older clients omit it,
+                // and tests that drive the dispatcher directly may too).
+                // When present, GameStateController.resolveCard uses it as
+                // the authoritative identifier — see its javadoc.
+                int position = 0;
+                Object rawPosition = payload.get("position");
+                if (rawPosition instanceof Number n) {
+                    position = n.intValue();
+                }
+                return new CardStub(s, position);
+            }
         } catch (ClassCastException ignored) {
             // Fall through to error.
         }

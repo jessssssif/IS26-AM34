@@ -86,4 +86,9 @@ public class Set6Characters extends BuildingCard {
         extras.put("foodPerSet", String.valueOf(food));
     }
     public int getFood() { return food; }
+
+    @Override
+    protected String getEffectDescription() {
+        return "Each new full set of 6 different character types: +" + food + " food.";
+    }
 }

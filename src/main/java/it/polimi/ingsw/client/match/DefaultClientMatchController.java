@@ -65,7 +65,7 @@ public class DefaultClientMatchController implements ClientMatchController {
     @Override
     public void pickCardByPosition(boolean fromUpperRow, int position) {
         String cardName = resolveCardName(fromUpperRow, position);
-        serverProxy.pickCard(roomId, cardName, fromUpperRow);
+        serverProxy.pickCard(roomId, cardName, fromUpperRow, position);
     }
 
     @Override
@@ -73,13 +73,22 @@ public class DefaultClientMatchController implements ClientMatchController {
         if (cardName == null || cardName.isBlank()) {
             throw new IllegalArgumentException("cardName cannot be blank");
         }
-        serverProxy.pickCard(roomId, cardName, fromUpperRow);
+        // Name-based variant: legacy entry point used by tests/scripts that
+        // don't know the on-board position. Card names are not unique within
+        // a row (e.g. multiple INVENTORs differing only by icon), so this
+        // resolves to the FIRST matching position. Prefer
+        // {@link #pickCardByPosition} for unambiguous picks.
+        int position = firstPositionByName(fromUpperRow, cardName);
+        serverProxy.pickCard(roomId, cardName, fromUpperRow, position);
     }
 
     @Override
     public void pickExtraCardByPosition(boolean fromUpperRow, int position) {
+        // The wire protocol for EXTRA_CARD_PICK assumes upper-row only — the
+        // {@code fromUpperRow} parameter is kept on this controller method
+        // for symmetry with {@link #pickCardByPosition} but isn't propagated.
         String cardName = resolveCardName(fromUpperRow, position);
-        serverProxy.pickExtraCard(roomId, cardName);
+        serverProxy.pickExtraCard(roomId, cardName, position);
     }
 
     @Override
@@ -87,7 +96,10 @@ public class DefaultClientMatchController implements ClientMatchController {
         if (cardName == null || cardName.isBlank()) {
             throw new IllegalArgumentException("cardName cannot be blank");
         }
-        serverProxy.pickExtraCard(roomId, cardName);
+        // See note on {@link #pickCard}: same first-match disambiguation
+        // limitation. Extra picks are upper-row only.
+        int position = firstPositionByName(true, cardName);
+        serverProxy.pickExtraCard(roomId, cardName, position);
     }
 
     @Override
@@ -144,5 +156,24 @@ public class DefaultClientMatchController implements ClientMatchController {
                     + label + " row).");
         }
         return target.name();
+    }
+
+    /**
+     * Resolves a card name to the 1-based position of the first match in
+     * the given row. Used by the name-based pick variants
+     * ({@link #pickCard}, {@link #pickExtraCard}) when the caller didn't
+     * specify a position. Throws {@link IllegalArgumentException} if no
+     * card with that name is on the row at all.
+     */
+    private int firstPositionByName(boolean fromUpperRow, String cardName) {
+        List<CardView> displayed = fromUpperRow ? model.getUpperDisplay() : model.getLowerDisplay();
+        for (int i = 0; i < displayed.size(); i++) {
+            CardView c = displayed.get(i);
+            if (c != null && cardName.equals(c.name())) {
+                return i + 1;
+            }
+        }
+        throw new IllegalArgumentException("Card '" + cardName + "' is not on the "
+                + (fromUpperRow ? "upper" : "lower") + " row right now.");
     }
 }

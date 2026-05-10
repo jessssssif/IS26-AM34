@@ -133,7 +133,7 @@ class BuildingOwnershipEffectTest {
     @Test
     void invertorPairGrantsFoodOnMatchingPair() {
         Player p = new Player("p", Color.RED);
-        p.addBuildingCard(new InvertorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
+        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
 
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.DOLL));
         assertEquals(0, p.getFood()); // first of icon, no pair yet

@@ -72,4 +72,9 @@ public class DiscountSustentance extends BuildingCard {
             extras.put("targetType", targetType);
         }
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "During Sustentance, -1 food cost per " + (targetType == null ? "matching character" : targetType) + " in your tribe.";
+    }
 }

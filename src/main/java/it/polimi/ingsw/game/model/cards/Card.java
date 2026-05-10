@@ -70,6 +70,25 @@ public abstract class Card implements Serializable {
     public boolean isEventCard() { return false; }
 
     /**
+     * Returns the 1-based on-board position the player chose when this
+     * card was sent over the wire as a stub, or {@code 0} when the card
+     * is a real model object (RMI/identity match) or a stub built without
+     * positional info.
+     *
+     * <p>Used by {@code GameStateController.resolveCard} as the
+     * authoritative identifier when present, because {@code toString()}
+     * on character cards collapses to the {@code characterType.name()} —
+     * three Inventors with different icons all return {@code "INVENTOR"},
+     * so name-based lookup picks the first match (= bug). Position is
+     * unique by construction. Default {@code 0} keeps existing tests and
+     * RMI fast-path callers working without changes.
+     *
+     * <p>Overridden by {@code CardStub} to return the position carried
+     * on the {@code PICK_CARD}/{@code EXTRA_CARD_PICK} payload.
+     */
+    public int getPickPosition() { return 0; }
+
+    /**
      * Builds a {@link CardView} snapshot of this card. Each subclass
      * knows the right shape of its own view (kind, name, per-kind
      * extras), so the conversion goes through normal polymorphic

@@ -24,4 +24,9 @@ public class RitualShield extends BuildingCard {
     public boolean isRitualShield() {
         return true;
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "Ritual: shields you from PP loss when you have the fewest stars.";
+    }
 }

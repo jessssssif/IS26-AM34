@@ -25,4 +25,9 @@ public class RitualBoost extends BuildingCard {
     public int applyRitualBoost(int prestige, boolean singleWinner){
         return singleWinner ? prestige * 2 : prestige;
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "Ritual: if you are the sole winner (most stars, no tie), PP gained are doubled.";
+    }
 }

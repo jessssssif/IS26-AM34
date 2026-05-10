@@ -23,4 +23,9 @@ public class SetEndingPoints extends BuildingCard {
     public SetEndingPoints(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
         super(era, cardType, name, cost, basePrestige);
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "End of game: +" + getBasePrestige() + " PP, unconditional.";
+    }
 }

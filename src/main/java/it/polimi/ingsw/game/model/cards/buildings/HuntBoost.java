@@ -30,4 +30,9 @@ public class HuntBoost extends BuildingCard {
     public int getHuntPrestigeBonus() {
         return ConfigLoader.getInt("hunt.prestige.bonus", 1);
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "During Hunt: each Hunter grants +1 food and +1 PP.";
+    }
 }

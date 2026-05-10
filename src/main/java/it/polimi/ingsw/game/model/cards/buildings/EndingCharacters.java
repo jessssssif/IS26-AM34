@@ -64,4 +64,9 @@ public class EndingCharacters extends BuildingCard {
             extras.put("targetType", targetType);
         }
     }
+
+    @Override
+    protected String getEffectDescription() {
+        return "End of game: +" + prestigePerCharacter + " PP per " + (targetType == null ? "matching character" : targetType) + " in your tribe.";
+    }
 }
