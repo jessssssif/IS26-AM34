@@ -37,7 +37,7 @@ import java.util.Locale;
  *
  * <p>UI mode:
  * <ul>
- *   <li>{@code --gui} → JavaFX (mock) client</li>
+ *   <li>{@code --gui} → JavaFX GUI client</li>
  *   <li>{@code --cli} → CLI client</li>
  *   <li>no flag and no other args → interactive prompt</li>
  *   <li>no flag but other args present → CLI (args imply intent)</li>
@@ -72,7 +72,7 @@ public final class ClientMain {
 
     public static void main(String[] args) {
         // ── UI mode dispatch ───────────────────────────────────────────────
-        // --gui  → JavaFX (mock) client
+        // --gui  → JavaFX GUI client
         // --cli  → CLI client
         // neither, no other args → interactive prompt
         // neither, but CLI-specific args present → CLI (the args imply intent)

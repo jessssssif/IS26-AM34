@@ -32,7 +32,7 @@ import java.util.concurrent.Executors;
  * <p>Dependencies ({@code lobbyController} and {@code lobbyModel}) are
  * injected by the JavaFX bootstrap via {@link #setDependencies} after
  * the FXML is loaded; the controller can be in a "no-deps" state
- * (mock mode), in which case user actions are no-ops with an alert.
+ * (no backend wired yet), in which case user actions show an info alert.
  */
 public class LobbySceneController implements ModelListener {
 
@@ -53,7 +53,7 @@ public class LobbySceneController implements ModelListener {
 
     @FXML private ListView<RoomSummaryView> roomList;
 
-    /** Injection point for nogui bootstrap. May be called with nulls in mock mode. */
+    /** Injection point for the GUI bootstrap. May be called with nulls before the user connects, in which case user actions show an info alert. */
     public void setDependencies(ClientLobbyController controller, ClientLobbyModel model) {
         this.lobbyController = controller;
         if (this.lobbyModel != null) {
@@ -99,7 +99,7 @@ public class LobbySceneController implements ModelListener {
     private void handleRefresh() {
         System.out.println("GUI: refreshing room list");
         if (lobbyController == null) {
-            mockAlert("Mock mode — no live lobby controller wired.");
+            infoAlert("Not connected to the server.");
             return;
         }
         ACTION_WORKER.submit(() -> {
@@ -121,7 +121,7 @@ public class LobbySceneController implements ModelListener {
         result.ifPresent(count -> {
             System.out.println("GUI: create room with " + count + " players");
             if (lobbyController == null) {
-                mockAlert("Mock mode — room create not wired.");
+                infoAlert("Not connected to the server.");
                 return;
             }
             ACTION_WORKER.submit(() -> {
@@ -139,12 +139,12 @@ public class LobbySceneController implements ModelListener {
     private void handleJoinSelected() {
         RoomSummaryView selected = roomList.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            mockAlert("Select a room first.");
+            infoAlert("Select a room first.");
             return;
         }
         System.out.println("GUI: joining " + selected.roomId());
         if (lobbyController == null) {
-            mockAlert("Mock mode — room join not wired.");
+            infoAlert("Not connected to the server.");
             return;
         }
         ACTION_WORKER.submit(() -> {
@@ -166,9 +166,9 @@ public class LobbySceneController implements ModelListener {
         }
     }
 
-    private void mockAlert(String msg) {
+    private void infoAlert(String msg) {
         Alert a = new Alert(Alert.AlertType.INFORMATION);
-        a.setTitle("Mock");
+        a.setTitle("Info");
         a.setHeaderText(null);
         a.setContentText(msg);
         a.showAndWait();

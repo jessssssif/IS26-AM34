@@ -21,8 +21,8 @@ import java.util.concurrent.Executors;
  * disables itself optimistically the moment the worker is
  * dispatched and re-enables only if the call throws.
  *
- * <p>If no controller is wired (mock mode), shows an informational
- * alert instead.
+ * <p>If somehow the controller is missing (the user shouldn't be on
+ * this scene without a live backend), shows an informational alert.
  */
 public class ColorChoiceController {
 
@@ -57,9 +57,9 @@ public class ColorChoiceController {
         System.out.println("GUI: chose " + color);
         if (matchController == null) {
             Alert a = new Alert(Alert.AlertType.INFORMATION);
-            a.setTitle("Mock");
+            a.setTitle("Info");
             a.setHeaderText(null);
-            a.setContentText("Color choice not wired to backend in this build.");
+            a.setContentText("Not connected to the server.");
             a.showAndWait();
             return;
         }

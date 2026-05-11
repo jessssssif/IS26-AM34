@@ -1,6 +1,7 @@
 package it.polimi.ingsw.shared.protocol;
 
 import it.polimi.ingsw.game.model.enums.Color;
+
 /**
  * Transport-agnostic <em>client → server</em> middleware contract.
  * <p>

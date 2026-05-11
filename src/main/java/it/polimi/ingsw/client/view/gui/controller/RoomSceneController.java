@@ -103,7 +103,7 @@ public class RoomSceneController implements ModelListener {
     @FXML
     private void handleReady() {
         if (lobbyModel == null || lobbyController == null) {
-            mockAlert("Mock mode — no lobby backend wired.");
+            infoAlert("Not connected to the server.");
             return;
         }
         RoomId currentRoomId = lobbyModel.getCurrentRoom();
@@ -122,11 +122,11 @@ public class RoomSceneController implements ModelListener {
     @FXML
     private void handleStartGame() {
         if (lobbyModel == null || lobbyController == null) {
-            mockAlert("Mock mode — no lobby backend wired.");
+            infoAlert("Not connected to the server.");
             return;
         }
         if (!lobbyModel.canCurrentHostStartRoom()) {
-            mockAlert("Insufficient players or you are not the host.");
+            infoAlert("Insufficient players or you are not the host.");
             return;
         }
         System.out.println("GUI: starting game");
@@ -143,7 +143,7 @@ public class RoomSceneController implements ModelListener {
     @FXML
     private void handleLeave() {
         if (lobbyModel == null || lobbyController == null) {
-            mockAlert("Mock mode — no lobby backend wired.");
+            infoAlert("Not connected to the server.");
             return;
         }
         RoomId currentRoomId = lobbyModel.getCurrentRoom();
@@ -165,9 +165,9 @@ public class RoomSceneController implements ModelListener {
         });
     }
 
-    private void mockAlert(String msg) {
+    private void infoAlert(String msg) {
         Alert a = new Alert(Alert.AlertType.INFORMATION);
-        a.setTitle("Mock");
+        a.setTitle("Info");
         a.setHeaderText(null);
         a.setContentText(msg);
         a.showAndWait();

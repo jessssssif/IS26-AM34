@@ -26,13 +26,13 @@ import javafx.stage.Stage;
  * static scene-switching helpers used by the GUI controllers and by
  * the top-level {@link GuiClientView}.
  *
- * <p>Out of the box the app starts in <em>mock mode</em>: the network
- * fields are null and user actions show informational alerts.
- * {@link #setNetworkComponents} is the injection seam where the nogui
- * bootstrap plugs in the live controllers and models; once called,
- * it also wires a {@link GuiClientView} as a {@link ModelListener}
- * on both models (Observer pattern), so scene transitions follow
- * model state.
+ * <p>The connection scene is shown first and runs the full backend
+ * wiring on a worker thread when the user clicks Connect — see
+ * {@link it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController}.
+ * After a successful connect, {@link #setNetworkComponents} stores the
+ * live controllers + models and wires a {@link GuiClientView} as a
+ * {@link ModelListener} on both models (Observer pattern), so scene
+ * transitions follow model state.
  */
 public class JavaFXApp extends Application {
     private static Stage mainStage;
@@ -64,7 +64,7 @@ public class JavaFXApp extends Application {
         if (gm != null) gm.addListener(() -> guiView.renderGame(gm));
     }
 
-    /** @return the GuiClientView (for {@link InfoListener} routing). May be null in mock mode. */
+    /** @return the GuiClientView (for {@link InfoListener} routing). May be null before the user connects. */
     @SuppressWarnings("unused") // called by bootstrap for InfoListener routing once GUI is wired
     public static GuiClientView getGuiView() {
         return guiView;
@@ -90,7 +90,7 @@ public class JavaFXApp extends Application {
         primaryStage.show();
     }
 
-    /** Entry point for the JavaFX (mock) client. */
+    /** Entry point for the JavaFX client. */
     public static void main(String[] args) {
         parseInitialArgs(args);
         launch(args);

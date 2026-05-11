@@ -184,7 +184,7 @@ public class GameSceneController implements ModelListener {
      */
     private void handlePick(boolean fromUpper, int position) {
         if (matchController == null) {
-            showMockAlert("pickCard");
+            showNotConnectedAlert("pickCard");
             return;
         }
         ACTION_WORKER.submit(() -> {
@@ -199,7 +199,7 @@ public class GameSceneController implements ModelListener {
     @FXML
     private void handleEndTurn() {
         if (matchController == null) {
-            showMockAlert("endTurn");
+            showNotConnectedAlert("endTurn");
             return;
         }
         ACTION_WORKER.submit(() -> {
@@ -220,11 +220,11 @@ public class GameSceneController implements ModelListener {
         }
     }
 
-    private static void showMockAlert(String action) {
+    private static void showNotConnectedAlert(String action) {
         Alert a = new Alert(Alert.AlertType.INFORMATION);
-        a.setTitle("Mock");
+        a.setTitle("Info");
         a.setHeaderText(null);
-        a.setContentText("Mock mode — " + action + " not wired.");
+        a.setContentText("Not connected to the server — " + action + " unavailable.");
         a.showAndWait();
     }
 
