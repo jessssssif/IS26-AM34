@@ -18,25 +18,13 @@ import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
 
 /**
- * Controller for the room scene (FXML-driven).
- *
- * <p>Subscribes to {@link ClientLobbyModel} as a {@link ModelListener};
- * the player list and Start button repaint themselves whenever the
- * model changes (someone joins/leaves/toggles ready). Pure Observer
- * pattern — the view never asks the model proactively, the model
- * notifies the view.
- *
- * <p>User actions delegate to {@link ClientLobbyController} on a
- * dedicated worker thread so the JavaFX EDT never blocks on a
- * potentially-remote call.
+ * Controller for the room scene (FXML-driven). Subscribes to
+ * {@link ClientLobbyModel} as a {@link ModelListener}: players list
+ * and Start button repaint on model changes. User actions delegate to
+ * {@link ClientLobbyController} on a worker thread.
  */
 public class RoomSceneController implements ModelListener {
 
-    /**
-     * Single-thread executor for room actions ({@code setReady},
-     * {@code startRoom}, {@code leaveRoom}). Daemon so the JVM
-     * can exit cleanly when the window closes.
-     */
     private ClientLobbyController lobbyController;
     private ClientLobbyModel lobbyModel;
 

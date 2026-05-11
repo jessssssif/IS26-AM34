@@ -36,10 +36,7 @@ public class ClientMatchModel {
     private String nickname;
     private int food;
     private int prestige;
-    // upperPickable/lowerPickable: cards this player can legally pick (events
-    // and unaffordable buildings already excluded by the server).
-    // upperDisplay/lowerDisplay: every card on the board, [not pickable]
-    // included — used for rendering the physical layout.
+    // *Pickable: legally pickable. *Display: every card on the board (events / unaffordable included).
     private List<CardView> upperPickable = List.of();
     private List<CardView> lowerPickable = List.of();
     private List<CardView> upperDisplay = List.of();

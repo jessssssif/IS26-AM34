@@ -11,20 +11,11 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * DiscountSustentance building.
- * During the Sustentance event, provides 1 food discount for each character
- * of {@code targetType} in the player's tribe.
- *
- * <p>The {@code targetType} label is exposed in {@link #getViewExtras}'s extras
- * so the CLI/UI can render the human-readable target (e.g. "ARTIST") without
- * having to round-trip through the predicate.
+ * DiscountSustentance building. Sustentance event: −1 food per tribe
+ * character matching {@code targetType} (rule: ARTIST/INVENTOR/PICKER).
  */
 public class DiscountSustentance extends BuildingCard {
 
-    /**
-     * The character type whose count reduces the Sustentance food cost.
-     * Per game rules, can be ARTIST, INVENTOR, or PICKER.
-     */
     private final Predicate<CharacterCard> matcher;
     /** Original character-type label from the JSON, exposed in {@link #getViewExtras}. */
     private final String targetType;

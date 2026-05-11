@@ -19,21 +19,10 @@ import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.CardViewBuilder;
 
 /**
- * Handles the game preparation phase, executed once before the game starts.
- * <p>
- * Responsibilities:
- * <ul>
- *   <li>Filter offer tiles and build the offer track based on player count</li>
- *   <li>Build the tribal deck: Era I on top, then II, then III,
- *       with the 2 Final Event cards at the bottom</li>
- *   <li>Draw the initial lower row (players + 1 cards, events go to upper)</li>
- *   <li>Draw the initial upper row (players + 4 cards)</li>
- *   <li>Setup building card decks by era (Era I placed in upper row immediately)</li>
- *   <li>Distribute starting food: 1st player → 2, 2nd &amp; 3rd → 3, 4th &amp; 5th → 4
- *       (actual food distribution happens in
- *       {@link GameStartController#handleColorChoice}, after colours are chosen
- *       and turn order is fixed).</li>
- * </ul>
+ * Pre-game setup: builds offer track, tribal deck (Era I→II→III + 2
+ * Final Events at the bottom), initial rows, building decks, and starting
+ * food assignments. Food is actually distributed in
+ * {@link GameStartController#handleColorChoice} after turn order is set.
  */
 public class PreparationController {
 

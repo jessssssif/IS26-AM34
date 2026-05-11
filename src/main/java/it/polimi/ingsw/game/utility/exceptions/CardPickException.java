@@ -3,14 +3,9 @@ package it.polimi.ingsw.game.utility.exceptions;
 import it.polimi.ingsw.game.controller.phases.PlayerController;
 
 /**
- * Thrown by {@link PlayerController#pickCard} when a card cannot be picked.
- *
- * <ul>
- *   <li>{INSUFFICIENT_FOOD} — player cannot afford a BuildingCard.</li>
- *   <li>{UNSUPPORTED_CARD_TYPE} — card is not a Character or Building
- *       (e.g. an EventCard was passed directly).</li>
- *   <li>{NULL_ARGUMENT} — player or card parameter was null.</li>
- * </ul>
+ * Thrown by {@link PlayerController#pickCard} when a card cannot be
+ * picked. Carries a {@link Reason} (INSUFFICIENT_FOOD,
+ * UNSUPPORTED_CARD_TYPE, NULL_ARGUMENT).
  */
 public class CardPickException extends Exception {
 

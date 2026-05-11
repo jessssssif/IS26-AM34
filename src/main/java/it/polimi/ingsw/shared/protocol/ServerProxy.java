@@ -3,31 +3,15 @@ package it.polimi.ingsw.shared.protocol;
 import it.polimi.ingsw.game.model.enums.Color;
 
 /**
- * Transport-agnostic <em>client → server</em> middleware contract.
- * <p>
- * <p>This interface is the single entry point a client uses to interact with
- * the server-side model. It groups every request the client can issue, both
- * lobby-scoped (room lifecycle) and match-scoped (in-game actions). The two
- * concrete implementations
- * ({@link it.polimi.ingsw.client.middleware.tcp.TcpServerProxy TcpServerProxy} and
- * {@link it.polimi.ingsw.client.middleware.rmi.RmiServerProxy RmiServerProxy})
- * differ only in <strong>how</strong> the call travels across the wire — the
- * <strong>methods called</strong> by the upper layers (CLI, GUI, controllers)
- * are exactly the same.
- * <p>
- * <h3>Why a proxy and not raw {@code NetworkRequest}?</h3>
- * The proxy hides envelope construction in one place per transport.
- * Without it, every controller would have to spell out the wire
- * format inline, leaking transport details into business logic and
- * forcing every payload key to be retyped at every call site.
+ * Transport-agnostic client→server contract. Groups every lobby and
+ * match request. TCP and RMI implementations differ only in how the
+ * call travels; the methods are identical.
  */
 public interface ServerProxy {
 
     // ── Connection lifecycle ──────────────────────────────────────────────
 
-    /**
-     * Opens the underlying transport and binds the local nickname.
-     */
+    /** Opens the transport and binds the local nickname. */
     void connect(String host, int port, String nickname);
 
     /**
@@ -36,24 +20,17 @@ public interface ServerProxy {
     void disconnect();
 
     /**
-     * Registers the sink that will receive every server-pushed
-     * {@link it.polimi.ingsw.shared.protocol.NetworkEvent NetworkEvent}
-     * — typically the {@code ClientEventRouter}. Must be called before
-     * {@link #connect(String, int, String)}; the underlying transport
-     * latches the sink and never changes it afterward.
-     * <p>
-     * <p>Having this method on the {@code ServerProxy} interface (and not
-     * just on the concrete TCP/RMI subclasses) means GUI/CLI bootstrap
-     * code can wire the sink without {@code instanceof} branching.
+     * Registers the sink for server-pushed events (typically the
+     * {@code ClientEventRouter}). Must be called before
+     * {@link #connect(String, int, String)}; latched once.
      */
     void setEventSink(ClientEventSink eventSink);
 
     // ── Lobby surface ─────────────────────────────────────────────────────
 
     /**
-     * Asks the server to create a new room with {@code targetPlayers} seats.
-     * The owner is the connected nickname; the real {@link RoomId} arrives
-     * asynchronously through a {@code ROOM_CREATED} event.
+     * Asks the server to create a room. The real {@link RoomId} arrives
+     * asynchronously via a {@code ROOM_CREATED} event.
      */
     void createRoom(int targetPlayers);
 

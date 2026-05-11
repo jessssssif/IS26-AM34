@@ -21,46 +21,18 @@ import java.util.logging.Logger;
 import java.util.function.Consumer;
 
 /**
- * Single-source dispatcher for client → server requests.
- * <p>
- * <p>Both TCP ({@code TcpServerTransport}) and RMI
- * ({@code RmiServerTransport}) delegate here for protocol validation
- * and routing. The transport is responsible only for getting bytes
- * off the wire and producing a {@link NetworkRequest}; this class
- * does everything else.
- * <p>
- * <h3>Protocol validation</h3>
- * Every request is first parsed against the {@link Action} enum (the
- * single source of truth for legal verbs). Three things can go wrong:
- * <ol>
- *   <li><strong>Unknown verb</strong> — {@link Action#fromWire(String)}
- *       returns empty. Rejected with a {@code Protocol error: unknown
- *       action ...} message.</li>
- *   <li><strong>Wrong scope</strong> — the action is parsed but its
- *       declared scope does not match the branch reached. Rejected.</li>
- *   <li><strong>Malformed payload</strong> — required envelope or
- *       payload fields are missing. Rejected with the precise field
- *       name from {@link Action#validate(NetworkRequest)}.</li>
- * </ol>
- * In all three cases the request never reaches {@link LobbyService} or
- * {@link ServerControllerApi}: the misbehaving client cannot affect
- * other players' state through bad input alone. Game-rules legality
- * (e.g. "is it your turn") remains the responsibility of the phase
- * controllers and is not checked here.
- * <p>
- * <h3>Thread pool</h3>
- * Every dispatched request is submitted to {@link ServerExecutor}, so
- * the transport read loop never blocks on game logic.
- * <p>
- * <h3>Concurrency of downstream calls</h3>
- * Lobby calls are routed through {@link LobbyService}, whose mutators
- * are synchronised on the room itself ({@code GameRoomContext}) and
- * thus thread-safe under concurrent submissions. Match calls are
- * routed through {@link ServerControllerApi}; the routing
- * implementation ({@code ServerControllerRouter}) acquires the
- * per-room {@link it.polimi.ingsw.game.controller.GameStateController
- * GameStateController} monitor before delegating, so two concurrent
- * player actions in the same room are serialised.
+ * Single dispatcher for client → server requests. Both TCP and RMI
+ * transports delegate here for protocol validation and routing; the
+ * transport only decodes a {@link NetworkRequest}.
+ *
+ * <p>Validation rejects unknown verbs, wrong scope, and malformed
+ * payloads (precise field name from {@link Action#validate}). Game-rule
+ * legality (e.g. "is it your turn") is enforced by the phase controllers.
+ *
+ * <p>Each request is submitted to {@link ServerExecutor} so the transport
+ * read loop never blocks. Lobby mutators are synchronised on
+ * {@code GameRoomContext}; match calls are serialised per-room via the
+ * {@link it.polimi.ingsw.game.controller.GameStateController} monitor.
  */
 public class ServerRequestDispatcher {
 

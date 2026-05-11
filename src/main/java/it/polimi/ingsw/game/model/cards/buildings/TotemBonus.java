@@ -7,12 +7,9 @@ import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.utility.ConfigLoader;
 
 /**
- * TotemBonus building.
- * When this player's totem is returned to a slot on the turn order tile
- * that carries a food bonus, they receive 1 additional food.
- * Has no effect on the last slot (penalty slot).
- * <p>
- * The extra food is applied in Dashboard.returnTotem(), which checks
+ * TotemBonus building. +1 food when this player's totem returns to a
+ * food-bonus slot on the turn order tile (no effect on penalty slot).
+ * Applied in Dashboard.returnTotem via
  * {@link it.polimi.ingsw.game.model.Player#getTotemExtraFoodFromBuildings()}.
  */
 public class TotemBonus extends BuildingCard {

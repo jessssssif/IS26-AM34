@@ -6,28 +6,15 @@ import it.polimi.ingsw.shared.protocol.RoomId;
 import java.util.Objects;
 
 /**
- * Default lobby controller: a thin wrapper around {@link ServerProxy}
- * that implements the {@link ClientLobbyController} contract used by
- * the CLI/GUI. Envelope construction is centralised in
- * {@link it.polimi.ingsw.client.middleware.AbstractServerProxy}; this
- * controller only translates intent ({@code createRoom},
- * {@code joinRoom}, ...) into the matching proxy call.
- *
- * <p>The {@link ClientLobbyModel} reference is held but not consumed
- * by any method here — incoming events update the model through
- * {@link ClientLobbyEventApplier}, not through this controller. The
- * field is kept as part of the controller's identity (and to make a
- * future GUI's dependency injection consistent across controllers).
+ * Default lobby controller: thin wrapper over {@link ServerProxy}.
+ * Translates {@code createRoom} / {@code joinRoom} / ... into proxy
+ * calls; envelope construction lives in the proxy. Incoming events
+ * are applied by {@link ClientLobbyEventApplier}, not here.
  */
 public class DefaultClientLobbyController implements ClientLobbyController {
 
     private final ServerProxy serverProxy;
-    /**
-     * Held as a field for symmetry with the controller's contract.
-     * Currently no method reads it back — lobby events flow through
-     * {@code ClientLobbyEventApplier}, not through this controller —
-     * but it remains part of the controller's identity.
-     */
+    /** Held for contract symmetry; not consumed by any method here. */
     @SuppressWarnings({"unused", "FieldCanBeLocal"})
     private final ClientLobbyModel lobbyModel;
 

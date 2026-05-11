@@ -27,52 +27,22 @@ import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 import java.util.*;
 
 /**
- * Central coordinator for the MESOS game.
- * <h3>Full game flow</h3>
- * <pre>
- * PreparationController   (build dashboard, deal rows, create players)
- *      ↓
- * GameStartController     (clients choose colour concurrently)
- *      ↓ (all colours chosen, random turn order set)
+ * Central coordinator for the MESOS game. Owns the round loop and
+ * delegates phase work to RoundController, GameStartController,
+ * EventStartController, ChangeDashboardController, EndGameController.
  *
- * ──── ROUND LOOP ────────────────────────────────────────────────────────────
- * Phase 1 – Placement (turn-tile order, top → bottom)
- * Phase 2 – Actions   (offer-track order, left → right)
- * ExtraTurn check     (after all totems returned, before end-of-round events)
- * EventStartController  (resolve lower row events; Sustentance last)
- * ChangeDashboardController (refresh rows, era check, deck-empty check)
- *      ↓ deck empty AFTER full round
- * EndGameController    (final events + scoring + winner)
- * </pre>
+ * <p>End-of-game: triggered by ChangeDashboardController when the tribal
+ * deck is empty after refilling, so the current round is always played
+ * in full (rulebook rule).
  *
- * <h3>End-game timing</h3>
- * The game ends when {@link ChangeDashboardController} detects that the tribal
- * deck is empty <em>after</em> attempting to refill the upper row for the next
- * round.  This check happens after all players have completed their turns and
- * all events have been resolved, so the current round is always played in full.
- * This matches the rulebook: "the game ends when the tribal deck is exhausted
- * and it is no longer possible to replenish the card rows."
- * <h3>Exception handling</h3>
- * In-game commands ({@code handleCardPick}, etc.) catch every expected
- * exception internally and report errors to the client via the
- * {@link EventHandler} (EventHandler.addEvent → sendAllEvents →
- * GameEventBroadcaster → MatchEventBroadcaster → pushEvent).
- * Nothing is propagated to the network layer.
- * Unexpected exceptions in the TCP read loop are caught by
- * {@link it.polimi.ingsw.server.transport.tcp.TcpClientSession}, which
- * sends an ERROR event and keeps the session alive.
- * <h3>OfferCard / Card resolution</h3>
- * The TCP client sends only an index (tileIndex) or a name (cardName) to keep
- * payloads small.  The handler creates a lightweight stub carrying just that
- * identity value.  {@link #handleTotemPlacement} and {@link #handleCardPick}
- * resolve the real object reference from the dashboard before delegating to
- * the phase controller.  This is required because {@link Dashboard} tracks
- * totems by reference, not by value.
- * <h3>EventHandler output</h3>
- * Every state change is funnelled through {@link EventHandler}:
- * the listener callback builds the event field-by-field with
- * {@code addEvent(key, value)}, then calls {@code sendAllEvents()} to flush a
- * single serialised JSON object to the transport layer.
+ * <p>Errors: in-game handlers catch expected exceptions and forward an
+ * ERROR event via {@link EventHandler}; unexpected exceptions in the
+ * TCP read loop are caught by
+ * {@link it.polimi.ingsw.server.transport.tcp.TcpClientSession}.
+ *
+ * <p>Card resolution: clients send only the tile index / card name;
+ * {@link #handleTotemPlacement} and {@link #handleCardPick} resolve to
+ * the real object via the dashboard before delegating.
  */
 public class GameStateController implements ServerControllerApi, DashBoardListener, PlayerListener {
 
@@ -301,14 +271,9 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     /**
-     * Emits a {@code BOARD_ROWS_UPDATED} event carrying the full
-     * visible content of upper and lower rows — every card on the
-     * physical board, including events (never pickable) and
-     * unaffordable buildings. The client uses this to render the
-     * board exactly as it would look on the tabletop, while still
-     * validating pick attempts against the filtered
-     * {@code PICKABLE_UPDATED} event. Broadcast to the whole room:
-     * every player sees the same board.
+     * Broadcasts the full physical board (events and unaffordable
+     * buildings included) as {@code BOARD_ROWS_UPDATED}. Picks are
+     * validated against the filtered {@code PICKABLE_UPDATED} event.
      */
     private void broadcastRowsSnapshot() {
         if (dashboard == null) return;
@@ -400,14 +365,6 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     // ── DashBoardListener — rows ───────────────────────────────────────────
-    //
-    // The delta events below (CARD_REMOVED, UPPER_MOVED_TO_LOWER,
-    // LOWER_DISCARDED, *_REFILLED) are sufficient for the client to
-    // keep its row state in sync incrementally. The full-snapshot
-    // event {@code BOARD_ROWS_UPDATED} is reserved for phase
-    // boundaries (preparation, totem placement, round transitions),
-    // not for every single mutation — that would be redundant
-    // chatter on the wire.
 
     @Override public void onCardRemovedFromUpper(Card card) {
         eventHandler.addEvent("event", "CARD_REMOVED_UPPER");
@@ -518,12 +475,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     @Override public void onNewEraStarted(Era newEra, List<BuildingCard> newEraBuildings) {
         List<String> names = new ArrayList<>();
         for (BuildingCard b : newEraBuildings) names.add(b.getName().name());
-        // Era transitions also shuffle the building rows: the lower-row
-        // buildings the players didn't buy in time are DISCARDED, and
-        // the upper-row buildings of the previous era SLIDE DOWN to the
-        // lower row (now at "discount cost"). Surface those two lists
-        // so the client can show players exactly what just happened on
-        // the board.
+        // Era transition: lower-row buildings discarded, upper slides to lower.
         List<String> discarded = new ArrayList<>();
         for (BuildingCard b : dashboard.getLastDiscardedBuildings()) {
             discarded.add(b.getName().name());

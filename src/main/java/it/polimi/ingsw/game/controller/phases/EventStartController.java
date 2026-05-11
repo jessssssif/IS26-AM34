@@ -8,14 +8,10 @@ import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import java.util.List;
 
 /**
- * Handles event resolution at the end of each round.
- * <p>Events in the lower row are resolved in the order defined by
- * {@link it.polimi.ingsw.game.model.cards.EventCard#getPriority()}:
- * <ul>
- *   <li>Hunt, Ritual, Paintings → priority 0 (natural left-to-right order)</li>
- *   <li>Sustentance → priority 1 (always last)</li>
- * </ul>
- * After resolving events, triggers {@link ChangeDashboardController}.
+ * Resolves end-of-round events in lower row, ordered by
+ * {@link it.polimi.ingsw.game.model.cards.EventCard#getPriority()}
+ * (Sustentance always last). Then triggers
+ * {@link ChangeDashboardController}.
  */
 public class EventStartController {
 
@@ -60,23 +56,13 @@ public class EventStartController {
     // ── Main action ───────────────────────────────────────────────────────
 
     /**
-     * Resolves all events in the lower row, resets the action-phase turn counter,
+     * Resolves lower-row events, resets the action-phase turn counter,
      * then hands off to {@link ChangeDashboardController}.
      *
-     * <p><b>Final round special case</b>: when the tribal deck is already empty
-     * (we're at the end of round 10 — see
-     * {@link ChangeDashboardController#handle()} and the rulebook excerpt
-     * quoted there), the lower-row event resolution is skipped. The era X
-     * events that just appeared on the upper row during the last refill
-     * have not been resolved either, and the rulebook says <em>all visible
-     * events</em> must be resolved at the end of round 10 — Sustentance
-     * still last. This is done by
-     * {@link it.polimi.ingsw.game.model.dashboard.Dashboard#resolveFinalRoundEvents(List)}
-     * in {@link EndGameController#handle()}, which iterates over upper +
-     * lower together (using {@link it.polimi.ingsw.game.model.cards.EventCard#getPriority()}
-     * for ordering).
-     * Skipping {@code resolveEvents} here avoids resolving the lower-row
-     * events twice.
+     * <p>Final round: skip lower-row resolution because
+     * {@link EndGameController#handle()} resolves upper + lower together
+     * (via {@code Dashboard.resolveFinalRoundEvents}) to honour the
+     * rulebook rule "all visible events at end of round 10, Sustentance last".
      */
     public void handle() {
         eventHandler.addEvent("event", "ROUND_EVENTS_RESOLVING");

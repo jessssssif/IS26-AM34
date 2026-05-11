@@ -23,16 +23,10 @@ import javafx.stage.Stage;
 
 /**
  * JavaFX entry point. Hosts the primary {@link Stage} and exposes
- * static scene-switching helpers used by the GUI controllers and by
- * the top-level {@link GuiClientView}.
- *
- * <p>The connection scene is shown first and runs the full backend
- * wiring on a worker thread when the user clicks Connect — see
- * {@link it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController}.
- * After a successful connect, {@link #setNetworkComponents} stores the
- * live controllers + models and wires a {@link GuiClientView} as a
- * {@link ModelListener} on both models (Observer pattern), so scene
- * transitions follow model state.
+ * static scene-switching helpers. The connection scene starts first
+ * (see ConnectionSceneController); after Connect succeeds,
+ * {@link #setNetworkComponents} wires a {@link GuiClientView} as a
+ * {@link ModelListener} on both models so scenes follow model state.
  */
 public class JavaFXApp extends Application {
     private static Stage mainStage;
@@ -42,12 +36,7 @@ public class JavaFXApp extends Application {
     private static ClientLobbyModel lobbyModel;
     private static GuiClientView guiView;
 
-    /**
-     * Injection point for the nogui bootstrap. Stores the live
-     * controllers + models and registers a {@link GuiClientView} as
-     * listener on both models so scene transitions react to model
-     * changes (Observer pattern).
-     */
+    /** Bootstrap injection: stores controllers/models and registers a GuiClientView Observer. */
     @SuppressWarnings("unused") // public injection seam — called by bootstrap when wiring the GUI to the live backend
     public static void setNetworkComponents(ClientMatchController mc,
                                             ClientLobbyController lc,
@@ -96,14 +85,8 @@ public class JavaFXApp extends Application {
         launch(args);
     }
 
-    // ── Pre-launch command-line parameters ─────────────────────────
-    //
-    // Optional values parsed from {@code main(args)} before the JavaFX
-    // runtime starts. Read by {@link
-    // it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController}
-    // to prefill the connection form. {@code null} means "no value
-    // supplied" — the controller keeps its built-in defaults (TCP
-    // dropdown, empty IP, empty nickname).
+    // Pre-launch CLI args parsed by parseInitialArgs(args), read by
+    // ConnectionSceneController to prefill the form. null = no value.
 
     private static TransportType initialTransport;
     private static String initialHost;

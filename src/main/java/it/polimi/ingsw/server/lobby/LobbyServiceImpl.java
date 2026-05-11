@@ -19,20 +19,11 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Lobby service: handles room lifecycle and launches the game when a room is
- * started by the host.
- * When {@link #startRoom} is called successfully, this class:
- * <ol>
- *   <li>Marks the room as in-game and notifies clients.</li>
- *   <li>Builds the initial game state (Dashboard + Players) via
- *       {@link PreparationController}.</li>
- *   <li>Creates a {@link GameStateController} wired to a
- *       {@link GameEventBroadcaster} so game events reach clients over
- *       the network.</li>
- *   <li>Stores the controller in {@link ServerRoomDirectory} so that
- *       {@link it.polimi.ingsw.server.match.ServerControllerRouter}
- *       can route subsequent in-game requests to it.</li>
- * </ol>
+ * Lobby service: room lifecycle. {@link #startRoom} marks the room
+ * in-game, builds the game state via {@link PreparationController},
+ * wires a {@link GameStateController} to a {@link GameEventBroadcaster},
+ * and stores it in {@link ServerRoomDirectory} so subsequent in-game
+ * requests can be routed.
  */
 public class LobbyServiceImpl implements LobbyService {
 
@@ -73,11 +64,7 @@ public class LobbyServiceImpl implements LobbyService {
         Objects.requireNonNull(request, "request cannot be null");
         validateTargetPlayers(request.targetPlayers());
 
-        // Uniqueness rules: the only restriction is "no two players with the
-        // same nickname inside the same room", enforced by
-        // GameRoomContext.attachPlayer when joining. The owner is allowed to
-        // open multiple rooms and the same nickname may appear in different
-        // rooms simultaneously (e.g. two devices with the same display name).
+        // Same nickname is allowed across rooms; intra-room duplicates rejected by attachPlayer.
         GameRoomContext room = roomDirectory.openRoom(
                 request.ownerNickname(), request.targetPlayers(), MIN_PLAYERS_TO_START);
         lobbyView.notifyRoomCreated(room.toSummaryView());
@@ -93,17 +80,9 @@ public class LobbyServiceImpl implements LobbyService {
     public boolean joinRoom(JoinRoomRequest request) {
         Objects.requireNonNull(request, "request cannot be null");
 
-        // Canonicalise the nickname once: the rest of the system (registry,
-        // GameRoomContext, broadcasters) all key on the lower-cased form.
-        // Without this, lobbyView notifications would surface the
-        // unnormalised "Alice" while attachPlayer/getSinkInRoom etc. work
-        // on "alice", leading to mismatch when subscribers compare nicks.
+        // Canonicalise once: registry, room context and broadcasters all key on lower-case.
         String nickname = IdentityNormalizer.normalizeNickname(request.nickname());
 
-        // No cross-room check: the same nickname is allowed across different
-        // rooms — a player joining "room-1" and then also "room-2" is
-        // legitimate. Intra-room duplicates are rejected by
-        // GameRoomContext.attachPlayer below.
         GameRoomContext room = findRoomOrNotify(request.roomId(), nickname);
         if (room == null) return false;
         try {
@@ -206,11 +185,8 @@ public boolean reconnect(String nickname, RoomId roomId) {
             return false;
         }
 
-        // Found a valid zombie session. Re-bind the current connection to this room.
-        // Note: the current ConnectionId was already registered with the nickname
-        // when the client sent the RECONNECT request (via ServerRequestDispatcher).
-        // We just need to bind it to the room.
-        connectionRegistry.getSinkInRoom(normalised, null) // get connection without room
+        // Zombie session: ConnectionId already registered by RECONNECT; just bind it to the room.
+        connectionRegistry.getSinkInRoom(normalised, null)
                 .ifPresent(sink -> {
                     // find the ConnectionId for this sink
                     connectionRegistry.getConnectionIds(normalised).forEach(cid -> {

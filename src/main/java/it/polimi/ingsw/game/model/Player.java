@@ -216,15 +216,9 @@ public class Player {
     // ── End-game scoring ─────────────────────────────────────────────────────
 
     /**
-     * Calculates and returns all end-game prestige points earned by this player
-     * from character and building cards (PP accumulated during play not included).
-     * Contributions:
-     * <ul>
-     *   <li>Each Constructor: its printed end-game PP value</li>
-     *   <li>Inventors: inventorCount × distinct invention icon count</li>
-     *   <li>Artists: 10 PP per every 2 Artists</li>
-     *   <li>Each Building: its {@code calculateEndGamePrestige(player)} value</li>
-     * </ul>
+     * End-game PP: Constructors' printed PP, Inventors (count × distinct
+     * icons), Artists (10 per pair), plus each Building's contribution.
+     * Excludes PP accumulated during play.
      */
     public int calculateEndGamePrestige() {
         int total = 0;

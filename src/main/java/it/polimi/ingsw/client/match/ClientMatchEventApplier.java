@@ -19,34 +19,13 @@ import java.util.Objects;
 import java.util.logging.Logger;
 
 /**
- * Translates inbound network events into model mutations + info
- * messages.
+ * Translates inbound network events into mutations on the
+ * {@link ClientMatchModel} (durable state, Observer) and info lines via
+ * {@link InfoListener} (transient messages).
  *
- * <p>This adapter is the controller-side counterpart of the server's
- * broadcaster: it does not own a view. It owns:
- * <ul>
- *   <li>a {@link ClientMatchModel} — mutated; observers (CLI, JavaFX)
- *       react via the model's {@code addListener}</li>
- *   <li>an {@link InfoListener} — receives transient strings (info
- *       lines, errors) that don't belong in model state</li>
- * </ul>
- *
- * <p>This split — durable state via Observer, transient messages via
- * a separate channel — avoids polluting the model with an event log
- * while still letting every view (CLI, JavaFX, anything future) get
- * both flavours of feedback.
- *
- * <p>Three flavours of events are handled:
- * <ul>
- *   <li><b>Self-only</b> ({@code COLOR_ASSIGNED}, {@code PLACE_YOUR_TOTEM},
- *       {@code YOUR_TURN}, ...): filtered on the recipient nickname.</li>
- *   <li><b>Self-or-other</b> ({@code FOOD_CHANGED}, {@code CARD_PICKED},
- *       ...): server broadcasts to the whole room. We always update
- *       the per-nickname {@link PlayerState} so {@code show <nickname>}
- *       can answer with live data.</li>
- *   <li><b>Room-wide</b> ({@code GAME_STARTED}, {@code OFFER_TILES_AVAILABLE},
- *       ...): always processed.</li>
- * </ul>
+ * <p>Three event flavours: self-only (filtered by recipient nickname),
+ * self-or-other (always updates per-nickname {@link PlayerState}), and
+ * room-wide (always processed).
  */
 public class ClientMatchEventApplier implements VirtualView {
 
@@ -117,10 +96,7 @@ public class ClientMatchEventApplier implements VirtualView {
     public void notifyPlaceYourTotem(String recipientNickname, int food, int prestige) {
         model.setCurrentActor(recipientNickname);
         if (!isForMe(recipientNickname)) {
-            // Another player got the prompt — I'm an observer for this
-            // turn. Drop into WAITING so the CLI command filter
-            // disables interaction commands ('place', 'pick') on my
-            // side until the server explicitly addresses me.
+            // Not addressed to me → WAITING (CLI filter blocks 'place'/'pick').
             model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
             info.onInfo("It's " + recipientNickname + "'s turn to place a totem. Waiting...");
             return;
@@ -291,15 +267,7 @@ public class ClientMatchEventApplier implements VirtualView {
             model.setFood(food);
             model.setPrestige(prestige);
             info.onInfo("You picked: " + detail + ".");
-            // Every pick removes a card from its row, so the numbering
-            // the player just saw via {@code show upper}/{@code show lower}
-            // is now off-by-one for every position past the picked card.
-            // Remind them to refresh before the next pick. Slightly
-            // noisy on the LAST pick of the turn (the turn auto-ends
-            // anyway and TURN_ACTION transitions to WAITING — no hint
-            // needed) but harmless; the alternative is to wait until
-            // we know whether the turn continues, which requires
-            // ordering the hint after PICKABLE_REFRESH and is fragile.
+            // Numbering shifts after each pick — remind to refresh.
             if (model.getInteractionState() == ClientMatchModel.InteractionState.TURN_ACTION
                     || model.getInteractionState() == ClientMatchModel.InteractionState.EXTRA_TURN_ACTION) {
                 info.onInfo("Tip: row positions shifted — run 'show upper'/'show lower' "
@@ -347,11 +315,7 @@ public class ClientMatchEventApplier implements VirtualView {
     @Override
     public void notifyFoodChanged(String recipientNickname, int food) {
         PlayerState ps = model.ensurePlayerState(recipientNickname);
-        // Compute the delta BEFORE we mutate the model so the local
-        // player gets a clear "+X food / -Y food" line. We only print
-        // for the local player — broadcasting a line for every other
-        // player's food change would be too noisy during event
-        // resolution (Hunt, Sustentance, Paintings…).
+        // Delta computed before mutation; printed only for the local player.
         boolean forMe = isForMe(recipientNickname);
         int delta = forMe ? (food - model.getFood()) : 0;
         ps.setFood(food);
@@ -408,11 +372,7 @@ public class ClientMatchEventApplier implements VirtualView {
             info.onInfo("  " + r.nickname()
                     + " gained " + r.food() + " food and " + r.prestige() + " prestige.");
         }
-        // Refresh own resources if the recipient is me. The
-        // food/prestige updates have already been applied server-side
-        // and broadcast as separate FOOD_CHANGED / PRESTIGE_CHANGED
-        // events to each affected player; here we only narrate the
-        // round-end summary.
+        // FOOD_CHANGED/PRESTIGE_CHANGED already applied; here we narrate only.
     }
 
     @Override
@@ -519,11 +479,7 @@ public class ClientMatchEventApplier implements VirtualView {
 
     public void notifyLeaderboard(int playerCount, List<LeaderboardEntryView> entries,
                                   Map<String, Integer> myPositions) {
-        // Each player gets the full leaderboard for their playerCount;
-        // the server also sends a name→rank map so each client can show
-        // its own position without scanning the list. A nickname may
-        // appear multiple times in the historical ranking, so the rank
-        // here is the one for the just-finished game's row.
+        // myPositions: nickname → rank for the just-finished game.
         int myPosition = 0;
         if (myPositions != null) {
             Integer mine = myPositions.get(model.getNickname());

@@ -36,13 +36,10 @@ public interface VirtualView {
     void notifyNewRoundReady();
 
     /**
-     * Sent at the start of the recipient's pick action turn.
-     *
-     * @param picksUpper number of picks the player can take from the
-     *                   upper row (per their offer tile)
-     * @param picksLower number of picks the player can take from the
-     *                   lower row
-     * @param tileLabel  user-friendly tile letter ("A".."G")
+     * Start of the recipient's pick action turn.
+     * @param picksUpper picks allowed from upper row (per offer tile)
+     * @param picksLower picks allowed from lower row
+     * @param tileLabel  tile letter ("A".."G")
      */
     void notifyYourTurn(String recipientNickname, int food, int prestige,
                         int picksUpper, int picksLower, String tileLabel);
@@ -76,13 +73,8 @@ public interface VirtualView {
     void notifyPickableUpdated(List<CardView> upperPickable, List<CardView> lowerPickable);
 
     /**
-     * Pushes the full visible content of the upper/lower rows — every
-     * card on the physical board, regardless of pickability. Used by
-     * the client to render the board exactly as it looks on the
-     * tabletop: events visible (but never pickable), buildings
-     * visible (even unaffordable ones), characters visible. The
-     * client should validate any pick attempt against
-     * {@link #notifyPickableUpdated} instead.
+     * Full physical board (events + unaffordable buildings included).
+     * Pick attempts validate against {@link #notifyPickableUpdated}.
      */
     void notifyBoardRowsUpdated(List<CardView> upperRow, List<CardView> lowerRow);
 
@@ -95,23 +87,13 @@ public interface VirtualView {
     void notifyOfferTilesAvailable(String recipientNickname, List<OfferTileView> tiles);
 
     /**
-     * @param cardType identity name of the picked card ("CONSTRUCTOR",
-     *                 "WALL", "HUNT") — the bare token clients can
-     *                 use as a key.
-     * @param card     full {@link CardView} for rich rendering: kind,
-     *                 era, per-kind extras (meal, stars, discount,
-     *                 icon, cost...). Clients render
-     *                 {@code mario picked: CONSTRUCTOR (CHARACTER, era I,
-     *                 discount=1, playersNumber=2)}.
+     * @param cardType identity name (CONSTRUCTOR / WALL / HUNT …)
+     * @param card     full {@link CardView} for rich rendering
      */
     void notifyCardPicked(String recipientNickname, String cardType, CardView card,
                           int food, int prestige);
 
-    /**
-     * @param card the {@link CardView} of the character — full details
-     *             so {@code show <nick>} can list it as
-     *             {@code CONSTRUCTOR (CHARACTER, era I, discount=1, ...)}.
-     */
+    /** @param card full {@link CardView} so {@code show <nick>} renders details. */
     void notifyCharacterAdded(String recipientNickname, String characterType, CardView card,
                               int food);
 

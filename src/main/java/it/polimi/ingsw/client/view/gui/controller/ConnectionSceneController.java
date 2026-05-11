@@ -26,31 +26,14 @@ import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Controller for the connection scene (FXML-driven).
+ * Controller for the connection scene (FXML-driven, layout in
+ * {@code /fxml/connection.fxml}).
  *
- * <p>The UI layout lives in {@code /fxml/connection.fxml}; this class
- * receives the form widgets via {@code @FXML} injection and exposes
- * the action handler bound to the Connect button.
- *
- * <p>{@link #handleConnect} reads the protocol (TCP/RMI), host, and
- * nickname from the form, then runs the full backend wiring on a
- * dedicated worker thread:
- * <ol>
- *   <li>set {@code java.rmi.server.hostname} if RMI</li>
- *   <li>create proxy, models, adapters, dispatcher
- *       (reusing {@link ClientMain}'s factory methods)</li>
- *   <li>call {@code serverProxy.connect(host, port, nickname)}</li>
- *   <li>create the lobby controller</li>
- *   <li>register a listener on the lobby model that late-binds the
- *       match controller the first time the room transitions to
- *       in-game state (the room id only exists after create/join,
- *       and starts being meaningful after start)</li>
- *   <li>publish the wired components into {@link JavaFXApp} and
- *       switch to the lobby scene</li>
- * </ol>
- *
- * <p>If any step throws, the worker reports back to the EDT and
- * re-enables the Connect button so the user can retry.
+ * <p>{@link #handleConnect} reads protocol/host/nickname from the form
+ * and runs the full backend wiring on a worker thread: build models,
+ * adapters, proxy; call {@code connect}; register a listener that
+ * late-binds the match controller when the room transitions to in-game;
+ * publish into {@link JavaFXApp} and switch to the lobby scene.
  */
 public class ConnectionSceneController {
 
@@ -161,11 +144,7 @@ public class ConnectionSceneController {
 
             ClientLobbyController lobbyController = ClientMain.createLobbyController(serverProxy, lobbyModel);
 
-            // Late-bind the match controller: it needs a RoomId, which
-            // doesn't exist until the user has joined a room AND that
-            // room has transitioned to IN_GAME. Listen on the lobby
-            // model and create the controller the first time both
-            // conditions are met.
+            // matchController needs a RoomId → create when the room goes IN_GAME.
             AtomicBoolean matchControllerCreated = new AtomicBoolean(false);
             lobbyModel.addListener(() -> {
                 if (matchControllerCreated.get()) return;

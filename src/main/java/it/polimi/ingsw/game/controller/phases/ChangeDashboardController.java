@@ -8,15 +8,9 @@ import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import java.util.List;
 
 /**
- * Handles the dashboard refresh sequence after events are resolved each round.
- * <p>Steps executed in order:
- * <ol>
- *   <li>Discard all Character and Event cards from the lower row (Buildings stay)</li>
- *   <li>Move all Character and Event cards from the upper row to the lower row (Buildings stay)</li>
- *   <li>Refill the upper row by drawing (players + 4) cards from the tribal deck</li>
- *   <li>Check if the newly drawn cards triggered a new era; apply era change if so</li>
- *   <li>Check if the tribal deck is now empty; trigger end of game if so</li>
- * </ol>
+ * Dashboard refresh after end-of-round events: discard lower
+ * (characters+events), move upper to lower, refill upper, check era
+ * transition + deck-empty (→ game over).
  */
 public class ChangeDashboardController {
 
@@ -27,13 +21,7 @@ public class ChangeDashboardController {
     private final EventHandler eventHandler;
 
     private int currentRound = 0;
-    /**
-     * Latched on the refill that empties the tribal deck. After that
-     * round still plays out normally; the next {@link #handle()} call
-     * skips discard/move/refill so the era-X event cards already on the
-     * upper row are preserved for
-     * {@link Dashboard#resolveFinalRoundEvents}, then fires GAME_OVER.
-     */
+    /** Latched when the refill empties the deck; next handle() fires GAME_OVER. */
     private boolean lastRefillDone = false;
 
     // ── Constructors ──────────────────────────────────────────────────────
@@ -65,13 +53,7 @@ public class ChangeDashboardController {
      * Called by {@link EventStartController} after event resolution.
      */
     public void handle() {
-        // Final-round end: events have already been resolved (see
-        // EventStartController.handle() — it skips resolveEvents when
-        // the deck is empty, leaving final-event resolution to
-        // EndGameController.resolveFinalRoundEvents which sees BOTH
-        // rows in one shot, so no double-resolution). We MUST NOT do
-        // discard/move here or we'd wipe the era X events that are
-        // sitting on the upper row waiting to be resolved.
+        // Final round: don't discard/move or we'd wipe pending era-X events on upper.
         if (lastRefillDone) {
             eventHandler.addEvent("event", "GAME_OVER");
             eventHandler.sendAllEvents();

@@ -18,24 +18,14 @@ import java.util.function.Consumer;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Server-side TCP session managing one connected client.
- * <h3>Thread safety</h3>
- * {@link #pushEvent} is {@code synchronized}: the game thread (notifications)
- * and the heartbeat thread (PING) may call it concurrently without corrupting
- * the output stream.
- * {@code lastPongTime} is an {@link AtomicLong} so the read thread can update
- * it while the heartbeat reads it without a lock.
- * <h3>Heartbeat</h3>
- * A PING event is sent at the {@code hb.ping.ms} interval (configured
- * in {@code config.properties}).
- * If no PONG arrives within {@code hb.timeout.ms} the session is closed.
- * The client must respond with {@code {"action":"PONG"}} upon receiving PING;
- * that reply is intercepted in the read loop and never forwarded to the dispatcher.
- * <h3>Exception handling</h3>
- * The incoming-line consumer is wrapped in a try-catch so that a runtime
- * exception thrown by the dispatcher does not crash the read loop.
- * Instead, an ERROR event is sent back to the client and reading continues.
- * This ensures that a bad command from one client cannot kill the session.
+ * Server-side TCP session for one client.
+ *
+ * <p>{@link #pushEvent} is {@code synchronized} (game thread + heartbeat
+ * thread may race on the output stream). Heartbeat: PING every
+ * {@code hb.ping.ms}; session closed if no PONG within {@code hb.timeout.ms}.
+ *
+ * <p>Dispatcher exceptions are caught, surfaced as an ERROR event, and
+ * the read loop keeps running.
  */
 public class TcpClientSession implements ClientEventSink {
 

@@ -25,45 +25,17 @@ import java.util.Set;
 /**
  * Controller for the main game scene (FXML-driven).
  *
- * <p>Three pieces stitch this together, following the canonical
- * JavaFX pattern shown in the course material:
- *
- * <ul>
- *   <li><b>Observer</b> — implements {@link ModelListener}, registers
- *       on {@link ClientMatchModel} and is notified every time the
- *       model state changes. The UI never asks the model proactively.</li>
- *
- *   <li><b>Binding</b> — bottom-bar buttons expose their
- *       {@code disableProperty} bound to a {@link BooleanProperty}
- *       that mirrors the model's current interaction state. The UI
- *       cannot be enabled at the wrong moment because the binding
- *       is the single source of truth.</li>
- *
- *   <li><b>Worker thread</b> — every action that delegates to the
- *       {@link ClientMatchController} (which may hit the network)
- *       runs on a dedicated single-thread executor, never on the
- *       JavaFX EDT. Errors from the action come back via
- *       {@code Platform.runLater}.</li>
- * </ul>
- *
- * <p>User actions delegate to {@link ClientMatchController}.
+ * <p>Listens on {@link ClientMatchModel} via {@link ModelListener};
+ * UI buttons disable themselves through a bound {@link BooleanProperty}
+ * mirroring the model state; action handlers off-load network calls to
+ * {@link GuiBackgroundExecutor}, never to the JavaFX EDT.
  */
 public class GameSceneController implements ModelListener {
 
-    /**
-     * Single-thread executor for actions delegated to the
-     * {@link ClientMatchController}. Keeps potentially-blocking
-     * network calls off the JavaFX EDT. Daemon thread so the JVM
-     * can exit cleanly when the window closes.
-     */
     private ClientMatchController matchController;
     private ClientMatchModel matchModel;
 
-    /**
-     * True when it is the local player's {@code TURN_ACTION} —
-     * {@code endTurnButton.disableProperty()} is bound to its
-     * inverse. Updated by {@link #refreshUiFromModel()}.
-     */
+    /** True when local player is in TURN_ACTION; endTurnButton is bound to its inverse. */
     private final BooleanProperty myTurnInAction = new SimpleBooleanProperty(false);
 
     @FXML private Label  playerNameLabel;

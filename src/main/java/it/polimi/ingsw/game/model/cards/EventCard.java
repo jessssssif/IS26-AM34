@@ -13,20 +13,12 @@ import java.util.Map;
 import java.util.List;
 
 /**
-* Base class for all Event cards (Hunt, Ritual, Paintings, Sustentance).
-* Event cards are never pickable — they sit in the rows and are resolved
-* automatically at end of round by {@link it.polimi.ingsw.game.model.dashboard.Dashboard#resolveEvents}.
-* <h3>Resolution order (from rulebook)</h3>
-* "Nel caso in cui tra gli eventi ci fosse il Sostentamento, risolvetelo per ultimo.
-*  Nel raro caso in cui dobbiate risolvere due eventi dello stesso tipo nello stesso
-*  round, risolveteli in ordine di Era."
-* This is encoded in {@link #getPriority()}:
-* <ul>
-*   <li>Non-Sustentance events: priority = Era.toNumber() (1, 2, or 3).
-*       Era I before Era II when two events of the same type appear.</li>
-*   <li>Sustentance: priority = 100 + Era.toNumber() — always after everything else.</li>
-* </ul>
-*/
+ * Base class for Event cards (Hunt, Ritual, Paintings, Sustentance).
+ * Never pickable; resolved at end of round by
+ * {@link it.polimi.ingsw.game.model.dashboard.Dashboard#resolveEvents}.
+ * {@link #getPriority()} encodes the rulebook order: by Era, with
+ * Sustentance always last (priority = 100 + Era).
+ */
 public abstract class EventCard extends Card {
 
     private final EventCardType eventCardType;

@@ -8,58 +8,16 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * JDBC-backed {@link GameResultRepository}.
- * Works with any JDBC-4-compatible database (MySQL, PostgreSQL, …).
+ * JDBC-backed {@link GameResultRepository}. Works with any JDBC-4 driver
+ * (MySQL, MariaDB, PostgreSQL).
  *
- * <p><h3>Schema bootstrap</h3>
- * The constructor runs an idempotent {@code CREATE TABLE IF NOT EXISTS}
- * at startup, picking the right DDL dialect from the JDBC URL prefix
- * ({@code jdbc:mysql:} / {@code jdbc:mariadb:} / {@code jdbc:postgresql:}).
- * The operator therefore only needs to provide:
- * <ul>
- *   <li>a running database server,</li>
- *   <li>a database (catalog/schema) named consistently with the URL —
- *       {@code CREATE DATABASE} is not portable across vendors and is
- *       not attempted here,</li>
- *   <li>a user with {@code CREATE TABLE} privilege on that database.</li>
- * </ul>
- * On any other URL prefix the bootstrap is skipped and a warning is
- * logged: the operator is expected to have created the schema by hand
- * (the SQL below is the reference). Bootstrap failures (unreachable
- * DB, missing privilege, …) are logged but do not crash the server —
- * subsequent {@code save()} / {@code getRanking()} calls will surface
- * the same error in the standard channel.
+ * <p>The constructor runs {@code CREATE TABLE IF NOT EXISTS} using the
+ * dialect inferred from the URL prefix. Bootstrap failures are logged
+ * but do not crash the server: subsequent {@code save()} / {@code getRanking()}
+ * surface the same error.
  *
- * <p><h3>Reference schema</h3>
- * <pre>
- * -- MySQL / MariaDB
- * CREATE TABLE IF NOT EXISTS game_results (
- *     id           INT AUTO_INCREMENT PRIMARY KEY,
- *     nickname     VARCHAR(100) NOT NULL,
- *     prestige     INT          NOT NULL,
- *     food         INT          NOT NULL,
- *     game_date    DATE         NOT NULL,
- *     player_count INT          NOT NULL
- * );
- *
- * -- PostgreSQL (replace AUTO_INCREMENT with SERIAL)
- * CREATE TABLE IF NOT EXISTS game_results (
- *     id           SERIAL PRIMARY KEY,
- *     nickname     VARCHAR(100) NOT NULL,
- *     prestige     INT          NOT NULL,
- *     food         INT          NOT NULL,
- *     game_date    DATE         NOT NULL,
- *     player_count INT          NOT NULL
- * );
- * </pre>
- *
- * <p><h3>config.properties keys</h3>
- * <pre>
- * db.enabled=true
- * db.url=jdbc:mysql://localhost:3306/mesos
- * db.user=mesos
- * db.password=mesos
- * </pre>
+ * <p>Required {@code config.properties} keys: {@code db.enabled},
+ * {@code db.url}, {@code db.user}, {@code db.password}.
  */
 @SuppressWarnings({"SqlDialectInspection", "SqlNoDataSourceInspection"})
 public class SqlGameResultRepository implements GameResultRepository {
@@ -87,15 +45,9 @@ public class SqlGameResultRepository implements GameResultRepository {
     }
 
     /**
-     * Idempotent table creation, run once at construction time. The
-     * DDL dialect is picked from the JDBC URL prefix:
-     * {@code jdbc:mysql:} / {@code jdbc:mariadb:} use {@code AUTO_INCREMENT},
-     * {@code jdbc:postgresql:} uses {@code SERIAL}. Any other prefix
-     * is treated as "operator manages the schema" and logged as a
-     * warning. Bootstrap failures (DB unreachable, missing privilege,
-     * etc.) are logged but do not propagate — the server stays up and
-     * the next {@code save()} / {@code getRanking()} surfaces the
-     * underlying problem in the same channel.
+     * Idempotent table creation. DDL dialect from URL prefix
+     * (mysql/mariadb → AUTO_INCREMENT, postgresql → SERIAL); unknown
+     * prefix logs a warning and skips. Failures are logged, not thrown.
      */
     private void bootstrapSchema() {
         String ddl = ddlFor(url);

@@ -12,20 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Factory for building the {@link Dashboard} and its sub-components.
- * <h3>Offer tile layout (from rulebook)</h3>
- * There are 7 tiles labelled A–G, placed left to right in alphabetical order.
- * Some tiles require a minimum player count:
- * <ul>
- *   <li>Tile A : 5-player only → action = take 3 food (no card picks)</li>
- *   <li>Tile B : all players  → 1 pick from lower row</li>
- *   <li>Tile C : all players  → 1 pick from upper row</li>
- *   <li>Tile D : 3+ players   → 2 picks lower row</li>
- *   <li>Tile E : all players  → 1 pick upper + 1 pick lower</li>
- *   <li>Tile F : all players  → 2 picks upper row</li>
- *   <li>Tile G : 4+ players   → 2 picks upper row + 1 pick lower row</li>
- *
- **/
+ * Builds the {@link Dashboard} and its sub-components.
+ * Offer tiles A–G; tile availability depends on player count
+ * (A: 5p only, D: 3+, G: 4+, others: all).
+ */
 public class DashboardFactory {
     private DashboardFactory() { throw new AssertionError("utility class — do not instantiate"); }
 
@@ -84,16 +74,8 @@ public class DashboardFactory {
         return deck;
     }
     /**
-     * Internal helper to assign specific bonuses or penalties to each leaderboard slot.
-     * <p>
-     * Rewards are scaled by player count:
-     * <ul>
-     * <li>1st Place: +1 food (2p), +2 food (3/4p), or +3 food (5p).</li>
-     * <li>2nd Place: Penalty (2p), Null (3/4p), or +1 food (5p).</li>
-     * <li>Last Place: Penalty of -1 food or -2 Prestige points.</li>
-     * </ul>* @param index the slot index (0 = first to act)
-     * @param playerCount total players in the game
-     * @return a PositionCard with the calculated bonus/malus
+     * Position-card bonus/malus per leaderboard slot. Rewards scale
+     * with playerCount; last place always penalised.
      */
     private static PositionCard createPositionCard(int index, int playerCount) {
         if (index == 0) {

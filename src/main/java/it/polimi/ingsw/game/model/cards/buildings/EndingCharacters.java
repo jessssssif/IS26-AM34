@@ -11,13 +11,9 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * EndingCharacters building.
- * At end of game, grants {@code prestigePerCharacter} for each character of {@code targetType}
- * in the player's tribe, plus the printed {@code basePrestige} on the card.
- *
- * <p>The rulebook example (page 7) shows a card with 8 printed PP plus
- * 3 PP per Hunter — modelled here as {@code basePrestige=8} and
- * {@code prestigePerCharacter=3}.
+ * EndingCharacters building. End of game: +basePrestige plus
+ * prestigePerCharacter for each tribe character matching {@code matcher}.
+ * Example: 8 + 3 per Hunter.
  */
 public class EndingCharacters extends BuildingCard {
 

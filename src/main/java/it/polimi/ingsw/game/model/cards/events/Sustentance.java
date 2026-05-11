@@ -16,18 +16,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Sustentance (Sostentamento) event card.
- * <p>
- * Resolution rules:
- * <ul>
- *   <li>Each player must pay 1 food per Character card in their tribe</li>
- *   <li>Picker cards and DiscountSustentance buildings reduce the food needed
- *   <li>Players pay as much food as they can (they cannot choose to skip food to lose PP instead)</li>
- *   <li>For each character that could not be fed: the player loses {@code pointLostPerCharacter} PP</li>
- *   <li>Players always keep all their characters regardless of food</li>
- * </ul>
- *
- * This event is always resolved last in the round (priority = 1).
+ * Sustentance (Sostentamento) event. Each player pays 1 food per
+ * Character (Picker / DiscountSustentance buildings discount). Unfed
+ * characters cost {@code pointLostPerCharacter} PP each; characters are
+ * never lost. Always resolved last (priority &gt; 100).
  */
 public class Sustentance extends EventCard {
 

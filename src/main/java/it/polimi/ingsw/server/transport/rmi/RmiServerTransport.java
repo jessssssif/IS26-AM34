@@ -27,23 +27,14 @@ import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 
 /**
- * RMI transport for {@link ServerTransport} and {@link RemoteServerApi}.
- * <p>
- * <p>Like its TCP sibling, this class is a <strong>pure transport</strong>:
- * it exposes the {@link RemoteServerApi} surface to clients, manages the
- * RMI registry binding, tracks per-nickname callback stubs, runs the
- * heartbeat scheduler, and forwards every incoming request to the shared
- * {@link ServerRequestDispatcher}. Action routing, payload coercion and
- * threading live exclusively in the dispatcher and its
- * {@link it.polimi.ingsw.server.middleware.ServerExecutor executor}.
- * <p>
- * <h3>Cross-machine connectivity</h3>
- * This class extends {@link UnicastRemoteObject}, which exports itself as a
- * remote object at construction time. The JVM embeds the server's
- * advertised IP inside the stubs it sends to clients; that IP is controlled
- * by the {@code java.rmi.server.hostname} system property and must
- * therefore be set to the server's LAN/public IP <em>before</em>
- * {@link #start(int)} is called. {@code ServerMain} handles the auto-detect.
+ * RMI transport. Pure transport: exposes {@link RemoteServerApi}, manages
+ * the RMI registry binding, tracks per-nickname callbacks, runs the
+ * heartbeat scheduler, and forwards requests to
+ * {@link ServerRequestDispatcher}.
+ *
+ * <p>Extends {@link UnicastRemoteObject}; the JVM embeds
+ * {@code java.rmi.server.hostname} into client stubs at construction —
+ * {@code ServerMain} sets it before calling {@link #start(int)}.
  */
 public class RmiServerTransport extends UnicastRemoteObject
         implements ServerTransport, RemoteServerApi {

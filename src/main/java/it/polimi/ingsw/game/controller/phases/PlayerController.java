@@ -9,13 +9,8 @@ import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.utility.exceptions.CardPickException;
 
 /**
- * Handles a single player's turn within a round.
- *
- * <ol>
- *   <li><b>Place totem</b>: the player picks a free offer tile</li>
- *   <li><b>Pick cards</b>: the player takes cards as allowed by their offer tile</li>
- *   <li><b>Return totem</b>: the totem goes back to the turn order tile</li>
- * </ol>
+ * Single player's turn: place totem on a free offer tile → pick cards
+ * per the tile's allowance → return totem to the turn order tile.
  */
 public class PlayerController {
 

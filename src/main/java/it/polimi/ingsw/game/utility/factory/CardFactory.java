@@ -28,15 +28,10 @@ public class CardFactory {
     // ── Tribal deck ───────────────────────────────────────────────────────────
 
     /**
-     * Builds the full tribal deck following game setup rules:
-     * <ul>
-     * <li>Loads Character and Event cards from JSON.</li>
-     * <li>Filters Character cards based on the player count.</li>
-     * <li>Groups cards into Era I, II, and III.</li>
-     * <li>Shuffles each Era group independently.</li>
-     * <li>Stacks the deck in order (Era I → Era II → Era III) with Final Events (Era X) at the bottom.</li>
-     * </ul>* @param playerCount number of players (2–5)
-     * @return mutable, ordered tribal deck (never null)
+     * Builds the tribal deck: characters + events from JSON, filtered
+     * by player count, grouped and shuffled per Era, stacked I→II→III
+     * with Final Events (Era X) at the bottom.
+     * @param playerCount 2–5
      */
     public List<Card> buildTribalDeck(int playerCount) {
         List<Card> deck = new ArrayList<>();
@@ -109,18 +104,12 @@ public class CardFactory {
             {2, 3, 5}, // 5 players (index 3)
     };
     /**
-     * Builds and assembles the Building Card deck tailored to the specified player count.
-     * <p>
-     * Logic flow:
-     * <ol>
-     * <li>Loads all buildings from JSON.</li>
-     * <li>Categorizes them by Era and shuffles them.</li>
-     * <li>Extracts a specific quantity for each Era based on the game's balance matrix.</li>
-     * <li>Returns the combined deck sorted Era I → II → III.</li>
-     * </ol>* @param playerCount the number of players (2–5)
-     * @return a properly ordered list of {@link BuildingCard}s
-     * @throws IllegalArgumentException if the {@code playerCount} is not between 2 and 5
-     * @throws IllegalStateException if there are not enough cards in the JSON to satisfy the rules
+     * Builds the Building Card deck for the given player count: loads
+     * buildings from JSON, picks per-Era quantities from the balance
+     * matrix, and returns them ordered Era I → II → III.
+     * @param playerCount 2–5
+     * @throws IllegalArgumentException playerCount outside 2–5
+     * @throws IllegalStateException JSON missing required cards
      */
 
     public Map<Era, List<BuildingCard>> buildBuildingDecks(int playerCount) {

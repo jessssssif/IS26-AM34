@@ -30,37 +30,18 @@ import java.util.Locale;
 
 /**
  * Client bootstrap.
- *
  * <pre>
  * java -jar mesos.jar [--cli|--gui] [--tcp|--rmi] [--host H] [--port P] [--nickname N]
  * </pre>
  *
- * <p>UI mode:
- * <ul>
- *   <li>{@code --gui} → JavaFX GUI client</li>
- *   <li>{@code --cli} → CLI client</li>
- *   <li>no flag and no other args → interactive prompt</li>
- *   <li>no flag but other args present → CLI (args imply intent)</li>
- * </ul>
+ * <p>UI: {@code --gui} → JavaFX, {@code --cli} → CLI, no flag → prompt
+ * (or CLI if args imply intent). CLI defaults: TCP, localhost, port from
+ * {@code config.properties}, nickname prompted.
  *
- * <p>For CLI: default TCP, localhost, port from {@code config.properties},
- * prompt for nickname.
- *
- * <p>Responsibilities, and only these:
- * <ul>
- *   <li>parse CLI args + interactively prompt for missing ones</li>
- *   <li>create the model / event-applier / controller / router graph
- *       and wire the Observer pattern</li>
- *   <li>run a thin read-line loop that hands each line to the
- *       {@link CliCommandRouter}</li>
- *   <li>handle the asynchronous nickname-rejection retry</li>
- * </ul>
- *
- * <p>Command parsing, validation and inspect commands live in
- * {@link CliCommandRouter}. Rendering is triggered automatically by
- * the Observer pattern: the {@link CliClientView} subscribes to both
- * models in {@link #connectAndRunSession} and re-renders whenever the
- * model changes.
+ * <p>This class only bootstraps: parses args, builds the model /
+ * event-applier / controller / router graph, wires the Observer pattern,
+ * and runs the read-line loop. Command parsing is in
+ * {@link CliCommandRouter}.
  */
 public final class ClientMain {
 
@@ -165,24 +146,15 @@ public final class ClientMain {
         ClientMatchModel gameModel = createGameModel(nickname);
 
         // ── Observer wiring ───────────────────────────────────────
-        // The CLI view is the View in MVC: it subscribes to both
-        // models. Whenever a model mutates, the view re-renders by
-        // pulling state. The bootstrap is the only point that knows
-        // about both the view and the models — neither knows the
-        // other. A future JavaFX view would subscribe the same way.
+        // CLI view subscribes to both models; re-renders on every mutation.
         lobbyModel.addListener(() -> cli.renderLobby(lobbyModel));
         gameModel.addListener(() -> cli.renderGame(gameModel));
 
-        // EventAppliers receive the InfoListener (the CLI view, in
-        // its second role) and the model they have to mutate. They
-        // do NOT see the view directly — that is the whole point of
-        // the Observer split.
         ClientMatchEventApplier gameAdapter = createGameAdapter(gameModel, cli);
         ClientLobbyEventApplier lobbyAdapter = createLobbyAdapter(lobbyModel, gameModel, cli);
         ClientEventRouter dispatcher = createDispatcher(gameAdapter, lobbyAdapter);
 
-        // Wire: events from network → dispatcher → adapters → model
-        // mutation → Observer fires → view re-renders.
+        // Wire: network → dispatcher → adapters → model → Observer → view.
         serverProxy.setEventSink(dispatcher::dispatchEvent);
         serverProxy.connect(host, port, nickname);
 

@@ -12,14 +12,11 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Represents the central game board (dashboard).
- * Holds the upper row, lower row, offer track, turn order tile, building decks,
- * and the tribal deck. All state-changing operations notify registered listeners.
- * Observers register via {@link #addListener}; the dashboard fans out every
- * change event to all of them.
- * The tribal deck ({@code deque}) must not contain Building cards —
- * buildings live in {@code buildingDeque} and are placed directly
- * into the rows at era boundaries.
+ * Central game board. Holds upper/lower rows, offer track, turn-order
+ * tile, building and tribal decks. State changes fan out to listeners
+ * registered via {@link #addListener}. The tribal deck holds no
+ * Building cards (those live in {@code buildingDeque} and enter rows
+ * at era boundaries).
  */
 public class Dashboard {
 
@@ -509,10 +506,8 @@ public class Dashboard {
     }
 
     // ── Setup API ───────────────────────────────────────────────────────────
-    // These methods place cards directly into the dashboard's internal
-    // collections. They are used during preparation (initial deck load) and
-    // by tests building custom scenarios. Runtime gameplay flows through
-    // removeCard / refreshLowerRow / promoteEra etc.
+    // Direct placement used by preparation and by tests; runtime gameplay
+    // goes through removeCard / refreshLowerRow / promoteEra.
 
     /** Appends one or more cards to the upper row. */
     public void placeOnUpperRow(Card... cards) {

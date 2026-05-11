@@ -11,13 +11,10 @@ import java.util.Objects;
 import java.util.HashMap;
 
 /**
- * {@link LobbyView} that pushes lobby events to clients via the
- * {@link ServerConnectionRegistry}.
- * Broadcast events (room created, updated, closed, started) are sent to every
- * connected client.  Unicast events (lobby errors, room list) are sent only to
- * the named recipient.  A {@code null} recipient in
- * {@link #notifyLobbyError} triggers a broadcast (used for server-side
- * failures where no single player is to blame).
+ * {@link LobbyView} that pushes events via
+ * {@link ServerConnectionRegistry}. Room lifecycle events broadcast to
+ * everyone; lobby errors / room list unicast to the named recipient
+ * (null recipient = broadcast, for server-side failures).
  */
 public class LobbyEventBroadcaster implements LobbyView {
 
@@ -73,11 +70,7 @@ public class LobbyEventBroadcaster implements LobbyView {
 
     private void unicast(String nickname, String type, Map<String, Object> payload) {
         if (nickname == null) return;
-        // Lobby-level events (errors, invitations, etc.) target the user as
-        // a whole. With the multi-valued registry the same nickname may map
-        // to several connections (different devices/rooms), so we push to
-        // all of them — every device the user is logged in with should see
-        // the lobby error.
+        // A nickname may have several connections (multi-device); push to all.
         for (ConnectionId id : registry.getConnectionIds(nickname)) {
             registry.getSink(id).ifPresent(s ->
                     s.pushEvent(new NetworkEvent(type, nickname, null, payload)));

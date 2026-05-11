@@ -7,13 +7,9 @@ import javafx.application.Platform;
 import javafx.scene.control.Alert;
 
 /**
- * JavaFX implementation of {@link ClientView}.
- *
- * <p>Registered as listener on both {@link ClientLobbyModel} and
- * {@link ClientMatchModel}: when the model changes,
- * {@link #renderLobby}/{@link #renderGame} fire and pick the right
- * scene to display. Pure Observer pattern — the model never asks the
- * view about its state.
+ * JavaFX implementation of {@link ClientView}. Registered as listener
+ * on both lobby and match models; {@link #renderLobby}/{@link #renderGame}
+ * pick the right scene on model changes.
  */
 public class GuiClientView implements ClientView {
 

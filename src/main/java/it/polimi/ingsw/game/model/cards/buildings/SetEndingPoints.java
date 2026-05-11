@@ -7,13 +7,9 @@ import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.utility.ConfigLoader;
 
 /**
- * SetEndingPoints building.
- * At end of game, unconditionally grants the printed {@code basePrestige}
- * (typically 25 — the wreath value on the card).
- *
- * <p>The 4-arg constructor reads the default prestige value from
- * {@code config.properties} (key {@code flat.prestige.bonus}); the 5-arg
- * constructor takes the value explicitly, as parsed from the card JSON.
+ * SetEndingPoints building. End of game: unconditional +basePrestige
+ * (4-arg ctor: default from {@code flat.prestige.bonus} config;
+ * 5-arg ctor: value from card JSON).
  */
 public class SetEndingPoints extends BuildingCard {
     public SetEndingPoints(Era era, CardType cardType, BuildingName name, int cost) {

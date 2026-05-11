@@ -5,20 +5,9 @@ import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.observer.InfoListener;
 
 /**
- * UI-agnostic client view contract.
- *
- * <p>Composes two channels:
- * <ul>
- *   <li>{@link InfoListener} — transient strings (info/error)</li>
- *   <li>{@code renderLobby/renderGame} — pulls from observable models;
- *       called by {@code Cli*} adapters in response to model changes,
- *       not by the EventAppliers (the EventAppliers do not know views
- *       any more)</li>
- * </ul>
- *
- * <p>A concrete view also typically registers itself as a
- * {@code ModelListener} on each model — the registration is the
- * subject's job (in our case, the bootstrap), not the interface's.
+ * UI-agnostic client view contract. Two channels: {@link InfoListener}
+ * (transient strings) and {@code renderLobby/renderGame} (called by
+ * Observer when the model changes; EventAppliers do not call views).
  */
 public interface ClientView extends InfoListener {
 

@@ -10,23 +10,14 @@ import it.polimi.ingsw.shared.match.ServerControllerApi;
 import java.util.Optional;
 
 /**
- * The single {@link ServerControllerApi} bean used by all transport
- * handlers. Each incoming request carries a player nickname; this
- * router looks up which game room that player is currently in and
- * forwards the call to the {@link GameStateController} owned by that
- * room. The lookup goes through {@link ServerRoomDirectory}, which
- * {@link it.polimi.ingsw.server.lobby.LobbyServiceImpl} populates when
- * a room starts.
+ * The single {@link ServerControllerApi} bean shared by all transport
+ * handlers. Routes each request to the {@link GameStateController}
+ * owned by the player's current room (resolved via
+ * {@link ServerRoomDirectory}).
  *
- * <p>Why this class exists: there is one {@code GameStateController}
- * per active room, but transports must accept commands from any
- * player without knowing which room they belong to. The router
- * resolves that mapping per-call so transport code stays room-agnostic.
- *
- * <p>If the player is not in an in-game room the router throws
- * {@link IllegalStateException}; the transport handler turns that
- * into a client-facing error rather than silently dropping the
- * command.
+ * <p>If the player is not in an in-game room, throws
+ * {@link IllegalStateException}; the transport surfaces it as a
+ * client-facing error.
  */
 public class ServerControllerRouter implements ServerControllerApi {
 

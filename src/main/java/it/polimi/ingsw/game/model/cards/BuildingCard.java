@@ -10,25 +10,16 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Base class for all Building cards. A BuildingCard has a food cost,
- * a printed end-game prestige value (the laurel-wreath number on the
- * card, may be {@code 0}), and may provide various effects: passive
- * discounts, event bonuses, or end-game prestige multipliers.
- *
- * <p>Per the rulebook (page 7, "Fine della partita"):
- * <em>"PP degli Edifici nella vostra tribù (i PP stampati sulle carte,
- * più i PP derivanti dagli eventuali effetti di fine partita)"</em> —
- * end-game scoring sums the {@link #getBasePrestige() printed PP} and
- * the contribution from the per-subclass effect.
+ * Base class for Building cards: a food cost, a printed end-game
+ * prestige (laurel wreath, may be 0), and per-subclass effects
+ * (discounts, event bonuses, end-game multipliers).
+ * End-game PP = printed + effect contribution (rulebook p.7).
  */
 public class BuildingCard extends Card {
 
     private final BuildingName name;
     private final int cost;
-    /**
-     * Prestige stamped on the card (laurel wreath). Universal to every
-     * Building, defaults to {@code 0} when nothing is printed.
-     */
+    /** Printed prestige (laurel wreath); default 0. */
     private final int basePrestige;
 
     public BuildingCard(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
@@ -177,15 +168,8 @@ public class BuildingCard extends Card {
     }
 
     /**
-     * Human-readable description of the building's effect, surfaced as
-     * the {@code "effect"} extra in {@link #getViewExtras()}. The CLI/UI
-     * shows it verbatim so a player who doesn't have the rulebook open
-     * can understand what the card does. Defaults to {@code null} (no
-     * description); every subclass with a real effect should override.
-     *
-     * <p>Keep it short and active-voice — one sentence at most. Effect
-     * triggers ("on pick", "during Hunt", "at end of game") matter more
-     * than mechanics ("uses a Predicate matcher").
+     * Short, active-voice description shown verbatim in the UI as the
+     * {@code "effect"} extra. Subclasses with a real effect override.
      */
     protected String getEffectDescription() {
         return null;

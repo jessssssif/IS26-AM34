@@ -23,15 +23,10 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Decodes inbound network events and dispatches them to typed adapters.
- *
- * <p>Same approach as {@code CardViewBuilder.fromCard()} for the card hierarchy:
- * the router never inspects the runtime type of a payload value.
- * Conversion is delegated to {@link ObjectMapper#convertValue}, which
- * is polymorphic by design: a record passes through, a {@code Map} is
- * built into the target record, primitives are coerced (Number to int,
- * String to enum, etc.). One uniform call site, no {@code instanceof},
- * no pattern matching, no double dispatch.
+ * Decodes inbound network events and dispatches them to typed
+ * adapters. Conversion goes through {@link ObjectMapper#convertValue}
+ * (polymorphic: records pass, Maps build into records, primitives
+ * coerce) so the router never branches on payload runtime type.
  */
 public class ClientEventRouter {
 
@@ -161,12 +156,7 @@ public class ClientEventRouter {
             case "NEW_ERA" -> virtualViewAdapter.notifyNewEra(
                     stringValue(payload, "era"),
                     recordList(payload, "newBuildings", String.class),
-                    // The two extra fields ("discarded" / "movedToLower")
-                    // were added together with feature 1. If they're
-                    // absent (e.g. an older server build), recordList
-                    // returns an empty list rather than nulling — the
-                    // client just won't print the extra info lines.
-                    recordList(payload, "discarded",   String.class),
+                    recordList(payload, "discarded",    String.class),
                     recordList(payload, "movedToLower", String.class));
             case "EXTRA_TURN_ACTION" -> virtualViewAdapter.notifyExtraTurnAction(recipient);
             case "EXTRA_TURN_SKIPPED" -> virtualViewAdapter.notifyExtraTurnSkipped(recipient);
@@ -285,20 +275,9 @@ public class ClientEventRouter {
     }
 
     // ── Payload decoders ─────────────────────────────────────────
-    //
-    // All readers below funnel through ObjectMapper#convertValue.
-    // Jackson is the polymorphic engine: it accepts the already-typed
-    // value (RMI in-process), a Map of fields (TCP after JSON round
-    // trip), or primitive forms (Number, String, Boolean), and
-    // returns the requested target type. The router itself never
-    // branches on the runtime type of a payload value — it just asks
-    // Jackson to produce the desired shape.
+    // Readers funnel through ObjectMapper#convertValue (handles RMI-typed,
+    // TCP-decoded-map, and primitive payloads uniformly).
 
-    /**
-     * Required field reader. Throws on missing or non-convertible
-     * values. The caller passes the target {@link Class} and a short
-     * field description for the error message.
-     */
     private static <T> T requireValue(Object raw, Class<T> type, String fieldDesc) {
         if (raw == null) {
             throw new IllegalArgumentException("Missing " + fieldDesc);

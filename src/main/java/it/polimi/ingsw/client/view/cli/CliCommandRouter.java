@@ -26,27 +26,12 @@ import java.util.Comparator;
 import java.util.HashMap;
 
 /**
- * CLI-only adapter from raw input strings to controller calls.
+ * CLI-only adapter from raw input strings to controller calls. Bridges
+ * the textual interface and the UI-agnostic
+ * {@link ClientLobbyController} / {@link ClientMatchController}. JavaFX
+ * scenes bypass this class and call controllers directly.
  *
- * <p>This class is the bridge between the textual interface and the
- * UI-agnostic {@link ClientLobbyController} / {@link ClientMatchController}.
- * Everything CLI-specific — string parsing, command-allowed-now
- * checks, "show ..." inspection commands, contextual shortcuts
- * (bare colour name in CHOOSING_COLOR) — lives here. A future
- * JavaFX layer will not use this class: it will call the controllers
- * directly from button handlers.
- *
- * <p>Inputs come from the CLI's {@code readLine}, outputs flow
- * through:
- * <ul>
- *   <li>the {@link ClientLobbyController} / {@link ClientMatchController}
- *       for actions that go to the server</li>
- *   <li>the {@link InfoListener} (which is the same {@code CliClientView}
- *       in production) for inspect commands and usage errors</li>
- * </ul>
- *
- * <p>The router does <em>not</em> render the model — model changes
- * trigger the View through the Observer pattern (see {@code ClientMain.connectAndRunSession}).
+ * <p>The router does not render the model — Observer-driven view does.
  */
 public class CliCommandRouter {
 
@@ -71,18 +56,9 @@ public class CliCommandRouter {
     }
 
     /**
-     * Result of dispatching one command line. The caller reacts via
-     * {@link #accept(Handler)} (Visitor pattern): each subtype calls
-     * the matching handler method, which is the standard OO way to
-     * discriminate without runtime type checks.
-     *
-     * <p>Subtypes:
-     * <ul>
-     *   <li>{@code Continue} → keep looping</li>
-     *   <li>{@code Shutdown} → user typed quit/exit</li>
-     *   <li>{@code JoinAttempt} → the user just typed create/join;
-     *       caller may need to handle a delayed nickname rejection</li>
-     * </ul>
+     * Result of dispatching one command line. Subtypes (Continue,
+     * Shutdown, JoinAttempt) are handled via {@link #accept(Handler)}
+     * (Visitor — no instanceof).
      */
     public sealed interface Result {
         /** Visitor for {@link Result} — one method per subtype. */
@@ -296,17 +272,9 @@ public class CliCommandRouter {
     }
 
     /**
-     * Renders the cached all-time leaderboard for the current
-     * {@code playerCount} bucket. The cache lives in
-     * {@link ClientMatchModel#getLeaderboard()}; it is filled by the
-     * {@code LEADERBOARD_RESULT} broadcast that arrives at end of game
-     * and cleared by {@code resetForLobby} when the player leaves the
-     * room — so this command is meaningful between game-end and the
-     * "leave" command, but is offered as an explicit lookup rather
-     * than relying on the one-shot render of the end-of-game screen.
-     * <p>If the cache is empty (server running without DB persistence,
-     * or no game has finished yet in this session) the method emits a
-     * single info line explaining why nothing is available.
+     * Renders the cached leaderboard for the current playerCount.
+     * Cache filled by LEADERBOARD_RESULT at end of game, cleared by
+     * {@code resetForLobby}; empty cache = no DB, no completed games.
      */
     private void printLeaderboard() {
         List<LeaderboardEntryView> entries = gameModel.getLeaderboard();

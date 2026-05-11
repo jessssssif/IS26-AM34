@@ -10,15 +10,11 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Translates inbound lobby network events into model mutations +
- * info messages. Mirrors the design of
- * {@link it.polimi.ingsw.client.match.ClientMatchEventApplier}: the
- * model is observable, transient strings flow through a separate
- * {@link InfoListener}.
- * <p>The match model reference is used to wipe match state when the
- * local player leaves a room (in-game or lobby), so the next render
- * after returning to the lobby doesn't briefly flash the old game
- * snapshot.
+ * Translates inbound lobby events into mutations on the
+ * {@link ClientLobbyModel} and info lines via {@link InfoListener}
+ * (mirror of {@link it.polimi.ingsw.client.match.ClientMatchEventApplier}).
+ * The match model is wiped on leave so the next render doesn't flash
+ * the previous game.
  */
 public class ClientLobbyEventApplier implements LobbyView {
 

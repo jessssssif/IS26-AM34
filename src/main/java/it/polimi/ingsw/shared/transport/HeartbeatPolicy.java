@@ -3,23 +3,9 @@ package it.polimi.ingsw.shared.transport;
 import it.polimi.ingsw.game.utility.ConfigLoader;
 
 /**
- * Single decision point for whether the network heartbeat (PING/PONG) is
- * active in this JVM.
- *
- * <p>Driven entirely by the {@code hb.enabled} property in
- * {@code config.properties}:
- * <ul>
- *   <li>{@code hb.enabled=true} (default) — heartbeat scheduled and timeouts
- *       enforced; the configured intervals from {@code hb.ping.ms} and
- *       {@code hb.timeout.ms} apply.</li>
- *   <li>{@code hb.enabled=false} — heartbeat skipped; useful when running
- *       under a debugger so a paused JVM doesn't trip the timeout.</li>
- * </ul>
- *
- * <p>The decision is read once at class-load and cached, so changing the
- * file at runtime requires a JVM restart. This keeps the answer stable
- * for the lifetime of the process and avoids the heartbeat scheduler and
- * the timeout watcher disagreeing about the policy.
+ * Heartbeat (PING/PONG) on/off switch. Driven by {@code hb.enabled} in
+ * {@code config.properties} (default true). Cached at class-load so a
+ * paused-under-debugger JVM stays consistent.
  */
 public final class HeartbeatPolicy {
 

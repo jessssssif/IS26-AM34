@@ -289,12 +289,7 @@ public class RoundController {
                 dashboard.refreshPickableCards(player, remainingUpper, remainingLower);
             }
 
-            // Auto-end the turn when the player has no more legal
-            // moves. The rulebook (p.4) makes Character picks
-            // mandatory — Buildings are always optional. So the turn
-            // is over as soon as both rows have either run out of
-            // picks on the tile, or have no remaining mandatory
-            // characters within reach.
+            // Character picks are mandatory (rulebook p.4); buildings optional.
             if (shouldAutoEndTurn(tile2, player)) {
                 handleTurnEnd(nickname);
             }
@@ -305,26 +300,11 @@ public class RoundController {
     }
 
     /**
-     * True when the active player has no more legal moves on their
-     * current tile and the turn should end automatically.
-     *
-     * <p>The rule is:
-     * <ul>
-     *   <li>Character picks are <strong>mandatory</strong> if any
-     *       character is reachable in a row with picks remaining;</li>
-     *   <li>Building picks are <strong>always optional</strong>;</li>
-     *   <li>Event cards are <strong>never pickable</strong>.</li>
-     * </ul>
-     * Auto-end fires when no row has both (a) picks remaining on the
-     * tile and (b) anything pickable by this player. "Pickable" is
-     * asked of the {@link Card} itself via {@link Card#isPickable(Player)}:
-     * characters always pickable, buildings pickable iff affordable,
-     * events never pickable.
-     *
-     * <p>Note: this does NOT affect the {@code ExtraTurn} building.
-     * That building grants an additional pick after all action turns
-     * have finished — it lives in a separate phase driven by
-     * {@link #startExtraTurnAction}, not in this method.
+     * True when the active player has no more legal moves on their tile.
+     * Auto-end fires when no row has both picks remaining on the tile
+     * AND something pickable. Character picks are mandatory; buildings
+     * optional; events never pickable. Does not concern ExtraTurn (see
+     * {@link #startExtraTurnAction}).
      */
     private boolean shouldAutoEndTurn(OfferCard tile, Player player) {
         if (tile == null || dashboard == null) return false;
@@ -357,10 +337,7 @@ public class RoundController {
             return;
         }
 
-        // Mandatory pick enforcement: if picks remain on the tile AND
-        // character cards are available in the row, the player must pick.
-        // Buildings are always optional, but do NOT exempt from picking
-        // characters.
+        // Mandatory pick: characters left in the row + picks left on the tile → must pick.
         OfferCard tile = dashboard.getOfferCardForPlayer(player);
         if (tile != null) {
             boolean upperViolation = currentPlayerUpperPicks < tile.getPicksFromUpper()
@@ -448,11 +425,7 @@ public class RoundController {
                 Player next = actionOrder.get(actionsResolvedThisRound);
                 applyOfferTileFood(next);
                 notifyYourTurn(next);
-                // If the player's tile grants no useful action — e.g.
-                // the food-only tile A — auto-end the turn at once.
-                // Without this, the player would sit in TURN_ACTION
-                // with picksUpper=0 picksLower=0 and no command would
-                // make progress.
+                // Food-only tile (A) → no picks: auto-end the turn.
                 OfferCard tile = dashboard.getOfferCardForPlayer(next);
                 if (shouldAutoEndTurn(tile, next)) {
                     handleTurnEnd(next.getNickname());

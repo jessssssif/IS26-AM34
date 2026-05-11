@@ -7,17 +7,12 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Live, mutable snapshot of a single player's state, kept by the
- * client. Built from incremental events (FOOD_CHANGED, PRESTIGE_CHANGED,
- * CHARACTER_ADDED, BUILDING_ADDED, CARD_PICKED) that the server
- * broadcasts to the whole room: every client therefore tracks every
- * player in the room and can answer {@code show <nickname>} from local
- * state, with no extra server round-trip.
+ * Live snapshot of one player's state. Built from incremental events
+ * (FOOD_CHANGED, PRESTIGE_CHANGED, CHARACTER_ADDED, BUILDING_ADDED,
+ * CARD_PICKED) so every client tracks every player locally and can
+ * answer {@code show <nickname>} without a round-trip.
  *
- * <p>Mutable on purpose. Ownership is the {@link ClientMatchModel} that
- * holds the {@code Map<String, PlayerState>} — nothing outside it should
- * mutate instances directly. Reads return a defensive copy of the
- * collected-cards list.
+ * <p>Mutable; owned by {@link ClientMatchModel}.
  */
 public final class PlayerState {
 

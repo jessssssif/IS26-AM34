@@ -14,20 +14,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Paintings (Pitture Rupestri) event card.
- * <p>
- * Resolution rules:
- * <ul>
- *   <li>If a player has {@code [0, penaltyThreshold]} Artists → loses {@code prestigeLoss} prestige</li>
- *   <li>If a player has {@code > penaltyThreshold} Artists → gains {@code prestigeGain} per Artist</li>
- * </ul>
+ * Paintings (Pitture Rupestri) event. Artists ≤ {@code penaltyThreshold}
+ * → −{@code prestigeLoss}; Artists &gt; threshold → +{@code prestigeGain}
+ * per Artist.
  */
 public class Paintings extends EventCard {
 
-    /**
-     * Maximum Artist count that still results in a prestige loss
-     * (e.g. 1 → having 0 or 1 Artists causes a loss).
-     */
+    /** Max Artist count that still causes a loss (e.g. 1 → 0 or 1 Artists loses). */
     private final int penaltyThreshold;
 
     /** prestige lost if the player is at or below penaltyThreshold. */

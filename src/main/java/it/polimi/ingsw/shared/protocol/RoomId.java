@@ -6,23 +6,13 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import java.io.Serial;
 
 /**
- * Logical identifier of a game room.
+ * Logical identifier of a game room. Canonical constructor normalises
+ * via {@link IdentityNormalizer#normalizeRoomId(String)} so {@code equals}
+ * is case-insensitive.
  *
- * <p>The canonical constructor normalises the value through
- * {@link IdentityNormalizer#normalizeRoomId(String)} so the record's
- * own {@code equals}/{@code hashCode} (auto-generated from the
- * {@code value} component) become case-insensitive by construction:
- * {@code new RoomId("R-1").equals(new RoomId("r-1"))}.
- *
- * <p>The {@link #fromString(String)} factory is annotated with
- * {@link JsonCreator} so Jackson can build a {@code RoomId} from a
- * bare JSON string. The server emits roomIds in two shapes:
- * the canonical {@code {"value":"abc"}} object form and the compact
- * {@code "abc"} string form (used in lobby broadcast events to keep
- * payloads small). Having the record itself describe how to rebuild
- * from each shape keeps the deserialisation logic polymorphic — the
- * client never branches on payload shape, just asks Jackson for a
- * {@code RoomId.class}.
+ * <p>{@link #fromString(String)} is {@code @JsonCreator}: server emits
+ * roomIds as both the canonical {@code {"value":"abc"}} object and the
+ * compact {@code "abc"} string — Jackson rebuilds either.
  */
 public record RoomId(String value) implements Serializable {
     @Serial

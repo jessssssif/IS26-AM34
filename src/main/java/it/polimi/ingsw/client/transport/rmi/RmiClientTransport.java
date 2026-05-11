@@ -20,32 +20,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * RMI client network handler.
- * <p>
- * <h3>Connection sequence</h3>
- * <ol>
- *   <li>Call {@link #connect} to locate the server in the RMI registry
- *       and export {@code this} as a remote object.</li>
- *   <li>Call {@link RemoteServerApi#registerClient} on the server so it has
- *       a stub to push events back to this client.</li>
- *   <li>Send commands via {@link #sendLobbyRequest} or
- *       {@link #sendRoomRequest}.</li>
- *   <li>Incoming events arrive on {@link #onServerEvent}, which forwards
- *       them to the registered {@link ClientEventSink}.</li>
- * </ol>
- * <p>
- * <h3>Callback stub and RMI hostname</h3>
- * This class extends {@link java.rmi.server.UnicastRemoteObject}, so it is
- * exported as a remote object when constructed. The server receives a stub for
- * this callback and uses it to push game events back to the client. For that
- * reverse call to succeed, the stub must contain the client's actual IP address
- * — not {@code 127.0.0.1}. On a typical LAN the JVM's default interface
- * detection is correct. If the client is behind NAT or has multiple interfaces
- * and callbacks are not arriving, set the {@code java.rmi.server.hostname}
- * system property to the client's LAN IP before launching:
- * <pre>
- *   java -Djava.rmi.server.hostname=&lt;client-IP&gt; -jar mesos.jar --rmi ...
- * </pre>
+ * RMI client transport. Extends {@link java.rmi.server.UnicastRemoteObject}:
+ * the server receives a stub and pushes events via {@link #onServerEvent}.
+ *
+ * <p>If callbacks fail behind NAT or with multiple NICs, override with
+ * {@code -Djava.rmi.server.hostname=<client-IP>}.
  */
 public class RmiClientTransport extends UnicastRemoteObject
         implements ClientTransport, RemoteClientCallback {

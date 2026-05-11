@@ -10,13 +10,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Base class for all cards in the game.
- * <p><b>isPickable contract:</b> MUST NOT throw — used both for validation
- * at pick-time and for broadcasting the pickable state to clients before
- * any move is made. Implementations must only query {@code player} state
- * through non-throwing getters.
- * Effects are activated either immediately on pick ({@link #activateOnPickEffect})
- * or deferred to event resolution / end of game.
+ * Base class for all cards. {@link #isPickable} must not throw — used
+ * both at pick-time and to broadcast pickable state to clients.
+ * Effects activate on pick ({@link #activateOnPickEffect}) or are
+ * deferred to event resolution / end of game.
  */
 public abstract class Card implements Serializable {
     @Serial
@@ -31,27 +28,17 @@ public abstract class Card implements Serializable {
     }
 
     /**
-     * Returns whether this card can currently be picked by {@code player}.
-     * <ul>
-     *   <li>{@link CharacterCard}: always {@code true}</li>
-     *   <li>{@link BuildingCard}: {@code true} iff the player can afford it (food >= effective cost)</li>
-     *   <li>{@link EventCard}: always {@code false}</li>
-     * </ul>
-     * <b>Must not throw.</b> Called proactively to build pickable-state JSON
-     * sent to clients after every pick and after every dashboard refresh.
+     * Pickability by {@code player}: Character always true; Building
+     * iff affordable; Event always false. Must not throw — called on
+     * every refresh to build the pickable state for clients.
      */
     public abstract boolean isPickable(Player player);
 
     /**
-     * Activates the card's immediate on-pick effect.
-     * Called by {@link it.polimi.ingsw.game.controller.phases.PlayerController} after
-     * the card has been added to the player's tribe.
-     * Implementations with no immediate effect should be a no-op.
-     * Note: the player already has its {@link it.polimi.ingsw.game.controller.listener.PlayerListener}
-     * wired directly, so any resource changes made here (via player.addFood etc.)
-     * will automatically notify the listener.
-     *
-     * @param player the player who picked the card
+     * Immediate on-pick effect. Called by
+     * {@link it.polimi.ingsw.game.controller.phases.PlayerController}
+     * after adding to the tribe; default no-op. Resource changes here
+     * propagate through the player's {@code PlayerListener}.
      */
     public void activateOnPickEffect(Player player) {
         // no-op by default

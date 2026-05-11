@@ -3,15 +3,9 @@ package it.polimi.ingsw.client.match;
 import it.polimi.ingsw.game.model.enums.Color;
 
 /**
- * Client-side in-game command contract. All pick operations are
- * position-based: the caller passes the 1-based on-board index the
- * player saw on the display.
- *
- * <p>{@link #placeTotem} validates the {@code letterOrder} against
- * the model's last broadcast tile snapshot before sending.
- *
- * <p>All validation throws {@link IllegalArgumentException} with a
- * user-readable message; CLI/GUI layers surface that to the user.
+ * Client-side in-game command contract. Picks are 1-based positions
+ * matching the display the player sees. Validation throws
+ * {@link IllegalArgumentException} with user-readable messages.
  */
 public interface ClientMatchController {
 

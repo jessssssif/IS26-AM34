@@ -24,21 +24,13 @@ import java.util.concurrent.atomic.AtomicLong;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 
 /**
- * TCP transport for {@link ServerTransport}.
- * <p>
- * <p>Pure I/O layer: accepts socket connections, decodes line-delimited JSON
- * envelopes via {@link TcpMessageCodec}, classifies the action via
- * {@link ServerRequestDispatcher#isLobbyAction(String)} and forwards every
- * request to the shared {@link ServerRequestDispatcher}. All payload
- * coercion, action routing, validation and threading live in the dispatcher
- * and its {@link it.polimi.ingsw.server.middleware.ServerExecutor executor},
- * so the read loop never blocks on game logic.
- * <p>
- * <h3>Nickname binding</h3>
- * The first request that carries a nickname binds it to the connection in
- * the {@link ServerConnectionRegistry}. Subsequent requests must either
- * omit the nickname or repeat the registered one (case-insensitive thanks
- * to {@link IdentityNormalizer}); a mismatch is rejected.
+ * TCP transport. Pure I/O: accepts sockets, decodes line-delimited JSON
+ * via {@link TcpMessageCodec}, forwards to {@link ServerRequestDispatcher}.
+ * Routing/threading live in the dispatcher and its executor.
+ *
+ * <p>The first request with a nickname binds it to the connection in
+ * {@link ServerConnectionRegistry}; subsequent requests must match
+ * (case-insensitive via {@link IdentityNormalizer}).
  */
 public class TcpServerTransport implements ServerTransport {
 

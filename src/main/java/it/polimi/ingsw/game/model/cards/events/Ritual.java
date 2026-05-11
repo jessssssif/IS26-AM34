@@ -14,16 +14,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Ritual Shamanic (Rituale Sciamanico) event card.
- * Resolution rules:
- * <ul>
- *   <li>Player(s) with the most Shaman star icons gain {@code ppForWinner} PP</li>
- *   <li>Player(s) with the fewest Shaman star icons lose {@code ppForLoser} PP
- *       (unless shielded by a RitualShield building)</li>
- *   <li>In a total tie (all players equal), everyone gains first, then loses</li>
- *   <li>RitualBoost building doubles PP for the sole winner</li>
- *   <li>ShamanDominance building adds 3 bonus stars (queried via {@link Player#countShamanStars()})</li>
- * </ul>
+ * Ritual Shamanic (Rituale Sciamanico) event. Most stars → +ppForWinner;
+ * fewest stars → −ppForLoser (RitualShield blocks the loss; RitualBoost
+ * doubles winner PP; ShamanDominance adds bonus stars). Total tie:
+ * everyone gains then loses.
  */
 public class Ritual extends EventCard {
 

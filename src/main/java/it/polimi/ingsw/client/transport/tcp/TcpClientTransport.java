@@ -116,10 +116,7 @@ public class TcpClientTransport implements ClientTransport {
     }
 
     public void onIncomingLine(String rawLine) {
-        // Server heartbeat: intercept PING and reply with PONG immediately,
-        // before dispatching — the dispatcher has no "PING" case and would
-        // drop the event silently, causing the server to close the session
-        // after PONG_TIMEOUT_MS.
+        // Intercept server PING and PONG immediately (dispatcher would drop it → timeout).
         if (rawLine != null
                 && (rawLine.contains("\"eventType\":\"PING\"")
                  || rawLine.contains("\"event\":\"PING\""))) {

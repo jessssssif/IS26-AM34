@@ -14,17 +14,11 @@ import java.time.LocalDate;
 import java.util.*;
 
 /**
- * Handles the end-of-game sequence after the tribal deck is exhausted.
- * <p>Steps:
- * <ol>
- *   <li>Resolve all visible events (upper + lower row). Sustentance still last.</li>
- *   <li>Add end-game prestige to each player:
- *       Constructors PP + Inventors PP + Artists PP + Building PP</li>
- *   <li>Determine winner: highest total PP.
- *       Tiebreaker: most food. If still tied → shared victory.</li>
- *   <li>Notify via {@link DashBoardListener#onGameEnded} and broadcast winner JSON.</li>
- *   <li>Persist results to {@link GameResultRepository} and broadcast leaderboard.</li>
- * </ol>
+ * End-of-game sequence (deck exhausted): resolves all visible events
+ * (Sustentance last), adds end-game prestige, picks the winner
+ * (tiebreak: food, then shared victory), notifies via
+ * {@link DashBoardListener#onGameEnded}, persists to
+ * {@link GameResultRepository}, broadcasts leaderboard.
  */
 public class EndGameController {
 

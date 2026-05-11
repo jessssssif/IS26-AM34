@@ -11,25 +11,13 @@ import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
 
 /**
- * Controller for the color-choice scene (FXML-driven).
- *
- * <p>Sends the chosen colour to the {@link ClientMatchController}
- * (injected by the bootstrap via {@link #setMatchController}).
- * The controller call can hit the network, so it runs on a
- * dedicated worker thread, never the JavaFX EDT. The colour box
- * disables itself optimistically the moment the worker is
- * dispatched and re-enables only if the call throws.
- *
- * <p>If somehow the controller is missing (the user shouldn't be on
- * this scene without a live backend), shows an informational alert.
+ * Controller for the color-choice scene (FXML-driven). Delegates the
+ * chosen colour to {@link ClientMatchController} (injected via
+ * {@link #setMatchController}) on a worker thread. Colour box disables
+ * optimistically on dispatch; re-enables on error.
  */
 public class ColorChoiceController {
 
-    /**
-     * Single-thread executor for the {@code chooseColor} action.
-     * Keeps the network call off the JavaFX EDT. Daemon so the JVM
-     * can exit cleanly when the window closes.
-     */
     private ClientMatchController matchController;
 
     @FXML private HBox colorBox;

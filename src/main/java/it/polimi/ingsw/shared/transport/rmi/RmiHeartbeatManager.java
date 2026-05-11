@@ -12,18 +12,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
     /**
-     * Gestione centralizzato dell'heartbeat per RMI.
-     * <p>
-     * Invia periodicamente un PING a ogni client registrato e
-     * chiama un callback di timeout se il client non risponde.
-     * <p>
-     * Il manager non conosce direttamente la lista dei client,
-     * la riceve tramite una funzione lambda (pattern pull).
-     * In {@code RmiServerTransport} implementiamo il metodo
-     * {@code getCurrentsClientMap()}.
+     * Centralised RMI heartbeat: periodic PING to each registered
+     * client; timeout callback if no PONG. The current client list is
+     * provided as a lambda (pull pattern from RmiServerTransport).
      */
-
-
     public class RmiHeartbeatManager {
 
         private static final long PING_INTERVAL = ConfigLoader.getLong("hb.ping.ms", 15_000);

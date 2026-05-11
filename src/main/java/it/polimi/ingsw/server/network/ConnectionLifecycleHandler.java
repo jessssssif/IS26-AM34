@@ -12,31 +12,14 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Single point that reacts to a connection going away (TCP socket
- * closed, RMI heartbeat timeout) and propagates the loss to the right
- * server-side actor:
- * <ul>
- *   <li>If the connection was sitting in a pre-game lobby room,
- *       delegate to {@link LobbyService#leaveRoom} so that
- *       {@code GameRoomContext.detachPlayer} runs (which already
- *       handles host re-promotion when the owner is the one leaving
- *       and there are other players left).</li>
- *   <li>If the connection was in a room whose game already started,
- *       call {@code handleTurnEnd} on the matching
- *       {@link GameStateController} so the game does not stall
- *       waiting for a player who will never play again.</li>
- * </ul>
+ * Reacts to a connection loss (TCP close / RMI heartbeat timeout):
+ * pre-game → {@link LobbyService#leaveRoom} (auto re-promotes host);
+ * in-game → {@code handleTurnEnd} on the room's
+ * {@link GameStateController}.
  *
- * <p>The handler is idempotent: calling it twice for the same
- * {@code ConnectionId} after the registry entry has been removed is a
- * no-op. It is also resilient: it never throws — any failure is
- * swallowed with a {@code System.err} message, because by definition
- * the caller is a transport hook running in a context where there is
- * no client left to report errors to.
- *
- * <p>Transports MUST call {@link #onConnectionLost(ConnectionId)}
- * BEFORE removing the entry from the registry, otherwise the lookup
- * to find the affected nickname/room cannot succeed.
+ * <p>Idempotent and never throws (callers are transport hooks with no
+ * client to surface errors to). Transports MUST call
+ * {@link #onConnectionLost(ConnectionId)} BEFORE removing the registry entry.
  */
 public final class ConnectionLifecycleHandler {
 

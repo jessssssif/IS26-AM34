@@ -9,18 +9,10 @@ import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 
 /**
- * ExtraTurn building.
- * <p>
- * Once all totems have been returned to the turn order tile (but before the
- * end-of-round event phase), the owner may pick 1 additional Character or
- * Building card from the upper row, paying any cost normally.
- * <p>
- * Trigger point (per rulebook appendix):
- * "dopo aver risolto tutte le azioni (una volta che tutti i Totem sono
- *  tornati sulla tessera Ordine di Turno) e prima della fase Fine del Round"
- * <p>
- * The callback is supplied by RoundController so that the model does not
- * import any controller class directly.
+ * ExtraTurn building. After all totems return (before end-of-round
+ * events), the owner picks 1 additional Character/Building from the
+ * upper row, paying normally. Callback injected by RoundController so
+ * the model has no controller dependency.
  */
 public class ExtraTurn extends BuildingCard {
     public ExtraTurn(Era era, CardType cardType, BuildingName name, int cost) {

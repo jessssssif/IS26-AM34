@@ -10,15 +10,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Default in-game controller. Validates user intent against the
- * client-side model before forwarding to the server, so both CLI
- * and GUI fail with the same message for the same mistake (out-of-
- * range positions, occupied tiles, ...).
- *
- * <p>This is the right place for client-side validation: the
- * controller is the single entry point both UIs use, and it has
- * access to the model. The View just renders; the EventApplier just
- * mutates state from server events.
+ * Default in-game controller. Validates user intent against the local
+ * model before forwarding to the server, so CLI and GUI surface the
+ * same error for the same mistake.
  */
 public class DefaultClientMatchController implements ClientMatchController {
 
@@ -85,17 +79,9 @@ public class DefaultClientMatchController implements ClientMatchController {
     }
 
     /**
-     * Client-side range / pickability check before sending the request to
-     * the server. Throws {@link IllegalArgumentException} when:
-     * <ul>
-     *   <li>the position is out of range for the row</li>
-     *   <li>the card at that position is an event (never pickable)</li>
-     *   <li>the card is otherwise not in the pickable set — e.g. a
-     *       building the player cannot afford, or no picks remaining
-     *       from that row for the current tile</li>
-     * </ul>
-     * The server enforces the same rules; this gives the user immediate
-     * feedback rather than waiting for a server rejection.
+     * Client-side pickability check. Throws if the position is out of
+     * range, points to an event, or to a card not in the pickable set.
+     * Server enforces the same rules; this is for immediate feedback.
      */
     private void validatePickPosition(boolean fromUpperRow, int position) {
         List<CardView> displayed = fromUpperRow ? model.getUpperDisplay() : model.getLowerDisplay();

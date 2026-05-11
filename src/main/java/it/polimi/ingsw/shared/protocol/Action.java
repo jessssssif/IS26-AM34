@@ -7,45 +7,17 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Catalogue of every legal client → server action.
- * <p>
- * <p>This enum is the <strong>single source of truth</strong> for the
- * verbs the wire protocol accepts. Both ends of the connection use it:
- * <ul>
- *   <li>The client-side {@code AbstractServerProxy} builds every
- *       {@link NetworkRequest} via {@link #wire()} so it cannot emit
- *       a typo or an unknown verb.</li>
- *   <li>The server-side {@code ServerRequestDispatcher} resolves the
- *       incoming request via {@link #fromWire(String)} and refuses
- *       anything that does not parse to a known {@code Action}.</li>
- * </ul>
- * <p>
- * <p>Each action declares:
- * <ul>
- *   <li>its {@link Scope} — {@link Scope#LOBBY lobby} actions reach
- *       {@code LobbyService}, {@link Scope#MATCH match} actions reach
- *       the per-room {@code GameStateController};</li>
- *   <li>whether it requires a {@code roomId} on the envelope;</li>
- *   <li>the list of payload keys it requires — used by
- *       {@link #validate(NetworkRequest)} to reject malformed
- *       requests with a precise error message instead of letting the
- *       dispatcher fail mid-coercion with a generic "Missing field".</li>
- * </ul>
- * <p>
- * <h3>Why an enum and not free strings?</h3>
- * Free strings would let either side emit values the other does not
- * know about, leading to silent protocol drift. Having a single enum
- * means: adding a new verb requires editing one file; both sides are
- * guaranteed to agree on the spelling; an unrecognised verb is
- * rejected with a structured error before any dispatch can happen.
- * <p>
- * <h3>What this enum does NOT do</h3>
- * It does not check the <em>game-rules legality</em> of an action
- * (e.g. "is it your turn", "do you have enough food to pick this
- * card"). Those checks belong to the phase controllers in
- * {@code game.controller.phases}. This enum only checks
- * <em>protocol legality</em>: the verb exists, has its required
- * envelope and payload fields, and falls in the expected scope.
+ * Catalogue of every legal client → server action. Single source of truth:
+ * client builds requests via {@link #wire()}, server validates via
+ * {@link #fromWire(String)}.
+ *
+ * <p>Each action declares a {@link Scope} (LOBBY → {@code LobbyService};
+ * MATCH → per-room {@code GameStateController}), whether it requires a
+ * {@code roomId} on the envelope, and its required payload keys for
+ * {@link #validate(NetworkRequest)}.
+ *
+ * <p>Game-rule legality (turn order, food cost, …) is enforced by the
+ * phase controllers, not here.
  */
 public enum Action {
 
@@ -166,13 +138,9 @@ public enum Action {
     // ── Validation ────────────────────────────────────────────────────
 
     /**
-     * Validates a {@link NetworkRequest} against this action's contract.
-     * Verifies the envelope has the required {@code roomId} and the
-     * payload contains every required key (non-null).
-     * <p>
-     * @return an empty optional on success, otherwise a human-readable
-     *         description of the first failure encountered. A non-empty
-     *         result means the request is rejected.
+     * Validates a {@link NetworkRequest}: required {@code roomId} on
+     * the envelope and every required payload key non-null.
+     * @return empty on success; non-empty = first failure description
      */
     public Optional<String> validate(NetworkRequest request) {
         if (request == null) return Optional.of("request is null");

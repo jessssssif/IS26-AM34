@@ -1,41 +1,19 @@
 package it.polimi.ingsw.game.controller.listener;
 
 /**
- * Observer interface for outgoing game events.
+ * Observer for outgoing game events. Caller builds the event with
+ * {@link #addEvent} then flushes via {@link #sendAllEvents}.
  *
- * <p>Any state change that must be communicated to the clients goes through
- * this interface. The caller builds the event field by field with
- * {@link #addEvent}, then calls {@link #sendAllEvents} to flush everything
- * as a single serialised message.</p>
- *
- * <p>Typical usage inside a listener callback:</p>
- * <pre>
- *   eventHandler.addEvent("event",     "FOOD_CHANGED");
- *   eventHandler.addEvent("recipient", player.getNickname()); // omit for broadcasts
- *   eventHandler.addEvent("food",      newFood);
- *   eventHandler.sendAllEvents();
- * </pre>
- *
- * <p>The concrete implementation ({@link EventHandlerImpl}) serialises the
- * accumulated fields with Jackson and writes one JSON line per
- * {@code sendAllEvents} call.  When the real network layer is ready, a
- * different implementation can be injected without touching any game logic.</p>
- *
- * <p><strong>Convention:</strong></p>
- * <ul>
- *   <li>Every event must have an {@code "event"} field (the event type name).</li>
- *   <li>Player-directed events must also have a {@code "recipient"} field with
- *       the target player's nickname.  Broadcast events omit it.</li>
- *   <li>{@link #sendAllEvents} always clears the accumulator, so the next
- *       {@code addEvent} call starts a fresh event.</li>
- * </ul>
+ * <p>Convention: every event has an {@code "event"} field; directed
+ * events carry a {@code "recipient"} (omitted for broadcast).
+ * {@link #sendAllEvents} clears the accumulator.
  */
 public interface EventHandler {
 
     /**
-     * Adds (or replaces) a single field in the event currently being built.* @param key   JSON field name (e.g. {@code "event"}, {@code "food"})
-     * @param value any Jackson-serialisable value: String, int, boolean,
-     *              {@code List<Map<String,Object>>}, etc.
+     * Adds (or replaces) a field in the event under construction.
+     * @param key   JSON field name
+     * @param value any Jackson-serialisable value
      */
     void addEvent(String key, Object value);
 

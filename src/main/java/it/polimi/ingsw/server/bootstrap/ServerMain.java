@@ -23,30 +23,17 @@ import java.rmi.RemoteException;
 import java.util.*;
 
 /**
- * Server bootstrap. Starts TCP and/or RMI network handlers, then blocks.
- * <p>
+ * Server bootstrap. Starts TCP and/or RMI handlers, then blocks.
  * <pre>
- * Flags:
- *   --tcp-port  N          TCP listen port            (default 12345)
- *   --rmi-port  N          RMI registry port          (default 1099)
- *   --rmi-host  ADDRESS    Override RMI advertised IP (default: auto-detected)
- *   --tcp-only             Disable RMI handler
- *   --rmi-only             Disable TCP handler
+ *   --tcp-port N           TCP listen port            (default 12345)
+ *   --rmi-port N           RMI registry port          (default 1099)
+ *   --rmi-host ADDRESS     Override RMI advertised IP (default: auto-detected)
+ *   --tcp-only / --rmi-only
  * </pre>
- * <p>
- * <h3>RMI hostname resolution</h3>
- * Java RMI embeds the server's IP address inside every exported stub.
- * If that address is {@code 127.0.0.1} (the JVM default when the
- * property is unset), clients on other machines would receive a stub
- * pointing back to localhost and the subsequent RPC call would fail.
- * To prevent this, {@link #selectRmiAddress(String)} is called before
- * the RMI registry is created: it walks the OS network interfaces and
- * returns the first non-loopback, non-link-local IPv4 address. The
- * result is written to {@code java.rmi.server.hostname}, which the
- * JVM reads when building stubs. The detected address is printed at
- * startup so clients know which IP to connect to. Use
- * {@code --rmi-host} to override if the machine has multiple
- * interfaces and the wrong one is selected.
+ *
+ * <p>{@code java.rmi.server.hostname} is set from
+ * {@link #selectRmiAddress(String)} (first non-loopback IPv4) before
+ * the registry is created so clients on other machines get a usable stub.
  */
 public final class ServerMain {
 
@@ -84,18 +71,12 @@ public final class ServerMain {
         LobbyService lobbyService = createLobbyService(roomDir, lobbyView, registry, resultRepository);
         ServerControllerApi ctrl = createControllerApi(roomDir);
 
-        // Single shared executor + single dispatch authority used by every transport.
-        // Adding a new transport in the future is just a matter of decoding bytes
-        // into a NetworkRequest and forwarding it to the dispatcher — no extra
-        // switch statement, no extra thread pool.
+        // Shared executor + single dispatcher used by every transport.
         ServerExecutor executor = new ServerExecutor();
         ServerRequestDispatcher dispatcher = new ServerRequestDispatcher(
                 registry, lobbyService, ctrl, executor);
 
-        // Single point that maps a transport-side disconnect (TCP socket
-        // close, RMI heartbeat timeout) to the right server reaction:
-        // pre-game → leaveRoom (re-promotes host if needed); in-game →
-        // forced turn-end. Shared by every transport.
+        // Maps transport disconnect → server reaction (leaveRoom pre-game, forced turn-end in-game).
         ConnectionLifecycleHandler lifecycle =
                 new ConnectionLifecycleHandler(registry, roomDir, lobbyService);
 
