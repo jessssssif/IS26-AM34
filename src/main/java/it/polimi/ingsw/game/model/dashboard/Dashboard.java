@@ -106,8 +106,8 @@ public class Dashboard {
             }
         }
 
-        for (DashBoardListener __l : listeners) {
-            __l.onUpperRowRefilled(getUpperRowTotal());
+        for (DashBoardListener l : listeners) {
+            l.onUpperRowRefilled(getUpperRowTotal());
         }
     }
     // ── Turn order / totem setup ─────────────────────────────────────────────
@@ -187,8 +187,8 @@ public class Dashboard {
         if (isOfferCardFree(offerCard)) {
             clearLeaderboardSlot(player);
             offerCard.setColor(player.getColor());
-            for (DashBoardListener __l : listeners) {
-            __l.onTotemPlaced(player, offerCard);
+            for (DashBoardListener l : listeners) {
+            l.onTotemPlaced(player, offerCard);
         }
         } else {
             System.err.println("[Dashboard] placeTotem: offer tile already occupied.");
@@ -210,10 +210,10 @@ public class Dashboard {
         if (card.isBuildingCard()) {
             BuildingCard bc = (BuildingCard) card;
             if (fromUpper) upperBuildingCard.remove(bc);
-            else           lowerBuildingCard.remove(bc);
+            else lowerBuildingCard.remove(bc);
         } else {
             if (fromUpper) upperRow.remove(card);
-            else           lowerRow.remove(card);
+            else lowerRow.remove(card);
         }
 
         boolean affectsPickability = card.isBuildingCard()
@@ -227,9 +227,9 @@ public class Dashboard {
             }
         }
 
-        for (DashBoardListener __l : listeners) {
-            if (fromUpper) __l.onCardRemovedFromUpper(card);
-            else __l.onCardRemovedFromLower(card);
+        for (DashBoardListener l : listeners) {
+            if (fromUpper) l.onCardRemovedFromUpper(card);
+            else l.onCardRemovedFromLower(card);
         }
     }
 
@@ -259,16 +259,16 @@ public class Dashboard {
                 if (malus < 0) {
                     if (player.getFood() >= 1) {
                         player.removeFood(1);
-                        for (DashBoardListener __l : listeners) __l.onTotemReturned(player, i, -1);
+                        for (DashBoardListener l : listeners) l.onTotemReturned(player, i, -1);
                     } else {
                         player.removePrestige(-malus); // perde 2 PP
-                        for (DashBoardListener __l : listeners) __l.onLastPositionPenalty(player);
+                        for (DashBoardListener l : listeners) l.onLastPositionPenalty(player);
                     }
                 } else {
                     if(foodBonus > 0) {
                         player.addFood(foodBonus + player.getTotemExtraFoodFromBuildings());
                     }
-                    for (DashBoardListener __l : listeners) __l.onTotemReturned(player, i, foodBonus);
+                    for (DashBoardListener l : listeners) l.onTotemReturned(player, i, foodBonus);
                 }
                 break;
             }
@@ -301,8 +301,8 @@ public class Dashboard {
     public void discardLowerRow() {
         List<Card> discarded = new ArrayList<>(lowerRow);
         lowerRow.clear();
-        for (DashBoardListener __l : listeners) {
-            __l.onLowerRowDiscarded(discarded);
+        for (DashBoardListener l : listeners) {
+            l.onLowerRowDiscarded(discarded);
         }
     }
 
@@ -314,8 +314,8 @@ public class Dashboard {
         if (lowerRow.isEmpty() && !upperRow.isEmpty()) {
             lowerRow.addAll(upperRow);
             upperRow.clear();
-            for (DashBoardListener __l : listeners) {
-            __l.onUpperRowMovedToLower(new ArrayList<>(lowerRow));
+            for (DashBoardListener l : listeners) {
+            l.onUpperRowMovedToLower(new ArrayList<>(lowerRow));
         }
         }
     }
@@ -328,8 +328,8 @@ public class Dashboard {
         while (upperRow.size() < numPlayers + ConfigLoader.getInt("default.upper.row", 4) && !deque.isEmpty()) {
             upperRow.add(deque.remove(0));
         }
-        for (DashBoardListener __l : listeners) {
-            __l.onUpperRowRefilled(new ArrayList<>(upperRow));
+        for (DashBoardListener l : listeners) {
+            l.onUpperRowRefilled(new ArrayList<>(upperRow));
         }
     }
 
@@ -343,15 +343,15 @@ public class Dashboard {
             Card card = deque.remove(0);
             if (card.isEventCard()) {
                 upperRow.add(card);
-                for (DashBoardListener __l : listeners) {
-            __l.onUpperRowRefilled(new ArrayList<>(upperRow));
+                for (DashBoardListener l : listeners) {
+            l.onUpperRowRefilled(new ArrayList<>(upperRow));
         }
             } else {
                 lowerRow.add(card);
             }
         }
-        for (DashBoardListener __l : listeners) {
-            __l.onLowerRowRefilled(new ArrayList<>(lowerRow));
+        for (DashBoardListener l : listeners) {
+            l.onLowerRowRefilled(new ArrayList<>(lowerRow));
         }
     }
 
@@ -366,10 +366,10 @@ public class Dashboard {
             List<BuildingCard> newEraBuildings = new ArrayList<>();
             if (calculatedEra.requiresBuildingUpdate()) {
                 setBuildingUpperRowAndLowerRow();
-                newEraBuildings = new ArrayList<>(lowerBuildingCard);
+                newEraBuildings = new ArrayList<>(upperBuildingCard);
             }
-            for (DashBoardListener __l : listeners) {
-            __l.onNewEraStarted(calculatedEra, newEraBuildings);
+            for (DashBoardListener l : listeners) {
+            l.onNewEraStarted(calculatedEra, newEraBuildings);
         }
         }
     }
@@ -476,8 +476,8 @@ public class Dashboard {
             }
         }
 
-        for (DashBoardListener __l : listeners) {
-            __l.onRefreshPickableCard(player, upperPickable, lowerPickable);
+        for (DashBoardListener l : listeners) {
+            l.onRefreshPickableCard(player, upperPickable, lowerPickable);
         }
     }
 
