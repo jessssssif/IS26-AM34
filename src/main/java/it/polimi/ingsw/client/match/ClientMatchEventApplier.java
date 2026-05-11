@@ -74,22 +74,21 @@ public class ClientMatchEventApplier implements VirtualView {
         model.notifyPlayerStateChanged();
         if (isForMe(recipientNickname)) {
             model.setAssignedColor(colorName);
-            model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
-            info.onInfo("Color confirmed: " + colorName + ".");
+            info.onInfo("Color confirmed: " + colorName + ". Waiting for other players...");
         }
     }
 
     @Override
     public void notifyColorTaken(String colorName, List<String> assignedColors) {
+        model.setAssignedColors(assignedColors);
         info.onInfo("Color " + colorName + " is no longer available.");
     }
 
     @Override
-    public void notifyGameStarted( List<TurnOrderEntryView> turnOrder/*List<TurnOrderEntryView> turnOrder*/) {
+    public void notifyGameStarted(List<TurnOrderEntryView> turnOrder) {
         model.setTurnOrder(turnOrder);
-        if (model.getTurnOrder().isEmpty() || model.getTurnOrder().size() != turnOrder.size()) {
-            info.onInfo("Game started" );
-        }
+        model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
+        info.onInfo("Game started.");
     }
 
     @Override

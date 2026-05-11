@@ -8,8 +8,10 @@ import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -49,6 +51,7 @@ public class ClientMatchModel {
     private int myLeaderboardPosition = 0;
     private InteractionState interactionState = InteractionState.WAITING;
     private String assignedColor;
+    private final Set<String> assignedColors = new LinkedHashSet<>();
     private String currentActor;
     private final Set<String> disconnectedPlayers = new HashSet<>();
 
@@ -96,6 +99,7 @@ public class ClientMatchModel {
     public int getMyLeaderboardPosition() { return myLeaderboardPosition; }
     public InteractionState getInteractionState() { return interactionState; }
     public String getAssignedColor() { return assignedColor; }
+    public Set<String> getAssignedColors() { return Collections.unmodifiableSet(new LinkedHashSet<>(assignedColors)); }
     public String getCurrentActor() { return currentActor; }
     public PlayerState getPlayerState(String nickname) { return playerStates.get(nickname); }
     public Set<String> getDisconnectedPlayers() { return Collections.unmodifiableSet(disconnectedPlayers); }
@@ -202,6 +206,12 @@ public class ClientMatchModel {
         fireChanged();
     }
 
+    public void setAssignedColors(Collection<String> colors) {
+        this.assignedColors.clear();
+        if (colors != null) this.assignedColors.addAll(colors);
+        fireChanged();
+    }
+
     public void setCurrentActor(String currentActor) {
         this.currentActor = currentActor;
         fireChanged();
@@ -235,6 +245,7 @@ public class ClientMatchModel {
         this.myLeaderboardPosition = 0;
         this.interactionState = InteractionState.WAITING;
         this.assignedColor = null;
+        this.assignedColors.clear();
         this.currentActor = null;
         this.disconnectedPlayers.clear();
         this.playerStates.clear();
