@@ -1,9 +1,6 @@
-package it.polimi.ingsw.shared.middleware;
+package it.polimi.ingsw.shared.protocol;
 
 import it.polimi.ingsw.game.model.enums.Color;
-import it.polimi.ingsw.shared.protocol.ClientEventSink;
-import it.polimi.ingsw.shared.protocol.RoomId;
-
 /**
  * Transport-agnostic <em>client → server</em> middleware contract.
  * <p>

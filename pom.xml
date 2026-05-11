@@ -105,7 +105,7 @@
                     <execution>
                         <id>default-cli</id>
                         <configuration>
-                            <mainClass>it.polimi.ingsw.client.JavaFXApp</mainClass>
+                            <mainClass>it.polimi.ingsw.client.bootstrap.JavaFXApp</mainClass>
                         </configuration>
                     </execution>
                 </executions>

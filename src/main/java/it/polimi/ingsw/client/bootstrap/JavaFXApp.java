@@ -1,4 +1,4 @@
-package it.polimi.ingsw.client;
+package it.polimi.ingsw.client.bootstrap;
 
 import it.polimi.ingsw.client.lobby.ClientLobbyController;
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;

@@ -10,7 +10,7 @@ import it.polimi.ingsw.shared.protocol.RoomId;
 import java.util.Objects;
 
 /**
- * TCP implementation of {@link it.polimi.ingsw.shared.middleware.ServerProxy
+ * TCP implementation of {@link it.polimi.ingsw.shared.protocol.ServerProxy
  * ServerProxy}. Wraps a {@link TcpClientTransport} and delegates raw
  * envelope I/O to it, so the proxy itself only handles the
  * <em>middleware</em> concern: <strong>which method to call</strong>.

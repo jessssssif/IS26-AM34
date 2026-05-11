@@ -1,6 +1,6 @@
 package it.polimi.ingsw.client.view.gui.controller;
 
-import it.polimi.ingsw.client.JavaFXApp;
+import it.polimi.ingsw.client.bootstrap.JavaFXApp;
 import it.polimi.ingsw.client.lobby.ClientLobbyController;
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.observer.ModelListener;

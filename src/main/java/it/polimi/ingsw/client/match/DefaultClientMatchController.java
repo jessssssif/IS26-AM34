@@ -3,7 +3,7 @@ package it.polimi.ingsw.client.match;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
-import it.polimi.ingsw.shared.middleware.ServerProxy;
+import it.polimi.ingsw.shared.protocol.ServerProxy;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
 import java.util.List;

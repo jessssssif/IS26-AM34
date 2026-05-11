@@ -1,7 +1,7 @@
 package it.polimi.ingsw.client.middleware;
 
 import it.polimi.ingsw.game.model.enums.Color;
-import it.polimi.ingsw.shared.middleware.ServerProxy;
+import it.polimi.ingsw.shared.protocol.ServerProxy;
 import it.polimi.ingsw.shared.protocol.Action;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;

@@ -10,7 +10,7 @@ import java.rmi.RemoteException;
 import java.util.Objects;
 
 /**
- * RMI implementation of {@link it.polimi.ingsw.shared.middleware.ServerProxy
+ * RMI implementation of {@link it.polimi.ingsw.shared.protocol.ServerProxy
  * ServerProxy}. Wraps an {@link RmiClientTransport} and delegates raw
  * envelope I/O to it.
  */

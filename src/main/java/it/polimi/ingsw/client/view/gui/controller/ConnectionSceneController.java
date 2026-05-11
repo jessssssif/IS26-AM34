@@ -1,6 +1,6 @@
 package it.polimi.ingsw.client.view.gui.controller;
 
-import it.polimi.ingsw.client.JavaFXApp;
+import it.polimi.ingsw.client.bootstrap.JavaFXApp;
 import it.polimi.ingsw.client.bootstrap.ClientMain;
 import it.polimi.ingsw.client.lobby.ClientLobbyController;
 import it.polimi.ingsw.client.lobby.ClientLobbyEventApplier;
@@ -12,7 +12,7 @@ import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.transport.ClientEventRouter;
 import it.polimi.ingsw.client.view.GuiClientView;
 import it.polimi.ingsw.game.utility.ConfigLoader;
-import it.polimi.ingsw.shared.middleware.ServerProxy;
+import it.polimi.ingsw.shared.protocol.ServerProxy;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import javafx.application.Platform;

@@ -1,6 +1,6 @@
 package it.polimi.ingsw.client.view.gui.controller;
 
-import it.polimi.ingsw.client.JavaFXApp;
+import it.polimi.ingsw.client.bootstrap.JavaFXApp;
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
 import javafx.fxml.FXML;
