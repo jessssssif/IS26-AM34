@@ -65,7 +65,15 @@ public class PreparationController {
      *
      * @return a {@link GameSetup} containing the ready Dashboard and the player list
      */
-    public GameSetup prepare() {
+    /**
+     * Builds all game state without sending any network events.
+     * Call {@link #broadcastSetup(GameSetup)} separately after the
+     * {@link it.polimi.ingsw.game.controller.GameStateController} has been
+     * registered in the room directory, so the controller is ready to handle
+     * the first player request (e.g. COLOR_CHOICE) the instant clients
+     * receive PREPARATION_COMPLETE.
+     */
+    public GameSetup prepareState() {
         // 1. Build dashboard (offer track + leaderboard sized for playerCount)
         Dashboard dashboard = DashboardFactory.create(playerCount);
 
@@ -87,10 +95,29 @@ public class PreparationController {
         List<Player> players = cardFactory.buildPlayers(playerCount);
         assignNicknames(players);
 
-        // Broadcast preparation result to all connecting clients.
-        broadcastPreparationState(dashboard, players);
-
         return new GameSetup(dashboard, players);
+    }
+
+    /** Broadcasts PREPARATION_COMPLETE + BOARD_ROWS_UPDATED to all clients. */
+    public void broadcastSetup(GameSetup setup) {
+        broadcastPreparationState(setup.dashboard, setup.players);
+    }
+
+    /**
+     * <strong>Test-only.</strong> Builds state and broadcasts in one call.
+     *
+     * <p>Do <em>not</em> use in production: {@code PREPARATION_COMPLETE}
+     * reaches clients before the caller can call
+     * {@link it.polimi.ingsw.server.network.ServerRoomDirectory#storeController},
+     * so any immediate client response (e.g. {@code COLOR_CHOICE}) would be
+     * routed before the controller is registered. Production code must call
+     * {@link #prepareState()}, register the controller, then
+     * {@link #broadcastSetup(GameSetup)}.
+     */
+    public GameSetup prepare() {
+        GameSetup setup = prepareState();
+        broadcastPreparationState(setup.dashboard, setup.players);
+        return setup;
     }
 
     // ── Private helpers ──────────────────────────────────────────────────────

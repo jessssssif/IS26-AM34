@@ -289,6 +289,11 @@ public class RoundController {
                 dashboard.refreshPickableCards(player, remainingUpper, remainingLower);
             }
 
+            // Resync the full board after every pick. CARD_REMOVED_UPPER removes
+            // by name so it can remove the wrong card when duplicates exist; this
+            // snapshot corrects any mismatch before the player's next pick.
+            broadcastRowsSnapshot();
+
             // Character picks are mandatory (rulebook p.4); buildings optional.
             if (shouldAutoEndTurn(tile2, player)) {
                 handleTurnEnd(nickname);
@@ -424,6 +429,7 @@ public class RoundController {
             if (actionsResolvedThisRound < actionOrder.size()) {
                 Player next = actionOrder.get(actionsResolvedThisRound);
                 applyOfferTileFood(next);
+                broadcastRowsSnapshot();
                 notifyYourTurn(next);
                 // Food-only tile (A) → no picks: auto-end the turn.
                 OfferCard tile = dashboard.getOfferCardForPlayer(next);

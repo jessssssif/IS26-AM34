@@ -234,15 +234,20 @@ public List<RoomSummaryView> listOpenRooms() {
             GameEventBroadcaster eventHandler =
                     new GameEventBroadcaster(virtualView, roomId);
 
-            // Build dashboard and deck using PreparationController.
+            // Build dashboard and deck. Do NOT broadcast yet — the controller
+            // must be stored before PREPARATION_COMPLETE reaches clients so that
+            // the very first response (COLOR_CHOICE) can be routed correctly.
             PreparationController prep = new PreparationController(nicks.size(), nicks, eventHandler);
-            PreparationController.GameSetup setup = prep.prepare();
+            PreparationController.GameSetup setup = prep.prepareState();
             List<Player> players = new ArrayList<>(setup.players);
 
-            // Create, wire and store the controller.
+            // Create, wire and store the controller BEFORE broadcasting.
             GameStateController ctrl =
                     new GameStateController(players, setup.dashboard, eventHandler, resultRepository);
             roomDirectory.storeController(roomId, ctrl);
+
+            // Now safe to tell clients the game is ready.
+            prep.broadcastSetup(setup);
 
             System.out.println("[LobbyServiceImpl] Game launched for room " + roomId.value()
                     + " with " + nicks.size() + " players.");
