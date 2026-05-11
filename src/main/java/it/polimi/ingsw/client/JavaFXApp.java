@@ -8,10 +8,12 @@ import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.observer.ModelListener;
 import it.polimi.ingsw.client.view.GuiClientView;
 import it.polimi.ingsw.client.view.gui.controller.ColorChoiceController;
+import it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController;
 import it.polimi.ingsw.client.view.gui.controller.GameSceneController;
 import it.polimi.ingsw.client.view.gui.controller.LobbySceneController;
 import it.polimi.ingsw.client.view.gui.controller.RoomSceneController;
 import it.polimi.ingsw.client.view.gui.controller.WinnerSceneController;
+import it.polimi.ingsw.shared.protocol.TransportType;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -68,6 +70,19 @@ public class JavaFXApp extends Application {
         return guiView;
     }
 
+    /**
+     * Late-binds the in-match controller once the player has joined a
+     * room that has transitioned to IN_GAME. The match controller
+     * carries a {@link it.polimi.ingsw.shared.protocol.RoomId} that
+     * only becomes known after create/join + start, so it can't be
+     * built at connect time. The {@link ConnectionSceneController}
+     * registers a listener on the lobby model that calls this method
+     * the first time the room enters game state.
+     */
+    public static void setMatchController(ClientMatchController mc) {
+        matchController = mc;
+    }
+
     @Override
     public void start(Stage primaryStage) {
         mainStage = primaryStage;
@@ -77,7 +92,45 @@ public class JavaFXApp extends Application {
 
     /** Entry point for the JavaFX (mock) client. */
     public static void main(String[] args) {
+        parseInitialArgs(args);
         launch(args);
+    }
+
+    // ── Pre-launch command-line parameters ─────────────────────────
+    //
+    // Optional values parsed from {@code main(args)} before the JavaFX
+    // runtime starts. Read by {@link
+    // it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController}
+    // to prefill the connection form. {@code null} means "no value
+    // supplied" — the controller keeps its built-in defaults (TCP
+    // dropdown, empty IP, empty nickname).
+
+    private static TransportType initialTransport;
+    private static String initialHost;
+    private static String initialNickname;
+
+    public static TransportType getInitialTransport() { return initialTransport; }
+    public static String getInitialHost()             { return initialHost; }
+    public static String getInitialNickname()         { return initialNickname; }
+
+    /**
+     * Parses the launch arguments before {@link Application#launch}.
+     * Recognised flags: {@code --tcp}, {@code --rmi}, {@code --host H},
+     * {@code --nickname N}. Anything else (including {@code --gui}
+     * itself and {@code --port}) is ignored — the GUI derives the
+     * port from the chosen transport and the user can still override
+     * everything from the Connection scene.
+     */
+    private static void parseInitialArgs(String[] args) {
+        for (int i = 0; i < args.length; i++) {
+            switch (args[i]) {
+                case "--tcp" -> initialTransport = TransportType.TCP;
+                case "--rmi" -> initialTransport = TransportType.RMI;
+                case "--host" -> { if (i + 1 < args.length) initialHost = args[++i]; }
+                case "--nickname" -> { if (i + 1 < args.length) initialNickname = args[++i]; }
+                default -> { /* --gui, --cli, --port, unknown: ignored */ }
+            }
+        }
     }
 
     // ── Scene Navigation Methods ────────────────────────────────────────────

@@ -221,7 +221,7 @@ class SqlGameResultRepositoryTest {
     }
 
     @Test
-    void constructorWithUnreachableMysqlUrlDoesNotThrow() {
+    void ctorWithUnreachableMysqlNoThrow() {
         // The repo never propagates SQLException from bootstrap — it
         // logs and lets subsequent save/get surface the error.
         assertDoesNotThrow(() ->

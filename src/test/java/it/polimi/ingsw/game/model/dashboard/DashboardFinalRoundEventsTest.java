@@ -36,7 +36,7 @@ class DashboardFinalRoundEventsTest {
      */
 
     @Test
-    void resolvesUpperAndLowerEventsOnlyWhenDeckIsEmpty() {
+    void resolvesEventsOnlyWhenDeckEmpty() {
         AtomicInteger activations = new AtomicInteger();
         TrackingEvent upperEvent = new TrackingEvent(Era.I,  EventCardType.HUNT,   activations);
         TrackingEvent lowerEvent = new TrackingEvent(Era.II, EventCardType.RITUAL, activations);

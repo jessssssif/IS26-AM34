@@ -122,7 +122,7 @@ class LobbyServiceUniquenessTest {
     }
 
     @Test
-    void registryAllowsMultipleConnectionsWithSameNickname() {
+    void registryAllowsMultiConnsSameNickname() {
         // The registry is multi-valued by design: it must NOT throw on
         // a second register() call with a nickname already in use.
         registerConnection("conn-1", "Alice");

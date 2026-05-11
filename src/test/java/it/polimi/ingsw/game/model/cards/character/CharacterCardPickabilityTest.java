@@ -73,7 +73,7 @@ class CharacterCardPickabilityTest {
     }
 
     @Test
-    void characterIsAvailableForSufficientPlayerCount() {
+    void characterAvailableForEnoughPlayers() {
         Hunter c = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 3, false);
         assertTrue(c.isAvailableFor(3));
         assertTrue(c.isAvailableFor(5));

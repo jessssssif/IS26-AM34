@@ -45,7 +45,7 @@ class PlayerCoreRulesTest {
     }
 
     @Test
-    void addBuildingCardDeductsFoodAndBecomesUnaffordable() {
+    void addBuildingCardDeductsFoodAndDisables() {
         Player p = new Player("p", Color.RED);
         p.addFood(4);
 
@@ -62,7 +62,7 @@ class PlayerCoreRulesTest {
     }
 
     @Test
-    void listenerReceivesCardResourceAndEndgameCallbacks() {
+    void listenerGetsCardResourceEndgameEvents() {
         Player p = new Player("p", Color.RED);
         CountingListener listener = new CountingListener();
         p.addListener(listener);

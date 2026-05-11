@@ -75,7 +75,7 @@ class ConnectionLifecycleHandlerTest {
     }
 
     @Test
-    void inGameDisconnectForcesTurnEndOnTheController() {
+    void inGameDisconnectForcesTurnEnd() {
         ConnectionId id = new ConnectionId("c-1");
         RoomId roomId = new RoomId("room-1");
         GameStateController controller = mock(GameStateController.class);

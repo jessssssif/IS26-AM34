@@ -65,7 +65,7 @@ class FullGameGuiWalkthroughTest {
     }
 
     @Test
-    void twoPlayerGameRunsTenRoundsAndUpdatesGameSceneLabels() throws Exception {
+    void twoPlayerTenRoundsLabelsUpdate() throws Exception {
         // ── Server side ────────────────────────────────────────────────
         int playerCount = 2;
         PreparationController prep = new PreparationController(playerCount);

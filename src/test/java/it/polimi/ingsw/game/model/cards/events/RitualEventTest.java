@@ -66,7 +66,7 @@ class RitualEventTest {
     }
 
     @Test
-    void ritualBoostDoublesPrestigeForSoleWinnerOnly() {
+    void ritualBoostDoublesForSoleWinnerOnly() {
         Player winner = new Player("w", Color.RED);
         Player loser  = new Player("l", Color.BLUE);
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));

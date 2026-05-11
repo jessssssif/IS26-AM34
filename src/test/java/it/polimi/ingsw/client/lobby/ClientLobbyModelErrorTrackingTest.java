@@ -35,7 +35,7 @@ class ClientLobbyModelErrorTrackingTest {
     }
 
     @Test
-    void overwritingErrorBeforeConsumeKeepsTheLatest() {
+    void overwriteErrorKeepsLatest() {
         ClientLobbyModel model = new ClientLobbyModel("alice");
         model.setLastErrorMessage("first error");
         model.setLastErrorMessage("second error");

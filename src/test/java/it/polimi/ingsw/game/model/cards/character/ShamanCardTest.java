@@ -36,7 +36,7 @@ class ShamanCardTest {
     }
 
     @Test
-    void noShaman_noStars() {
+    void noShamanNoStars() {
         Player p = new Player("p", Color.RED);
         assertEquals(0, p.countShamanStars());
     }

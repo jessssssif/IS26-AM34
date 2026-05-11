@@ -94,7 +94,7 @@ class TcpServerTransportTest {
     }
 
     @Test
-    void listOpenRoomsPushesRoomListEventToRequester() {
+    void listOpenRoomsPushesRoomList() {
         ServerConnectionRegistry registry = new ServerConnectionRegistry();
         LobbyService lobbyService = mock(LobbyService.class);
         ServerControllerApi controllerApi = mock(ServerControllerApi.class);

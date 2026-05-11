@@ -28,7 +28,7 @@ class ExtraTurnBuildingTimingTest {
      *  e prima della fase Fine del Round, potete prendere 1 carta..."
      */
     @Test
-    void extraTurnPausesRoundBeforeEndOfRoundCallback() {
+    void extraTurnPausesBeforeRoundEnd() {
         // Two players; one owns ExtraTurn.
         // After both complete normal actions, round should NOT end until extra pick is resolved.
 

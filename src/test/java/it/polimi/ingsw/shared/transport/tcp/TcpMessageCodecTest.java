@@ -16,7 +16,7 @@ class TcpMessageCodecTest {
     private final TcpMessageCodec codec = new TcpMessageCodec();
 
     @Test
-    void decodeLegacyStartGameMapsToLobbyStartRoomAction() {
+    void decodeLegacyStartGameToStartRoom() {
         String raw = """
                 {"command":"START_GAME","nickname":"Alice","roomId":"room-7","playerCount":3}
                 """;

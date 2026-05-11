@@ -136,7 +136,7 @@ class DashboardPlacementTest {
      */
 
     @Test
-    void getOfferCardForPlayerReturnsNullWhenNotPlaced() {
+    void getOfferCardNullIfNotPlaced() {
         assertNull(dashboard.getOfferCardForPlayer(red));
     }
 
@@ -194,7 +194,7 @@ class DashboardPlacementTest {
 
 
     @Test
-    void moveUpperToLowerTransfersCardsWhenLowerIsEmpty() {
+    void moveUpperToLowerIfLowerEmpty() {
         DashBoardListener listener = mock(DashBoardListener.class);
         dashboard.addListener(listener);
         Card c = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
@@ -215,7 +215,7 @@ class DashboardPlacementTest {
      */
 
     @Test
-    void moveUpperToLowerDoesNothingWhenLowerIsNotEmpty() {
+    void moveUpperToLowerNoopIfLowerFull() {
         DashBoardListener listener = mock(DashBoardListener.class);
         dashboard.addListener(listener);
         Card upper = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);

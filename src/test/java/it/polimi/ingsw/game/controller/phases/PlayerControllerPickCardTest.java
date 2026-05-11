@@ -65,7 +65,7 @@ class PlayerControllerPickCardTest {
     // ── Character pick ───────────────────────────────────────────────────────
 
     @Test
-    void characterCardIsAddedToPlayerAndRemovedFromRow() throws Exception {
+    void characterCardAddedAndRemoved() throws Exception {
         Card hunter = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         Dashboard d = emptyDashboard();
         d.placeOnUpperRow(hunter);
@@ -80,7 +80,7 @@ class PlayerControllerPickCardTest {
     // ── Building pick ─────────────────────────────────────────────────────────
 
     @Test
-    void affordableBuildingIsAcquiredAndFoodDeducted() throws Exception {
+    void affordableBuildingAcquiredAndFoodSpent() throws Exception {
         BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
         PlayerController c = new PlayerController(dashboardWithBuilding(b));
         player.addFood(5);

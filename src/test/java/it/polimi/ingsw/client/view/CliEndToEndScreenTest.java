@@ -102,7 +102,7 @@ class CliEndToEndScreenTest {
     }
 
     @Test
-    void inRoomLobbyShowsStartOnlyWhenIAmHostAndConditionsMet() {
+    void inRoomLobbyStartOnlyWhenHostReady() {
         ClientLobbyModel lobby = inRoomLobby(true /* host */, true /* ready */);
         // Add a second ready player so canHostStartNow ≥ minimum
         RoomSummaryView withTwoReady = new RoomSummaryView(
@@ -121,7 +121,7 @@ class CliEndToEndScreenTest {
     // ── Phase 3: color choice ───────────────────────────────────────────
 
     @Test
-    void colorChoicePhaseShowsAvailableColorsAndPrompt() {
+    void colorChoicePhaseShowsColorsAndPrompt() {
         ClientMatchModel m = newMatchModel();
         m.setInteractionState(InteractionState.CHOOSING_COLOR);
 
@@ -134,7 +134,7 @@ class CliEndToEndScreenTest {
     // ── Phase 4: place totem ────────────────────────────────────────────
 
     @Test
-    void placeTotemPhaseShowsAvailableOfferTilesAndMyResources() {
+    void placeTotemPhaseShowsTilesAndResources() {
         ClientMatchModel m = newMatchModel();
         m.setFood(3);
         m.setPrestige(0);
@@ -187,7 +187,7 @@ class CliEndToEndScreenTest {
     }
 
     @Test
-    void turnActionWhenSomeoneElseIsActingShowsWaitingMessage() {
+    void turnActionShowsWaitingForOtherActor() {
         ClientMatchModel m = newMatchModel();
         m.setInteractionState(InteractionState.TURN_ACTION);
         m.setCurrentActor("ben");   // not me
@@ -209,7 +209,7 @@ class CliEndToEndScreenTest {
     // ── Phase 6: extra turn (Inventor's Pair etc.) ──────────────────────
 
     @Test
-    void extraTurnActionMentionsExtraPickAndSkipOption() {
+    void extraTurnActionExtraPickAndSkip() {
         ClientMatchModel m = newMatchModel();
         m.setInteractionState(InteractionState.EXTRA_TURN_ACTION);
         m.setCurrentActor(ME);
@@ -277,7 +277,7 @@ class CliEndToEndScreenTest {
     }
 
     @Test
-    void leaderboardShowsAllTimeRankingWithMyPositionMarked() {
+    void leaderboardShowsRankingWithMyPosition() {
         ClientMatchModel m = newMatchModel();
         m.setInteractionState(InteractionState.GAME_ENDED);
         m.setLeaderboard(3, List.of(

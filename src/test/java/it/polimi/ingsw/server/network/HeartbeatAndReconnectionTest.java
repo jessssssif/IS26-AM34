@@ -116,7 +116,7 @@ class HeartbeatAndReconnectionTest {
     }
 
     @Test
-    void reconnectFlowReRegistersWithSameNicknameAndRoom() {
+    void reconnectKeepsNicknameAndRoom() {
         ServerConnectionRegistry reg = new ServerConnectionRegistry();
 
         // Initial connect + drop
@@ -266,7 +266,7 @@ class HeartbeatAndReconnectionTest {
     }
 
     @Test
-    void remoteExceptionOnPingFiresTimeoutImmediately() throws InterruptedException {
+    void remoteExceptionOnPingFiresTimeout() throws InterruptedException {
         ConcurrentHashMap<String, RemoteClientCallback> clients = new ConcurrentHashMap<>();
         CountDownLatch timeoutFired = new CountDownLatch(1);
 
@@ -309,7 +309,7 @@ class HeartbeatAndReconnectionTest {
     }
 
     @Test
-    void onClientUnregisterStopsTrackingThatNickname() throws InterruptedException {
+    void onUnregisterStopsTracking() throws InterruptedException {
         ConcurrentHashMap<String, RemoteClientCallback> clients = new ConcurrentHashMap<>();
         AtomicInteger timeouts = new AtomicInteger(0);
 

@@ -51,7 +51,7 @@ class BuildingEffectsTest {
     // ═══════════════════════════════════════════════════════════════════
 
     @Test
-    void huntBoostGrantsOneExtraFoodAndPrestigePerHunter() {
+    void huntBoostExtraFoodAndPPPerHunter() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
@@ -66,7 +66,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void paintingBoostGrantsFoodPerArtistWhenWinningPaintings() {
+    void paintingBoostFoodPerArtistOnWin() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
@@ -81,7 +81,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void paintingBoostStaysSilentWhenLosingPaintings() {
+    void paintingBoostSilentOnLoss() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2)); // 1 = at penalty threshold
         p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingName.PAINTING_BOOST, 0));
@@ -94,7 +94,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void ritualShieldPreventsPrestigeLossForRitualLoser() {
+    void ritualShieldPreventsPPLoss() {
         Player winner = new Player("w", Color.RED);
         Player loser  = new Player("l", Color.BLUE);
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
@@ -108,7 +108,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void ritualBoostDoublesPrestigeOnlyWhenSoleRitualWinner() {
+    void ritualBoostDoublesOnlyForSoleWinner() {
         Player winner = new Player("w", Color.RED);
         Player loser  = new Player("l", Color.BLUE);
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
@@ -122,7 +122,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void shamanDominanceAddsThreeVirtualStarsToRitual() {
+    void shamanDominanceAddsThreeStars() {
         Player boosted = new Player("b", Color.RED);
         Player plain   = new Player("p", Color.BLUE);
         boosted.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1)); // 1 real star
@@ -137,7 +137,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void discountSustentanceReducesUnitCostPerMatchingTarget() {
+    void discountSustentanceReducesUnitCost() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
@@ -155,7 +155,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void discountSustentanceCountsOnlyTargetTypeForDiscount() {
+    void discountSustentanceOnlyForTargetType() {
         // Standalone unit-style check on getSustentanceDiscount(...)
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 0));
@@ -171,7 +171,7 @@ class BuildingEffectsTest {
     // ═══════════════════════════════════════════════════════════════════
 
     @Test
-    void inventorPairGrantsFoodWhenCompletingPairAfterAcquisition() {
+    void inventorPairFoodOnPairCompletion() {
         Player p = new Player("p", Color.RED);
         p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
 
@@ -183,7 +183,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void inventorPairIgnoresInventorsWithDifferentIcons() {
+    void inventorPairIgnoresDifferentIcons() {
         Player p = new Player("p", Color.RED);
         p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
 
@@ -193,7 +193,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void inventorPairIgnoresPairsAlreadyOwnedAtAcquisitionTime() {
+    void inventorPairIgnoresPreOwnedPairs() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
@@ -203,7 +203,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void inventorPairDoesNotPayFoodForThirdSameIconInventor() {
+    void inventorPairFreeForThirdSameIcon() {
         Player p = new Player("p", Color.RED);
         p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
 
@@ -218,7 +218,7 @@ class BuildingEffectsTest {
     // ═══════════════════════════════════════════════════════════════════
 
     @Test
-    void set6CharactersGrantsFoodWhenAllSixTypesCompletedAfterAcquisition() {
+    void set6CharsFoodOnFullSet() {
         Player p = new Player("p", Color.RED);
         p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5));
 
@@ -229,7 +229,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void set6CharactersIgnoresPreExistingSetAtAcquisitionTime() {
+    void set6CharsIgnoresPreExistingSet() {
         Player p = new Player("p", Color.RED);
         addFullSet(p);
 
@@ -238,7 +238,7 @@ class BuildingEffectsTest {
     }
 
     @Test
-    void set6CharactersGrantsFoodTwiceForTwoCompletedSets() {
+    void set6CharsFoodPerCompletedSet() {
         Player p = new Player("p", Color.RED);
         p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5));
 

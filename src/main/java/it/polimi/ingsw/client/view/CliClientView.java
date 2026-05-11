@@ -226,30 +226,55 @@ public class CliClientView implements ClientView {
         // who just typed `leave` would see a spurious "=== GAME ===" banner
         // with food=0, prestige=0, State=WAITING — confusing because they
         // are in the lobby, no longer in any game.
-        if (gameModel.getTurnOrder().isEmpty()
+        if (isLobbyShape(gameModel)) return;
+
+        sb.append('\n');
+        sb.append("=== GAME ===\n");
+        appendSuspendedBannerIfAny(sb, gameModel);
+        appendResourcesAndState(sb, gameModel);
+        appendWaitingFor(sb, gameModel);
+        appendDisconnectedPlayers(sb, gameModel);
+        appendTurnOrder(sb, gameModel);
+        appendOfferTiles(sb, gameModel);
+        appendFinalScores(sb, gameModel);
+        appendLeaderboard(sb, gameModel);
+
+        sb.append("Allowed commands: ").append(String.join(", ", gameCommands(gameModel))).append('\n');
+        sb.append("Global commands: help, quit\n");
+    }
+
+    /** "Lobby shape": every game-side collection empty and state at WAITING. */
+    private static boolean isLobbyShape(ClientMatchModel gameModel) {
+        return gameModel.getTurnOrder().isEmpty()
                 && gameModel.getUpperPickable().isEmpty()
                 && gameModel.getLowerPickable().isEmpty()
                 && gameModel.getAvailableOfferTiles().isEmpty()
                 && gameModel.getFinalScores().isEmpty()
-                && gameModel.getInteractionState() == ClientMatchModel.InteractionState.WAITING) {
-            return;
-        }
-        sb.append('\n');
-        sb.append("=== GAME ===\n");
+                && gameModel.getInteractionState() == ClientMatchModel.InteractionState.WAITING;
+    }
+
+    private static void appendSuspendedBannerIfAny(StringBuilder sb, ClientMatchModel gameModel) {
         if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.SUSPENDED) {
             sb.append("\n*** MATCH SUSPENDED ***\n");
             sb.append("Waiting for players to reconnect...\n");
         }
+    }
+
+    private static void appendResourcesAndState(StringBuilder sb, ClientMatchModel gameModel) {
         sb.append("Resources: food=").append(gameModel.getFood())
                 .append(", prestige=").append(gameModel.getPrestige()).append('\n');
         if (gameModel.getAssignedColor() != null) {
             sb.append("Your color: ").append(gameModel.getAssignedColor()).append('\n');
         }
         sb.append("State: ").append(gameModel.getInteractionState().name()).append('\n');
+    }
 
-        // When I'm in WAITING and the server has told us whose turn it is,
-        // surface the active player's nickname so the screen doesn't just
-        // say "WAITING" with no context.
+    /**
+     * When I'm in WAITING and the server has told us whose turn it is,
+     * surface the active player's nickname so the screen doesn't just
+     * say "WAITING" with no context.
+     */
+    private static void appendWaitingFor(StringBuilder sb, ClientMatchModel gameModel) {
         String currentActor = gameModel.getCurrentActor();
         String myNickname = gameModel.getNickname();
         if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.WAITING
@@ -257,80 +282,87 @@ public class CliClientView implements ClientView {
                 && !currentActor.equals(myNickname)) {
             sb.append("Waiting for: ").append(currentActor).append("'s turn\n");
         }
+    }
 
+    private static void appendDisconnectedPlayers(StringBuilder sb, ClientMatchModel gameModel) {
         Set<String> disconnected = gameModel.getDisconnectedPlayers();
         if (!disconnected.isEmpty()) {
             sb.append("Disconnected: ").append(String.join(", ", disconnected)).append('\n');
         }
+    }
 
-        // Turn order: always visible (cheap and the player wants to see
-        // whose turn it is at all times).
-        if (!gameModel.getTurnOrder().isEmpty()) {
-            sb.append("Turn order:\n");
-            int playerCount = gameModel.getTurnOrder().size();
-            for (TurnOrderEntryView entry : gameModel.getTurnOrder()) {
-                String marker = entry.nickname().equals(myNickname) ? " ← you" : "";
-                sb.append(String.format("  %d. %-20s [%s]  food=%d | slot effect: %s%s%n",
-                        entry.position(), entry.nickname(), entry.color(),
-                        entry.food(),
-                        formatTurnOrderSlotEffect(playerCount, entry.position()),
-                        marker));
-            }
+    /** Always visible — cheap and the player wants to see whose turn it is at all times. */
+    private void appendTurnOrder(StringBuilder sb, ClientMatchModel gameModel) {
+        if (gameModel.getTurnOrder().isEmpty()) return;
+        sb.append("Turn order:\n");
+        String myNickname = gameModel.getNickname();
+        int playerCount = gameModel.getTurnOrder().size();
+        for (TurnOrderEntryView entry : gameModel.getTurnOrder()) {
+            String marker = entry.nickname().equals(myNickname) ? " ← you" : "";
+            sb.append(String.format("  %d. %-20s [%s]  food=%d | slot effect: %s%s%n",
+                    entry.position(), entry.nickname(), entry.color(),
+                    entry.food(),
+                    formatTurnOrderSlotEffect(playerCount, entry.position()),
+                    marker));
         }
+    }
 
-        // Offer track tiles: always visible when present (small footprint
-        // and the player needs them to plan placements).
-        if (!gameModel.getAvailableOfferTiles().isEmpty()) {
-            sb.append("Offer track tiles:\n");
-            boolean forPlacement =
-                    gameModel.getInteractionState() == ClientMatchModel.InteractionState.PLACE_TOTEM;
-            for (OfferTileView t : gameModel.getAvailableOfferTiles().stream()
-                    .sorted(Comparator.comparingInt(OfferTileView::letterOrder))
-                    .toList()) {
-                String label = t.letterLabel() == null ? String.valueOf(t.letterOrder()) : t.letterLabel();
-                String status = t.free()
-                        ? "free"
-                        : "occupied by " + (t.occupiedByColor() == null ? "?" : t.occupiedByColor());
-                sb.append(String.format("  [%d] %s — %s | action: %s%n",
-                        t.letterOrder(), label, status, formatOfferTileAction(t)));
-            }
-            if (forPlacement) {
-                sb.append("Type \"place <letterOrder>\" with a free tile's number "
-                        + "(or \"show tiles\" to refresh this list).\n");
-            }
+    /**
+     * Offer track tiles, always visible when present (small footprint and
+     * the player needs them to plan placements). Sorted by letter order.
+     */
+    private void appendOfferTiles(StringBuilder sb, ClientMatchModel gameModel) {
+        if (gameModel.getAvailableOfferTiles().isEmpty()) return;
+        sb.append("Offer track tiles:\n");
+        boolean forPlacement =
+                gameModel.getInteractionState() == ClientMatchModel.InteractionState.PLACE_TOTEM;
+        for (OfferTileView t : gameModel.getAvailableOfferTiles().stream()
+                .sorted(Comparator.comparingInt(OfferTileView::letterOrder))
+                .toList()) {
+            String label = t.letterLabel() == null ? String.valueOf(t.letterOrder()) : t.letterLabel();
+            String status = t.free()
+                    ? "free"
+                    : "occupied by " + (t.occupiedByColor() == null ? "?" : t.occupiedByColor());
+            sb.append(String.format("  [%d] %s — %s | action: %s%n",
+                    t.letterOrder(), label, status, formatOfferTileAction(t)));
         }
+        if (forPlacement) {
+            sb.append("Type \"place <letterOrder>\" with a free tile's number "
+                    + "(or \"show tiles\" to refresh this list).\n");
+        }
+    }
 
-        // End-of-game blocks (one-shot, included as soon as they arrive).
-        if (!gameModel.getFinalScores().isEmpty()) {
-            sb.append("Final scores:\n");
-            for (var s : gameModel.getFinalScores()) {
-                sb.append(String.format("  %-20s %5d PP  %3d food%n",
-                        s.nickname(), s.prestige(), s.food()));
-            }
+    /** End-of-game block. One-shot — included as soon as scores arrive. */
+    private static void appendFinalScores(StringBuilder sb, ClientMatchModel gameModel) {
+        if (gameModel.getFinalScores().isEmpty()) return;
+        sb.append("Final scores:\n");
+        for (var s : gameModel.getFinalScores()) {
+            sb.append(String.format("  %-20s %5d PP  %3d food%n",
+                    s.nickname(), s.prestige(), s.food()));
         }
-        if (!gameModel.getLeaderboard().isEmpty()) {
-            int myPos = gameModel.getMyLeaderboardPosition();
-            int total = gameModel.getLeaderboard().size();
-            int playerCount = gameModel.getLeaderboardPlayerCount();
-            if (myPos > 0) {
-                sb.append("Your position: #").append(myPos)
-                        .append(" of ").append(total)
-                        .append(" in ").append(playerCount)
-                        .append("-player games.\n");
-            }
-            sb.append("All-time leaderboard (")
-                    .append(playerCount)
-                    .append("-player games):\n");
-            sb.append(String.format("  %-4s %-20s %5s  %4s  %s%n",
-                    "Rank", "Nickname", "PP", "Food", "Date"));
-            for (LeaderboardEntryView e : gameModel.getLeaderboard()) {
-                sb.append(String.format("  #%-3d %-20s %5d  %4d  %s%n",
-                        e.rank(), e.nickname(), e.prestige(), e.food(), e.gameDate()));
-            }
-        }
+    }
 
-        sb.append("Allowed commands: ").append(String.join(", ", gameCommands(gameModel))).append('\n');
-        sb.append("Global commands: help, quit\n");
+    /** All-time leaderboard for this player count, with the local player's position highlighted. */
+    private static void appendLeaderboard(StringBuilder sb, ClientMatchModel gameModel) {
+        if (gameModel.getLeaderboard().isEmpty()) return;
+        int myPos = gameModel.getMyLeaderboardPosition();
+        int total = gameModel.getLeaderboard().size();
+        int playerCount = gameModel.getLeaderboardPlayerCount();
+        if (myPos > 0) {
+            sb.append("Your position: #").append(myPos)
+                    .append(" of ").append(total)
+                    .append(" in ").append(playerCount)
+                    .append("-player games.\n");
+        }
+        sb.append("All-time leaderboard (")
+                .append(playerCount)
+                .append("-player games):\n");
+        sb.append(String.format("  %-4s %-20s %5s  %4s  %s%n",
+                "Rank", "Nickname", "PP", "Food", "Date"));
+        for (LeaderboardEntryView e : gameModel.getLeaderboard()) {
+            sb.append(String.format("  #%-3d %-20s %5d  %4d  %s%n",
+                    e.rank(), e.nickname(), e.prestige(), e.food(), e.gameDate()));
+        }
     }
 
     /**

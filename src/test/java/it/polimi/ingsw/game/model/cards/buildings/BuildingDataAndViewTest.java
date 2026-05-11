@@ -57,7 +57,7 @@ class BuildingDataAndViewTest {
     // ═══════════════════════════════════════════════════════════════════
 
     @Test
-    void fourArgConstructorDefaultsBasePrestigeToZero() {
+    void fourArgCtorDefaultsBasePPToZero() {
         TotemBonus b = new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 2);
         assertEquals(0, b.getBasePrestige());
         assertEquals(0, b.calculateEndGamePrestige(new Player("p", Color.RED)));
@@ -71,7 +71,7 @@ class BuildingDataAndViewTest {
     }
 
     @Test
-    void endingCharactersSumsBasePrestigeAndPerCharacterPP() {
+    void endingCharsSumsBasePPAndPerCharPP() {
         // Mirrors rulebook example (page 7): 8 PP printed + 3 PP per Hunter × 5 = 23
         Player p = new Player("p", Color.RED);
         for (int i = 0; i < 5; i++) {
@@ -94,7 +94,7 @@ class BuildingDataAndViewTest {
     }
 
     @Test
-    void ending6CharacterSumsBasePrestigeAndCompletedSets() {
+    void ending6CharSumsBasePPAndSets() {
         Player p = new Player("p", Color.RED);
         // One complete set of 6 → 6 PP from effect, plus basePrestige=2
         for (CharacterType t : CharacterType.values()) {
@@ -163,7 +163,7 @@ class BuildingDataAndViewTest {
     }
 
     @Test
-    void setEndingPointsUsesConfigBonusInLegacyConstructor() {
+    void setEndingPointsConfigBonusInLegacyCtor() {
         SetEndingPoints sep = new SetEndingPoints(
                 Era.III, CardType.BUILDING, BuildingName.SET_ENDING_POINTS, 6);
         assertEquals(ConfigLoader.getInt("flat.prestige.bonus", 25),
@@ -185,7 +185,7 @@ class BuildingDataAndViewTest {
     }
 
     @Test
-    void discountSustentanceReturnsZeroOnEmptyCardList() {
+    void discountSustentanceZeroOnEmpty() {
         DiscountSustentance ds = new DiscountSustentance(
                 Era.I, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 2,
                 CharacterCard::isArtist);
@@ -194,7 +194,7 @@ class BuildingDataAndViewTest {
     }
 
     @Test
-    void huntBoostExposesConfiguredFoodAndPrestigeBonus() {
+    void huntBoostExposesConfiguredBonuses() {
         HuntBoost hb = new HuntBoost(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 4);
         assertEquals(ConfigLoader.getInt("hunt.food.bonus", 1), hb.getHuntFoodBonus());
         assertEquals(ConfigLoader.getInt("hunt.prestige.bonus", 1), hb.getHuntPrestigeBonus());
@@ -235,7 +235,7 @@ class BuildingDataAndViewTest {
     // ═══════════════════════════════════════════════════════════════════
 
     @Test
-    void totemBonusExtrasContainCostButHideZeroBasePrestige() {
+    void totemBonusExtrasShowCostHideZeroPP() {
         BuildingCard b = new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 2);
         CardView view = CardViewBuilder.fromCard(b);
         Map<String, String> extras = view.extras();
@@ -272,7 +272,7 @@ class BuildingDataAndViewTest {
     }
 
     @Test
-    void endingCharactersExtrasContainPerCharacterPPAndTargetType() {
+    void endingCharsExtrasShowPPAndTarget() {
         BuildingCard b = new EndingCharacters(Era.III, CardType.BUILDING,
                 BuildingName.ENDING_CHARACTERS, 4,
                 3, CharacterCard::isHunter, "HUNTER", 8);
@@ -294,7 +294,7 @@ class BuildingDataAndViewTest {
     }
 
     @Test
-    void discountSustentanceWithoutLabelOmitsTargetTypeExtra() {
+    void discountSustentanceNoLabelOmitsTarget() {
         // Legacy 5-arg constructor — tests that don't carry targetType.
         BuildingCard b = new DiscountSustentance(Era.I, CardType.BUILDING,
                 BuildingName.DISCOUNT_SUSTENTANCE, 2,
@@ -312,7 +312,7 @@ class BuildingDataAndViewTest {
     }
 
     @Test
-    void buildingCardViewHasNullTopLevelFoodAndPrestige() {
+    void buildingCardViewNullFoodAndPP() {
         // Per BuildingCard javadoc: top-level food/prestige are intentionally null
         BuildingCard b = new Set6Characters(Era.I, CardType.BUILDING,
                 BuildingName.SET6CHARACTER, 3, 5, 2);

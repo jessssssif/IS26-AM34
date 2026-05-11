@@ -60,7 +60,7 @@ class BuildingEndGameScoringTest {
     }
 
     @Test
-    void setEndingPointsContributes25EvenViaPlayerScoring() {
+    void setEndingPointsContributes25() {
         Player p = new Player("p", Color.RED);
         p.addBuildingCard(new SetEndingPoints(Era.I, CardType.BUILDING,
                 BuildingName.SET_ENDING_POINTS, 0));
@@ -69,7 +69,7 @@ class BuildingEndGameScoringTest {
     }
 
     @Test
-    void endingCharactersScoresPPPerMatchingCharacter() {
+    void endingCharsPpPerMatchingChar() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 0));
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 0));
@@ -81,7 +81,7 @@ class BuildingEndGameScoringTest {
     }
 
     @Test
-    void endingCharactersScoresZeroWhenNoMatchingCharacter() {
+    void endingCharsZeroWhenNoMatch() {
         Player p = new Player("p", Color.RED);
         EndingCharacters b = new EndingCharacters(Era.I, CardType.BUILDING,
                 BuildingName.ENDING_CHARACTERS, 0,
@@ -90,7 +90,7 @@ class BuildingEndGameScoringTest {
     }
 
     @Test
-    void endingCharactersContributesViaPlayerScoring() {
+    void endingCharsContributesViaScoring() {
         Player p = new Player("p", Color.RED);
         for (int i = 0; i < 3; i++) {
             p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
@@ -120,7 +120,7 @@ class BuildingEndGameScoringTest {
     }
 
     @Test
-    void endingBoostDoublesConstructorPPViaPlayerScoring() {
+    void endingBoostDoublesConstructorPP() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 4));
         p.addBuildingCard(new EndingBoost(Era.I, CardType.BUILDING, BuildingName.ENDING_BOOST, 0));
@@ -143,7 +143,7 @@ class BuildingEndGameScoringTest {
     }
 
     @Test
-    void ritualBoostDoublesPrestigeOnlyForSoleWinner() {
+    void ritualBoostDoublesOnlyForSoleWinner() {
         RitualBoost b = new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0);
         assertEquals(6, b.applyRitualBoost(3, true));
         assertEquals(3, b.applyRitualBoost(3, false));
@@ -155,7 +155,7 @@ class BuildingEndGameScoringTest {
     // ═══════════════════════════════════════════════════════════════════
 
     @Test
-    void ending6CharacterCountsAllTribeSetsIncludingPreAcquisition() {
+    void ending6CharCountsAllSetsWithPreOwned() {
         Player player = new Player("alice", Color.RED);
         addFullCharacterSet(player); // 6 chars: 1 of each type
 
@@ -212,7 +212,7 @@ class BuildingEndGameScoringTest {
      * per scoring building (3 in this scenario).
      */
     @Test
-    void multiBuildingFlowComputesTotalAndFiresListenerOncePerBuilding() {
+    void multiBuildingTotalAndOncePerBuilding() {
         Player player = new Player("eve", Color.YELLOW);
         CountingListener listener = new CountingListener();
         player.addListener(listener);

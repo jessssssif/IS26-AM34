@@ -74,7 +74,7 @@ class GuiSceneControllerTest {
     // ── Connection scene ────────────────────────────────────────────────
 
     @Test
-    void connectionFxmlLoadsAndExposesAllInputFields() throws Exception {
+    void connectionFxmlExposesInputFields() throws Exception {
         Loaded<ConnectionSceneController> r = loadOnFxThread("/fxml/connection.fxml");
         assertNotNull(r.root, "connection.fxml root must not be null");
         assertNotNull(r.controller, "Controller missing");
@@ -104,7 +104,7 @@ class GuiSceneControllerTest {
     }
 
     @Test
-    void lobbySetDependenciesSubscribesToModelChanges() throws Exception {
+    void lobbySetDepsSubscribesToChanges() throws Exception {
         Loaded<LobbySceneController> r = loadOnFxThread("/fxml/lobby.fxml");
         ClientLobbyModel model = new ClientLobbyModel("alice");
         FakeLobbyController lobbyCtrl = new FakeLobbyController();
@@ -124,7 +124,7 @@ class GuiSceneControllerTest {
     // ── Room scene ──────────────────────────────────────────────────────
 
     @Test
-    void roomFxmlLoadsAndExposesPlayerListAndButtons() throws Exception {
+    void roomFxmlLoadsListAndButtons() throws Exception {
         Loaded<RoomSceneController> r = loadOnFxThread("/fxml/room.fxml");
         assertNotNull(r.controller);
         assertInjected(r.controller, "roomTitle", "playerList", "readyButton", "startButton");
@@ -133,14 +133,14 @@ class GuiSceneControllerTest {
     // ── Color choice scene ──────────────────────────────────────────────
 
     @Test
-    void colorChoiceFxmlLoadsAndAllColorHandlersAreReachable() throws Exception {
+    void colorChoiceFxmlLoadsAllHandlers() throws Exception {
         Loaded<ColorChoiceController> r = loadOnFxThread("/fxml/color_choice.fxml");
         assertNotNull(r.controller);
         assertInjected(r.controller, "colorBox", "statusLabel");
     }
 
     @Test
-    void colorChoiceDelegatesToInjectedMatchController() throws Exception {
+    void colorChoiceDelegatesToController() throws Exception {
         Loaded<ColorChoiceController> r = loadOnFxThread("/fxml/color_choice.fxml");
         FakeMatchController fakeMc = new FakeMatchController();
         r.controller.setMatchController(fakeMc);
@@ -168,7 +168,7 @@ class GuiSceneControllerTest {
     }
 
     @Test
-    void gameControllerSubscribesAndRefreshesOnModelChange() throws Exception {
+    void gameControllerRefreshesOnModelChange() throws Exception {
         Loaded<GameSceneController> r = loadOnFxThread("/fxml/game.fxml");
         ClientMatchModel model = new ClientMatchModel("alice");
         model.setFood(7);

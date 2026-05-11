@@ -344,7 +344,7 @@ class DashboardDeckTest {
      */
 
     @Test
-    void removeCardFromUpperRowDecreasesUpperRowSize() {
+    void removeFromUpperDecreasesSize() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
@@ -369,7 +369,7 @@ class DashboardDeckTest {
      */
 
     @Test
-    void removeCardFromLowerRowDecreasesLowerRowSize() {
+    void removeFromLowerDecreasesSize() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
@@ -429,7 +429,7 @@ class DashboardDeckTest {
      */
 
     @Test
-    void offerOrderExcludesPlayersWithNoTotemOnTrack() {
+    void offerOrderExcludesNoTotem() {
         OfferCard tileB = new OfferCard(null, 0, 1, 1, 0);
         OfferTrace trace = new OfferTrace(List.of(tileB));
         Dashboard d = new Dashboard(
@@ -486,7 +486,7 @@ class DashboardDeckTest {
 
 
     @Test
-    void discardLowerRowRemovesAllCharactersAndEvents() {
+    void discardLowerRowRemovesCharsAndEvents() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
@@ -504,7 +504,7 @@ class DashboardDeckTest {
      */
 
     @Test
-    void discardLowerRowDoesNotAffectLowerBuildingRow() {
+    void discardLowerRowKeepsBuildings() {
         // Buildings in lowerBuildingCard must survive discardLowerRow
         BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 3);
         Dashboard d = new Dashboard(

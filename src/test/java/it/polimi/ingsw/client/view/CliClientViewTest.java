@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CliClientViewTest {
 
     @Test
-    void lobbyShowsOnlyLobbyCreationCommandsWhenNotInRoom() {
+    void lobbyCreationCommandsOnlyWhenOutOfRoom() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         CliClientView view = new CliClientView(
                 new ByteArrayInputStream(new byte[0]),
@@ -180,7 +180,7 @@ class CliClientViewTest {
     }
 
     @Test
-    void gameShowsCorrectTurnOrderSlotEffectsForTwoPlayers() {
+    void gameTurnOrderSlotEffectsTwoPlayers() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         CliClientView view = new CliClientView(
                 new ByteArrayInputStream(new byte[0]),

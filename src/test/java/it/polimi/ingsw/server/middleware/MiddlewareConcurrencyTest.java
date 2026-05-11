@@ -65,7 +65,7 @@ class MiddlewareConcurrencyTest {
     }
 
     @Test
-    void differentNicknamesInSameRoomAreStillSerialised() throws InterruptedException {
+    void differentNicknamesStillSerialised() throws InterruptedException {
         ProbeGameStateController probe = newProbe(List.of("alice", "bob"));
         ServerRoomDirectory dir = directoryWith(List.of("alice", "bob"), probe);
         ServerControllerRouter router = new ServerControllerRouter(dir);
@@ -107,7 +107,7 @@ class MiddlewareConcurrencyTest {
     }
 
     @Test
-    void routingForUnknownPlayerThrowsIllegalStateException() {
+    void routingUnknownPlayerThrowsISE() {
         ServerRoomDirectory empty = new ServerRoomDirectory();
         ServerControllerRouter router = new ServerControllerRouter(empty);
 
@@ -133,7 +133,7 @@ class MiddlewareConcurrencyTest {
     }
 
     @Test
-    void serverExecutorRejectsNonPositiveWorkerCount() {
+    void serverExecutorRejectsZeroWorkers() {
         assertThrows(IllegalArgumentException.class, () -> new ServerExecutor(0));
         assertThrows(IllegalArgumentException.class, () -> new ServerExecutor(-1));
     }

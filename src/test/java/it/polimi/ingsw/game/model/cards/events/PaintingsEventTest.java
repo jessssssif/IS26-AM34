@@ -54,7 +54,7 @@ class PaintingsEventTest {
     }
 
     @Test
-    void paintingBoostDoesNotApplyWhenLosingPrestige() {
+    void paintingBoostSkipsWhenLosingPP() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingName.PAINTING_BOOST, 0));

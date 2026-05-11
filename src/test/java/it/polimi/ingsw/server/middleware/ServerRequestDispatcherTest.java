@@ -129,7 +129,7 @@ class ServerRequestDispatcherTest {
     }
 
     @Test
-    void joinRoomBindsConnectionOnlyWhenJoinSucceeds() {
+    void joinRoomBindsOnlyOnSuccess() {
         RoomId roomId = new RoomId("room-42");
         when(lobbyService.joinRoom(any())).thenReturn(false).thenReturn(true);
 
@@ -145,7 +145,7 @@ class ServerRequestDispatcherTest {
     }
 
     @Test
-    void leaveRoomUnbindsConnectionOnlyWhenLeaveSucceeds() {
+    void leaveRoomUnbindsOnlyOnSuccess() {
         RoomId roomId = new RoomId("room-7");
         registry.bindRoom(aliceConn, roomId);
         when(lobbyService.leaveRoom("Alice", roomId)).thenReturn(false).thenReturn(true);

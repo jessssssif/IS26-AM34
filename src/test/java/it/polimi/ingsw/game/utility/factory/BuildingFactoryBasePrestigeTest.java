@@ -32,7 +32,7 @@ class BuildingFactoryBasePrestigeTest {
     }
 
     @Test
-    void buildingWithoutBasePrestigeJsonDefaultsToZero() {
+    void buildingWithoutBasePPDefaultsToZero() {
         JsonNode node = parse("{ \"name\": \"TOTEM_BONUS\", \"era\": \"I\", \"cost\": 2 }");
         BuildingCard b = BuildingFactory.create(BuildingName.TOTEM_BONUS, Era.I, node);
         assertEquals(0, b.getBasePrestige());
@@ -47,7 +47,7 @@ class BuildingFactoryBasePrestigeTest {
     }
 
     @Test
-    void endingCharactersJsonProducesExpectedBasePrestige() {
+    void endingCharsJsonHasExpectedBasePP() {
         // Mirrors the actual entry in buildings.json (rule example: basePrestige=8, ppPerCharacter=3)
         JsonNode node = parse(
             "{ \"name\": \"ENDING_CHARACTERS\", \"era\": \"III\", \"cost\": 4, " +

@@ -167,7 +167,7 @@ class RoundControllerTest {
     }
 
     @Test
-    void turnEndRejectedEvenWhenBuildingAlsoPresentInRow() {
+    void turnEndRejectedEvenWithBuildingInRow() {
         // Building in lower row alongside character: character is still mandatory
         BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
         dashboard.placeOnLowerRow(building);

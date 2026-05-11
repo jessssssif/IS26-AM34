@@ -45,7 +45,7 @@ class FullGameCliWalkthroughTest {
     private static final Color[] COLORS = {Color.RED, Color.BLUE, Color.BLACK, Color.YELLOW, Color.WHITE};
 
     @Test
-    void twoPlayerGameRunsTenRoundsWithCoherentCliScreenEachRound() {
+    void twoPlayerTenRoundsScreenCoherence() {
         // ── Build a 2-player game ──────────────────────────────────────
         int playerCount = 2;
         PreparationController prep = new PreparationController(playerCount);

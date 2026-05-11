@@ -89,7 +89,7 @@ class EraTransitionTest {
      * Ensures that no era transition occurs if no new Era card is present in the upper row.
      */
     @Test
-    void eraIToIIDoesNotTriggerWhenNoNewEraCardAppears() {
+    void eraIToIINoTriggerIfNoNewEraCard() {
         BuildingCard eraIBuilding = building(Era.I);
 
         Dashboard d = dashboardWithBuildings(

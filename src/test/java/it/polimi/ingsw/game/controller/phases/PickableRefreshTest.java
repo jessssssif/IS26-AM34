@@ -77,7 +77,7 @@ class PickableRefreshTest {
     }
 
     @Test
-    void lowerCharacterPickableOnlyWhenLowerPicksRemain() {
+    void lowerCharPickableIfPicksRemain() {
         Card hunter = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         Dashboard d = dashboardWith(List.of(), List.of(hunter));
         Player p = new Player("p", Color.RED);
@@ -92,7 +92,7 @@ class PickableRefreshTest {
     // ── Buildings ─────────────────────────────────────────────────────────────
 
     @Test
-    void affordableBuildingIsPickableWhenPicksRemain() {
+    void affordableBuildingPickableIfPicks() {
         BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
         Dashboard d = dashboardWith(List.of(b), List.of());
         Player p = new Player("p", Color.RED);
@@ -116,7 +116,7 @@ class PickableRefreshTest {
     }
 
     @Test
-    void buildingBecomesUnaffordableAfterFoodSpentOnOther() {
+    void buildingUnaffordableAfterFoodSpent() {
         BuildingCard cheap     = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
         BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 4);
         Dashboard d = dashboardWith(List.of(expensive), List.of());

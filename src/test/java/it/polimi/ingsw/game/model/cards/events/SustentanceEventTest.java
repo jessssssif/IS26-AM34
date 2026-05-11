@@ -151,7 +151,7 @@ class SustentanceEventTest {
     }
 
     @Test
-    void pickerDiscountCannotReduceFoodNeededBelowZero() {
+    void pickerDiscountNeverNegativeFood() {
         Player p = new Player("p", Color.RED);
         // 1 char + 2 pickers: max(0, 1 - 6) = 0 food needed
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));

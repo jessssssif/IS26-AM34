@@ -31,7 +31,7 @@ import static org.mockito.Mockito.mock;
  * - {@link Dashboard#resolveFinalRoundEvents(List)}
  *
  * Test Methods :
- * {@link #sameTypeEventsResolveByEraAndSustentanceAlwaysLast()}:
+ * {@link #sameTypeOrderByEraSustentanceLast()}:
  * {@link #sustentanceStaysLastInFinalRound()}:
  *
  */
@@ -48,7 +48,7 @@ class EventOrderingTest {
 
 
     @Test
-    void sameTypeEventsResolveByEraAndSustentanceAlwaysLast() {
+    void sameTypeOrderByEraSustentanceLast() {
         TrackingEvent huntII = new TrackingEvent(Era.II, EventCardType.HUNT, 2);
         TrackingEvent huntI  = new TrackingEvent(Era.I,  EventCardType.HUNT, 1);
         TrackingSustenance sustI = new TrackingSustenance(Era.I, 3);

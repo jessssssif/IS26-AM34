@@ -47,7 +47,7 @@ class PlayerResourceTest {
     // ── Hunter meal bonus ─────────────────────────────────────────────────────
 
     @Test
-    void hunterWithMealIconGrantsFoodPerHunterInTribe() {
+    void hunterWithMealFoodPerHunter() {
         Player p = new Player("p", Color.BLUE);
         // addCharacterCard doesn't call activateOnPickEffect — that's PlayerController's job.
         Hunter h1 = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
@@ -85,7 +85,7 @@ class PlayerResourceTest {
     // ── Character type counting via polymorphic predicates ───────────────────
 
     @Test
-    void characterTypeCountingViaPolymorphicPredicates() {
+    void characterTypeCountViaPolyPredicate() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
