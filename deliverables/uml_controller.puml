@@ -1,0 +1,140 @@
+@startuml controller
+title MESOS — Controller class diagram
+
+skinparam classAttributeIconSize 0
+skinparam classFontSize 12
+skinparam packageStyle rectangle
+
+' ============================================================
+' game.controller — server-side game flow
+' ============================================================
+package "game.controller" {
+
+  class GameStateController {
+    - players : List<Player>
+    - dashboard : Dashboard
+    - roundController : RoundController
+    - eventStartController : EventStartController
+    - changeDashboardController : ChangeDashboardController
+    - endGameController : EndGameController
+    + start() : void
+    + handleColorChoice(...) : void
+    + handleCardPick(...) : void
+    + handleTotemPlacement(...) : void
+    + handleTurnEnd(...) : void
+  }
+
+  package "phases" {
+    class PreparationController {
+      + run() : void
+    }
+    class GameStartController {
+      + run() : void
+    }
+    class RoundController {
+      + handleCardPick(Player, Card) : void
+      + handleTurnEnd(Player) : void
+      + handleTotemPlacement(...) : void
+    }
+    class PlayerController {
+      + pickCard(Player, Card) : Result
+    }
+    class EventStartController {
+      + resolveEvents() : void
+    }
+    class ChangeDashboardController {
+      + transitionEra() : void
+    }
+    class EndGameController {
+      + handle(...) : Map<Player, Integer>
+    }
+    interface PhaseCallback {
+      + onPhaseComplete() : void
+    }
+  }
+
+  package "listener" {
+    interface DashBoardListener
+    interface EventHandler
+    interface PlayerListener
+    class EventHandlerImpl implements EventHandler
+  }
+
+  GameStateController *-- RoundController
+  GameStateController *-- EventStartController
+  GameStateController *-- ChangeDashboardController
+  GameStateController *-- EndGameController
+  GameStateController *-- PreparationController
+  GameStateController *-- GameStartController
+  RoundController *-- PlayerController
+  RoundController ..|> PhaseCallback
+  GameStateController ..> DashBoardListener : notifies
+  GameStateController ..> EventHandler : delegates
+  EventStartController ..> EventCard : resolves
+  RoundController ..> Player : mutates
+  ChangeDashboardController ..> Dashboard : mutates
+}
+
+' ============================================================
+' client.lobby — client-side lobby controller
+' ============================================================
+package "client.lobby" {
+  interface ClientLobbyController {
+    + refreshOpenRooms() : void
+    + createRoom(int playerCount) : void
+    + joinRoom(RoomId) : void
+    + leaveRoom(RoomId) : void
+    + setReady(RoomId, boolean) : void
+    + startRoom(RoomId) : void
+    + reconnect(RoomId) : void
+  }
+  class DefaultClientLobbyController implements ClientLobbyController
+  class ClientLobbyModel
+  class ClientLobbyEventApplier
+  DefaultClientLobbyController ..> ServerProxy : sends requests
+  ClientLobbyEventApplier ..> ClientLobbyModel : mutates
+}
+
+' ============================================================
+' client.match — client-side match controller
+' ============================================================
+package "client.match" {
+  interface ClientMatchController {
+    + chooseColor(Color) : void
+    + placeTotem(int letterOrder) : void
+    + pickCardByPosition(boolean upper, int pos) : void
+    + endTurn() : void
+  }
+  class DefaultClientMatchController implements ClientMatchController
+  class ClientMatchModel
+  class ClientMatchEventApplier
+  DefaultClientMatchController ..> ServerProxy : sends requests
+  ClientMatchEventApplier ..> ClientMatchModel : mutates
+}
+
+' ============================================================
+' Server-side lobby + match coordinators
+' ============================================================
+package "server.lobby" {
+  class LobbyServiceImpl
+}
+
+package "server.match" {
+  class MatchEventBroadcaster
+  class MatchRouter
+  class ServerControllerApiImpl
+}
+
+LobbyServiceImpl ..> GameStateController : creates/starts
+ServerControllerApiImpl ..> GameStateController : forwards commands
+MatchEventBroadcaster ..> VirtualView : pushes events
+GameStateController ..> MatchEventBroadcaster : fires
+
+' External references for context (faded)
+class ServerProxy <<interface>>
+class VirtualView <<interface>>
+class Dashboard
+class Player
+class EventCard
+
+@enduml

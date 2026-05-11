@@ -1,0 +1,93 @@
+@startuml sequence_fase5_fine_partita
+title Fase 5 · Fine partita · scoring finale + leaderboard
+
+skinparam sequenceMessageAlign center
+skinparam sequenceBoxBorderColor #555
+skinparam sequenceParticipantFontStyle bold
+skinparam sequenceLifeLineBorderColor #888
+
+box "Client" #DBEAFF
+  participant "WinnerScene\nController" as Scene <<view>>
+  participant "ClientMatch\nModel" as Model <<model>>
+end box
+
+box "Middleware" #FFF4D6
+  participant "ServerRequest\nDispatcher" as Disp <<server-side>>
+end box
+
+box "Server" #D4F1D4
+  participant "ChangeDashboard\nController" as CDC <<controller>>
+  participant "EndGame\nController" as EGC <<controller>>
+  participant "GameResult\nRepository" as DB <<service>>
+end box
+
+note over CDC #FFFACD
+  Trigger: deck vuoto in fase 4
+  → ultimo round già giocato.
+end note
+
+[-> CDC : onFinalRoundCompleted()
+activate CDC #58A55F
+CDC -[#e65100]> EGC : handle()
+deactivate CDC
+
+activate EGC #58A55F
+
+== Calcolo punteggi finali ==
+
+loop per ogni player
+    EGC -[#e65100]> EGC : computeScore(player)\n= prestige base\n+ Σ building.endGamePrestige\n+ bonus food residuo
+end
+
+EGC -[#7b1fa2]>> Disp : GAME_ENDED + scores [broadcast]
+note right of EGC #FFFACD
+  Scores ordinati per
+  prestige DESC, tie-break
+  per food residuo.
+end note
+
+== Persistenza leaderboard (se DB abilitato) ==
+
+EGC -[#e65100]> DB : save(GameResult)
+activate DB #58A55F
+note left of DB #FFFACD
+  Se db.enabled=true.
+  Altrimenti NoOpRepo
+  (silent fallback).
+end note
+DB --> EGC : ok / failure
+deactivate DB
+
+EGC -[#e65100]> DB : queryLeaderboard(playerCount)
+activate DB #58A55F
+DB --> EGC : List<LeaderboardEntry>
+deactivate DB
+
+EGC -[#7b1fa2]>> Disp : LEADERBOARD_RESULT [directed]
+deactivate EGC
+
+activate Disp #58A55F
+Disp -[#7b1fa2]>> Model : <<wire>> GAME_ENDED +\nLEADERBOARD_RESULT
+deactivate Disp
+
+== Transizione di scena ==
+
+activate Model #4A90E2
+Model -[#7b1fa2]>> Scene : onChanged() [Observer]
+deactivate Model
+activate Scene #4A90E2
+note over Scene #FFFACD
+  GuiClientView.renderGame con
+  state == GAME_ENDED
+  → JavaFXApp.showWinnerScene()
+end note
+deactivate Scene
+
+legend bottom
+  |<#4A90E2>**barra blu**| thread client attivo |
+  |<#58A55F>**barra verde**| thread server attivo |
+  |<#e65100>**arancione**| invocazione server / DB |
+  |<#7b1fa2>**viola**| evento / Observer |
+endlegend
+
+@enduml

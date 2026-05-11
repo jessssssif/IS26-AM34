@@ -419,7 +419,7 @@ statement.
 
 1. Add a new constant to `shared.protocol.Action` declaring its scope,
    `requiresRoomId`, and required payload keys.
-2. Add a method to `shared.middleware.ServerProxy` (signature with the
+2. Add a method to `shared.protocol.ServerProxy` (signature with the
    typed parameters the upper layers will pass).
 3. Implement that method in `client.middleware.AbstractServerProxy`
    using `Action.MY_VERB.wire()` and the right `submit*` hook.

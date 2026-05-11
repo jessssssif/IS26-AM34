@@ -1,0 +1,83 @@
+@startuml sequence_fase0_connessione
+title Fase 0 · Connessione + Lobby (pre-game)
+
+skinparam sequenceMessageAlign center
+skinparam sequenceBoxBorderColor #555
+skinparam sequenceParticipantFontStyle bold
+skinparam sequenceLifeLineBorderColor #888
+
+box "Client" #DBEAFF
+  participant "ConnectionScene\nController" as Scene <<view>>
+  participant "gui-connect\n-worker" as Worker <<thread>>
+  participant "ClientLobby\nModel" as Model <<model>>
+end box
+
+box "Middleware" #FFF4D6
+  participant "ServerProxy" as Proxy <<client-side>>
+  participant "ServerRequest\nDispatcher" as Disp <<server-side>>
+end box
+
+box "Server" #D4F1D4
+  participant "LobbyService\nImpl" as Lobby <<service>>
+end box
+
+[-> Scene : handleConnect()\n(TCP, host, nickname)
+activate Scene #4A90E2
+note left of Scene #FFFACD
+  Optimistic UI lock:
+  connectButton.setDisable(true)
+end note
+Scene -> Worker : submit wireBackend()
+deactivate Scene
+
+activate Worker #4A90E2
+Worker -> Proxy ** : new TcpServerProxy
+Worker -> Proxy : connect(host, port, nickname)
+activate Proxy #4A90E2
+Proxy -[#2e7d32]>> Disp : <<TCP handshake>>
+deactivate Proxy
+
+activate Disp #58A55F
+Disp -[#7b1fa2]>> Proxy : <<wire>> CONNECTION_READY
+deactivate Disp
+
+activate Proxy #4A90E2
+deactivate Proxy
+
+Worker -> Proxy : sendRequest(LOBBY_LIST_ROOMS)
+activate Proxy #4A90E2
+Proxy -[#2e7d32]>> Disp : <<wire>>
+deactivate Proxy
+
+activate Disp #58A55F
+Disp -[#e65100]> Lobby : listOpenRooms()
+activate Lobby #58A55F
+Lobby --> Disp : List<RoomSummaryView>
+deactivate Lobby
+Disp -[#7b1fa2]>> Proxy : <<wire>> ROOM_LIST
+deactivate Disp
+
+activate Proxy #4A90E2
+Proxy -[#7b1fa2]> Model : applyRoomList(...)
+deactivate Proxy
+
+activate Model #4A90E2
+note right of Worker #FFE4B5
+  Platform.runLater() ← torna sul JavaFX EDT
+end note
+Worker -> Scene : JavaFXApp.showLobbyScene()
+deactivate Worker
+activate Scene #4A90E2
+Model -[#7b1fa2]>> Scene : onChanged() [Observer]
+deactivate Model
+deactivate Scene
+
+legend bottom
+  |<#4A90E2>**barra blu**| thread client attivo |
+  |<#58A55F>**barra verde**| thread server attivo |
+  |<#e65100>**arancione**| invocazione metodo controller |
+  |<#2e7d32>**verde**| request client → server via middleware |
+  |<#7b1fa2>**viola**| evento server → client / Observer fires |
+endlegend
+
+@enduml
