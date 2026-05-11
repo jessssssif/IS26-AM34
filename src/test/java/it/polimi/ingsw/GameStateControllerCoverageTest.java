@@ -25,7 +25,27 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class FullGameFlowTest {
+/**
+ * Smoke tests for {@link it.polimi.ingsw.game.controller.GameStateController}
+ * that complement the focused unit tests in
+ * {@code GameStateControllerTest} and the rule-driven scenarios in
+ * {@code GameRulesIntegrationTest}.
+ *
+ * <p>Two tests live here:
+ * <ul>
+ *   <li><b>5-player smoke run</b> — drives one complete game through the
+ *       public controller API end-to-end, asserting only that
+ *       {@code GAME_ENDED} fires. Backstop in case any of the more
+ *       fine-grained tests regress on player-count 5.</li>
+ *   <li><b>Direct listener coverage</b> — calls every {@code DashBoardListener}
+ *       / {@code PlayerListener} method on a freshly-constructed
+ *       controller to verify none throws on synthetic inputs. The
+ *       methods get exercised by normal gameplay in other tests; this
+ *       one nails down the no-NPE contract for each callback in
+ *       isolation.</li>
+ * </ul>
+ */
+public class GameStateControllerCoverageTest {
 
     private static class MockEventHandler implements EventHandler {
         public final List<Map<String, Object>> allEvents = new ArrayList<>();

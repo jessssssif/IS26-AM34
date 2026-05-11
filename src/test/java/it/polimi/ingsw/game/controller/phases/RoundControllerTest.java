@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * - Mandatory character pick before ending turn
  * - Turn order integrity
  */
-class RoundControllerRuleEnforcementTest {
+class RoundControllerTest {
 
     private Dashboard dashboard;
     private Player alice;

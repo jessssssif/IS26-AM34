@@ -1,6 +1,5 @@
 package it.polimi.ingsw.game.model.cards;
 
-import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
@@ -10,11 +9,11 @@ import static org.junit.jupiter.api.Assertions.*;
 public class BaseCharacterCardTest {
     @Test
     public void testBaseCharacterCardMethods() {
-        CharacterCard cc = new CharacterCard(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 0) {
-            @Override
-            public boolean isPickable(Player player) { return true; }
-        };
-        
+        // Anonymous subclass: CharacterCard has no abstract methods,
+        // but it's used here purely to satisfy the "test the base
+        // class" goal without depending on a real subclass.
+        CharacterCard cc = new CharacterCard(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 0) { };
+
         assertTrue(cc.isCharacterCard());
         assertTrue(cc.isAvailableFor(2));
         assertEquals(0, cc.getEndGamePrestige(null));

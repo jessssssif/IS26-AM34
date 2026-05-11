@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * State assertions verify the game's event stream and player state
  * rather than internal model fields.
  */
-public class FullGameSimulationTest {
+public class GameSimulationTest {
 
     // ── Shared event-capture infrastructure ──────────────────────────────────
 

@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * End-to-end game simulations driven only through GameStateController public API.
  */
-class EndToEndGameSimulationTest {
+class GamePropertyTest {
 
     private static final Color[] COLORS = {
             Color.RED, Color.BLUE, Color.BLACK, Color.WHITE, Color.YELLOW
@@ -348,16 +348,23 @@ class EndToEndGameSimulationTest {
     }
 
     private static String asString(Object value, String field) {
-        if (!(value instanceof String text) || text.isBlank()) {
+        String text;
+        try {
+            text = (String) value;
+        } catch (ClassCastException e) {
+            throw new AssertionError("Expected non-empty string for '" + field + "', got: " + value);
+        }
+        if (text == null || text.isBlank()) {
             throw new AssertionError("Expected non-empty string for '" + field + "', got: " + value);
         }
         return text;
     }
 
     private static int asInt(Object value, String field) {
-        if (!(value instanceof Number number)) {
+        try {
+            return ((Number) value).intValue();
+        } catch (ClassCastException | NullPointerException e) {
             throw new AssertionError("Expected numeric field '" + field + "', got: " + value);
         }
-        return number.intValue();
     }
 }

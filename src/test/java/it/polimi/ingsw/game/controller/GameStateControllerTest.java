@@ -73,10 +73,10 @@ public class GameStateControllerTest {
         controller.handleColorChoice("Player1", Color.RED);
         controller.handleColorChoice("Player2", Color.BLUE);
         eventHandler.events.clear();
-        
+
         List<Player> order = dashboard.getPlayersInTurnOrder(players);
         Player first = order.get(0);
-        
+
         OfferCard tile = dashboard.getOfferTrace().getOfferCards().get(0);
         controller.handleTotemPlacement(first.getNickname(), tile);
         assertTrue(eventHandler.events.stream().anyMatch(e -> "TOTEM_PLACED".equals(e.get("event"))));
@@ -89,7 +89,7 @@ public class GameStateControllerTest {
         // We need to be in Phase 2. To reach it, place all totems.
         controller.handleTotemPlacement("Player1", dashboard.getOfferTrace().getOfferCards().get(0));
         controller.handleTotemPlacement("Player2", dashboard.getOfferTrace().getOfferCards().get(1));
-        
+
         eventHandler.events.clear();
         Card c = dashboard.getUpperRow().get(0);
         controller.handleCardPick("Player1", c, true);
@@ -132,13 +132,13 @@ public class GameStateControllerTest {
         Player p = players.get(0);
         CharacterCard cc = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 0, false);
         BuildingCard bc = new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
-        
+
         controller.onCharacterCardAdded(p, cc);
         controller.onBuildingCardAdded(p, bc, 3);
         controller.onFoodChanged(p, 10);
         controller.onPrestigeChanged(p, 5);
         controller.onEndGameBuildingEffectComputed(p, bc, 10);
-        
+
         assertEquals(5, eventHandler.events.size());
         assertEquals("CHARACTER_ADDED", eventHandler.events.get(0).get("event"));
         assertEquals("BUILDING_ADDED", eventHandler.events.get(1).get("event"));
@@ -151,11 +151,11 @@ public class GameStateControllerTest {
     public void testDashboardListenersTotem() {
         Player p = players.get(0);
         OfferCard oc = dashboard.getOfferTrace().getOfferCards().get(0);
-        
+
         controller.onTotemPlaced(p, oc);
         controller.onTotemReturned(p, 0, 1);
         controller.onLastPositionPenalty(p);
-        
+
         assertEquals(3, eventHandler.events.size());
         assertEquals("TOTEM_PLACED", eventHandler.events.get(0).get("event"));
         assertEquals("TOTEM_RETURNED", eventHandler.events.get(1).get("event"));
@@ -166,7 +166,7 @@ public class GameStateControllerTest {
     public void testDashboardListenersRows() {
         Card c = dashboard.getUpperRow().get(0);
         List<Card> list = Collections.singletonList(c);
-        
+
         controller.onCardRemovedFromUpper(c);
         controller.onCardRemovedFromLower(c);
         controller.onUpperRowMovedToLower(list);
@@ -174,7 +174,7 @@ public class GameStateControllerTest {
         controller.onUpperRowRefilled(list);
         controller.onLowerRowRefilled(list);
         controller.onRefreshPickableCard(players.get(0), list, list);
-        
+
         assertEquals(7, eventHandler.events.size());
         assertEquals("CARD_REMOVED_UPPER", eventHandler.events.get(0).get("event"));
         assertEquals("CARD_REMOVED_LOWER", eventHandler.events.get(1).get("event"));
@@ -190,7 +190,7 @@ public class GameStateControllerTest {
         Player p = players.get(0);
         Map<Player, Integer> map = new HashMap<>();
         map.put(p, 5);
-        
+
         controller.onHuntResolved(map, map);
         controller.onRitualResolved(Collections.singletonList(p), Collections.emptyList(), 10, 5);
         controller.onPaintingsResolved(map);

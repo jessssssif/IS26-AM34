@@ -10,12 +10,12 @@ public class EraTest {
         assertEquals(2, Era.II.toNumber());
         assertEquals(3, Era.III.toNumber());
         assertEquals(4, Era.X.toNumber());
-        
+
         assertTrue(Era.II.requiresBuildingUpdate());
         assertTrue(Era.III.requiresBuildingUpdate());
         assertFalse(Era.I.requiresBuildingUpdate());
         assertFalse(Era.X.requiresBuildingUpdate());
-        
+
         assertTrue(Era.I.isInitiallyVisible());
         assertFalse(Era.II.isInitiallyVisible());
     }

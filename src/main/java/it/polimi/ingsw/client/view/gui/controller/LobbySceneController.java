@@ -15,6 +15,8 @@ import javafx.scene.control.ListView;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Controller for the lobby scene (FXML-driven).
@@ -23,7 +25,9 @@ import java.util.Optional;
  * so the room list re-renders automatically whenever the model changes
  * (Observer pattern). On user action, delegates to the
  * {@link ClientLobbyController} — which is the only object permitted to
- * mutate the lobby state on the server side.
+ * mutate the lobby state on the server side. The delegation runs on a
+ * dedicated worker thread so the JavaFX EDT never blocks on a network
+ * round-trip.
  *
  * <p>Dependencies ({@code lobbyController} and {@code lobbyModel}) are
  * injected by the JavaFX bootstrap via {@link #setDependencies} after
@@ -31,6 +35,18 @@ import java.util.Optional;
  * (mock mode), in which case user actions are no-ops with an alert.
  */
 public class LobbySceneController implements ModelListener {
+
+    /**
+     * Single-thread executor for lobby actions ({@code refreshOpenRooms},
+     * {@code createRoom}, {@code joinRoom}). Keeps potentially-blocking
+     * network calls off the JavaFX EDT. Daemon so the JVM can exit
+     * cleanly when the window closes.
+     */
+    private static final ExecutorService ACTION_WORKER = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "gui-lobby-worker");
+        t.setDaemon(true);
+        return t;
+    });
 
     private ClientLobbyController lobbyController;
     private ClientLobbyModel lobbyModel;
@@ -82,11 +98,17 @@ public class LobbySceneController implements ModelListener {
     @FXML
     private void handleRefresh() {
         System.out.println("GUI: refreshing room list");
-        if (lobbyController != null) {
-            lobbyController.refreshOpenRooms();
-        } else {
+        if (lobbyController == null) {
             mockAlert("Mock mode — no live lobby controller wired.");
+            return;
         }
+        ACTION_WORKER.submit(() -> {
+            try {
+                lobbyController.refreshOpenRooms();
+            } catch (Exception e) {
+                Platform.runLater(() -> errorAlert("refreshOpenRooms failed: " + e.getMessage()));
+            }
+        });
     }
 
     @FXML
@@ -102,12 +124,14 @@ public class LobbySceneController implements ModelListener {
                 mockAlert("Mock mode — room create not wired.");
                 return;
             }
-            try {
-                lobbyController.createRoom(count);
-                JavaFXApp.showRoomScene();
-            } catch (Exception e) {
-                System.err.println("[GUI] createRoom failed: " + e.getMessage());
-            }
+            ACTION_WORKER.submit(() -> {
+                try {
+                    lobbyController.createRoom(count);
+                    Platform.runLater(JavaFXApp::showRoomScene);
+                } catch (Exception e) {
+                    Platform.runLater(() -> errorAlert("createRoom failed: " + e.getMessage()));
+                }
+            });
         });
     }
 
@@ -123,12 +147,14 @@ public class LobbySceneController implements ModelListener {
             mockAlert("Mock mode — room join not wired.");
             return;
         }
-        try {
-            lobbyController.joinRoom(selected.roomId());
-            JavaFXApp.showRoomScene();
-        } catch (Exception e) {
-            System.err.println("[GUI] joinRoom failed: " + e.getMessage());
-        }
+        ACTION_WORKER.submit(() -> {
+            try {
+                lobbyController.joinRoom(selected.roomId());
+                Platform.runLater(JavaFXApp::showRoomScene);
+            } catch (Exception e) {
+                Platform.runLater(() -> errorAlert("joinRoom failed: " + e.getMessage()));
+            }
+        });
     }
 
     @FXML
@@ -143,6 +169,15 @@ public class LobbySceneController implements ModelListener {
     private void mockAlert(String msg) {
         Alert a = new Alert(Alert.AlertType.INFORMATION);
         a.setTitle("Mock");
+        a.setHeaderText(null);
+        a.setContentText(msg);
+        a.showAndWait();
+    }
+
+    private void errorAlert(String msg) {
+        System.err.println("[GUI] " + msg);
+        Alert a = new Alert(Alert.AlertType.ERROR);
+        a.setTitle("Error");
         a.setHeaderText(null);
         a.setContentText(msg);
         a.showAndWait();

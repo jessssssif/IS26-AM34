@@ -7,7 +7,6 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -25,9 +24,15 @@ public class WinnerSceneController {
     /** Called from JavaFXApp.showWinnerScene with the match model. */
     public void setModel(ClientMatchModel model) {
         if (model == null) return;
+        // Sort by prestige DESC, tie-break by food DESC.
+        // We can't do .reversed() at the end of the chain — that reverses
+        // the whole comparator (so the prestige sort becomes ASC).
         List<EndGameScoreView> scores = model.getFinalScores().stream()
-                .sorted(Comparator.comparingInt(EndGameScoreView::prestige).reversed()
-                        .thenComparingInt(EndGameScoreView::food).reversed())
+                .sorted((a, b) -> {
+                    int byPrestige = Integer.compare(b.prestige(), a.prestige());
+                    return byPrestige != 0 ? byPrestige
+                            : Integer.compare(b.food(), a.food());
+                })
                 .toList();
         if (!scores.isEmpty()) {
             EndGameScoreView top = scores.get(0);

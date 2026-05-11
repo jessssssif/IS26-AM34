@@ -308,7 +308,8 @@ public class Player {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof Player other)) return false;
+        if (o == null || getClass() != o.getClass()) return false;
+        Player other = (Player) o;
         return Objects.equals(this.nickname, other.nickname);
     }
 

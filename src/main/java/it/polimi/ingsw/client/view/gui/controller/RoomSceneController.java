@@ -15,6 +15,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 /**
  * Controller for the room scene (FXML-driven).
  *
@@ -23,8 +26,23 @@ import javafx.scene.control.ListView;
  * model changes (someone joins/leaves/toggles ready). Pure Observer
  * pattern — the view never asks the model proactively, the model
  * notifies the view.
+ *
+ * <p>User actions delegate to {@link ClientLobbyController} on a
+ * dedicated worker thread so the JavaFX EDT never blocks on a
+ * potentially-remote call.
  */
 public class RoomSceneController implements ModelListener {
+
+    /**
+     * Single-thread executor for room actions ({@code setReady},
+     * {@code startRoom}, {@code leaveRoom}). Daemon so the JVM
+     * can exit cleanly when the window closes.
+     */
+    private static final ExecutorService ACTION_WORKER = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "gui-room-worker");
+        t.setDaemon(true);
+        return t;
+    });
 
     private ClientLobbyController lobbyController;
     private ClientLobbyModel lobbyModel;
@@ -92,7 +110,13 @@ public class RoomSceneController implements ModelListener {
         if (currentRoomId == null) return;
         boolean next = !lobbyModel.isCurrentUserReady();
         System.out.println("GUI: ready=" + next);
-        lobbyController.setReady(currentRoomId, next);
+        ACTION_WORKER.submit(() -> {
+            try {
+                lobbyController.setReady(currentRoomId, next);
+            } catch (Exception e) {
+                Platform.runLater(() -> errorAlert("setReady failed: " + e.getMessage()));
+            }
+        });
     }
 
     @FXML
@@ -101,12 +125,19 @@ public class RoomSceneController implements ModelListener {
             mockAlert("Mock mode — no lobby backend wired.");
             return;
         }
-        if (lobbyModel.canCurrentHostStartRoom()) {
-            System.out.println("GUI: starting game");
-            lobbyController.startRoom(lobbyModel.getCurrentRoom());
-        } else {
+        if (!lobbyModel.canCurrentHostStartRoom()) {
             mockAlert("Insufficient players or you are not the host.");
+            return;
         }
+        System.out.println("GUI: starting game");
+        RoomId currentRoomId = lobbyModel.getCurrentRoom();
+        ACTION_WORKER.submit(() -> {
+            try {
+                lobbyController.startRoom(currentRoomId);
+            } catch (Exception e) {
+                Platform.runLater(() -> errorAlert("startRoom failed: " + e.getMessage()));
+            }
+        });
     }
 
     @FXML
@@ -116,20 +147,36 @@ public class RoomSceneController implements ModelListener {
             return;
         }
         RoomId currentRoomId = lobbyModel.getCurrentRoom();
-        if (currentRoomId != null) {
-            System.out.println("GUI: leaving room");
-            lobbyController.leaveRoom(currentRoomId);
+        if (currentRoomId == null) return;
+        System.out.println("GUI: leaving room");
+        ACTION_WORKER.submit(() -> {
             try {
-                JavaFXApp.showLobbyScene();
+                lobbyController.leaveRoom(currentRoomId);
+                Platform.runLater(() -> {
+                    try {
+                        JavaFXApp.showLobbyScene();
+                    } catch (Exception e) {
+                        System.err.println("[GUI] showLobbyScene failed: " + e.getMessage());
+                    }
+                });
             } catch (Exception e) {
-                System.err.println("[GUI] showLobbyScene failed: " + e.getMessage());
+                Platform.runLater(() -> errorAlert("leaveRoom failed: " + e.getMessage()));
             }
-        }
+        });
     }
 
     private void mockAlert(String msg) {
         Alert a = new Alert(Alert.AlertType.INFORMATION);
         a.setTitle("Mock");
+        a.setHeaderText(null);
+        a.setContentText(msg);
+        a.showAndWait();
+    }
+
+    private void errorAlert(String msg) {
+        System.err.println("[GUI] " + msg);
+        Alert a = new Alert(Alert.AlertType.ERROR);
+        a.setTitle("Error");
         a.setHeaderText(null);
         a.setContentText(msg);
         a.showAndWait();

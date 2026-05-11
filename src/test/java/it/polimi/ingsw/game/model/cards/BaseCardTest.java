@@ -24,7 +24,7 @@ public class BaseCardTest {
     public void testBaseBuildingCardDefaults() {
         BuildingCard bc = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
         Player p = new Player("test", null);
-        
+
         // Call all default methods for coverage
         bc.activateOnPickEffect(p);
         bc.onCharacterAdded(p, null);
@@ -39,7 +39,7 @@ public class BaseCardTest {
         assertEquals(0, bc.getSustentanceDiscount(new ArrayList<>()));
         assertEquals(0, bc.getTotemBonusExtraFood());
         bc.extraPickCard(p, null);
-        
+
         assertTrue(bc.isBuildingCard());
         assertFalse(bc.isCharacterCard());
         assertFalse(bc.isEventCard());
@@ -83,14 +83,14 @@ public class BaseCardTest {
             @Override
             public String getNormalName() { return "TEST"; }
         };
-        
+
         assertEquals(0, card.givesDiscountOnBuildingPurchase());
         assertFalse(card.isBuildingCard());
         assertFalse(card.isCharacterCard());
         assertFalse(card.isEventCard());
         assertEquals(CardType.EVENT, card.getCardType());
         assertEquals(Era.I, card.getEra());
-        
+
         card.activateOnPickEffect(new Player("test", Color.RED)); // no-op
     }
 
@@ -100,7 +100,7 @@ public class BaseCardTest {
             @Override
             public void activateEffect(List<Player> players, List<DashBoardListener> listeners) {}
         };
-        
+
         assertEquals(EventCardType.HUNT, ec.getEventCardType());
         assertEquals("HUNT", ec.toString());
         assertEquals(1, ec.getPriority());

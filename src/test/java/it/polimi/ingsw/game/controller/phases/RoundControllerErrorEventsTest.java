@@ -57,7 +57,7 @@ public class RoundControllerErrorEventsTest {
             players.get(i).setColor(Color.values()[i]);
         }
         dashboard.initializeTurnOrderTile(players);
-        
+
         // Ensure rows have character cards for mandatory pick tests
         dashboard.clearUpperRow();
         dashboard.clearLowerRow();
@@ -104,7 +104,7 @@ public class RoundControllerErrorEventsTest {
     public void testHandleTotemPlacementErrors() {
         roundController.handleTotemPlacement("Unknown", null);
         assertErrorMessage("Unknown player.");
-        
+
         eventHandler.events.clear();
         List<Player> turnOrder = dashboard.getPlayersInTurnOrder(players);
         Player notFirst = turnOrder.get(1);
@@ -159,7 +159,7 @@ public class RoundControllerErrorEventsTest {
         OfferCard upperOnly = findOfferTile(tile -> tile.getPicksFromUpper() > 0 && tile.getPicksFromLower() == 0);
         OfferCard otherTile = findOfferTile(tile -> tile != upperOnly);
         startPhase2(upperOnly, otherTile);
-        
+
         List<Player> actionOrder = dashboard.getPlayersInOfferOrder(players);
         Player first = actionOrder.get(0);
         OfferCard firstTile = dashboard.getOfferCardForPlayer(first);
@@ -178,7 +178,7 @@ public class RoundControllerErrorEventsTest {
         List<Player> turnOrder = dashboard.getPlayersInTurnOrder(players);
         roundController.handleTotemPlacement(turnOrder.get(0).getNickname(), dashboard.getOfferTrace().getOfferCards().get(0));
         roundController.handleTotemPlacement(turnOrder.get(1).getNickname(), dashboard.getOfferTrace().getOfferCards().get(1));
-        
+
         Player first = dashboard.getPlayersInOfferOrder(players).get(0);
 
         eventHandler.events.clear();
@@ -191,7 +191,7 @@ public class RoundControllerErrorEventsTest {
     public void testExtraTurnErrors() {
         roundController.handleExtraCardPick(players.get(0).getNickname(), null);
         assertErrorMessage("Not your extra turn.");
-        
+
         eventHandler.events.clear();
         roundController.handleExtraTurnSkip(players.get(0).getNickname());
         assertErrorMessage("Not your extra turn.");
@@ -201,7 +201,7 @@ public class RoundControllerErrorEventsTest {
     public void testHandleTurnEndErrors() {
         roundController.handleTurnEnd("Unknown");
         assertErrorMessage("Unknown player.");
-        
+
         eventHandler.events.clear();
         roundController.handleTurnEnd(players.get(0).getNickname());
         // It's placement phase, so it's not Phase 2 turn yet

@@ -2,20 +2,40 @@ package it.polimi.ingsw.client.view.gui.controller;
 
 import it.polimi.ingsw.client.match.ClientMatchController;
 import it.polimi.ingsw.game.model.enums.Color;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Controller for the color-choice scene (FXML-driven).
  *
  * <p>Sends the chosen colour to the {@link ClientMatchController}
  * (injected by the bootstrap via {@link #setMatchController}).
- * If no controller is wired (mock mode), shows an informational
+ * The controller call can hit the network, so it runs on a
+ * dedicated worker thread, never the JavaFX EDT. The colour box
+ * disables itself optimistically the moment the worker is
+ * dispatched and re-enables only if the call throws.
+ *
+ * <p>If no controller is wired (mock mode), shows an informational
  * alert instead.
  */
 public class ColorChoiceController {
+
+    /**
+     * Single-thread executor for the {@code chooseColor} action.
+     * Keeps the network call off the JavaFX EDT. Daemon so the JVM
+     * can exit cleanly when the window closes.
+     */
+    private static final ExecutorService ACTION_WORKER = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "gui-colorchoice-worker");
+        t.setDaemon(true);
+        return t;
+    });
 
     private ClientMatchController matchController;
 
@@ -43,13 +63,21 @@ public class ColorChoiceController {
             a.showAndWait();
             return;
         }
-        try {
-            matchController.chooseColor(color);
-            colorBox.setDisable(true);
-            statusLabel.setText("Chosen " + color + ", waiting for other players...");
-        } catch (Exception e) {
-            System.err.println("[GUI] chooseColor failed: " + e.getMessage());
-            colorBox.setDisable(false);
-        }
+        // Optimistic UI: lock the box immediately so the user can't
+        // double-click while the call is in flight. Worker thread does
+        // the actual remote call; on failure we re-enable on the EDT.
+        colorBox.setDisable(true);
+        statusLabel.setText("Chosen " + color + ", waiting for other players...");
+        ACTION_WORKER.submit(() -> {
+            try {
+                matchController.chooseColor(color);
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    System.err.println("[GUI] chooseColor failed: " + e.getMessage());
+                    statusLabel.setText("Could not choose " + color + ": " + e.getMessage());
+                    colorBox.setDisable(false);
+                });
+            }
+        });
     }
 }

@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * - End-game tiebreaker by food
  * - Multiple events in a single round
  */
-public class GameFlowIntegrationTest {
+public class GameRulesIntegrationTest {
 
     // ── Test infrastructure ───────────────────────────────────────────────────
 

@@ -185,11 +185,11 @@ public class TcpServerTransport implements ServerTransport {
             connectionRegistry.bindNickname(id, requested);
             // bindNickname normalises internally; read back the canonical form.
             String norm = connectionRegistry.getNickname(id).orElseThrow();
-            
+
             // FA4: notify that connection is ready and provide zombie info if any
             RoomId zombie = connectionRegistry.getZombieRoomFor(norm).orElse(null);
             lobbyView.notifyConnectionReady(norm, zombie);
-            
+
             return norm;
         }
         if (requested != null && !requested.isBlank()) {

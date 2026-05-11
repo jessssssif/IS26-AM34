@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  * <p>The simulation continues until {@code GAME_ENDED} fires (or a 25-
  * round watchdog trips, which would itself fail the test).
  */
-class ManualPlaybackEventResolutionTest {
+class LowerRowEventResolutionTest {
 
     private static final Color[] COLORS = {Color.BLUE, Color.RED, Color.BLACK, Color.WHITE, Color.YELLOW};
     private static final int ROUND_GUARD = 25;
