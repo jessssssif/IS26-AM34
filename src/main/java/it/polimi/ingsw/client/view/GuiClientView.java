@@ -13,15 +13,19 @@ import javafx.scene.control.Alert;
  */
 public class GuiClientView implements ClientView {
 
+    private enum SceneCategory { NONE, LOBBY, ROOM, COLOR_CHOICE, GAME, WINNER }
+
+    private SceneCategory current = SceneCategory.NONE;
+
     @Override
     public void renderLobby(ClientLobbyModel model) {
         System.out.println("GUI: PREPARATION OF LOBBY");
         Platform.runLater(() -> {
             try {
                 if (model.getCurrentRoom() != null) {//se è già in una stanza
-                    JavaFXApp.showRoomScene();
+                    switchTo(SceneCategory.ROOM, JavaFXApp::showRoomScene);
                 } else {
-                    JavaFXApp.showLobbyScene();
+                    switchTo(SceneCategory.LOBBY, JavaFXApp::showLobbyScene);
                 }
             } catch (Exception e) {
                 onError("Failed to render lobby: " + e.getMessage());
@@ -35,15 +39,23 @@ public class GuiClientView implements ClientView {
         Platform.runLater(() -> {
             try {
                 switch (model.getInteractionState()) {
-                    case CHOOSING_COLOR -> JavaFXApp.showColorChoiceScene();
+                    case CHOOSING_COLOR ->
+                            switchTo(SceneCategory.COLOR_CHOICE, JavaFXApp::showColorChoiceScene);
                     case PLACE_TOTEM, TURN_ACTION, EXTRA_TURN_ACTION, WAITING ->
-                            JavaFXApp.showGameScene(model);
-                    case GAME_ENDED -> JavaFXApp.showWinnerScene();
+                            switchTo(SceneCategory.GAME, () -> JavaFXApp.showGameScene(model));
+                    case GAME_ENDED ->
+                            switchTo(SceneCategory.WINNER, JavaFXApp::showWinnerScene);
                 }
             } catch (Exception e) {
                 onError("Game transition error: " + e.getMessage());
             }
         });
+    }
+
+    private void switchTo(SceneCategory target, Runnable showScene) {
+        if (current == target) return;
+        current = target;
+        showScene.run();
     }
 
     @Override

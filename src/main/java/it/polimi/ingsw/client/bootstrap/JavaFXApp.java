@@ -157,7 +157,7 @@ public class JavaFXApp extends Application {
             FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/color_choice.fxml"));
             Parent root = loader.load();
             ColorChoiceController c = loader.getController();
-            c.setMatchController(matchController);
+            c.setDependencies(matchController, gameModel);
             updateScene(root, "Mesos - Pick Color");
         } catch (java.io.IOException e) {
             System.err.println("[GUI] Failed to load color_choice.fxml: " + e.getMessage());

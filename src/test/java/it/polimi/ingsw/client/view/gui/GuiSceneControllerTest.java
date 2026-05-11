@@ -44,8 +44,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>Scene controllers implement {@code ModelListener} where
  *       Observer-pattern wire-up is required</li>
  *   <li>Action handlers run without throwing when called directly</li>
- *   <li>Setter-injection (setDependencies, setMatchController,
- *       setModel) reaches the controller intact</li>
+ *   <li>Setter-injection (setDependencies, setModel) reaches the
+ *       controller intact</li>
  * </ul>
  *
  * <p>The whole class is disabled on CI environments that lack a
@@ -143,7 +143,8 @@ class GuiSceneControllerTest {
     void colorChoiceDelegatesToController() throws Exception {
         Loaded<ColorChoiceController> r = loadOnFxThread("/fxml/color_choice.fxml");
         FakeMatchController fakeMc = new FakeMatchController();
-        r.controller.setMatchController(fakeMc);
+        ClientMatchModel model = new ClientMatchModel("alice");
+        runOnFxThreadAndWait(() -> r.controller.setDependencies(fakeMc, model));
 
         // Directly invoke the private handler via reflection — verifies
         // it calls through to the injected controller without needing

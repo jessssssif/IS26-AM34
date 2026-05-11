@@ -98,6 +98,7 @@ public class CliCommandRouter {
         // CHOOSING_COLOR is rewritten to "color RED".
         if (lobbyModel.isCurrentRoomInGame()
                 && gameModel.getInteractionState() == ClientMatchModel.InteractionState.CHOOSING_COLOR
+                && gameModel.getAssignedColor() == null
                 && parts.length == 1
                 && isColorName(parts[0])) {
             parts = new String[]{"color", parts[0]};
@@ -392,7 +393,9 @@ public class CliCommandRouter {
             return base;
         }
         Set<String> stateAllowed = switch (gameModel.getInteractionState()) {
-            case CHOOSING_COLOR -> Set.of("color");
+            case CHOOSING_COLOR -> gameModel.getAssignedColor() == null
+                    ? Set.of("color")
+                    : Set.of();
             case PLACE_TOTEM -> Set.of("place");
             case TURN_ACTION -> Set.of("pick", "end");
             case EXTRA_TURN_ACTION -> Set.of("extra-pick", "skip");

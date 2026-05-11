@@ -456,7 +456,7 @@ public class CliClientView implements ClientView {
         // Stateful (action) commands depend on what the player is allowed to do.
         // Read-only ("show ...", "me") commands are always available.
         List<String> stateCommands = switch (gameModel.getInteractionState()) {
-            case CHOOSING_COLOR -> List.of("color <RED|BLUE|BLACK|YELLOW|WHITE>");
+            case CHOOSING_COLOR -> colorCommandsFor(gameModel);
             case PLACE_TOTEM -> List.of("place <letterOrder>");
             case TURN_ACTION -> List.of("pick <upper|lower> <position>", "end");
             case EXTRA_TURN_ACTION -> List.of("extra-pick <upper|lower> <position>", "skip");
@@ -466,5 +466,20 @@ public class CliClientView implements ClientView {
         all.add("show <upper|lower|tiles|me|<nickname>>");
         all.add("me  (alias for: show me)");
         return all;
+    }
+
+    private static List<String> colorCommandsFor(ClientMatchModel gameModel) {
+        if (gameModel.getAssignedColor() != null) {
+            return List.of();
+        }
+        Set<String> taken = gameModel.getAssignedColors();
+        List<String> available = new ArrayList<>();
+        for (String c : List.of("RED", "BLUE", "BLACK", "YELLOW", "WHITE")) {
+            if (!taken.contains(c)) available.add(c);
+        }
+        if (available.isEmpty()) {
+            return List.of();
+        }
+        return List.of("color <" + String.join("|", available) + ">");
     }
 }
