@@ -1,5 +1,7 @@
 package it.polimi.ingsw.game.model.cards.buildings;
 
+
+import it.polimi.ingsw.shared.match.view.CardViewBuilder;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.enums.BuildingName;
@@ -25,11 +27,11 @@ class BuildingExtrasViewTest {
     @Test
     void totemBonusExposesOnlyCost() {
         BuildingCard b = new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 2);
-        Map<String, String> extras = b.toCardView().extras();
+        Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
 
-        assertEquals("BUILDING", b.toCardView().kind());
-        assertEquals("TOTEM_BONUS", b.toCardView().name());
-        assertEquals("I", b.toCardView().era());
+        assertEquals("BUILDING", CardViewBuilder.fromCard(b).kind());
+        assertEquals("TOTEM_BONUS", CardViewBuilder.fromCard(b).name());
+        assertEquals("I", CardViewBuilder.fromCard(b).era());
         assertEquals("2", extras.get("cost"));
         assertFalse(extras.containsKey("basePrestige"),
                 "basePrestige=0 must not appear in extras");
@@ -38,14 +40,14 @@ class BuildingExtrasViewTest {
     @Test
     void totemBonusExposesBasePrestigeWhenNonZero() {
         BuildingCard b = new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 2, 4);
-        Map<String, String> extras = b.toCardView().extras();
+        Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertEquals("4", extras.get("basePrestige"));
     }
 
     @Test
     void set6CharactersExposesFoodPerSet() {
         BuildingCard b = new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 3, 5);
-        Map<String, String> extras = b.toCardView().extras();
+        Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertEquals("3", extras.get("cost"));
         assertEquals("5", extras.get("foodPerSet"));
     }
@@ -53,7 +55,7 @@ class BuildingExtrasViewTest {
     @Test
     void invertorPairExposesFoodPerPair() {
         BuildingCard b = new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 2, 3);
-        Map<String, String> extras = b.toCardView().extras();
+        Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertEquals("2", extras.get("cost"));
         assertEquals("3", extras.get("foodPerPair"));
     }
@@ -63,7 +65,7 @@ class BuildingExtrasViewTest {
         BuildingCard b = new EndingCharacters(Era.III, CardType.BUILDING,
                 BuildingName.ENDING_CHARACTERS, 4,
                 3, CharacterCard::isHunter, "HUNTER", 8);
-        Map<String, String> extras = b.toCardView().extras();
+        Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
 
         assertEquals("4", extras.get("cost"));
         assertEquals("8", extras.get("basePrestige"));
@@ -76,7 +78,7 @@ class BuildingExtrasViewTest {
         BuildingCard b = new DiscountSustentance(Era.I, CardType.BUILDING,
                 BuildingName.DISCOUNT_SUSTENTANCE, 2,
                 CharacterCard::isArtist, "ARTIST");
-        Map<String, String> extras = b.toCardView().extras();
+        Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertEquals("ARTIST", extras.get("targetType"));
     }
 
@@ -86,7 +88,7 @@ class BuildingExtrasViewTest {
         BuildingCard b = new DiscountSustentance(Era.I, CardType.BUILDING,
                 BuildingName.DISCOUNT_SUSTENTANCE, 2,
                 CharacterCard::isArtist);
-        Map<String, String> extras = b.toCardView().extras();
+        Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertFalse(extras.containsKey("targetType"));
     }
 
@@ -94,7 +96,7 @@ class BuildingExtrasViewTest {
     void setEndingPointsExposesBasePrestige() {
         BuildingCard b = new SetEndingPoints(Era.III, CardType.BUILDING,
                 BuildingName.SET_ENDING_POINTS, 6, 25);
-        Map<String, String> extras = b.toCardView().extras();
+        Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertEquals("25", extras.get("basePrestige"));
     }
 
@@ -103,7 +105,7 @@ class BuildingExtrasViewTest {
         // Per BuildingCard javadoc: top-level food/prestige are intentionally null
         BuildingCard b = new Set6Characters(Era.I, CardType.BUILDING,
                 BuildingName.SET6CHARACTER, 3, 5, 2);
-        CardView view = b.toCardView();
+        CardView view = CardViewBuilder.fromCard(b);
         assertNull(view.food());
         assertNull(view.prestige());
     }

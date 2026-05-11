@@ -63,10 +63,10 @@ public class GameStartController {
      */
     public synchronized void handleColorChoice(String nickname, Color color) {
         if (assignedColors.contains(color)) {
-            eventHandler.AddEvent("event",     "ERROR");
-            eventHandler.AddEvent("recipient", nickname);
-            eventHandler.AddEvent("message",   "Color " + color.name() + " is already taken.");
-            eventHandler.SendAllEvents();
+            eventHandler.addEvent("event",     "ERROR");
+            eventHandler.addEvent("recipient", nickname);
+            eventHandler.addEvent("message",   "Color " + color.name() + " is already taken.");
+            eventHandler.sendAllEvents();
             return;
         }
 
@@ -77,18 +77,18 @@ public class GameStartController {
         assignedColors.add(color);
 
         // Notify the choosing player that their color was accepted
-        eventHandler.AddEvent("event",     "COLOR_ASSIGNED");
-        eventHandler.AddEvent("recipient", nickname);
-        eventHandler.AddEvent("color",     color.name());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "COLOR_ASSIGNED");
+        eventHandler.addEvent("recipient", nickname);
+        eventHandler.addEvent("color",     color.name());
+        eventHandler.sendAllEvents();
 
         // Broadcast to all so every client can update the color picker
-        eventHandler.AddEvent("event",          "COLOR_TAKEN");
-        eventHandler.AddEvent("color",          color.name());
-        eventHandler.AddEvent("assignedColors", assignedColors.stream()
+        eventHandler.addEvent("event",          "COLOR_TAKEN");
+        eventHandler.addEvent("color",          color.name());
+        eventHandler.addEvent("assignedColors", assignedColors.stream()
                 .map(Color::name)
                 .collect(Collectors.toList()));
-        eventHandler.SendAllEvents();
+        eventHandler.sendAllEvents();
 
         if (assignedColors.size() == players.size()) {
             placeTotemRandomly();
@@ -119,21 +119,21 @@ public class GameStartController {
             turnOrder.add(entry);
         }
 
-        eventHandler.AddEvent("event",     "GAME_STARTED");
-        eventHandler.AddEvent("turnOrder", turnOrder);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "GAME_STARTED");
+        eventHandler.addEvent("turnOrder", turnOrder);
+        eventHandler.sendAllEvents();
 
         // Prompt the first player to place their totem
         if (!shuffled.isEmpty()) {
             Player first = shuffled.get(0);
             broadcastOfferTilesAvailable(first.getNickname());
             broadcastRowsSnapshot();
-            eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
-            eventHandler.AddEvent("recipient", first.getNickname());
-            eventHandler.AddEvent("scope",     "ROOM");
-            eventHandler.AddEvent("food",      first.getFood());
-            eventHandler.AddEvent("prestige",  first.getPrestige());
-            eventHandler.SendAllEvents();
+            eventHandler.addEvent("event",     "PLACE_YOUR_TOTEM");
+            eventHandler.addEvent("recipient", first.getNickname());
+            eventHandler.addEvent("scope",     "ROOM");
+            eventHandler.addEvent("food",      first.getFood());
+            eventHandler.addEvent("prestige",  first.getPrestige());
+            eventHandler.sendAllEvents();
         }
 
         onGameStarted.run();
@@ -154,10 +154,10 @@ public class GameStartController {
         for (Card c : dashboard.getLowerRowTotal()) {
             lower.add(CardViewBuilder.fromCard(c));
         }
-        eventHandler.AddEvent("event", "BOARD_ROWS_UPDATED");
-        eventHandler.AddEvent("upper", upper);
-        eventHandler.AddEvent("lower", lower);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "BOARD_ROWS_UPDATED");
+        eventHandler.addEvent("upper", upper);
+        eventHandler.addEvent("lower", lower);
+        eventHandler.sendAllEvents();
     }
 
     /**
@@ -184,10 +184,10 @@ public class GameStartController {
                         oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
             }
         }
-        eventHandler.AddEvent("event",     "OFFER_TILES_AVAILABLE");
-        eventHandler.AddEvent("recipient", recipientNickname);
-        eventHandler.AddEvent("tiles",     tiles);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "OFFER_TILES_AVAILABLE");
+        eventHandler.addEvent("recipient", recipientNickname);
+        eventHandler.addEvent("tiles",     tiles);
+        eventHandler.sendAllEvents();
     }
 
     private static String letterLabelFor(int letterOrder) {

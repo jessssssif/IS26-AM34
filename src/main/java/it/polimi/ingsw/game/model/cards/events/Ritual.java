@@ -40,7 +40,7 @@ public class Ritual extends EventCard {
     }
 
     @Override
-    public void activateEffect(List<Player> players, DashBoardListener listener) {
+    public void activateEffect(List<Player> players, List<DashBoardListener> listeners) {
         int maxStars = Integer.MIN_VALUE;
         int minStars = Integer.MAX_VALUE;
         List<Player> winners = new ArrayList<>();
@@ -96,9 +96,7 @@ public class Ritual extends EventCard {
             }
         }
 
-        if (listener != null) {
-            listener.onRitualResolved(winners, losers, gainPrestige, losePrestige);
-        }
+        for (DashBoardListener __l : listeners) __l.onRitualResolved(winners, losers, gainPrestige, losePrestige);
     }
     @Override
     protected void addEventExtras(Map<String, String> extras) {

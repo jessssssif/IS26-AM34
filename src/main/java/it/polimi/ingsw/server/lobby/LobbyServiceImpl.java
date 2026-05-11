@@ -30,7 +30,7 @@ import java.util.Optional;
  *       {@link GameEventBroadcaster} so game events reach clients over
  *       the network.</li>
  *   <li>Stores the controller in {@link ServerRoomDirectory} so that
- *       {@link it.polimi.ingsw.server.match.RoomScopedServerController}
+ *       {@link it.polimi.ingsw.server.match.ServerControllerRouter}
  *       can route subsequent in-game requests to it.</li>
  * </ol>
  */

@@ -295,10 +295,15 @@ public class MatchEventBroadcaster implements VirtualView {
     }
 
     @Override
-    public void notifyNewEra(String eraName, List<String> newBuildings) {
+    public void notifyNewEra(String eraName, List<String> newBuildings,
+                             List<String> discardedBuildings, List<String> movedToLower) {
         sendToRoom(
                 roomId,
-                event("NEW_ERA", null, payload("era", eraName, "newBuildings", newBuildings))
+                event("NEW_ERA", null, payload(
+                        "era", eraName,
+                        "newBuildings", newBuildings,
+                        "discarded", discardedBuildings,
+                        "movedToLower", movedToLower))
         );
     }
 

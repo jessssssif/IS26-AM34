@@ -8,26 +8,22 @@ import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
 
 public class EventFactory {
+    private EventFactory() { throw new AssertionError("utility class — do not instantiate"); }
+
 
     public static EventCard create(EventCardType type, Era era, JsonNode node) {
-        switch (type) {
-            case HUNT:
-                return new Hunt(era, CardType.EVENT, type,
-                        node.get("prestige").asInt());
-            case RITUAL:
-                return new Ritual(era, CardType.EVENT, type,
-                        node.get("gainPrestige").asInt(),
-                        node.get("losePrestige").asInt());
-            case PAINTINGS:
-                return new Paintings(era, CardType.EVENT, type,
-                        node.get("maxArtists").asInt(),
-                        node.get("prestigeLoss").asInt(),
-                        node.get("prestigeGain").asInt());
-            case SUSTENANCE:
-                return new Sustentance(era, CardType.EVENT, type,
-                        node.get("pointLostPerCharacter").asInt());
-            default:
-                throw new IllegalArgumentException("Unknown EventCardType: " + type);
-        }
+        return switch (type) {
+            case HUNT -> new Hunt(era, CardType.EVENT, type,
+                    node.get("prestige").asInt());
+            case RITUAL -> new Ritual(era, CardType.EVENT, type,
+                    node.get("gainPrestige").asInt(),
+                    node.get("losePrestige").asInt());
+            case PAINTINGS -> new Paintings(era, CardType.EVENT, type,
+                    node.get("penaltyThreshold").asInt(),
+                    node.get("prestigeLoss").asInt(),
+                    node.get("prestigeGain").asInt());
+            case SUSTENANCE -> new Sustentance(era, CardType.EVENT, type,
+                    node.get("pointLostPerCharacter").asInt());
+        };
     }
 }

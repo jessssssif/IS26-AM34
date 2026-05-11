@@ -48,7 +48,7 @@ class DashboardReturnTotemTest {
         Dashboard d = dashboardWith(lb);
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
@@ -73,7 +73,7 @@ class DashboardReturnTotemTest {
         Dashboard d = dashboardWith(lb);
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
@@ -99,7 +99,7 @@ class DashboardReturnTotemTest {
         Dashboard d = dashboardWith(lb);
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
@@ -124,7 +124,7 @@ class DashboardReturnTotemTest {
         Dashboard d = dashboardWith(lb);
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
@@ -150,7 +150,7 @@ class DashboardReturnTotemTest {
         Dashboard d = dashboardWith(lb);
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
 
         Player p = new Player("p", Color.RED);
@@ -176,7 +176,7 @@ class DashboardReturnTotemTest {
         Dashboard d = dashboardWith(lb);
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
 
         Player p = new Player("p", Color.RED);
@@ -202,7 +202,7 @@ class DashboardReturnTotemTest {
         Dashboard d = dashboardWith(lb);
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);

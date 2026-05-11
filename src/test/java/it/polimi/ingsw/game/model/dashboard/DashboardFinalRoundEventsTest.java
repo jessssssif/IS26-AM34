@@ -87,8 +87,7 @@ class DashboardFinalRoundEventsTest {
         }
 
         @Override
-        public void activateEffect(List<Player> players,
-                                   DashBoardListener listener) {
+        public void activateEffect(List<Player> players, List<DashBoardListener> listener) {
             activations.incrementAndGet();
         }
     }

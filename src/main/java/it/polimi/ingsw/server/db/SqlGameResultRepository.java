@@ -66,14 +66,14 @@ public class SqlGameResultRepository implements GameResultRepository {
 
     private static final String INSERT_SQL =
             "INSERT INTO game_results (nickname, prestige, food, game_date, player_count) " +
-                    "VALUES (?, ?, ?, ?, ?)";
+            "VALUES (?, ?, ?, ?, ?)";
 
     private static final String RANKING_SQL =
             "SELECT nickname, prestige, food, game_date, " +
-                    "RANK() OVER (ORDER BY prestige DESC, food DESC) AS rank " +
-                    "FROM game_results " +
-                    "WHERE player_count = ? " +
-                    "ORDER BY prestige DESC, food DESC";
+            "RANK() OVER (ORDER BY prestige DESC, food DESC) AS rank " +
+            "FROM game_results " +
+            "WHERE player_count = ? " +
+            "ORDER BY prestige DESC, food DESC";
 
     private final String url;
     private final String user;

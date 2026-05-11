@@ -115,12 +115,12 @@ public class PreparationController {
             playerList.add(entry);
         }
 
-        eventHandler.AddEvent("event",       "PREPARATION_COMPLETE");
-        eventHandler.AddEvent("playerCount", playerCount);
-        eventHandler.AddEvent("players",     playerList);
-        eventHandler.AddEvent("upperRow",    dashboard.getUpperRowTotal().size());
-        eventHandler.AddEvent("lowerRow",    dashboard.getLowerRowTotal().size());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",       "PREPARATION_COMPLETE");
+        eventHandler.addEvent("playerCount", playerCount);
+        eventHandler.addEvent("players",     playerList);
+        eventHandler.addEvent("upperRow",    dashboard.getUpperRowTotal().size());
+        eventHandler.addEvent("lowerRow",    dashboard.getLowerRowTotal().size());
+        eventHandler.sendAllEvents();
 
         // Push the full row snapshot so every client can render the
         // physical board (events, buildings, characters) right away,
@@ -133,10 +133,10 @@ public class PreparationController {
         for (Card c : dashboard.getLowerRowTotal()) {
             lower.add(CardViewBuilder.fromCard(c));
         }
-        eventHandler.AddEvent("event", "BOARD_ROWS_UPDATED");
-        eventHandler.AddEvent("upper", upper);
-        eventHandler.AddEvent("lower", lower);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "BOARD_ROWS_UPDATED");
+        eventHandler.addEvent("upper", upper);
+        eventHandler.addEvent("lower", lower);
+        eventHandler.sendAllEvents();
         LOGGER.info(() -> "[Preparation] BOARD_ROWS_UPDATED emitted: upper="
                 + upper.size() + " lower=" + lower.size());
     }

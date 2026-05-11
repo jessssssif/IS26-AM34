@@ -14,10 +14,9 @@ import java.util.stream.Collectors;
 /**
  * Represents the central game board (dashboard).
  * Holds the upper row, lower row, offer track, turn order tile, building decks,
- * and the tribal deck. All state-changing operations notify {@link #listener}.
- * Design: the listener is set once by GameStateController and is used internally
- * by all methods. No method accepts a listener parameter — all notifications
- * go through the single registered observer.
+ * and the tribal deck. All state-changing operations notify registered listeners.
+ * Observers register via {@link #addListener}; the dashboard fans out every
+ * change event to all of them.
  * The tribal deck ({@code deque}) must not contain Building cards —
  * buildings live in {@code buildingDeque} and are placed directly
  * into the rows at era boundaries.
@@ -35,8 +34,7 @@ public class Dashboard {
     private final List<BuildingCard> lowerBuildingCard;
     private Era lastKnownEra;
 
-    /** Single observer for all dashboard-level model changes. */
-    private DashBoardListener listener;
+    private final List<DashBoardListener> listeners = new ArrayList<>();
 
     public Dashboard(List<Card> upperRow, List<Card> lowerRow, OfferTrace offerTrace, List<PositionCard> leaderboard, List<Card> deque, List<BuildingCard> buildingDeque, DashBoardListener listener, List<BuildingCard> upperBuildingCard, List<BuildingCard> lowerBuildingCard, Era lastKnownEra) {
         this.upperRow = upperRow;
@@ -50,7 +48,34 @@ public class Dashboard {
         this.lowerBuildingCard = lowerBuildingCard;
         this.lastKnownEra = lastKnownEra;
 
-        this.listener = listener;
+        if (listener != null) this.listeners.add(listener);
+    }
+
+    /**
+     * Buildings that were on the lower row at the moment of the last
+     * era transition — i.e. the ones that got <em>discarded</em>
+     * because they hadn't been bought in time. Captured by
+     * {@link #setBuildingUpperRowAndLowerRow()} and read by the
+     * controller so the {@code NEW_ERA} broadcast can tell players
+     * exactly which buildings left the board.
+     */
+    private List<BuildingCard> lastDiscardedBuildings = new ArrayList<>();
+    /**
+     * Buildings that were on the upper row at the moment of the last
+     * era transition — i.e. the ones that just <em>moved down</em>
+     * to the lower row and are now available at a discount for the
+     * new era.
+     */
+    private List<BuildingCard> lastMovedToLowerBuildings = new ArrayList<>();
+
+    /** @see #lastDiscardedBuildings */
+    public List<BuildingCard> getLastDiscardedBuildings() {
+        return Collections.unmodifiableList(lastDiscardedBuildings);
+    }
+
+    /** @see #lastMovedToLowerBuildings */
+    public List<BuildingCard> getLastMovedToLowerBuildings() {
+        return Collections.unmodifiableList(lastMovedToLowerBuildings);
     }
     // ── Deck injection (called by PreparationController) ─────────────────────
 
@@ -84,8 +109,8 @@ public class Dashboard {
             }
         }
 
-        if (listener != null) {
-            listener.onUpperRowRefilled(getUpperRowTotal());
+        for (DashBoardListener __l : listeners) {
+            __l.onUpperRowRefilled(getUpperRowTotal());
         }
     }
     // ── Turn order / totem setup ─────────────────────────────────────────────
@@ -165,9 +190,9 @@ public class Dashboard {
         if (isOfferCardFree(offerCard)) {
             clearLeaderboardSlot(player);
             offerCard.setColor(player.getColor());
-            if (listener != null) {
-                listener.onTotemPlaced(player, offerCard);
-            }
+            for (DashBoardListener __l : listeners) {
+            __l.onTotemPlaced(player, offerCard);
+        }
         } else {
             System.err.println("[Dashboard] placeTotem: offer tile already occupied.");
         }
@@ -183,7 +208,7 @@ public class Dashboard {
         }
     }
 
-    /** Removes a card from the upper (true) and lower row (false). Notifies listener. */
+    /** Removes a card from the upper (true) and lower row (false). Notifies listeners. */
     public void removeCard(Card card, Player player, boolean fromUpper) {
         if (card.isBuildingCard()) {
             BuildingCard bc = (BuildingCard) card;
@@ -205,9 +230,9 @@ public class Dashboard {
             }
         }
 
-        if (listener != null) {
-            if (fromUpper) listener.onCardRemovedFromUpper(card);
-            else listener.onCardRemovedFromLower(card);
+        for (DashBoardListener __l : listeners) {
+            if (fromUpper) __l.onCardRemovedFromUpper(card);
+            else __l.onCardRemovedFromLower(card);
         }
     }
 
@@ -237,16 +262,16 @@ public class Dashboard {
                 if (malus < 0) {
                     if (player.getFood() >= 1) {
                         player.removeFood(1);
-                        if (listener != null) listener.onTotemReturned(player, i, -1);
+                        for (DashBoardListener __l : listeners) __l.onTotemReturned(player, i, -1);
                     } else {
                         player.removePrestige(-malus); // perde 2 PP
-                        if (listener != null) listener.onLastPositionPenalty(player);
+                        for (DashBoardListener __l : listeners) __l.onLastPositionPenalty(player);
                     }
                 } else {
                     if(foodBonus > 0) {
                         player.addFood(foodBonus + player.getTotemExtraFoodFromBuildings());
                     }
-                    if (listener != null) listener.onTotemReturned(player, i, foodBonus);
+                    for (DashBoardListener __l : listeners) __l.onTotemReturned(player, i, foodBonus);
                 }
                 break;
             }
@@ -261,7 +286,7 @@ public class Dashboard {
      */
     public void resolveEvents(List<Player> players) {
         for (EventCard event : extractEvents(getLowerRow())) {
-            event.activateEffect(players, listener);
+            event.activateEffect(players, listeners);
         }
     }
     // Extract only event cards from the given row and sort them by priority.
@@ -274,68 +299,68 @@ public class Dashboard {
     }
     /**
      * Discards all Character and Event cards from the lower row.
-     * Building cards remain. Notifies listener.
+     * Building cards remain. Notifies listeners.
      */
     public void discardLowerRow() {
         List<Card> discarded = new ArrayList<>(lowerRow);
         lowerRow.clear();
-        if (listener != null) {
-            listener.onLowerRowDiscarded(discarded);
+        for (DashBoardListener __l : listeners) {
+            __l.onLowerRowDiscarded(discarded);
         }
     }
 
     /**
      * Moves all Character and Event cards from the upper row to the lower row.
-     * Building cards remain. Notifies listener.
+     * Building cards remain. Notifies listeners.
      */
     public void moveUpperToLower() {
         if (lowerRow.isEmpty() && !upperRow.isEmpty()) {
             lowerRow.addAll(upperRow);
             upperRow.clear();
-            if (listener != null) {
-                listener.onUpperRowMovedToLower(new ArrayList<>(lowerRow));
-            }
+            for (DashBoardListener __l : listeners) {
+            __l.onUpperRowMovedToLower(new ArrayList<>(lowerRow));
+        }
         }
     }
 
     /**
      * Draws (numPlayers + 4) cards from the tribal deck and adds them to the
-     * upper row. Events are moved to the front. Notifies listener.
+     * upper row. Events are moved to the front. Notifies listeners.
      */
     public void refillUpperRow(int numPlayers) {
         while (upperRow.size() < numPlayers + ConfigLoader.getInt("default.upper.row", 4) && !deque.isEmpty()) {
             upperRow.add(deque.remove(0));
         }
-        if (listener != null) {
-            listener.onUpperRowRefilled(new ArrayList<>(upperRow));
+        for (DashBoardListener __l : listeners) {
+            __l.onUpperRowRefilled(new ArrayList<>(upperRow));
         }
     }
 
     /**
      * Draws (numPlayers + 1) non-Event cards from the tribal deck to fill the
      * lower row. Any Event cards drawn are placed in the upper row instead.
-     * Notifies listener.
+     * Notifies listeners.
      */
     public void refillLowerRow(int numPlayers) {
         while (lowerRow.size() < numPlayers + ConfigLoader.getInt("default.lower.row", 1) && !deque.isEmpty()) {
             Card card = deque.remove(0);
             if (card.isEventCard()) {
                 upperRow.add(card);
-                if (listener != null) {
-                    listener.onUpperRowRefilled(new ArrayList<>(upperRow));
-                }
+                for (DashBoardListener __l : listeners) {
+            __l.onUpperRowRefilled(new ArrayList<>(upperRow));
+        }
             } else {
                 lowerRow.add(card);
             }
         }
-        if (listener != null) {
-            listener.onLowerRowRefilled(new ArrayList<>(lowerRow));
+        for (DashBoardListener __l : listeners) {
+            __l.onLowerRowRefilled(new ArrayList<>(lowerRow));
         }
     }
 
     /**
      * Checks if the last draw triggered a new era and applies the era change
-     * if so: moves era buildings between rows. Notifies listener via onNewEraStarted.
+     * if so: moves era buildings between rows. Notifies listeners via onNewEraStarted.
      */
     public void checkAndHandleNewEra() {
         Era calculatedEra = getCurrentEra();
@@ -346,13 +371,26 @@ public class Dashboard {
                 setBuildingUpperRowAndLowerRow();
                 newEraBuildings = new ArrayList<>(lowerBuildingCard);
             }
-            if (listener != null) {
-                listener.onNewEraStarted(calculatedEra, newEraBuildings);
-            }
+            for (DashBoardListener __l : listeners) {
+            __l.onNewEraStarted(calculatedEra, newEraBuildings);
+        }
         }
     }
 
     public void setBuildingUpperRowAndLowerRow() {
+        // Capture the era-transition shape BEFORE mutating the rows, so
+        // GameStateController.onNewEraStarted can broadcast it to the
+        // clients. Three lists are surfaced via getters:
+        //   - lastDiscardedBuildings   = what was on the lower row and is
+        //                                being thrown away (unbought)
+        //   - lastMovedToLowerBuildings = what was on the upper row and
+        //                                 just slid down (discount-buy now)
+        //   - newEraBuildings          = revealed on the new upper row
+        //                                 (already returned by getLowerBuildingCard()
+        //                                  via Dashboard.checkAndHandleNewEra)
+        lastDiscardedBuildings = new ArrayList<>(lowerBuildingCard);
+        lastMovedToLowerBuildings = new ArrayList<>(upperBuildingCard);
+
         lowerBuildingCard.clear();
 
         if(!upperBuildingCard.isEmpty()) {
@@ -376,7 +414,7 @@ public class Dashboard {
             List<Card> allVisible = new ArrayList<>(lowerRow);
             allVisible.addAll(upperRow);
             for (EventCard event : extractEvents(allVisible)) {
-                event.activateEffect(players, listener);
+                event.activateEffect(players, listeners);
             }
         }
     }
@@ -441,8 +479,8 @@ public class Dashboard {
             }
         }
 
-        if (listener != null) {
-            listener.onRefreshPickableCard(player, upperPickable, lowerPickable);
+        for (DashBoardListener __l : listeners) {
+            __l.onRefreshPickableCard(player, upperPickable, lowerPickable);
         }
     }
 
@@ -459,11 +497,15 @@ public class Dashboard {
                 offerCard.getPicksFromLower());
     }
 
-    /**
-     * Sets the dashboard listener. Called once during setup by GameStateController.
-     */
-    public void setListener(DashBoardListener listener) {
-        this.listener = listener;
+    /** Registers a listener. Same-instance duplicates are ignored. */
+    public void addListener(DashBoardListener listener) {
+        if (listener != null && !listeners.contains(listener)) listeners.add(listener);
+    }
+
+    /** Counterpart of {@link #addListener}. Kept for Observer API completeness. */
+    @SuppressWarnings("unused")
+    public void removeListener(DashBoardListener listener) {
+        listeners.remove(listener);
     }
 
     // ── Setup API ───────────────────────────────────────────────────────────
@@ -513,7 +555,8 @@ public class Dashboard {
     public OfferTrace getOfferTrace()                   { return offerTrace; }
     public List<PositionCard> getLeaderboard()          { return Collections.unmodifiableList(leaderboard); }
     public List<Card> getDeque()                        { return Collections.unmodifiableList(deque); }
-    public DashBoardListener getListener()              { return listener; }
+    public DashBoardListener getListener()              { return listeners.isEmpty() ? null : listeners.get(0); }
+    public List<DashBoardListener> getListeners()       { return Collections.unmodifiableList(listeners); }
     public List<BuildingCard> getLowerBuildingCard()    { return Collections.unmodifiableList(lowerBuildingCard); }
     public List<BuildingCard> getUpperBuildingCard()    { return Collections.unmodifiableList(upperBuildingCard); }
     public List<BuildingCard> getBuildingDeque()        { return Collections.unmodifiableList(buildingDeque); }

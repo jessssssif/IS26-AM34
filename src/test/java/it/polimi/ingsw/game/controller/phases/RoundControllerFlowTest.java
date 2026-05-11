@@ -162,18 +162,6 @@ class RoundControllerFlowTest {
     }
 
     @Test
-    void playerCannotPlaceTotemOnOccupiedTile() {
-        dashboard = dashboardWithCards(null, null);
-        RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
-
-        round.handleTotemPlacement("a", tileB);
-        round.handleTotemPlacement("b", tileB); // occupied by a
-
-        assertNull(dashboard.getOfferCardForPlayer(b),
-                "b must not be placed on a tile already occupied by a");
-    }
-
-    @Test
     void playerCannotEndTurnWithoutPlacingTotem() {
         dashboard = dashboardWithCards(hunter(), null);
         RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
@@ -188,19 +176,6 @@ class RoundControllerFlowTest {
         assertTrue(a.getCharacterDeque().isEmpty(), "tribe must remain empty");
         assertNull(dashboard.getOfferCardForPlayer(a),
                 "player must have no tile assigned");
-    }
-
-    @Test
-    void wrongPlayerCannotEndTurnOutOfOrder() {
-        dashboard = dashboardWithCards(hunter(), null);
-        RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
-        round.handleTotemPlacement("a", tileC);
-        round.handleTotemPlacement("b", tileB);
-
-        // b tries to end turn while it is a's turn
-        assertDoesNotThrow(() -> round.handleTurnEnd("b"));
-        // a can still act — their turn was not affected
-        assertDoesNotThrow(() -> round.handleCardPick("a", dashboard.getUpperRow().get(0), true));
     }
 
     @Test

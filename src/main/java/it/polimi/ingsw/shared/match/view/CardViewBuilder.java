@@ -3,22 +3,33 @@ package it.polimi.ingsw.shared.match.view;
 import it.polimi.ingsw.game.model.cards.Card;
 
 /**
- * Thin façade for building {@link CardView} snapshots from server-side
- * {@link Card} instances. The actual view shape is decided by each
- * card subclass through {@link Card#toCardView()} — no central switch
- * on the card type lives here.
+ * Builds {@link CardView} wire snapshots from server-side {@link Card}
+ * instances. This class is the single place that knows the
+ * {@code CardView} shape — the model only exposes data through
+ * {@link Card#getNormalName()}, {@link Card#getEra()},
+ * {@link Card#isCharacterCard()} / {@link Card#isBuildingCard()} /
+ * {@link Card#isEventCard()}, and {@link Card#getViewExtras()}.
  */
 public final class CardViewBuilder {
 
     private CardViewBuilder() {}
 
-    /**
-     * Returns the {@link CardView} for {@code card}, or {@code null}
-     * when {@code card} is itself null. Pure delegation to
-     * {@link Card#toCardView()}: each subclass owns its own view
-     * description.
-     */
     public static CardView fromCard(Card card) {
-        return card == null ? null : card.toCardView();
+        if (card == null) return null;
+        String era = card.getEra() == null ? null : card.getEra().name();
+        return new CardView(
+                card.getNormalName(),
+                kindOf(card),
+                era,
+                null,
+                null,
+                card.getViewExtras());
+    }
+
+    private static String kindOf(Card card) {
+        if (card.isCharacterCard()) return "CHARACTER";
+        if (card.isBuildingCard())  return "BUILDING";
+        if (card.isEventCard())     return "EVENT";
+        return "UNKNOWN";
     }
 }

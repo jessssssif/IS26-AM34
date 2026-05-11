@@ -57,12 +57,12 @@ public class GameFlowIntegrationTest {
         private final Map<String, Object> current = new LinkedHashMap<>();
 
         @Override
-        public void AddEvent(String key, Object value) {
+        public void addEvent(String key, Object value) {
             current.put(key, value);
         }
 
         @Override
-        public void SendAllEvents() {
+        public void sendAllEvents() {
             if (current.isEmpty()) return;
             Map<String, Object> snapshot = new LinkedHashMap<>(current);
             allEvents.add(snapshot);
@@ -220,7 +220,7 @@ public class GameFlowIntegrationTest {
 
         int initialPrestige = p.getPrestige();
         Sustentance event = new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 1);
-        event.activateEffect(List.of(p), null);
+        event.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(0, p.getFood(), "Food must stay at 0");
         assertEquals(initialPrestige - 3, p.getPrestige(),
@@ -238,7 +238,7 @@ public class GameFlowIntegrationTest {
         p.addCharacterCard(hunter());
 
         Sustentance event = new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 2);
-        event.activateEffect(List.of(p), null);
+        event.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(0, p.getFood(), "All food must be paid first");
         assertEquals(-4, p.getPrestige(), "2 unfed characters × 2 PP each = 4 PP lost");
@@ -258,7 +258,7 @@ public class GameFlowIntegrationTest {
 
         int prestigeBefore = p.getPrestige();
         Sustentance event = new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 1);
-        event.activateEffect(List.of(p), null);
+        event.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(0, p.getFood(), "All 1 food paid");
         assertEquals(prestigeBefore, p.getPrestige(),
@@ -275,7 +275,7 @@ public class GameFlowIntegrationTest {
         // 0 food → can't feed either
 
         Sustentance event = new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 1);
-        event.activateEffect(List.of(p), null);
+        event.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(2, p.getCharacterDeque().size(),
                 "Characters must be retained even when not fed");
@@ -292,7 +292,7 @@ public class GameFlowIntegrationTest {
         p.addCharacterCard(hunter());
 
         Hunt event = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 2);
-        event.activateEffect(List.of(p), null);
+        event.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(2, p.getFood(),     "2 hunters × 1 food each");
         assertEquals(4, p.getPrestige(), "2 hunters × 2 PP each");
@@ -311,7 +311,7 @@ public class GameFlowIntegrationTest {
         p.addBuildingCard(boost);
 
         Hunt event = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 2);
-        event.activateEffect(List.of(p), null);
+        event.activateEffect(List.of(p), java.util.List.of());
 
         // 2 hunters × (1 base + 1 boost) food = 4 food (minus building cost=0)
         // 2 hunters × (2 base + 1 boost) PP = 6 PP
@@ -331,7 +331,7 @@ public class GameFlowIntegrationTest {
         p.addCharacterCard(artist());
 
         Hunt event = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 3);
-        event.activateEffect(List.of(p), null);
+        event.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(0, p.getFood(),     "No food from Hunt with no hunters");
         assertEquals(0, p.getPrestige(), "No prestige from Hunt with no hunters");
@@ -350,7 +350,7 @@ public class GameFlowIntegrationTest {
         // loser has 0 stars
 
         Ritual event = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 3);
-        event.activateEffect(List.of(winner, loser), null);
+        event.activateEffect(List.of(winner, loser), java.util.List.of());
 
         assertEquals(5, winner.getPrestige(), "Winner gains 5 PP");
         assertEquals(-3, loser.getPrestige(), "Loser loses 3 PP");
@@ -370,7 +370,7 @@ public class GameFlowIntegrationTest {
         shielded.addBuildingCard(shield);
 
         Ritual event = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 4);
-        event.activateEffect(List.of(winner, shielded), null);
+        event.activateEffect(List.of(winner, shielded), java.util.List.of());
 
         assertEquals(0, shielded.getPrestige(),
                 "RitualShield must prevent PP loss even with fewest stars");
@@ -386,7 +386,7 @@ public class GameFlowIntegrationTest {
         // Both have 0 shaman stars → total tie
 
         Ritual event = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 3);
-        event.activateEffect(List.of(a, b), null);
+        event.activateEffect(List.of(a, b), java.util.List.of());
 
         // All tied: first gain 5, then lose 3 → net +2
         assertEquals(2, a.getPrestige(), "Tied player net = +5 - 3 = +2");
@@ -407,7 +407,7 @@ public class GameFlowIntegrationTest {
         // bottom has 0 stars
 
         Ritual event = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 3);
-        event.activateEffect(List.of(top, middle, bottom), null);
+        event.activateEffect(List.of(top, middle, bottom), java.util.List.of());
 
         assertEquals(5,  top.getPrestige(),    "Top gains 5 PP");
         assertEquals(0,  middle.getPrestige(), "Middle is unaffected");
@@ -424,7 +424,7 @@ public class GameFlowIntegrationTest {
         p.addCharacterCard(artist()); // 1 artist, threshold = 1 → must be > 1 to gain
 
         Paintings event = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
-        event.activateEffect(List.of(p), null);
+        event.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(-3, p.getPrestige(), "1 Artist ≤ threshold 1 → loses 3 PP");
     }
@@ -438,7 +438,7 @@ public class GameFlowIntegrationTest {
         p.addCharacterCard(artist()); // 2 artists, threshold = 1 → above threshold
 
         Paintings event = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
-        event.activateEffect(List.of(p), null);
+        event.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(4, p.getPrestige(), "2 Artists above threshold → gains 2 PP each = 4 PP");
     }
@@ -451,7 +451,7 @@ public class GameFlowIntegrationTest {
         p.addCharacterCard(hunter()); // no artist
 
         Paintings event = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 5, 2);
-        event.activateEffect(List.of(p), null);
+        event.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(-5, p.getPrestige(), "0 Artists ≤ threshold → loses 5 PP");
     }
@@ -704,9 +704,9 @@ public class GameFlowIntegrationTest {
                 "Hunt must have lower priority (resolve first) than Sustentance");
 
         // Simulate resolution order
-        hunt.activateEffect(List.of(p), null);
+        hunt.activateEffect(List.of(p), java.util.List.of());
         // After hunt: p has 2 food, then sustentance asks for 2 (one per character)
-        sustenance.activateEffect(List.of(p), null);
+        sustenance.activateEffect(List.of(p), java.util.List.of());
 
         // Hunt gave 2 food; sustentance consumed 2 → net 0 food, no prestige loss
         assertEquals(0, p.getFood(), "Food from Hunt consumed by Sustentance");

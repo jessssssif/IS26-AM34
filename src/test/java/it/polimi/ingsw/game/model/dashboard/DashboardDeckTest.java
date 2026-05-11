@@ -127,7 +127,7 @@ class DashboardDeckTest {
     void testSetBuildingDecks() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         // --- Creo deck per ogni Era ---
             BuildingCard b1 = new DiscountSustentance(Era.I,CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 3, character -> character.getCharacterType() == CharacterType.INVENTOR);
@@ -171,7 +171,7 @@ class DashboardDeckTest {
     void refillLowerRowDrawsPlayersPlusOne() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         for (int i = 0; i < 10; i++)
             d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
@@ -191,7 +191,7 @@ class DashboardDeckTest {
     void refillLowerRowMovesEventsToUpperRow() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         d.addToDeque(new Hunt(Era.I, CardType.EVENT,EventCardType.HUNT, 1)); // event
         d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
@@ -216,7 +216,7 @@ class DashboardDeckTest {
     void refillLowerRowDoesNotOverfillWhenDeckShort() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
         d.refillLowerRow(5); // needs 6 cards but only 1 available
@@ -236,7 +236,7 @@ class DashboardDeckTest {
     void refillUpperRowDrawsPlayersPlusFour() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         for (int i = 0; i < 10; i++)
             d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
@@ -258,7 +258,7 @@ class DashboardDeckTest {
     void refillUpperRowStopsWhenDeckIsEmpty() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.PICKER, 3, false));
         d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 3, false));
@@ -297,7 +297,7 @@ class DashboardDeckTest {
         );
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
 
         // Add 5 cards to deck
@@ -347,7 +347,7 @@ class DashboardDeckTest {
     void removeCardFromUpperRowDecreasesUpperRowSize() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
 
         Card card = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
@@ -372,7 +372,7 @@ class DashboardDeckTest {
     void removeCardFromLowerRowDecreasesLowerRowSize() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         Card card = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         d.addToDeque(card);
@@ -489,7 +489,7 @@ class DashboardDeckTest {
     void discardLowerRowRemovesAllCharactersAndEvents() {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
         d.placeOnLowerRow(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.placeOnLowerRow(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1));
 
@@ -543,7 +543,7 @@ class DashboardDeckTest {
                 Era.I
         );
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         d.moveUpperToLower();
 
@@ -575,7 +575,7 @@ class DashboardDeckTest {
         );
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         d.discardLowerRow();
         d.moveUpperToLower();

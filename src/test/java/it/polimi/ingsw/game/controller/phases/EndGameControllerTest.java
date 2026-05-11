@@ -94,8 +94,8 @@ class EndGameControllerTest {
         List<String> captured = new ArrayList<>();
         EventHandler capturingEH = new EventHandler() {
             private final Map<String, Object> buf = new LinkedHashMap<>();
-            @Override public void AddEvent(String key, Object value) { buf.put(key, value); }
-            @Override public void SendAllEvents() {
+            @Override public void addEvent(String key, Object value) { buf.put(key, value); }
+            @Override public void sendAllEvents() {
                 if (buf.containsKey("winners")) captured.addAll((List<String>) buf.get("winners"));
                 buf.clear();
             }

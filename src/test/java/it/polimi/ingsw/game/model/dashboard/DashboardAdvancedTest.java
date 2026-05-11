@@ -222,7 +222,7 @@ public class DashboardAdvancedTest {
         assertNull(dashboard.getListener());
 
         DashBoardListener listener = noOpListener();
-        dashboard.setListener(listener);
+        dashboard.addListener(listener);
         assertSame(listener, dashboard.getListener());
     }
 }

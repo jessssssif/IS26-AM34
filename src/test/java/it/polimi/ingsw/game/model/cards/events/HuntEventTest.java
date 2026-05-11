@@ -15,7 +15,7 @@ class HuntEventTest {
     void noHuntersGivesNothingToAnyPlayer() {
         Player p = new Player("p", Color.RED);
         Hunt hunt = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 2);
-        hunt.activateEffect(List.of(p), null);
+        hunt.activateEffect(List.of(p), java.util.List.of());
         assertEquals(0, p.getFood());
         assertEquals(0, p.getPrestige());
     }
@@ -27,7 +27,7 @@ class HuntEventTest {
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
         Hunt hunt = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);
-        hunt.activateEffect(List.of(p), null);
+        hunt.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(2, p.getFood());
         assertEquals(2, p.getPrestige());
@@ -41,7 +41,7 @@ class HuntEventTest {
         p.addBuildingCard(new HuntBoost(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 0));
 
         Hunt hunt = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 2);
-        hunt.activateEffect(List.of(p), null);
+        hunt.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(4, p.getFood());
         assertEquals(6, p.getPrestige());
@@ -54,7 +54,7 @@ class HuntEventTest {
         a.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
         Hunt hunt = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);
-        hunt.activateEffect(List.of(a, b), null);
+        hunt.activateEffect(List.of(a, b), java.util.List.of());
 
         assertEquals(1, a.getFood());
         assertEquals(0, b.getFood());

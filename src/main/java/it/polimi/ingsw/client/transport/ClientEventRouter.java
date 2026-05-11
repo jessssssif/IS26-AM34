@@ -2,7 +2,6 @@ package it.polimi.ingsw.client.transport;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.type.CollectionType;
-import com.fasterxml.jackson.databind.type.MapType;
 import it.polimi.ingsw.client.lobby.ClientLobbyEventApplier;
 import it.polimi.ingsw.client.match.ClientMatchEventApplier;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
@@ -26,7 +25,7 @@ import java.util.Objects;
 /**
  * Decodes inbound network events and dispatches them to typed adapters.
  *
- * <p>Same approach as {@code Card.toCardView()} for the card hierarchy:
+ * <p>Same approach as {@code CardViewBuilder.fromCard()} for the card hierarchy:
  * the router never inspects the runtime type of a payload value.
  * Conversion is delegated to {@link ObjectMapper#convertValue}, which
  * is polymorphic by design: a record passes through, a {@code Map} is
@@ -173,7 +172,14 @@ public class ClientEventRouter {
                         recipientNickname, intValue(payload, "prestige"));
                 case "NEW_ERA" -> virtualViewAdapter.notifyNewEra(
                         stringValue(payload, "era"),
-                        recordList(payload, "newBuildings", String.class));
+                        recordList(payload, "newBuildings", String.class),
+                        // The two extra fields ("discarded" / "movedToLower")
+                        // were added together with feature 1. If they're
+                        // absent (e.g. an older server build), recordList
+                        // returns an empty list rather than nulling — the
+                        // client just won't print the extra info lines.
+                        recordList(payload, "discarded",   String.class),
+                        recordList(payload, "movedToLower", String.class));
                 case "HUNT_RESOLVED" -> virtualViewAdapter.notifyHuntResolved(
                         recordList(payload, "results", HuntResultView.class));
                 case "RITUAL_RESOLVED" -> virtualViewAdapter.notifyRitualResolved(
@@ -302,19 +308,20 @@ public class ClientEventRouter {
     }
 
     /**
-     * Reads a {@code Map<String, Integer>} field. Missing field returns
-     * an empty map. Used by {@code LEADERBOARD_RESULT} to carry each
-     * just-finished player's rank keyed by nickname; the local applier
-     * then extracts its own position.
+     * Reads a {@code Map<String, Integer>} from the payload. Missing
+     * fields return an empty map. Same Jackson-based decoding as
+     * {@link #recordList}, supporting both RMI (real Map) and TCP
+     * (deserialised LinkedHashMap) shapes uniformly. Used by
+     * {@code LEADERBOARD_RESULT} for the {@code myPositions} field —
+     * a map from each player's nickname to their freshly-saved rank.
      */
     @SuppressWarnings("SameParameterValue")
-    private static Map<String, Integer> intMap(
-            Map<String, Object> payload, String key) {
+    private static Map<String, Integer> intMap(Map<String, Object> payload, String key) {
         Object raw = payload.get(key);
         if (raw == null) return Map.of();
-        MapType mapType = JACKSON.getTypeFactory()
-                .constructMapType(Map.class, String.class, Integer.class);
-        return JACKSON.convertValue(raw, mapType);
+        return JACKSON.convertValue(raw,
+                JACKSON.getTypeFactory().constructMapType(
+                        java.util.LinkedHashMap.class, String.class, Integer.class));
     }
 
     /**

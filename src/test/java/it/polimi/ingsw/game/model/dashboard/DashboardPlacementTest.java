@@ -78,7 +78,7 @@ class DashboardPlacementTest {
     @Test
     void tileOccupiedAfterPlacement() {
         DashBoardListener listener = mock(DashBoardListener.class);
-        dashboard.setListener(listener);
+        dashboard.addListener(listener);
         dashboard.placeTotem(red, tileB);
         assertFalse(dashboard.isOfferCardFree(tileB));
 
@@ -106,7 +106,7 @@ class DashboardPlacementTest {
         player.setColor(Color.RED);
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         assertTrue(d.isOfferCardFree(freeTile)); // initially be free
         d.placeTotem(player, freeTile); // Player on the tile
@@ -148,7 +148,7 @@ class DashboardPlacementTest {
     @Test
     void placingOnOccupiedTileHasNoEffect() {
         DashBoardListener listener = mock(DashBoardListener.class);
-        dashboard.setListener(listener);
+        dashboard.addListener(listener);
         dashboard.placeTotem(red, tileB);
         dashboard.placeTotem(blue, tileB); // should be silently rejected
         assertEquals(Color.RED, tileB.getColor()); // still red
@@ -168,7 +168,7 @@ class DashboardPlacementTest {
     @Test
     void discardLowerRowClearsAllCards() {
         DashBoardListener listener = mock(DashBoardListener.class);
-        dashboard.setListener(listener);
+        dashboard.addListener(listener);
         Card c1 = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         Card c2 = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         dashboard.addToDeque(c1);
@@ -196,7 +196,7 @@ class DashboardPlacementTest {
     @Test
     void moveUpperToLowerTransfersCardsWhenLowerIsEmpty() {
         DashBoardListener listener = mock(DashBoardListener.class);
-        dashboard.setListener(listener);
+        dashboard.addListener(listener);
         Card c = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         dashboard.placeOnUpperRow(c);
 
@@ -217,7 +217,7 @@ class DashboardPlacementTest {
     @Test
     void moveUpperToLowerDoesNothingWhenLowerIsNotEmpty() {
         DashBoardListener listener = mock(DashBoardListener.class);
-        dashboard.setListener(listener);
+        dashboard.addListener(listener);
         Card upper = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         Card lower = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
         dashboard.placeOnUpperRow(upper);
@@ -257,7 +257,7 @@ class DashboardPlacementTest {
         );
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
 
         //Attempt to move upper to lower

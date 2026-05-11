@@ -106,9 +106,11 @@ public class ClientMatchEventApplier implements VirtualView {
     }
 
     @Override
-    public void notifyGameStarted(List<TurnOrderEntryView> turnOrder) {
+    public void notifyGameStarted( List<TurnOrderEntryView> turnOrder/*List<TurnOrderEntryView> turnOrder*/) {
         model.setTurnOrder(turnOrder);
-        info.onInfo("Game started.");
+        if (model.getTurnOrder().isEmpty() || model.getTurnOrder().size() != turnOrder.size()) {
+            info.onInfo("Game started" );
+        }
     }
 
     @Override
@@ -312,6 +314,20 @@ public class ClientMatchEventApplier implements VirtualView {
             model.setFood(food);
             model.setPrestige(prestige);
             info.onInfo("You picked: " + detail + ".");
+            // Every pick removes a card from its row, so the numbering
+            // the player just saw via {@code show upper}/{@code show lower}
+            // is now off-by-one for every position past the picked card.
+            // Remind them to refresh before the next pick. Slightly
+            // noisy on the LAST pick of the turn (the turn auto-ends
+            // anyway and TURN_ACTION transitions to WAITING — no hint
+            // needed) but harmless; the alternative is to wait until
+            // we know whether the turn continues, which requires
+            // ordering the hint after PICKABLE_REFRESH and is fragile.
+            if (model.getInteractionState() == ClientMatchModel.InteractionState.TURN_ACTION
+                    || model.getInteractionState() == ClientMatchModel.InteractionState.EXTRA_TURN_ACTION) {
+                info.onInfo("Tip: row positions shifted — run 'show upper'/'show lower' "
+                        + "to see the updated numbering before your next pick.");
+            }
         } else {
             info.onInfo(recipientNickname + " picked: " + detail + ".");
         }
@@ -354,10 +370,23 @@ public class ClientMatchEventApplier implements VirtualView {
     @Override
     public void notifyFoodChanged(String recipientNickname, int food) {
         PlayerState ps = model.ensurePlayerState(recipientNickname);
+        // Compute the delta BEFORE we mutate the model so the local
+        // player gets a clear "+X food / -Y food" line. We only print
+        // for the local player — broadcasting a line for every other
+        // player's food change would be too noisy during event
+        // resolution (Hunt, Sustentance, Paintings…).
+        boolean forMe = isForMe(recipientNickname);
+        int delta = forMe ? (food - model.getFood()) : 0;
         ps.setFood(food);
         model.notifyPlayerStateChanged();
-        if (isForMe(recipientNickname)) {
+        if (forMe) {
             model.setFood(food);
+            if (delta > 0) {
+                info.onInfo("You gained +" + delta + " food (now " + food + ").");
+            } else if (delta < 0) {
+                info.onInfo("You lost " + (-delta) + " food (now " + food + ").");
+            }
+            // delta == 0 → silent (idempotent / no actual change)
         }
         // refresh a food for Turn order
         model.refreshTurnOrderFood();
@@ -375,8 +404,23 @@ public class ClientMatchEventApplier implements VirtualView {
     }
 
     @Override
-    public void notifyNewEra(String eraName, List<String> newBuildings) {
+    public void notifyNewEra(String eraName, List<String> newBuildings,
+                             List<String> discardedBuildings, List<String> movedToLower) {
         info.onInfo("New era started: " + eraName + ".");
+        // Era transitions reshuffle the building rows. Tell the player
+        // what just happened so they can plan their next picks.
+        if (movedToLower != null && !movedToLower.isEmpty()) {
+            info.onInfo("  Buildings moved to lower row (now at discount): "
+                    + String.join(", ", movedToLower) + ".");
+        }
+        if (discardedBuildings != null && !discardedBuildings.isEmpty()) {
+            info.onInfo("  Buildings discarded (no longer available): "
+                    + String.join(", ", discardedBuildings) + ".");
+        }
+        if (newBuildings != null && !newBuildings.isEmpty()) {
+            info.onInfo("  New buildings revealed on upper row: "
+                    + String.join(", ", newBuildings) + ".");
+        }
     }
 
     @Override
@@ -496,20 +540,19 @@ public class ClientMatchEventApplier implements VirtualView {
         info.onInfo("Turn ended. Waiting for the next action.");
     }
 
-    /**
-     * Updates the cached leaderboard and the local player's position
-     * from a {@code LEADERBOARD_RESULT} broadcast. The event carries
-     * one map entry per just-finished match player; the local applier
-     * extracts its own rank by nickname and stores it on the model so
-     * the CLI can render "Your position: #N" alongside the table.
-     * Players not in {@code myPositions} (spectators, or replays of
-     * an old protocol that omits the field) get position {@code 0},
-     * meaning "unknown — don't render the line".
-     */
     public void notifyLeaderboard(int playerCount, List<LeaderboardEntryView> entries,
                                   Map<String, Integer> myPositions) {
-        Integer myPosition = myPositions == null ? null : myPositions.get(model.getNickname());
-        model.setLeaderboard(playerCount, entries, myPosition == null ? 0 : myPosition);
+        // Each player gets the full leaderboard for their playerCount;
+        // the server also sends a name→rank map so each client can show
+        // its own position without scanning the list. A nickname may
+        // appear multiple times in the historical ranking, so the rank
+        // here is the one for the just-finished game's row.
+        int myPosition = 0;
+        if (myPositions != null) {
+            Integer mine = myPositions.get(model.getNickname());
+            if (mine != null) myPosition = mine;
+        }
+        model.setLeaderboard(playerCount, entries, myPosition);
     }
 
     private boolean isForMe(String recipientNickname) {

@@ -126,7 +126,8 @@ public interface VirtualView {
 
     void notifyPrestigeChanged(String recipientNickname, int prestige);
 
-    void notifyNewEra(String eraName, List<String> newBuildings);
+    void notifyNewEra(String eraName, List<String> newBuildings,
+                      List<String> discardedBuildings, List<String> movedToLower);
 
     /**
      * Round-end Hunt resolution: each player gains food / prestige
@@ -147,8 +148,8 @@ public interface VirtualView {
 
     /**
      * Round-end Paintings resolution: each player's prestige delta is
-     * negative (penalty) when they have at most {@code maxArtists}, or
-     * positive (gain per Artist) when they have more.
+     * negative (penalty) when they have at most {@code penaltyThreshold}
+     * Artists, or positive (gain per Artist) when they have more.
      */
     void notifyPaintingsResolved(List<PaintingsChangeView> changes);
 

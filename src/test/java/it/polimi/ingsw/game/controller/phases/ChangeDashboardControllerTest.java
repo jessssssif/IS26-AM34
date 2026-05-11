@@ -32,15 +32,23 @@ import it.polimi.ingsw.game.model.enums.Era;
 
 class ChangeDashboardControllerTest {
 
-/**
- * This ensures the controller correctly handles the end-of-game scenario.
- * Tests that when the tribal deck is empty, the game-over callback is triggered,
- * and the new-round callback is not called.
- *
- */
+    /**
+     * Verifies the two-phase end-of-game flow mandated by the rulebook
+     * (pag.7): "La partita finisce alla fine del 10° round, quando cioè
+     * il mazzo Tribù è esaurito e non è più possibile ripristinare le
+     * file di carte. Al termine di questo round risolvete tutti gli
+     * Eventi visibili." → the refill that empties the deck still triggers
+     * a new round (with whatever was just put on the board); GAME_OVER
+     * only fires at the END of THAT round.
+     *
+     * <p>Therefore one {@link ChangeDashboardController#handle()} call
+     * with an empty deck must fire the new-round callback (final round
+     * starts), and the SECOND call — at the end of that round — must
+     * fire the game-over callback.
+     */
 
     @Test
-    void callsOnGameOverWhenDeckIsEmpty() {
+    void deckEmptyFiresFinalRoundFirstThenGameOver() {
         Dashboard dashboard = DashboardFactory.create(2);
         List<Player> players = List.of();
         AtomicInteger newRoundCalls = new AtomicInteger();
@@ -52,19 +60,33 @@ class ChangeDashboardControllerTest {
                 gameOverCalls::incrementAndGet
         );
 
+        // First handle() with empty deck → controller fires the final
+        // ROUND_STARTED (lastRefillDone=true), not GAME_OVER. Players
+        // would play this round with the cards currently on the board.
         controller.handle();
+        assertEquals(1, newRoundCalls.get(),
+                "final round must still fire onNewRoundReady");
+        assertEquals(0, gameOverCalls.get(),
+                "game over must not fire on the first handle() — the final round still has to be played");
 
-        assertEquals(0, newRoundCalls.get());
-        assertEquals(1, gameOverCalls.get());
+        // Second handle() — end of that final round. With lastRefillDone
+        // latched, the controller skips discard/move/refill (to keep era
+        // X events on the board for EndGameController.resolveFinalRoundEvents)
+        // and fires GAME_OVER.
+        controller.handle();
+        assertEquals(1, newRoundCalls.get(),
+                "second handle() must NOT trigger another round");
+        assertEquals(1, gameOverCalls.get(),
+                "game over must fire at the end of the final round");
     }
 
 
-/**
- * Ensures the controller correctly handles the scenario where a new round
- * hould begin.
- * Tests that when the tribal deck still contains cards, the new-round callback
- * is triggered, and the game-over callback is not called.
- */
+    /**
+     * Ensures the controller correctly handles the scenario where a new round
+     * hould begin.
+     * Tests that when the tribal deck still contains cards, the new-round callback
+     * is triggered, and the game-over callback is not called.
+     */
     @Test
     void callsOnNewRoundWhenDeckNotEmpty() {
         Dashboard dashboard = DashboardFactory.create(2);

@@ -55,7 +55,7 @@ import java.util.*;
  * <h3>Exception handling</h3>
  * In-game commands ({@code handleCardPick}, etc.) catch every expected
  * exception internally and report errors to the client via the
- * {@link EventHandler} (EventHandler.AddEvent → SendAllEvents →
+ * {@link EventHandler} (EventHandler.addEvent → sendAllEvents →
  * GameEventBroadcaster → MatchEventBroadcaster → pushEvent).
  * Nothing is propagated to the network layer.
  * Unexpected exceptions in the TCP read loop are caught by
@@ -71,7 +71,7 @@ import java.util.*;
  * <h3>EventHandler output</h3>
  * Every state change is funnelled through {@link EventHandler}:
  * the listener callback builds the event field-by-field with
- * {@code AddEvent(key, value)}, then calls {@code SendAllEvents()} to flush a
+ * {@code addEvent(key, value)}, then calls {@code sendAllEvents()} to flush a
  * single serialised JSON object to the transport layer.
  */
 public class GameStateController implements ServerControllerApi, DashBoardListener, PlayerListener {
@@ -109,8 +109,8 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
 
         // Wire listeners before constructing phase controllers so any
         // mutation during setup is correctly observed.
-        dashboard.setListener(this);
-        for (Player p : players) p.setListener(this);
+        dashboard.addListener(this);
+        for (Player p : players) p.addListener(this);
 
         EndGameController endGameCtrl = new EndGameController(
                 players, dashboard, this, eventHandler, resultRepository);
@@ -155,12 +155,6 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         roundController.handleTotemPlacement(nickname, resolved);
     }
 
-    /**
-     * Resolves the real {@link Card} reference from the dashboard rows before
-     * delegating to the phase controller.* When the TCP handler sends only a {@code cardName}, it creates a
-     * {@link it.polimi.ingsw.server.middleware.CardStub} carrying just the
-     * name.  This method replaces the stub with the actual card in the row.
-     */
     @Override
     public void handleCardPick(String nickname, Card card, boolean fromUpperRow) {
         Card resolved = resolveCard(card, fromUpperRow);
@@ -168,8 +162,38 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     @Override
+    public void handleCardPickByPosition(String nickname, boolean fromUpperRow, int position) {
+        Card resolved = resolveByPosition(fromUpperRow, position);
+        if (resolved == null) {
+            eventHandler.addEvent("event", "ERROR");
+            eventHandler.addEvent("recipient", nickname);
+            eventHandler.addEvent("scope", "PLAYER");
+            eventHandler.addEvent("message",
+                    "Invalid pick position " + position + " on " + (fromUpperRow ? "upper" : "lower") + " row.");
+            eventHandler.sendAllEvents();
+            return;
+        }
+        roundController.handleCardPick(nickname, resolved, fromUpperRow);
+    }
+
+    @Override
     public void handleExtraCardPick(String nickname, Card card) {
         Card resolved = resolveCard(card, true);
+        roundController.handleExtraCardPick(nickname, resolved);
+    }
+
+    @Override
+    public void handleExtraCardPickByPosition(String nickname, int position) {
+        Card resolved = resolveByPosition(true, position);
+        if (resolved == null) {
+            eventHandler.addEvent("event", "ERROR");
+            eventHandler.addEvent("recipient", nickname);
+            eventHandler.addEvent("scope", "PLAYER");
+            eventHandler.addEvent("message",
+                    "Invalid extra-pick position " + position + " on upper row.");
+            eventHandler.sendAllEvents();
+            return;
+        }
         roundController.handleExtraCardPick(nickname, resolved);
     }
 
@@ -184,18 +208,13 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     public void terminateMatch(String reason) {
-        eventHandler.AddEvent("event", "MATCH_TERMINATED");
-        eventHandler.AddEvent("reason", reason);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "MATCH_TERMINATED");
+        eventHandler.addEvent("reason", reason);
+        eventHandler.sendAllEvents();
     }
 
     // ── Card / OfferCard resolution ────────────────────────────────────────
 
-    /**
-     * Returns the OfferCard from the OfferTrace that matches the given
-     * {@code letterOrder}.  Falls back to {@code chosenOffer} if not found
-     * (should not happen in normal play).
-     */
     private OfferCard resolveOfferCard(OfferCard chosenOffer) {
         if (chosenOffer == null) return null;
         return dashboard.getOfferTrace().getOfferCards().stream()
@@ -205,61 +224,27 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     /**
-     * Returns the Card from the dashboard rows that matches the given card.
-     * Resolution strategy, in order of priority:
-     * <ol>
-     *   <li>{@link Card#getPickPosition()} &gt; 0 — use the position as the
-     *       authoritative identifier on the row indicated by {@code fromUpperRow}.
-     *       This is the primary path for TCP requests, where the wire payload
-     *       carries the on-board position. Position is unique by construction;
-     *       names collapse to the character type ("INVENTOR" for all three
-     *       Inventor variants on a row), so name-only lookup would silently
-     *       pick the wrong card.</li>
-     *   <li>Identity equality — works for RMI / full-object serialisation
-     *       where the same {@link Card} reference is round-tripped.</li>
-     *   <li>Name-based fallback via {@link Card#toString()} — kept for tests
-     *       that drive the controller directly with a stub built without a
-     *       position, and for backward-compat with hypothetical legacy clients.</li>
-     * </ol>
-     * Returns the original {@code card} if no match is found, so the
-     * downstream pickability check produces a {@code CardPickException}
-     * with a useful message instead of a confusing NPE.
+     * Returns the Card at the 1-based {@code position} on the indicated row,
+     * or {@code null} if the position is out of range. The card lookup is
+     * authoritative — names are not unique within a row.
+     */
+    private Card resolveByPosition(boolean fromUpperRow, int position) {
+        List<Card> row = fromUpperRow ? dashboard.getUpperRowTotal() : dashboard.getLowerRowTotal();
+        if (row == null || position < 1 || position > row.size()) return null;
+        return row.get(position - 1);
+    }
+
+    /**
+     * Resolves a Card by identity match against the dashboard rows. Used by
+     * test entry points that pass a real model object; production traffic
+     * goes through {@link #handleCardPickByPosition}.
      */
     private Card resolveCard(Card card, boolean fromUpperRow) {
         if (card == null) return null;
         List<Card> primary   = fromUpperRow ? dashboard.getUpperRowTotal() : dashboard.getLowerRowTotal();
         List<Card> secondary = fromUpperRow ? dashboard.getLowerRowTotal() : dashboard.getUpperRowTotal();
-
-        // Position-based resolution: authoritative when the request supplies it.
-        int position = card.getPickPosition();
-        if (position > 0 && position <= primary.size()) {
-            Card byPosition = primary.get(position - 1);
-            // Sanity check: if the wire-sent name matches what's at that
-            // position, we're golden. If it doesn't, the player's view of
-            // the row is out of sync with the server's — fall through to
-            // identity/name match instead of returning the wrong card silently.
-            String expected = card.toString();
-            if (byPosition != null
-                    && (expected == null || expected.equals(byPosition.toString()))) {
-                return byPosition;
-            }
-        }
-
-        // Identity match (RMI or full-object serialisation).
         for (Card c : primary)   if (c == card) return c;
         for (Card c : secondary) if (c == card) return c;
-
-        // Name-based fallback for stubs without position: subclasses override
-        // toString() to return their canonical name (characterType.name(),
-        // BuildingName.name(), etc.). Cards sharing a name resolve to the
-        // first match — caller is expected to disambiguate via position.
-        String name = card.toString();
-        if (name != null) {
-            for (Card c : primary)   if (name.equals(c.toString())) return c;
-            for (Card c : secondary) if (name.equals(c.toString())) return c;
-        }
-
-        // Return original if no match — CardPickException will follow.
         return card;
     }
 
@@ -271,20 +256,20 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     private void onNewRoundReady() {
-        eventHandler.AddEvent("event", "NEW_ROUND_READY");
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "NEW_ROUND_READY");
+        eventHandler.sendAllEvents();
 
         List<Player> order = dashboard.getPlayersInTurnOrder(players);
         if (!order.isEmpty()) {
             Player first = order.get(0);
             broadcastOfferTilesAvailable(first.getNickname());
             broadcastRowsSnapshot();
-            eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
-            eventHandler.AddEvent("recipient", first.getNickname());
-            eventHandler.AddEvent("scope",     "ROOM");
-            eventHandler.AddEvent("food",      first.getFood());
-            eventHandler.AddEvent("prestige",  first.getPrestige());
-            eventHandler.SendAllEvents();
+            eventHandler.addEvent("event",     "PLACE_YOUR_TOTEM");
+            eventHandler.addEvent("recipient", first.getNickname());
+            eventHandler.addEvent("scope",     "ROOM");
+            eventHandler.addEvent("food",      first.getFood());
+            eventHandler.addEvent("prestige",  first.getPrestige());
+            eventHandler.sendAllEvents();
         }
     }
 
@@ -309,10 +294,10 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
                         oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
             }
         }
-        eventHandler.AddEvent("event",     "OFFER_TILES_AVAILABLE");
-        eventHandler.AddEvent("recipient", recipientNickname);
-        eventHandler.AddEvent("tiles",     tiles);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "OFFER_TILES_AVAILABLE");
+        eventHandler.addEvent("recipient", recipientNickname);
+        eventHandler.addEvent("tiles",     tiles);
+        eventHandler.sendAllEvents();
     }
 
     /**
@@ -335,83 +320,83 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         for (Card c : dashboard.getLowerRowTotal()) {
             lower.add(CardViewBuilder.fromCard(c));
         }
-        eventHandler.AddEvent("event", "BOARD_ROWS_UPDATED");
-        eventHandler.AddEvent("upper", upper);
-        eventHandler.AddEvent("lower", lower);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "BOARD_ROWS_UPDATED");
+        eventHandler.addEvent("upper", upper);
+        eventHandler.addEvent("lower", lower);
+        eventHandler.sendAllEvents();
     }
 
     // ── PlayerListener ─────────────────────────────────────────────────────
 
     @Override public void onCharacterCardAdded(Player player, CharacterCard card) {
-        eventHandler.AddEvent("event",     "CHARACTER_ADDED");
-        eventHandler.AddEvent("recipient", player.getNickname());
-        eventHandler.AddEvent("scope",     "ROOM");
-        eventHandler.AddEvent("card",      card.getCharacterType().name());
-        eventHandler.AddEvent("cardView",  CardViewBuilder.fromCard(card));
-        eventHandler.AddEvent("food",      player.getFood());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "CHARACTER_ADDED");
+        eventHandler.addEvent("recipient", player.getNickname());
+        eventHandler.addEvent("scope",     "ROOM");
+        eventHandler.addEvent("card",      card.getCharacterType().name());
+        eventHandler.addEvent("cardView",  CardViewBuilder.fromCard(card));
+        eventHandler.addEvent("food",      player.getFood());
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onBuildingCardAdded(Player player, BuildingCard card, int actualCost) {
-        eventHandler.AddEvent("event",     "BUILDING_ADDED");
-        eventHandler.AddEvent("recipient", player.getNickname());
-        eventHandler.AddEvent("scope",     "ROOM");
-        eventHandler.AddEvent("card",      card.getName().name());
-        eventHandler.AddEvent("cardView",  CardViewBuilder.fromCard(card));
-        eventHandler.AddEvent("costPaid",  actualCost);
-        eventHandler.AddEvent("food",      player.getFood());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "BUILDING_ADDED");
+        eventHandler.addEvent("recipient", player.getNickname());
+        eventHandler.addEvent("scope",     "ROOM");
+        eventHandler.addEvent("card",      card.getName().name());
+        eventHandler.addEvent("cardView",  CardViewBuilder.fromCard(card));
+        eventHandler.addEvent("costPaid",  actualCost);
+        eventHandler.addEvent("food",      player.getFood());
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onFoodChanged(Player player, int newFood) {
-        eventHandler.AddEvent("event",     "FOOD_CHANGED");
-        eventHandler.AddEvent("recipient", player.getNickname());
-        eventHandler.AddEvent("scope",     "ROOM");
-        eventHandler.AddEvent("food",      newFood);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "FOOD_CHANGED");
+        eventHandler.addEvent("recipient", player.getNickname());
+        eventHandler.addEvent("scope",     "ROOM");
+        eventHandler.addEvent("food",      newFood);
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onPrestigeChanged(Player player, int newPrestige) {
-        eventHandler.AddEvent("event",     "PRESTIGE_CHANGED");
-        eventHandler.AddEvent("recipient", player.getNickname());
-        eventHandler.AddEvent("scope",     "ROOM");
-        eventHandler.AddEvent("prestige",  newPrestige);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "PRESTIGE_CHANGED");
+        eventHandler.addEvent("recipient", player.getNickname());
+        eventHandler.addEvent("scope",     "ROOM");
+        eventHandler.addEvent("prestige",  newPrestige);
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onEndGameBuildingEffectComputed(Player player, BuildingCard building,
                                                           int computedPrestige) {
-        eventHandler.AddEvent("event",            "ENDGAME_BUILDING_EFFECT");
-        eventHandler.AddEvent("recipient",        player.getNickname());
-        eventHandler.AddEvent("scope",     "ROOM");
-        eventHandler.AddEvent("building",         building.getName().name());
-        eventHandler.AddEvent("computedPrestige", computedPrestige);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",            "ENDGAME_BUILDING_EFFECT");
+        eventHandler.addEvent("recipient",        player.getNickname());
+        eventHandler.addEvent("scope",     "ROOM");
+        eventHandler.addEvent("building",         building.getName().name());
+        eventHandler.addEvent("computedPrestige", computedPrestige);
+        eventHandler.sendAllEvents();
     }
 
     // ── DashBoardListener — totem ──────────────────────────────────────────
 
     @Override public void onTotemPlaced(Player player, OfferCard offerCard) {
-        eventHandler.AddEvent("event",     "TOTEM_PLACED");
-        eventHandler.AddEvent("nickname",  player.getNickname());
-        eventHandler.AddEvent("tileIndex", offerCard.getLetterOrder());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "TOTEM_PLACED");
+        eventHandler.addEvent("nickname",  player.getNickname());
+        eventHandler.addEvent("tileIndex", offerCard.getLetterOrder());
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onTotemReturned(Player player, int positionInOrderTile, int foodBonus) {
-        eventHandler.AddEvent("event",     "TOTEM_RETURNED");
-        eventHandler.AddEvent("nickname",  player.getNickname());
-        eventHandler.AddEvent("position",  positionInOrderTile);
-        eventHandler.AddEvent("foodBonus", foodBonus);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "TOTEM_RETURNED");
+        eventHandler.addEvent("nickname",  player.getNickname());
+        eventHandler.addEvent("position",  positionInOrderTile);
+        eventHandler.addEvent("foodBonus", foodBonus);
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onLastPositionPenalty(Player player) {
-        eventHandler.AddEvent("event",    "LAST_POSITION_PENALTY");
-        eventHandler.AddEvent("nickname", player.getNickname());
-        eventHandler.AddEvent("prestige", player.getPrestige());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",    "LAST_POSITION_PENALTY");
+        eventHandler.addEvent("nickname", player.getNickname());
+        eventHandler.addEvent("prestige", player.getPrestige());
+        eventHandler.sendAllEvents();
     }
 
     // ── DashBoardListener — rows ───────────────────────────────────────────
@@ -425,39 +410,39 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     // chatter on the wire.
 
     @Override public void onCardRemovedFromUpper(Card card) {
-        eventHandler.AddEvent("event", "CARD_REMOVED_UPPER");
-        eventHandler.AddEvent("card",  card.toString());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "CARD_REMOVED_UPPER");
+        eventHandler.addEvent("card",  card.getNormalName());
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onCardRemovedFromLower(Card card) {
-        eventHandler.AddEvent("event", "CARD_REMOVED_LOWER");
-        eventHandler.AddEvent("card",  card.toString());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "CARD_REMOVED_LOWER");
+        eventHandler.addEvent("card",  card.getNormalName());
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onUpperRowMovedToLower(List<Card> movedCards) {
-        eventHandler.AddEvent("event", "UPPER_MOVED_TO_LOWER");
-        eventHandler.AddEvent("count", movedCards.size());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "UPPER_MOVED_TO_LOWER");
+        eventHandler.addEvent("count", movedCards.size());
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onLowerRowDiscarded(List<Card> discardedCards) {
-        eventHandler.AddEvent("event", "LOWER_DISCARDED");
-        eventHandler.AddEvent("count", discardedCards.size());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "LOWER_DISCARDED");
+        eventHandler.addEvent("count", discardedCards.size());
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onUpperRowRefilled(List<Card> newCards) {
-        eventHandler.AddEvent("event", "UPPER_REFILLED");
-        eventHandler.AddEvent("count", newCards.size());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "UPPER_REFILLED");
+        eventHandler.addEvent("count", newCards.size());
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onLowerRowRefilled(List<Card> newCards) {
-        eventHandler.AddEvent("event", "LOWER_REFILLED");
-        eventHandler.AddEvent("count", newCards.size());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "LOWER_REFILLED");
+        eventHandler.addEvent("count", newCards.size());
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onRefreshPickableCard(Player player, List<Card> upperPickable, List<Card> lowerPickable) {
@@ -469,11 +454,11 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         List<CardView> lower = new ArrayList<>();
         for (Card c : upperPickable) upper.add(CardViewBuilder.fromCard(c));
         for (Card c : lowerPickable) lower.add(CardViewBuilder.fromCard(c));
-        eventHandler.AddEvent("event",     "PICKABLE_UPDATED");
-        eventHandler.AddEvent("recipient", player.getNickname());
-        eventHandler.AddEvent("upper",     upper);
-        eventHandler.AddEvent("lower",     lower);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "PICKABLE_UPDATED");
+        eventHandler.addEvent("recipient", player.getNickname());
+        eventHandler.addEvent("upper",     upper);
+        eventHandler.addEvent("lower",     lower);
+        eventHandler.sendAllEvents();
     }
 
     // ── DashBoardListener — game events ───────────────────────────────────
@@ -486,9 +471,9 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
                     foodGained.getOrDefault(p, 0),
                     prestigeGained.getOrDefault(p, 0)));
         }
-        eventHandler.AddEvent("event",   "HUNT_RESOLVED");
-        eventHandler.AddEvent("results", results);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",   "HUNT_RESOLVED");
+        eventHandler.addEvent("results", results);
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onRitualResolved(List<Player> winners, List<Player> losers,
@@ -496,12 +481,12 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         List<String> win = new ArrayList<>(), lose = new ArrayList<>();
         for (Player p : winners) win.add(p.getNickname());
         for (Player p : losers)  lose.add(p.getNickname());
-        eventHandler.AddEvent("event",        "RITUAL_RESOLVED");
-        eventHandler.AddEvent("winners",      win);
-        eventHandler.AddEvent("losers",       lose);
-        eventHandler.AddEvent("gainPrestige", gainPrestige);
-        eventHandler.AddEvent("losePrestige", losePrestige);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",        "RITUAL_RESOLVED");
+        eventHandler.addEvent("winners",      win);
+        eventHandler.addEvent("losers",       lose);
+        eventHandler.addEvent("gainPrestige", gainPrestige);
+        eventHandler.addEvent("losePrestige", losePrestige);
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onPaintingsResolved(Map<Player, Integer> prestigeChanged) {
@@ -510,9 +495,9 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
             changes.add(new PaintingsChangeView(
                     entry.getKey().getNickname(), entry.getValue()));
         }
-        eventHandler.AddEvent("event",   "PAINTINGS_RESOLVED");
-        eventHandler.AddEvent("changes", changes);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",   "PAINTINGS_RESOLVED");
+        eventHandler.addEvent("changes", changes);
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onSustentanceResolved(HashMap<Player, Integer> foodPaid,
@@ -524,18 +509,34 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
                     foodPaid.getOrDefault(p, 0),
                     prestigeLost.getOrDefault(p, 0)));
         }
-        eventHandler.AddEvent("event",   "SUSTENTANCE_RESOLVED");
-        eventHandler.AddEvent("results", results);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",   "SUSTENTANCE_RESOLVED");
+        eventHandler.addEvent("results", results);
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onNewEraStarted(Era newEra, List<BuildingCard> newEraBuildings) {
         List<String> names = new ArrayList<>();
         for (BuildingCard b : newEraBuildings) names.add(b.getName().name());
-        eventHandler.AddEvent("event",        "NEW_ERA");
-        eventHandler.AddEvent("era",          newEra.name());
-        eventHandler.AddEvent("newBuildings", names);
-        eventHandler.SendAllEvents();
+        // Era transitions also shuffle the building rows: the lower-row
+        // buildings the players didn't buy in time are DISCARDED, and
+        // the upper-row buildings of the previous era SLIDE DOWN to the
+        // lower row (now at "discount cost"). Surface those two lists
+        // so the client can show players exactly what just happened on
+        // the board.
+        List<String> discarded = new ArrayList<>();
+        for (BuildingCard b : dashboard.getLastDiscardedBuildings()) {
+            discarded.add(b.getName().name());
+        }
+        List<String> movedToLower = new ArrayList<>();
+        for (BuildingCard b : dashboard.getLastMovedToLowerBuildings()) {
+            movedToLower.add(b.getName().name());
+        }
+        eventHandler.addEvent("event",         "NEW_ERA");
+        eventHandler.addEvent("era",           newEra.name());
+        eventHandler.addEvent("newBuildings",  names);
+        eventHandler.addEvent("discarded",     discarded);
+        eventHandler.addEvent("movedToLower",  movedToLower);
+        eventHandler.sendAllEvents();
     }
 
     @Override public void onGameEnded(Map<Player, Integer> finalScores) {

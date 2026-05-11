@@ -3,11 +3,11 @@ package it.polimi.ingsw.game.model.cards;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
-import it.polimi.ingsw.shared.match.view.CardView;
 
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Base class for all cards in the game.
@@ -70,38 +70,26 @@ public abstract class Card implements Serializable {
     public boolean isEventCard() { return false; }
 
     /**
-     * Returns the 1-based on-board position the player chose when this
-     * card was sent over the wire as a stub, or {@code 0} when the card
-     * is a real model object (RMI/identity match) or a stub built without
-     * positional info.
-     *
-     * <p>Used by {@code GameStateController.resolveCard} as the
-     * authoritative identifier when present, because {@code toString()}
-     * on character cards collapses to the {@code characterType.name()} —
-     * three Inventors with different icons all return {@code "INVENTOR"},
-     * so name-based lookup picks the first match (= bug). Position is
-     * unique by construction. Default {@code 0} keeps existing tests and
-     * RMI fast-path callers working without changes.
-     *
-     * <p>Overridden by {@code CardStub} to return the position carried
-     * on the {@code PICK_CARD}/{@code EXTRA_CARD_PICK} payload.
+     * Canonical, stable name used as the card identifier on the wire and
+     * in event payloads. Subclasses return the matching enum name (e.g.
+     * {@code characterType.name()} for characters, {@code name.name()} for
+     * buildings). {@code toString()} forwards to this method.
      */
-    public int getPickPosition() { return 0; }
+    public abstract String getNormalName();
+
+    @Override
+    public String toString() { return getNormalName(); }
 
     /**
-     * Builds a {@link CardView} snapshot of this card. Each subclass
-     * knows the right shape of its own view (kind, name, per-kind
-     * extras), so the conversion goes through normal polymorphic
-     * dispatch — no {@code instanceof}, no central switch on the
-     * type. Default implementation returns an {@code "UNKNOWN"}-kind
-     * view: any subclass that wants to be visible on the client must
-     * override.
+     * Returns the per-subclass key/value pairs that contribute to the
+     * client-facing snapshot of this card. Each subclass owns its own
+     * shape (cost, era values, character extras, ...) through normal
+     * polymorphic dispatch — no central switch on the type. The
+     * conversion to a wire object happens in the view layer; the model
+     * only exposes the data.
      */
-    public CardView toCardView() {
-        String eraName = this.era == null ? null : this.era.name();
-        return new CardView(
-                toString(), "UNKNOWN", eraName, null, null,
-                new LinkedHashMap<>());
+    public Map<String, String> getViewExtras() {
+        return new LinkedHashMap<>();
     }
 
     public CardType getCardType() {

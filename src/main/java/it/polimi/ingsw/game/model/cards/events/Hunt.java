@@ -40,7 +40,7 @@ public class Hunt extends EventCard {
      * plus any bonus from HuntBoost buildings.
      */
     @Override
-    public void activateEffect(List<Player> players, DashBoardListener listener) {
+    public void activateEffect(List<Player> players, List<DashBoardListener> listeners) {
         Map<Player, Integer> foodGained = new HashMap<>();
         Map<Player, Integer> prestigeGained = new HashMap<>();
 
@@ -54,9 +54,7 @@ public class Hunt extends EventCard {
             foodGained.put(p, food);
             prestigeGained.put(p, points);
         }
-        if (listener != null) {
-            listener.onHuntResolved(foodGained, prestigeGained);
-        }
+        for (DashBoardListener __l : listeners) __l.onHuntResolved(foodGained, prestigeGained);
     }
     @Override
     protected void addEventExtras(Map<String, String> extras) {

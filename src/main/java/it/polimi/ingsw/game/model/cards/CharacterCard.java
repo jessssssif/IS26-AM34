@@ -5,7 +5,6 @@ import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.InventorIcon;
-import it.polimi.ingsw.shared.match.view.CardView;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -63,35 +62,31 @@ public abstract class CharacterCard extends Card {
     }
 
     /**
-     * Builds the {@link it.polimi.ingsw.shared.match.view.CardView}
-     * shared by all character subtypes. Subclasses contribute their
-     * own kind-specific entries through the
-     * {@link #addCharacterExtras(java.util.Map)} hook — that's where
-     * Hunter adds {@code meal}, Shaman adds {@code stars}, etc.
-     * Character cards do not carry top-level food/prestige: their
+     * Builds the per-character key/value pairs that appear on the
+     * client snapshot. Subclasses contribute their own kind-specific
+     * entries through {@link #addCharacterExtras(java.util.Map)} —
+     * that's where Hunter adds {@code meal}, Shaman adds {@code stars},
+     * etc. Character cards do not carry top-level food/prestige: their
      * effects are deferred to events / end of game.
      */
     @Override
-    public final CardView toCardView() {
+    public final Map<String, String> getViewExtras() {
         Map<String, String> extras = new LinkedHashMap<>();
         extras.put("playersNumber", String.valueOf(playersNumber));
         addCharacterExtras(extras);
-        String era = getEra() == null ? null : getEra().name();
-        return new CardView(
-                characterType.name(), "CHARACTER", era, null, null, extras);
+        return extras;
     }
 
     /**
      * Hook for character subtypes to contribute kind-specific entries
-     * to the {@code extras} map of their {@link
-     * it.polimi.ingsw.shared.match.view.CardView}. Default no-op:
-     * generic character cards expose only the {@code playersNumber}
-     * already added by the base implementation.
+     * to the client snapshot. Default no-op: generic character cards
+     * expose only the {@code playersNumber} already added by the base
+     * implementation.
      */
     protected void addCharacterExtras(Map<String, String> extras) {
         // generic character: no extra entries
     }
 
     @Override
-    public String toString() { return characterType.name(); }
+    public String getNormalName() { return characterType.name(); }
 }

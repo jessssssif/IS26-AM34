@@ -6,7 +6,6 @@ import it.polimi.ingsw.game.controller.listener.DashBoardListener;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
-import it.polimi.ingsw.shared.match.view.CardView;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -53,29 +52,29 @@ public abstract class EventCard extends Card {
     }
 
     /**
-     * Resolves this event for all players and notifies the listener.* @param players  all active players
-     * @param listener the dashboard listener to notify with the resolution summary
+     * Resolves this event for all players and notifies every registered
+     * dashboard listener with the resolution summary.
+     *
+     * @param players   all active players
+     * @param listeners the dashboard listeners to notify
      */
-    public abstract void activateEffect(List<Player> players, DashBoardListener listener);
+    public abstract void activateEffect(List<Player> players, List<DashBoardListener> listeners);
 
     public EventCardType getEventCardType() {
         return eventCardType;
     }
     @Override
-    public String toString() { return eventCardType.name(); }
+    public String getNormalName() { return eventCardType.name(); }
 
     /**
-     * Events expose their type name and era. They never carry
-     * cost/food/prestige in the view — their effects are run-time
-     * only, applied at end-of-round resolution.
+     * Events expose their type-specific extras only — their effects
+     * are applied at end-of-round resolution.
      */
     @Override
-    public final CardView toCardView() {
+    public final Map<String, String> getViewExtras() {
         Map<String, String> extras = new LinkedHashMap<>();
         addEventExtras(extras);
-        String era = getEra() == null ? null : getEra().name();
-        return new CardView(
-                eventCardType.name(), "EVENT", era, null, null, extras);
+        return extras;
     }
 
     /**

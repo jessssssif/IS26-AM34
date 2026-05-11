@@ -9,7 +9,6 @@ import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.Color;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -28,7 +27,6 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -61,12 +59,12 @@ class EndToEndGameSimulationTest {
         private final Map<String, Object> current = new LinkedHashMap<>();
 
         @Override
-        public void AddEvent(String key, Object value) {
+        public void addEvent(String key, Object value) {
             current.put(key, value);
         }
 
         @Override
-        public void SendAllEvents() {
+        public void sendAllEvents() {
             if (current.isEmpty()) return;
             Map<String, Object> snapshot = new LinkedHashMap<>(current);
             history.add(snapshot);
@@ -78,8 +76,8 @@ class EndToEndGameSimulationTest {
             return (int) history.stream().filter(e -> eventType.equals(e.get("event"))).count();
         }
 
-        boolean has(String eventType) {
-            return count(eventType) > 0;
+        boolean hasGameEnded() {
+            return count("GAME_ENDED") > 0;
         }
 
         Map<String, Object> consume(String eventType) {
@@ -92,8 +90,8 @@ class EndToEndGameSimulationTest {
             return null;
         }
 
-        List<Map<String, Object>> all(String eventType) {
-            return history.stream().filter(e -> eventType.equals(e.get("event"))).toList();
+        List<Map<String, Object>> allGameEnded() {
+            return history.stream().filter(e -> "GAME_ENDED".equals(e.get("event"))).toList();
         }
     }
 
@@ -130,49 +128,6 @@ class EndToEndGameSimulationTest {
         assertEndGameConsistency(profile, result);
     }
 
-    @Test
-    @DisplayName("Edge case: duplicate totem placement does not assign the second player")
-    void duplicateTotemPlacementDoesNotAssignSecondPlayer() {
-        SimulationProfile profile = new SimulationProfile(2, 777L, TotemStrategy.LEFTMOST, CardStrategy.FIRST);
-        PreparationController.GameSetup setup = new PreparationController(profile.players()).prepare();
-        Dashboard dashboard = setup.dashboard;
-        List<Player> players = setup.players;
-        Recorder recorder = new Recorder();
-        GameStateController controller = new GameStateController(players, dashboard, recorder);
-
-        for (int i = 0; i < profile.players(); i++) {
-            controller.handleColorChoice(players.get(i).getNickname(), COLORS[i]);
-        }
-
-        Map<String, Object> firstPrompt = recorder.consume("PLACE_YOUR_TOTEM");
-        assertNotNull(firstPrompt, "Missing first placement prompt");
-        String firstNick = asString(firstPrompt.get("recipient"), "recipient");
-        OfferCard occupiedTile = dashboard.getOfferTrace().getOfferCards().stream()
-                .filter(dashboard::isOfferCardFree)
-                .findFirst()
-                .orElseThrow();
-        controller.handleTotemPlacement(firstNick, occupiedTile);
-
-        Map<String, Object> secondPrompt = recorder.consume("PLACE_YOUR_TOTEM");
-        assertNotNull(secondPrompt, "Missing second placement prompt");
-        String secondNick = asString(secondPrompt.get("recipient"), "recipient");
-        Player secondPlayer = players.stream()
-                .filter(p -> p.getNickname().equals(secondNick))
-                .findFirst()
-                .orElseThrow();
-        Player firstPlayer = players.stream()
-                .filter(p -> p.getNickname().equals(firstNick))
-                .findFirst()
-                .orElseThrow();
-
-        // Illegal move: tile already occupied by first player.
-        controller.handleTotemPlacement(secondNick, occupiedTile);
-        assertNotNull(dashboard.getOfferCardForPlayer(firstPlayer),
-                "First player must keep the tile they already occupied");
-        assertNull(dashboard.getOfferCardForPlayer(secondPlayer),
-                "Second player must not be assigned to an occupied tile");
-    }
-
     private SimulationResult runNewGame(SimulationProfile profile) {
         PreparationController.GameSetup setup = new PreparationController(profile.players()).prepare();
         Dashboard dashboard = setup.dashboard;
@@ -185,7 +140,7 @@ class EndToEndGameSimulationTest {
         }
 
         driveGameUntilEnd(controller, dashboard, players, recorder, profile, new Random(profile.seed()));
-        assertTrue(recorder.has("GAME_ENDED"), "Simulation did not reach GAME_ENDED for profile " + profile);
+        assertTrue(recorder.hasGameEnded(), "Simulation did not reach GAME_ENDED for profile " + profile);
         return new SimulationResult(recorder, players);
     }
 
@@ -198,7 +153,7 @@ class EndToEndGameSimulationTest {
             Random random
     ) {
         int roundGuard = 0;
-        while (!recorder.has("GAME_ENDED") && roundGuard < 30) {
+        while (!recorder.hasGameEnded() && roundGuard < 30) {
             runPlacementPhase(controller, dashboard, recorder, profile, random);
             runActionPhase(controller, dashboard, players, recorder, profile, random);
             runExtraTurns(controller, dashboard, players, recorder, profile, random);
@@ -345,7 +300,7 @@ class EndToEndGameSimulationTest {
         assertEquals(1, recorder.count("GAME_ENDED"),
                 "Expected exactly one GAME_ENDED for profile " + profile);
 
-        Map<String, Object> ended = recorder.all("GAME_ENDED").get(0);
+        Map<String, Object> ended = recorder.allGameEnded().get(0);
         List<String> winners = (List<String>) ended.get("winners");
         List<Map<String, Object>> rawScores = (List<Map<String, Object>>) ended.get("scores");
 

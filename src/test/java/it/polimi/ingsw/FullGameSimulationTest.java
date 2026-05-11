@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * through the public {@link GameStateController} API — the same
  * surface a real network client would use.
  *
- * Each test starts from {@link PreparationController#prepare()},
+ * <p>Each test starts from {@link PreparationController#prepare()},
  * assigns colours, then drives every round (totem placement → card
  * picks → turn end → extra turns) until {@code GAME_ENDED} fires.
  * State assertions verify the game's event stream and player state
@@ -37,9 +37,9 @@ public class FullGameSimulationTest {
         final List<Map<String, Object>> log = new ArrayList<>();
         private final Map<String, Object> buf = new LinkedHashMap<>();
 
-        @Override public void AddEvent(String key, Object value) { buf.put(key, value); }
+        @Override public void addEvent(String key, Object value) { buf.put(key, value); }
 
-        @Override public void SendAllEvents() {
+        @Override public void sendAllEvents() {
             if (buf.isEmpty()) return;
             log.add(new LinkedHashMap<>(buf));
             buf.clear();
@@ -87,9 +87,9 @@ public class FullGameSimulationTest {
                 Map<String, Object> prompt = rec.consume("PLACE_YOUR_TOTEM");
                 if (prompt == null) break;
                 String nick = (String) prompt.get("recipient");
-                OfferCard tile = dashboard.getOfferTrace().getOfferCards().stream()
-                        .filter(dashboard::isOfferCardFree).findFirst().orElse(null);
-                if (tile != null) ctrl.handleTotemPlacement(nick, tile);
+                dashboard.getOfferTrace().getOfferCards().stream()
+                        .filter(dashboard::isOfferCardFree).findFirst()
+                        .ifPresent(tile -> ctrl.handleTotemPlacement(nick, tile));
             }
 
             // Phase 2: action turns in offer-track order
@@ -540,11 +540,10 @@ public class FullGameSimulationTest {
                 if (prompt == null) break;
                 String nick = (String) prompt.get("recipient");
                 // Prefer a lower-row tile if available
-                OfferCard tile = dash.getOfferTrace().getOfferCards().stream()
+                dash.getOfferTrace().getOfferCards().stream()
                         .filter(dash::isOfferCardFree)
                         .max(Comparator.comparingInt(OfferCard::getPicksFromLower))
-                        .orElse(null);
-                if (tile != null) ctrl.handleTotemPlacement(nick, tile);
+                        .ifPresent(tile -> ctrl.handleTotemPlacement(nick, tile));
             }
             for (int i = 0; i < 2; i++) {
                 Map<String, Object> turn = rec.consume("YOUR_TURN");

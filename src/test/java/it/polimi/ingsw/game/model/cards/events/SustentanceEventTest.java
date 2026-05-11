@@ -23,7 +23,7 @@ class SustentanceEventTest {
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
 
-        SUSTENTANCE.activateEffect(List.of(p), null);
+        SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(0, p.getFood());
         assertEquals(0, p.getPrestige());
@@ -36,7 +36,7 @@ class SustentanceEventTest {
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
 
-        SUSTENTANCE.activateEffect(List.of(p), null);
+        SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(0, p.getFood());
         assertEquals(-6, p.getPrestige());
@@ -50,7 +50,7 @@ class SustentanceEventTest {
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
 
-        SUSTENTANCE.activateEffect(List.of(p), null);
+        SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(0, p.getFood());
         assertEquals(-4, p.getPrestige());
@@ -63,7 +63,7 @@ class SustentanceEventTest {
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
 
-        SUSTENTANCE.activateEffect(List.of(p), null);
+        SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(0, p.getFood());
         assertEquals(-2, p.getPrestige());
@@ -76,7 +76,7 @@ class SustentanceEventTest {
         p.addCharacterCard(new TestCharacter(CharacterType.HUNTER));
         p.addCharacterCard(new TestCharacter(CharacterType.ARTIST));
 
-        SUSTENTANCE.activateEffect(List.of(p), null);
+        SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(0, p.getFood());
         assertEquals(0, p.getPrestige());
@@ -95,7 +95,7 @@ class SustentanceEventTest {
         p.addBuildingCard(new DiscountSustentance(
                 Era.I, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 0, CharacterCard::isArtist));
 
-        SUSTENTANCE.activateEffect(List.of(p), null);
+        SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
         // 3 chars - 2 artist discount = 1 to pay, food=0 → 1 unfed
         assertEquals(0, p.getFood());
@@ -107,7 +107,7 @@ class SustentanceEventTest {
         Player p = new Player("p", Color.RED);
         p.addFood(5);
 
-        SUSTENTANCE.activateEffect(List.of(p), null);
+        SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(5, p.getFood());
         assertEquals(0, p.getPrestige());
@@ -129,7 +129,7 @@ class SustentanceEventTest {
             p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addCharacterCard(new Picker(Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3));
 
-        SUSTENTANCE.activateEffect(List.of(p), null);
+        SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(-2, p.getPrestige(), "1 unfed × 2 PP = -2");
     }
@@ -144,7 +144,7 @@ class SustentanceEventTest {
         p.addCharacterCard(new Picker(Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3));
         p.addFood(2);
 
-        SUSTENTANCE.activateEffect(List.of(p), null);
+        SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(0, p.getFood(),    "All 2 food paid");
         assertEquals(0, p.getPrestige(),"All fed → no PP loss");
@@ -159,7 +159,7 @@ class SustentanceEventTest {
         p.addCharacterCard(new Picker(Era.I, CardType.CHARACTER, CharacterType.PICKER, 2, 3));
         p.addFood(5);
 
-        SUSTENTANCE.activateEffect(List.of(p), null);
+        SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(5, p.getFood(),    "No food paid when discount covers all characters");
         assertEquals(0, p.getPrestige(),"No unfed characters");

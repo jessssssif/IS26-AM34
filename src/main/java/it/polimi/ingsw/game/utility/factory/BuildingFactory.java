@@ -19,6 +19,8 @@ import java.util.function.Predicate;
  * effect (see {@link BuildingCard#calculateEndGamePrestige}).
  */
 public class BuildingFactory {
+    private BuildingFactory() { throw new AssertionError("utility class — do not instantiate"); }
+
 
     public static BuildingCard create(BuildingName name, Era era, JsonNode node) {
         int cost = node.get("cost").asInt();

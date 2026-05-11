@@ -12,7 +12,7 @@ import java.util.logging.Logger;
 /**
  * Adapts the {@link EventHandler} accumulator API used by the game
  * controllers into a room-scoped dispatch through
- * {@link MatchEventBroadcaster}. Each {@code SendAllEvents} call
+ * {@link MatchEventBroadcaster}. Each {@code sendAllEvents} call
  * builds a {@link it.polimi.ingsw.shared.protocol.NetworkEvent} and
  * routes it: per-player ({@code recipient} set), per-room
  * ({@code roomId} set), or broadcast (neither set).
@@ -39,12 +39,12 @@ public class GameEventBroadcaster implements EventHandler {
     }
 
     @Override
-    public void AddEvent(String key, Object value) {
+    public void addEvent(String key, Object value) {
         current.put(key, value);
     }
 
     @Override
-    public void SendAllEvents() {
+    public void sendAllEvents() {
         if (current.isEmpty()) {
             return;
         }

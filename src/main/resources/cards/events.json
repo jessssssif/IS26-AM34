@@ -18,7 +18,7 @@
   {
     "type": "PAINTINGS",
     "era": "I",
-    "maxArtists": 0,
+    "penaltyThreshold": 0,
     "prestigeLoss": 2,
     "prestigeGain": 1
   },
@@ -41,7 +41,7 @@
   {
     "type": "PAINTINGS",
     "era": "II",
-    "maxArtists": 1,
+    "penaltyThreshold": 1,
     "prestigeLoss": 2,
     "prestigeGain": 2
   },
@@ -53,7 +53,7 @@
   {
     "type": "PAINTINGS",
     "era": "III",
-    "maxArtists": 2,
+    "penaltyThreshold": 2,
     "prestigeLoss": 2,
     "prestigeGain": 3
   },

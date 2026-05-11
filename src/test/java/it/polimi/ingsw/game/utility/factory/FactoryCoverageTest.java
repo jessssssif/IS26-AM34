@@ -21,7 +21,7 @@ class FactoryCoverageTest {
     @Test
     void eventFactoryCoversAllPublicBranches() throws Exception {
         JsonNode hunt = mapper.readTree("{\"prestige\":2}");
-        JsonNode paintings = mapper.readTree("{\"maxArtists\":1,\"prestigeLoss\":3,\"prestigeGain\":2}");
+        JsonNode paintings = mapper.readTree("{\"penaltyThreshold\":1,\"prestigeLoss\":3,\"prestigeGain\":2}");
         JsonNode ritual = mapper.readTree("{\"gainPrestige\":4,\"losePrestige\":2}");
         JsonNode sust = mapper.readTree("{\"pointLostPerCharacter\":2}");
 
@@ -76,6 +76,11 @@ class FactoryCoverageTest {
     }
 
     @Test
+    @SuppressWarnings("ConstantConditions")
+        // ↑ The three null arguments below are the POINT of the test: we
+        // verify each factory's null-guard throws NPE. IntelliJ flags the
+        // calls because the factory parameters are annotated @NotNull, but
+        // an NPE on null IS the contract being checked here.
     void factoryErrors() {
         assertThrows(NullPointerException.class, () -> EventFactory.create(null, Era.I, mapper.readTree("{}")));
         assertThrows(NullPointerException.class, () -> CharacterFactory.create(null, Era.I, 2, mapper.readTree("{}")));
@@ -94,10 +99,13 @@ class FactoryCoverageTest {
     }
 
     @Test
-    void utilityFactoryConstructorsCanBeInstantiated() {
-        assertNotNull(new EventFactory());
-        assertNotNull(new CharacterFactory());
-        assertNotNull(new BuildingFactory());
+    void utilityFactoriesHavePrivateConstructor() throws Exception {
+        for (Class<?> cls : new Class[]{EventFactory.class, CharacterFactory.class, BuildingFactory.class, DashboardFactory.class}) {
+            var ctor = cls.getDeclaredConstructor();
+            ctor.setAccessible(true);
+            assertThrows(java.lang.reflect.InvocationTargetException.class, ctor::newInstance,
+                    cls.getSimpleName() + " constructor should refuse instantiation");
+        }
     }
 
     @Test

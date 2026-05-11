@@ -15,9 +15,13 @@ public interface ServerControllerApi {
 
     void handleExtraCardPick(String nickname, Card card);
 
+    void handleExtraCardPickByPosition(String nickname, int position);
+
     void handleExtraTurnSkip(String nickname);
 
     void handleCardPick(String nickname, Card card, boolean fromUpperRow);
+
+    void handleCardPickByPosition(String nickname, boolean fromUpperRow, int position);
 
     void handleTurnEnd(String nickname);
 }

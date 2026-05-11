@@ -97,13 +97,13 @@ public enum Action {
      * Player picks a card from a row. Payload: {@code cardName}
      * (string) and {@code fromUpperRow} (boolean).
      */
-    PICK_CARD(Scope.MATCH, true, "cardName", "fromUpperRow", "position"),
+    PICK_CARD(Scope.MATCH, true, "fromUpperRow", "position"),
 
     /**
      * Player picks an extra card granted by an Inventor / ExtraTurn
      * effect. Payload: {@code cardName} (string).
      */
-    EXTRA_CARD_PICK(Scope.MATCH, true, "cardName", "position"),
+    EXTRA_CARD_PICK(Scope.MATCH, true, "position"),
 
     /** Player ends the current turn. RoomId on envelope. */
     END_TURN(Scope.MATCH, true),

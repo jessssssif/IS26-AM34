@@ -27,6 +27,14 @@ public class ChangeDashboardController {
     private final EventHandler eventHandler;
 
     private int currentRound = 0;
+    /**
+     * Latched on the refill that empties the tribal deck. After that
+     * round still plays out normally; the next {@link #handle()} call
+     * skips discard/move/refill so the era-X event cards already on the
+     * upper row are preserved for
+     * {@link Dashboard#resolveFinalRoundEvents}, then fires GAME_OVER.
+     */
+    private boolean lastRefillDone = false;
 
     // ── Constructors ──────────────────────────────────────────────────────
 
@@ -57,11 +65,25 @@ public class ChangeDashboardController {
      * Called by {@link EventStartController} after event resolution.
      */
     public void handle() {
+        // Final-round end: events have already been resolved (see
+        // EventStartController.handle() — it skips resolveEvents when
+        // the deck is empty, leaving final-event resolution to
+        // EndGameController.resolveFinalRoundEvents which sees BOTH
+        // rows in one shot, so no double-resolution). We MUST NOT do
+        // discard/move here or we'd wipe the era X events that are
+        // sitting on the upper row waiting to be resolved.
+        if (lastRefillDone) {
+            eventHandler.addEvent("event", "GAME_OVER");
+            eventHandler.sendAllEvents();
+            onGameOver.run();
+            return;
+        }
+
         currentRound++;
 
-        eventHandler.AddEvent("event", "DASHBOARD_REFRESH");
-        eventHandler.AddEvent("round", currentRound);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "DASHBOARD_REFRESH");
+        eventHandler.addEvent("round", currentRound);
+        eventHandler.sendAllEvents();
 
         // 1. Discard lower row
         dashboard.discardLowerRow();
@@ -75,16 +97,16 @@ public class ChangeDashboardController {
         // 4. Era check (fires onNewEraStarted listener if a new era is revealed)
         dashboard.checkAndHandleNewEra();
 
-        // 5. Game-over or new-round
+        // 5. Final-round detection vs new-round. The round where the deck
+        //    cannot be refilled IS the last round — it gets played normally
+        //    with whatever the last refill just put on the board.
+        eventHandler.addEvent("event", "ROUND_STARTED");
+        eventHandler.addEvent("round", currentRound);
         if (dashboard.isDeckEmpty()) {
-            eventHandler.AddEvent("event", "GAME_OVER");
-            eventHandler.SendAllEvents();
-            onGameOver.run();
-        } else {
-            eventHandler.AddEvent("event", "ROUND_STARTED");
-            eventHandler.AddEvent("round", currentRound);
-            eventHandler.SendAllEvents();
-            onNewRoundReady.run();
+            lastRefillDone = true;
+            eventHandler.addEvent("isFinalRound", true);
         }
+        eventHandler.sendAllEvents();
+        onNewRoundReady.run();
     }
 }

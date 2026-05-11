@@ -32,7 +32,7 @@ class EndgameBuildingsFlowTest {
     void computesAllEndgameBuildingsAndEmitsListenerEvents() {
         Player player = new Player("eve", Color.YELLOW);
         CapturingListener listener = new CapturingListener();
-        player.setListener(listener);
+        player.addListener(listener);
 
         player.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 3));
         player.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 4));

@@ -28,7 +28,7 @@ public class Player {
     private Color color;
 
     /** Observer notified on every food / prestige / card change. */
-    private PlayerListener listener;
+    private final List<PlayerListener> listeners = new ArrayList<>();
 
     public Player(String nickname, Color color) {
         this.nickname = nickname;
@@ -50,8 +50,8 @@ public class Player {
      */
     public void addCharacterCard(CharacterCard card) {
         characterDeque.add(card);
-        if (listener != null) {
-            listener.onCharacterCardAdded(this, card);
+        for (PlayerListener __l : listeners) {
+            __l.onCharacterCardAdded(this, card);
         }
         // Notify all owned buildings so they can react (Observer pattern).
         for (BuildingCard b : buildingDeque) {
@@ -69,42 +69,42 @@ public class Player {
         int actualCost = getEffectiveCost(card);
         removeFood(actualCost);
         buildingDeque.add(card);
-        if (listener != null) {
-            listener.onBuildingCardAdded(this, card, actualCost);
+        for (PlayerListener __l : listeners) {
+            __l.onBuildingCardAdded(this, card, actualCost);
         }
         card.onBuildingAdded(this);
     }
 
     // ── Resource management ──────────────────────────────────────────────────
 
-    /** Adds food to the player's reserve. Notifies the listener. */
+    /** Adds food to the player's reserve. Notifies listenerss. */
     public void addFood(int amount) {
         this.food += amount;
-        if (listener != null) {
-            listener.onFoodChanged(this, this.food);
+        for (PlayerListener __l : listeners) {
+            __l.onFoodChanged(this, this.food);
         }
     }
 
-    /** Removes food (minimum 0). Notifies the listener. */
+    /** Removes food (minimum 0). Notifies listenerss. */
     public void removeFood(int amount) {
         this.food = Math.max(0, this.food - amount);
-        if (listener != null) {
-            listener.onFoodChanged(this, this.food);
+        for (PlayerListener __l : listeners) {
+            __l.onFoodChanged(this, this.food);
         }
     }
-    /** Adds prestige points. Notifies the listener. */
+    /** Adds prestige points. Notifies listenerss. */
     public void addPrestige(int amount) {
         this.prestige += amount;
-        if (listener != null) {
-            listener.onPrestigeChanged(this, this.prestige);
+        for (PlayerListener __l : listeners) {
+            __l.onPrestigeChanged(this, this.prestige);
         }
     }
 
-    /** Removes prestige points (can go negative). Notifies the listener. */
+    /** Removes prestige points (can go negative). Notifies listenerss. */
     public void removePrestige(int amount) {
         this.prestige -= amount;
-        if (listener != null) {
-            listener.onPrestigeChanged(this, this.prestige);
+        for (PlayerListener __l : listeners) {
+            __l.onPrestigeChanged(this, this.prestige);
         }
     }
     public boolean canAfford(BuildingCard card) {
@@ -179,6 +179,7 @@ public class Player {
     }
 
     /** Returns {@code true} if the player owns a RitualShield building. */
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean hasRitualShield() {
         for (BuildingCard b : buildingDeque) {
             if (b.isRitualShield()) return true;
@@ -255,17 +256,23 @@ public class Player {
         for (BuildingCard b : buildingDeque) {
             int buildingPrestige = b.calculateEndGamePrestige(this);
             total += buildingPrestige;
-            if (listener != null) {
-                listener.onEndGameBuildingEffectComputed(this, b, buildingPrestige);
-            }
+            for (PlayerListener __l : listeners) {
+            __l.onEndGameBuildingEffectComputed(this, b, buildingPrestige);
+        }
         }
         return total;
     }
 
     // ── Listener / registry wiring ───────────────────────────────────────────
 
-    public void setListener(PlayerListener listener) {
-        this.listener = listener;
+    public void addListener(PlayerListener listener) {
+        if (listener != null && !listeners.contains(listener)) listeners.add(listener);
+    }
+
+    /** Counterpart of {@link #addListener}. Kept for Observer API completeness. */
+    @SuppressWarnings("unused")
+    public void removeListener(PlayerListener listener) {
+        listeners.remove(listener);
     }
 
     // ── Getters ──────────────────────────────────────────────────────────────
@@ -290,5 +297,23 @@ public class Player {
     /** Returns an unmodifiable view of the building tribe. */
     public List<BuildingCard> getBuildingDeque() {
         return Collections.unmodifiableList(buildingDeque);
+    }
+
+    /**
+     * Players are identified by nickname. Two {@code Player} instances
+     * with the same nickname are considered the same player — this
+     * keeps {@code Map<Player, …>} keys robust even if a player object
+     * is rebuilt during reconnection.
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Player other)) return false;
+        return Objects.equals(this.nickname, other.nickname);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(nickname);
     }
 }

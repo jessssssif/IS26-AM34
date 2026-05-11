@@ -60,7 +60,7 @@ public class Sustentance extends EventCard {
     }
 
     @Override
-    public void activateEffect(List<Player> players, DashBoardListener listener) {
+    public void activateEffect(List<Player> players, List<DashBoardListener> listeners) {
         HashMap<Player, Integer> foodPaid = new LinkedHashMap<>();
         HashMap<Player, Integer> prestigeLost = new LinkedHashMap<>();
         for (Player p : players) {
@@ -77,9 +77,7 @@ public class Sustentance extends EventCard {
             }
             foodPaid.put(p, canPay);
         }
-        if (listener != null) {
-            listener.onSustentanceResolved(foodPaid, prestigeLost);
-        }
+        for (DashBoardListener __l : listeners) __l.onSustentanceResolved(foodPaid, prestigeLost);
     }
     @Override
     protected void addEventExtras(Map<String, String> extras) {

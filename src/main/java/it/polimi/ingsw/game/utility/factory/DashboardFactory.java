@@ -27,6 +27,8 @@ import java.util.List;
  *
  **/
 public class DashboardFactory {
+    private DashboardFactory() { throw new AssertionError("utility class — do not instantiate"); }
+
 
     // ── Offer tile definitions ─────────────────────────────────────────────
     //   Each row: { letterOrder, minPlayers, picksFromUpper, picksFromLower, foodAction }
@@ -95,43 +97,27 @@ public class DashboardFactory {
      */
     private static PositionCard createPositionCard(int index, int playerCount) {
         if (index == 0) {
-            switch (playerCount) {
-                case 2:
-                    return new PositionCard(1, 0, null);
-                case 3:
-                case 4:
-                    return new PositionCard(2, 0, null);
-                case 5:
-                    return new PositionCard(3, 0, null);
-                default:
-                    return new PositionCard(0, 0, null);
-            }
-
+            return switch (playerCount) {
+                case 2 -> new PositionCard(1, 0, null);
+                case 3, 4 -> new PositionCard(2, 0, null);
+                case 5 -> new PositionCard(3, 0, null);
+                default -> new PositionCard(0, 0, null);
+            };
         }
         if (index == 1) {
-            switch (playerCount) {
-                case 2:
-                    return new PositionCard(-1, -2, null);
-                case 3:
-                    return new PositionCard(0, 0, null);
-                case 4:
-                case 5:
-                    return new PositionCard(1, 0, null);
-                default:
-                    return new PositionCard(0, 0, null);
-            }
-
+            return switch (playerCount) {
+                case 2 -> new PositionCard(-1, -2, null);
+                case 3 -> new PositionCard(0, 0, null);
+                case 4, 5 -> new PositionCard(1, 0, null);
+                default -> new PositionCard(0, 0, null);
+            };
         }
         if (index == 2) {
-            switch (playerCount) {
-                case 3:
-                    return new PositionCard(-1, -2, null);
-                case 4:
-                case 5:
-                    return new PositionCard(0, 0, null);
-                default:
-                    return new PositionCard(0, 0, null);
-            }
+            return switch (playerCount) {
+                case 3 -> new PositionCard(-1, -2, null);
+                case 4, 5 -> new PositionCard(0, 0, null);
+                default -> new PositionCard(0, 0, null);
+            };
         }
 
         if (index == 3) {

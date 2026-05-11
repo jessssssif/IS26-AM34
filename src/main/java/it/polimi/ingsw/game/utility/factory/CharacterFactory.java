@@ -9,29 +9,23 @@ import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.InventorIcon;
 
 public class CharacterFactory {
+    private CharacterFactory() { throw new AssertionError("utility class — do not instantiate"); }
+
 
     public static CharacterCard create(CharacterType type, Era era, int playersNumber, JsonNode node) {
-        switch (type) {
-            case HUNTER:
-                return new Hunter(era, CardType.CHARACTER, type, playersNumber,
-                        node.get("meal").asBoolean());
-            case SHAMAN:
-                return new Shaman(era, CardType.CHARACTER, type, playersNumber,
-                        node.get("stars").asInt());
-            case ARTIST:
-                return new Artist(era, CardType.CHARACTER, type, playersNumber);
-            case CONSTRUCTOR:
-                return new Constructor(era, CardType.CHARACTER, type, playersNumber,
-                        node.get("discount").asInt(),
-                        node.get("prestige").asInt());
-            case INVENTOR:
-                return new Inventor(era, CardType.CHARACTER, type, playersNumber,
-                        InventorIcon.valueOf(node.get("icon").asText()));
-            case PICKER:
-                return new Picker(era, CardType.CHARACTER, type, playersNumber,
-                        node.get("discountOnFeedEvent").asInt());
-            default:
-                throw new IllegalArgumentException("Unknown CharacterType: " + type);
-        }
+        return switch (type) {
+            case HUNTER -> new Hunter(era, CardType.CHARACTER, type, playersNumber,
+                    node.get("meal").asBoolean());
+            case SHAMAN -> new Shaman(era, CardType.CHARACTER, type, playersNumber,
+                    node.get("stars").asInt());
+            case ARTIST -> new Artist(era, CardType.CHARACTER, type, playersNumber);
+            case CONSTRUCTOR -> new Constructor(era, CardType.CHARACTER, type, playersNumber,
+                    node.get("discount").asInt(),
+                    node.get("prestige").asInt());
+            case INVENTOR -> new Inventor(era, CardType.CHARACTER, type, playersNumber,
+                    InventorIcon.valueOf(node.get("icon").asText()));
+            case PICKER -> new Picker(era, CardType.CHARACTER, type, playersNumber,
+                    node.get("discountOnFeedEvent").asInt());
+        };
     }
 }

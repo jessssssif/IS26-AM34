@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -96,14 +97,14 @@ class ServerRequestDispatcherTest {
     }
 
     @Test
-    void pickCardMissingCardNameIsRejected() {
+    void pickCardMissingPositionIsRejected() {
         NetworkRequest bad = new NetworkRequest("PICK_CARD", "Bob",
                 new RoomId("r1"), Map.of("fromUpperRow", true));
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> dispatcher.dispatch(bobConn, "Bob", bad));
-        assertTrue(ex.getMessage().contains("cardName"),
+        assertTrue(ex.getMessage().contains("position"),
                 () -> "Got: " + ex.getMessage());
-        verify(controllerApi, never()).handleCardPick(any(), any(), anyBool());
+        verify(controllerApi, never()).handleCardPickByPosition(any(), anyBool(), anyInt());
     }
 
     @Test

@@ -9,7 +9,7 @@ import it.polimi.ingsw.server.lobby.LobbyServiceImpl;
 import it.polimi.ingsw.server.network.*;
 import it.polimi.ingsw.server.transport.ServerTransport;
 import it.polimi.ingsw.server.lobby.LobbyEventBroadcaster;
-import it.polimi.ingsw.server.match.RoomScopedServerController;
+import it.polimi.ingsw.server.match.ServerControllerRouter;
 import it.polimi.ingsw.server.middleware.ServerExecutor;
 import it.polimi.ingsw.server.middleware.ServerRequestDispatcher;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
@@ -159,7 +159,7 @@ public final class ServerMain {
     }
 
     public static ServerControllerApi createControllerApi(ServerRoomDirectory roomDirectory) {
-        return new RoomScopedServerController(roomDirectory);
+        return new ServerControllerRouter(roomDirectory);
     }
 
     public static ServerTransport createTcpHandler(ServerConnectionRegistry registry,

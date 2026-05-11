@@ -8,20 +8,20 @@ import java.util.Map;
 /**
  * Concrete implementation of {@link EventHandler}.
  *
- * <p>Accumulates key/value pairs via {@link #AddEvent} into a single
+ * <p>Accumulates key/value pairs via {@link #addEvent} into a single
  * {@link LinkedHashMap} (ordered so the JSON output is stable), then
  * serialises the whole map to one JSON line via Jackson when
- * {@link #SendAllEvents} is called.</p>
+ * {@link #sendAllEvents} is called.</p>
  *
  * <p>Usage pattern inside a listener callback:</p>
  * <pre>
- *   eventHandler.AddEvent("event",     "FOOD_CHANGED");
- *   eventHandler.AddEvent("recipient", player.getNickname()); // omit for broadcasts
- *   eventHandler.AddEvent("food",      newFood);
- *   eventHandler.SendAllEvents();
+ *   eventHandler.addEvent("event",     "FOOD_CHANGED");
+ *   eventHandler.addEvent("recipient", player.getNickname()); // omit for broadcasts
+ *   eventHandler.addEvent("food",      newFood);
+ *   eventHandler.sendAllEvents();
  * </pre>
  *
- * <p>The output is one JSON object per {@code SendAllEvents()} call,
+ * <p>The output is one JSON object per {@code sendAllEvents()} call,
  * printed to {@code System.out}. This is the standalone/test default
  * implementation: in server runs the controller is wired to
  * {@link it.polimi.ingsw.server.match.GameEventBroadcaster} instead,
@@ -47,7 +47,7 @@ public class EventHandlerImpl implements EventHandler {
      * @param value any Jackson-serialisable value (String, int, List, Map, …)
      */
     @Override
-    public void AddEvent(String key, Object value) {
+    public void addEvent(String key, Object value) {
         current.put(key, value);
     }
 
@@ -64,7 +64,7 @@ public class EventHandlerImpl implements EventHandler {
      * instead, which dispatches the event over the network.
      */
     @Override
-    public void SendAllEvents() {
+    public void sendAllEvents() {
         if (current.isEmpty()) return;
         try {
             System.out.println(mapper.writeValueAsString(current));

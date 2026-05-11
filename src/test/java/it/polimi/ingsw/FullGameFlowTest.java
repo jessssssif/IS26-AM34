@@ -33,12 +33,12 @@ public class FullGameFlowTest {
         private final Map<String, Object> current = new LinkedHashMap<>();
 
         @Override
-        public void AddEvent(String key, Object value) {
+        public void addEvent(String key, Object value) {
             current.put(key, value);
         }
 
         @Override
-        public void SendAllEvents() {
+        public void sendAllEvents() {
             if (current.isEmpty()) return;
             Map<String, Object> event = new LinkedHashMap<>(current);
             allEvents.add(event);

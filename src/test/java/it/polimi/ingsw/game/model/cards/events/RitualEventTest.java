@@ -20,7 +20,7 @@ class RitualEventTest {
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
         loser.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
 
-        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 3).activateEffect(List.of(winner, loser), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 3).activateEffect(List.of(winner, loser), java.util.List.of());
 
         assertEquals(5, winner.getPrestige());
         assertEquals(-3, loser.getPrestige());
@@ -34,7 +34,7 @@ class RitualEventTest {
         a.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
         b.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
 
-        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 4, 2).activateEffect(List.of(a, b, c), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 4, 2).activateEffect(List.of(a, b, c), java.util.List.of());
 
         assertEquals(4, a.getPrestige());
         assertEquals(4, b.getPrestige());
@@ -46,7 +46,7 @@ class RitualEventTest {
         Player a = new Player("a", Color.RED);
         Player b = new Player("b", Color.BLUE);
 
-        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 4, 2).activateEffect(List.of(a, b), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 4, 2).activateEffect(List.of(a, b), java.util.List.of());
 
         assertEquals(2, a.getPrestige());
         assertEquals(2, b.getPrestige());
@@ -59,7 +59,7 @@ class RitualEventTest {
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
         loser.addBuildingCard(new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0));
 
-        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 5).activateEffect(List.of(winner, loser), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 5).activateEffect(List.of(winner, loser), java.util.List.of());
 
         assertEquals(3, winner.getPrestige());
         assertEquals(0, loser.getPrestige());
@@ -73,7 +73,7 @@ class RitualEventTest {
         winner.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0));
         loser.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
 
-        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 1).activateEffect(List.of(winner, loser), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 1).activateEffect(List.of(winner, loser), java.util.List.of());
 
         assertEquals(6, winner.getPrestige());
         assertEquals(-1, loser.getPrestige());
@@ -87,7 +87,7 @@ class RitualEventTest {
         b.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
         a.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0));
 
-        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 1).activateEffect(List.of(a, b), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 1).activateEffect(List.of(a, b), java.util.List.of());
 
         assertEquals(2, a.getPrestige());
         assertEquals(2, b.getPrestige());
@@ -100,7 +100,7 @@ class RitualEventTest {
         boosted.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
         boosted.addBuildingCard(new ShamanDominance(Era.I, CardType.BUILDING, BuildingName.SHAMAN_DOMINANCE, 0));
 
-        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 2, 1).activateEffect(List.of(boosted, plain), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 2, 1).activateEffect(List.of(boosted, plain), java.util.List.of());
 
         assertEquals(2, boosted.getPrestige());
         assertEquals(-1, plain.getPrestige());

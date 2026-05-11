@@ -111,10 +111,10 @@ public class EndGameController {
             scoreList.add(entry);
         }
 
-        eventHandler.AddEvent("event",   "GAME_ENDED");
-        eventHandler.AddEvent("winners", winners);
-        eventHandler.AddEvent("scores",  scoreList);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",   "GAME_ENDED");
+        eventHandler.addEvent("winners", winners);
+        eventHandler.addEvent("scores",  scoreList);
+        eventHandler.sendAllEvents();
 
         // Step 6: persist results, compute each player's position, broadcast leaderboard
         LocalDate today = LocalDate.now();
@@ -145,11 +145,11 @@ public class EndGameController {
                         .ifPresent(e -> myPositions.put(p.getNickname(), e.rank()));
             }
 
-            eventHandler.AddEvent("event",       "LEADERBOARD_RESULT");
-            eventHandler.AddEvent("playerCount", playerCount);
-            eventHandler.AddEvent("entries",     ranking);
-            eventHandler.AddEvent("myPositions", myPositions);
-            eventHandler.SendAllEvents();
+            eventHandler.addEvent("event",       "LEADERBOARD_RESULT");
+            eventHandler.addEvent("playerCount", playerCount);
+            eventHandler.addEvent("entries",     ranking);
+            eventHandler.addEvent("myPositions", myPositions);
+            eventHandler.sendAllEvents();
         }
     }
 }

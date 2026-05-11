@@ -25,7 +25,7 @@ public class EndingCharacters extends BuildingCard {
     private final int prestigePerCharacter;
     /** Predicate used at run-time to count matching characters. */
     private final Predicate<CharacterCard> matcher;
-    /** Original character-type label from the JSON, exposed in {@link #toCardView}. */
+    /** Original character-type label from the JSON, exposed in {@link #getViewExtras}. */
     private final String targetType;
 
     public EndingCharacters(Era era, CardType cardType, BuildingName name, int cost,

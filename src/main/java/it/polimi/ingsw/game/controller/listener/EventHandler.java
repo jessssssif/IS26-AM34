@@ -5,20 +5,20 @@ package it.polimi.ingsw.game.controller.listener;
  *
  * <p>Any state change that must be communicated to the clients goes through
  * this interface. The caller builds the event field by field with
- * {@link #AddEvent}, then calls {@link #SendAllEvents} to flush everything
+ * {@link #addEvent}, then calls {@link #sendAllEvents} to flush everything
  * as a single serialised message.</p>
  *
  * <p>Typical usage inside a listener callback:</p>
  * <pre>
- *   eventHandler.AddEvent("event",     "FOOD_CHANGED");
- *   eventHandler.AddEvent("recipient", player.getNickname()); // omit for broadcasts
- *   eventHandler.AddEvent("food",      newFood);
- *   eventHandler.SendAllEvents();
+ *   eventHandler.addEvent("event",     "FOOD_CHANGED");
+ *   eventHandler.addEvent("recipient", player.getNickname()); // omit for broadcasts
+ *   eventHandler.addEvent("food",      newFood);
+ *   eventHandler.sendAllEvents();
  * </pre>
  *
  * <p>The concrete implementation ({@link EventHandlerImpl}) serialises the
  * accumulated fields with Jackson and writes one JSON line per
- * {@code SendAllEvents} call.  When the real network layer is ready, a
+ * {@code sendAllEvents} call.  When the real network layer is ready, a
  * different implementation can be injected without touching any game logic.</p>
  *
  * <p><strong>Convention:</strong></p>
@@ -26,8 +26,8 @@ package it.polimi.ingsw.game.controller.listener;
  *   <li>Every event must have an {@code "event"} field (the event type name).</li>
  *   <li>Player-directed events must also have a {@code "recipient"} field with
  *       the target player's nickname.  Broadcast events omit it.</li>
- *   <li>{@link #SendAllEvents} always clears the accumulator, so the next
- *       {@code AddEvent} call starts a fresh event.</li>
+ *   <li>{@link #sendAllEvents} always clears the accumulator, so the next
+ *       {@code addEvent} call starts a fresh event.</li>
  * </ul>
  */
 public interface EventHandler {
@@ -37,11 +37,11 @@ public interface EventHandler {
      * @param value any Jackson-serialisable value: String, int, boolean,
      *              {@code List<Map<String,Object>>}, etc.
      */
-    void AddEvent(String key, Object value);
+    void addEvent(String key, Object value);
 
     /**
      * Serialises all fields accumulated since the last call, sends the
      * resulting message to the transport layer, and clears the accumulator.* <p>Does nothing if no fields have been added since the last flush.</p>
      */
-    void SendAllEvents();
+    void sendAllEvents();
 }

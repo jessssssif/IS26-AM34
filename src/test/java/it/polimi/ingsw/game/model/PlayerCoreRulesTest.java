@@ -65,7 +65,7 @@ class PlayerCoreRulesTest {
     void listenerReceivesCardResourceAndEndgameCallbacks() {
         Player p = new Player("p", Color.RED);
         CountingListener listener = new CountingListener();
-        p.setListener(listener);
+        p.addListener(listener);
 
         p.addFood(5);
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));

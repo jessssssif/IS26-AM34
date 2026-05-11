@@ -81,10 +81,10 @@ public class RoundController {
      */
     public void startExtraTurnAction(Player player) {
         extraTurnPlayer = player;
-        eventHandler.AddEvent("event",     "EXTRA_TURN_ACTION");
-        eventHandler.AddEvent("recipient", player.getNickname());
-        eventHandler.AddEvent("scope",     "ROOM");
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "EXTRA_TURN_ACTION");
+        eventHandler.addEvent("recipient", player.getNickname());
+        eventHandler.addEvent("scope",     "ROOM");
+        eventHandler.sendAllEvents();
 
         // Refresh: extra turn grants 1 upper pick from the upper row.
         dashboard.refreshPickableCards(player, 1, 0);
@@ -112,10 +112,10 @@ public class RoundController {
             return;
         }
         extraTurnPlayer = null;
-        eventHandler.AddEvent("event",     "EXTRA_TURN_SKIPPED");
-        eventHandler.AddEvent("recipient", nickname);
-        eventHandler.AddEvent("scope",     "ROOM");
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "EXTRA_TURN_SKIPPED");
+        eventHandler.addEvent("recipient", nickname);
+        eventHandler.addEvent("scope",     "ROOM");
+        eventHandler.sendAllEvents();
         onRoundEnded.execute();
     }
 
@@ -146,12 +146,12 @@ public class RoundController {
                 Player next = order.get(0);
                 broadcastOfferTilesAvailable(next.getNickname());
                 broadcastRowsSnapshot();
-                eventHandler.AddEvent("event",     "PLACE_YOUR_TOTEM");
-                eventHandler.AddEvent("recipient", next.getNickname());
-                eventHandler.AddEvent("scope",     "ROOM");
-                eventHandler.AddEvent("food",  next.getFood());
-                eventHandler.AddEvent("prestige",  next.getPrestige());
-                eventHandler.SendAllEvents();
+                eventHandler.addEvent("event",     "PLACE_YOUR_TOTEM");
+                eventHandler.addEvent("recipient", next.getNickname());
+                eventHandler.addEvent("scope",     "ROOM");
+                eventHandler.addEvent("food",  next.getFood());
+                eventHandler.addEvent("prestige",  next.getPrestige());
+                eventHandler.sendAllEvents();
             }
         } else {
             startPhase2();
@@ -179,10 +179,10 @@ public class RoundController {
                         oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
             }
         }
-        eventHandler.AddEvent("event",     "OFFER_TILES_AVAILABLE");
-        eventHandler.AddEvent("recipient", recipientNickname);
-        eventHandler.AddEvent("tiles",     tiles);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "OFFER_TILES_AVAILABLE");
+        eventHandler.addEvent("recipient", recipientNickname);
+        eventHandler.addEvent("tiles",     tiles);
+        eventHandler.sendAllEvents();
     }
 
     /**
@@ -202,10 +202,10 @@ public class RoundController {
         for (Card c : dashboard.getLowerRowTotal()) {
             lower.add(CardViewBuilder.fromCard(c));
         }
-        eventHandler.AddEvent("event", "BOARD_ROWS_UPDATED");
-        eventHandler.AddEvent("upper", upper);
-        eventHandler.AddEvent("lower", lower);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "BOARD_ROWS_UPDATED");
+        eventHandler.addEvent("upper", upper);
+        eventHandler.addEvent("lower", lower);
+        eventHandler.sendAllEvents();
     }
 
     private static String letterLabelFor(int letterOrder) {
@@ -267,18 +267,18 @@ public class RoundController {
             if (fromUpperRow) currentPlayerUpperPicks++;
             else              currentPlayerLowerPicks++;
 
-            // {@code card.toString()} returns the specific identity
+            // {@code card.getNormalName()} returns the specific identity
             // ("CONSTRUCTOR", "HUNT", "WALL"). The {@code cardView}
             // payload carries the full {@link CardView} so the client
             // can render kind / era / per-kind extras inline.
-            eventHandler.AddEvent("event",     "CARD_PICKED");
-            eventHandler.AddEvent("recipient", nickname);
-            eventHandler.AddEvent("scope",     "ROOM");
-            eventHandler.AddEvent("card",      card.toString());
-            eventHandler.AddEvent("cardView",  CardViewBuilder.fromCard(card));
-            eventHandler.AddEvent("food",      player.getFood());
-            eventHandler.AddEvent("prestige",  player.getPrestige());
-            eventHandler.SendAllEvents();
+            eventHandler.addEvent("event",     "CARD_PICKED");
+            eventHandler.addEvent("recipient", nickname);
+            eventHandler.addEvent("scope",     "ROOM");
+            eventHandler.addEvent("card",      card.getNormalName());
+            eventHandler.addEvent("cardView",  CardViewBuilder.fromCard(card));
+            eventHandler.addEvent("food",      player.getFood());
+            eventHandler.addEvent("prestige",  player.getPrestige());
+            eventHandler.sendAllEvents();
 
             // Refresh pickability: a pick was consumed (remaining count changed)
             // or food changed (buying a building may make others unaffordable).
@@ -295,7 +295,7 @@ public class RoundController {
             // is over as soon as both rows have either run out of
             // picks on the tile, or have no remaining mandatory
             // characters within reach.
-            if (shouldAutoEndTurn(tile2)) {
+            if (shouldAutoEndTurn(tile2, player)) {
                 handleTurnEnd(nickname);
             }
 
@@ -308,40 +308,40 @@ public class RoundController {
      * True when the active player has no more legal moves on their
      * current tile and the turn should end automatically.
      *
-     * <p>The rule (rulebook p.4) is:
+     * <p>The rule is:
      * <ul>
      *   <li>Character picks are <strong>mandatory</strong> if any
      *       character is reachable in a row with picks remaining;</li>
      *   <li>Building picks are <strong>always optional</strong>;</li>
      *   <li>Event cards are <strong>never pickable</strong>.</li>
      * </ul>
-     * From this we derive auto-end as: <em>no row has both (a) picks
-     * remaining on the tile and (b) a mandatory character still
-     * reachable</em>. Buildings being optional, the player can always
-     * skip them — so we don't keep them in their turn just because
-     * they could buy something.
+     * Auto-end fires when no row has both (a) picks remaining on the
+     * tile and (b) anything pickable by this player. "Pickable" is
+     * asked of the {@link Card} itself via {@link Card#isPickable(Player)}:
+     * characters always pickable, buildings pickable iff affordable,
+     * events never pickable.
      *
      * <p>Note: this does NOT affect the {@code ExtraTurn} building.
-     * That building grants an additional pick <em>after</em> all
-     * action turns have finished — it lives in a separate phase
-     * driven by {@link #startExtraTurnAction}, not in this method.
+     * That building grants an additional pick after all action turns
+     * have finished — it lives in a separate phase driven by
+     * {@link #startExtraTurnAction}, not in this method.
      */
-    private boolean shouldAutoEndTurn(OfferCard tile) {
+    private boolean shouldAutoEndTurn(OfferCard tile, Player player) {
         if (tile == null || dashboard == null) return false;
         int remainingUpper = tile.getPicksFromUpper() - currentPlayerUpperPicks;
         int remainingLower = tile.getPicksFromLower() - currentPlayerLowerPicks;
         // {@code getUpperRowTotal} / {@code getLowerRowTotal} may
         // return null in test setups with stubbed dashboards — fall
-        // back to "no character reachable" rather than NPE.
+        // back to "no pickable card" rather than NPE.
         List<Card> upperRow = dashboard.getUpperRowTotal();
         List<Card> lowerRow = dashboard.getLowerRowTotal();
-        boolean upperStillMandatory = remainingUpper > 0
+        boolean upperHasPickable = remainingUpper > 0
                 && upperRow != null
-                && upperRow.stream().anyMatch(Card::isCharacterCard);
-        boolean lowerStillMandatory = remainingLower > 0
+                && upperRow.stream().anyMatch(c -> c != null && c.isPickable(player));
+        boolean lowerHasPickable = remainingLower > 0
                 && lowerRow != null
-                && lowerRow.stream().anyMatch(Card::isCharacterCard);
-        return !upperStillMandatory && !lowerStillMandatory;
+                && lowerRow.stream().anyMatch(c -> c != null && c.isPickable(player));
+        return !upperHasPickable && !lowerHasPickable;
     }
 
     /**
@@ -357,10 +357,10 @@ public class RoundController {
             return;
         }
 
-        // Mandatory pick enforcement (rulebook p.4):
-        // "Se, invece, ci sono ancora carte Personaggio disponibili, dovete prenderle."
-        // If picks remain on the tile AND character cards are available in the row → must pick.
-        // Buildings are always optional, but do NOT exempt from picking characters.
+        // Mandatory pick enforcement: if picks remain on the tile AND
+        // character cards are available in the row, the player must pick.
+        // Buildings are always optional, but do NOT exempt from picking
+        // characters.
         OfferCard tile = dashboard.getOfferCardForPlayer(player);
         if (tile != null) {
             boolean upperViolation = currentPlayerUpperPicks < tile.getPicksFromUpper()
@@ -375,11 +375,11 @@ public class RoundController {
 
         playerTurn.returnTotem(player);
 
-        eventHandler.AddEvent("event",     "TURN_ENDED");
-        eventHandler.AddEvent("recipient", nickname);
-        eventHandler.AddEvent("scope",     "ROOM");
-        eventHandler.AddEvent("food",      player.getFood());
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "TURN_ENDED");
+        eventHandler.addEvent("recipient", nickname);
+        eventHandler.addEvent("scope",     "ROOM");
+        eventHandler.addEvent("food",      player.getFood());
+        eventHandler.sendAllEvents();
 
         advanceAction();
     }
@@ -400,8 +400,8 @@ public class RoundController {
 
     /** Transition from Phase 1 to Phase 2. */
     private void startPhase2() {
-        eventHandler.AddEvent("event", "ALL_TOTEMS_PLACED");
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "ALL_TOTEMS_PLACED");
+        eventHandler.sendAllEvents();
         // Push a fresh row snapshot at the boundary: every client gets
         // a coherent picture of the board (including buildings) before
         // the first action prompt fires.
@@ -416,7 +416,7 @@ public class RoundController {
             // Same auto-end as advanceAction: if the player landed on
             // a tile with no useful pick action, end immediately.
             OfferCard tile = dashboard.getOfferCardForPlayer(first);
-            if (shouldAutoEndTurn(tile)) {
+            if (shouldAutoEndTurn(tile, first)) {
                 handleTurnEnd(first.getNickname());
             }
         }
@@ -454,7 +454,7 @@ public class RoundController {
                 // with picksUpper=0 picksLower=0 and no command would
                 // make progress.
                 OfferCard tile = dashboard.getOfferCardForPlayer(next);
-                if (shouldAutoEndTurn(tile)) {
+                if (shouldAutoEndTurn(tile, next)) {
                     handleTurnEnd(next.getNickname());
                 }
             }
@@ -484,18 +484,18 @@ public class RoundController {
         String tileLabel = tile == null
                 ? "?"
                 : (tile.getLetterOrder() >= 0 && tile.getLetterOrder() <= 25
-                    ? String.valueOf((char) ('A' + tile.getLetterOrder()))
-                    : String.valueOf(tile.getLetterOrder()));
+                ? String.valueOf((char) ('A' + tile.getLetterOrder()))
+                : String.valueOf(tile.getLetterOrder()));
 
-        eventHandler.AddEvent("event",      "YOUR_TURN");
-        eventHandler.AddEvent("recipient",  player.getNickname());
-        eventHandler.AddEvent("scope",     "ROOM");
-        eventHandler.AddEvent("food",       player.getFood());
-        eventHandler.AddEvent("prestige",   player.getPrestige());
-        eventHandler.AddEvent("picksUpper", picksUpper);
-        eventHandler.AddEvent("picksLower", picksLower);
-        eventHandler.AddEvent("tileLabel",  tileLabel);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",      "YOUR_TURN");
+        eventHandler.addEvent("recipient",  player.getNickname());
+        eventHandler.addEvent("scope",     "ROOM");
+        eventHandler.addEvent("food",       player.getFood());
+        eventHandler.addEvent("prestige",   player.getPrestige());
+        eventHandler.addEvent("picksUpper", picksUpper);
+        eventHandler.addEvent("picksLower", picksLower);
+        eventHandler.addEvent("tileLabel",  tileLabel);
+        eventHandler.sendAllEvents();
 
         // Refresh pickable state at the start of every action turn so the client
         // knows which cards are enabled/disabled before the player acts.
@@ -519,9 +519,9 @@ public class RoundController {
                     p.getFood()
             ));
         }
-        eventHandler.AddEvent("event", "TURN_ORDER_REFRESH");
-        eventHandler.AddEvent("turnOrder", turnOrder);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "TURN_ORDER_REFRESH");
+        eventHandler.addEvent("turnOrder", turnOrder);
+        eventHandler.sendAllEvents();
     }
 
     private boolean isCurrentPlacementPlayer(Player player) {
@@ -551,9 +551,9 @@ public class RoundController {
 
     private void sendError(String nickname, String message) {
         LOGGER.info(() -> "[RoundController] sendError to " + nickname + ": " + message);
-        eventHandler.AddEvent("event",     "ERROR");
-        eventHandler.AddEvent("recipient", nickname);
-        eventHandler.AddEvent("message",   message);
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event",     "ERROR");
+        eventHandler.addEvent("recipient", nickname);
+        eventHandler.addEvent("message",   message);
+        eventHandler.sendAllEvents();
     }
 }

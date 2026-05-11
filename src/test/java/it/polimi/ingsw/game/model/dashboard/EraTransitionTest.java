@@ -68,7 +68,7 @@ class EraTransitionTest {
         );
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         // Simulate an Era II character appearing in the upper row
         d.placeOnUpperRow(new Hunter(Era.II, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
@@ -100,7 +100,7 @@ class EraTransitionTest {
         );
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         // Only Era I cards in upper row
         d.placeOnUpperRow(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
@@ -134,7 +134,7 @@ class EraTransitionTest {
 
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         d.placeOnUpperRow(new Hunter(Era.II, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.checkAndHandleNewEra(); // first call → transitions to Era II
@@ -174,7 +174,7 @@ class EraTransitionTest {
         );
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        d.setListener(listener);
+        d.addListener(listener);
 
         d.placeOnUpperRow(new Hunter(Era.III, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.checkAndHandleNewEra();

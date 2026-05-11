@@ -70,10 +70,6 @@ public class GameRoomContext {
             return false;
         }
         // Every player currently in the room must have flipped ready=true.
-        // Previously this checked readyCount >= minimumPlayersToStart, which
-        // let the host start a 5-player room as soon as 2 of 5 players were
-        // ready — counterintuitive and asymmetric with the "Not enough ready
-        // players to start" error users saw at smaller counts.
         long readyCount = playersReady.values().stream().filter(Boolean::booleanValue).count();
         return readyCount == playersReady.size();
     }

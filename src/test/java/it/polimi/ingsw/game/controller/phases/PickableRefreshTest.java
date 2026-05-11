@@ -33,7 +33,7 @@ class PickableRefreshTest {
     @SuppressWarnings("unchecked")
     private static List<Card>[] capture(Dashboard d, Player p, int remUpper, int remLower) {
         DashBoardListener mock = mock(DashBoardListener.class);
-        d.setListener(mock);
+        d.addListener(mock);
         d.refreshPickableCards(p, remUpper, remLower);
 
         ArgumentCaptor<List<Card>> upperCaptor = ArgumentCaptor.forClass(List.class);

@@ -72,7 +72,7 @@ class EventOrderingTest {
         );
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        dashboard.setListener(listener);
+        dashboard.addListener(listener);
 
         dashboard.resolveEvents(List.of(new Player("p", Color.RED)));
 
@@ -112,7 +112,7 @@ class EventOrderingTest {
         );
 
         DashBoardListener listener = mock(DashBoardListener.class);
-        dashboard.setListener(listener);
+        dashboard.addListener(listener);
 
         // resolveFinalRoundEvents now takes only (players) — listener is stored on Dashboard
         dashboard.resolveFinalRoundEvents(List.of(new Player("p", Color.BLUE)));
@@ -132,8 +132,7 @@ class EventOrderingTest {
         void setOrderSink(List<String> sink) { this.sink = sink; }
 
         @Override
-        public void activateEffect(List<Player> players,
-                                   DashBoardListener listener) {
+        public void activateEffect(List<Player> players, List<DashBoardListener> listener) {
             sink.add("HUNT-" + (tag == 1 ? "I" : "II"));
         }
     }
@@ -150,8 +149,7 @@ class EventOrderingTest {
         void setOrderSink(List<String> sink) { this.sink = sink; }
 
         @Override
-        public void activateEffect(List<Player> players,
-                                   DashBoardListener listener) {
+        public void activateEffect(List<Player> players, List<DashBoardListener> listener) {
             sink.add("SUST-" + (tag == 3 ? "I" : "X"));
         }
     }

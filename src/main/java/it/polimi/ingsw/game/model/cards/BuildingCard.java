@@ -4,7 +4,6 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.enums.BuildingName;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
-import it.polimi.ingsw.shared.match.view.CardView;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -143,7 +142,7 @@ public class BuildingCard extends Card {
     public int getBasePrestige() { return basePrestige; }
 
     @Override
-    public String toString() { return name.name(); }
+    public String getNormalName() { return name.name(); }
 
     /**
      * Buildings expose {@code cost} and (if non-zero) the printed
@@ -151,12 +150,9 @@ public class BuildingCard extends Card {
      * effect-specific entries through the {@link #addBuildingExtras}
      * hook (e.g. Set6Characters adds {@code foodPerSet}, EndingCharacters
      * adds {@code prestigePerCharacter} + {@code targetType}).
-     * Top-level food/prestige are intentionally {@code null}: every
-     * Building number is per-condition (cost, per-set food, per-character
-     * PP, …) rather than a single canonical value of either.
      */
     @Override
-    public final CardView toCardView() {
+    public final Map<String, String> getViewExtras() {
         Map<String, String> extras = new LinkedHashMap<>();
         extras.put("cost", String.valueOf(cost));
         if (basePrestige > 0) {
@@ -167,9 +163,7 @@ public class BuildingCard extends Card {
             extras.put("effect", desc);
         }
         addBuildingExtras(extras);
-        String era = getEra() == null ? null : getEra().name();
-        return new CardView(
-                name.name(), "BUILDING", era, null, null, extras);
+        return extras;
     }
 
     /**
@@ -184,7 +178,7 @@ public class BuildingCard extends Card {
 
     /**
      * Human-readable description of the building's effect, surfaced as
-     * the {@code "effect"} extra in {@link #toCardView()}. The CLI/UI
+     * the {@code "effect"} extra in {@link #getViewExtras()}. The CLI/UI
      * shows it verbatim so a player who doesn't have the rulebook open
      * can understand what the card does. Defaults to {@code null} (no
      * description); every subclass with a real effect should override.

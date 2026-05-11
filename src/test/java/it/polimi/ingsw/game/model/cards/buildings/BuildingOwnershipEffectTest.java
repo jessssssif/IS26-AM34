@@ -27,7 +27,7 @@ class BuildingOwnershipEffectTest {
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addBuildingCard(new HuntBoost(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 0));
 
-        new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1).activateEffect(List.of(p), null);
+        new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1).activateEffect(List.of(p), java.util.List.of());
 
         // 2 hunters × (1 base food) + 2 × (1 boost) = 4 food
         // 2 hunters × (1 base prestige) + 2 × (1 boost) = 4 prestige
@@ -45,7 +45,7 @@ class BuildingOwnershipEffectTest {
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingName.PAINTING_BOOST, 0));
 
-        new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2).activateEffect(List.of(p), null);
+        new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2).activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(6, p.getPrestige()); // 3 × 2 PP
         assertEquals(3, p.getFood());     // 1 food per artist
@@ -57,7 +57,7 @@ class BuildingOwnershipEffectTest {
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2)); // only 1 = at threshold = lose
         p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingName.PAINTING_BOOST, 0));
 
-        new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2).activateEffect(List.of(p), null);
+        new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2).activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(-3, p.getPrestige());
         assertEquals(0, p.getFood()); // no food when losing
@@ -72,7 +72,7 @@ class BuildingOwnershipEffectTest {
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
         loser.addBuildingCard(new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0));
 
-        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 4).activateEffect(List.of(winner, loser), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 4).activateEffect(List.of(winner, loser), java.util.List.of());
 
         assertEquals(5, winner.getPrestige());
         assertEquals(0, loser.getPrestige()); // shielded
@@ -87,7 +87,7 @@ class BuildingOwnershipEffectTest {
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
         winner.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0));
 
-        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 4, 1).activateEffect(List.of(winner, loser), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 4, 1).activateEffect(List.of(winner, loser), java.util.List.of());
 
         assertEquals(8, winner.getPrestige()); // doubled: 4 × 2
         assertEquals(-1, loser.getPrestige());
@@ -103,7 +103,7 @@ class BuildingOwnershipEffectTest {
         boosted.addBuildingCard(new ShamanDominance(Era.I, CardType.BUILDING, BuildingName.SHAMAN_DOMINANCE, 0)); // +3
         // boosted has 4 total stars; plain has 0 → boosted wins
 
-        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 2).activateEffect(List.of(boosted, plain), null);
+        new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 2).activateEffect(List.of(boosted, plain), java.util.List.of());
 
         assertEquals(3, boosted.getPrestige());
         assertEquals(-2, plain.getPrestige());
@@ -122,7 +122,7 @@ class BuildingOwnershipEffectTest {
                 BuildingName.DISCOUNT_SUSTENTANCE, 0, CharacterCard::isArtist));
         // p has 0 food: 1 still unfed
 
-        new Sustentance(Era.I, CardType.EVENT,EventCardType.SUSTENANCE, 2).activateEffect(List.of(p), null);
+        new Sustentance(Era.I, CardType.EVENT,EventCardType.SUSTENANCE, 2).activateEffect(List.of(p), java.util.List.of());
 
         assertEquals(0, p.getFood());
         assertEquals(-2, p.getPrestige()); // 1 unfed × 2 PP

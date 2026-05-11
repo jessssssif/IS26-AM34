@@ -55,7 +55,7 @@ class ManualPlaybackEventResolutionTest {
     // ── Recorder: append-only event journal ─────────────────────────────
 
     /**
-     * Append-only event journal. Each {@link #SendAllEvents()} flush is
+     * Append-only event journal. Each {@link #sendAllEvents()} flush is
      * frozen as one map snapshot; {@link #consumeFirst(String)} pops the
      * earliest occurrence (used to drive prompt-driven phases like
      * {@code PLACE_YOUR_TOTEM} or {@code YOUR_TURN}); {@link #has} and
@@ -65,9 +65,9 @@ class ManualPlaybackEventResolutionTest {
         final List<Map<String, Object>> log = new ArrayList<>();
         private final Map<String, Object> buf = new LinkedHashMap<>();
 
-        @Override public void AddEvent(String key, Object value) { buf.put(key, value); }
+        @Override public void addEvent(String key, Object value) { buf.put(key, value); }
 
-        @Override public void SendAllEvents() {
+        @Override public void sendAllEvents() {
             if (buf.isEmpty()) return;
             log.add(new LinkedHashMap<>(buf));
             buf.clear();

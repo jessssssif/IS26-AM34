@@ -48,7 +48,7 @@ class DashboardCoreFlowTest {
     void testRefreshPickableCardsWithMockListener() {
         DashBoardListener listener = mock(DashBoardListener.class);
         Dashboard dashboard = DashboardFactory.create(2);
-        dashboard.setListener(listener);
+        dashboard.addListener(listener);
 
         Player p = new Player("A", Color.BLUE);
 

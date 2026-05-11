@@ -18,8 +18,8 @@ import java.util.Map;
  * <p>
  * Resolution rules:
  * <ul>
- *   <li>If a player has {@code [0, maxArtists]} Artists → loses {@code prestigeLoss} prestige</li>
- *   <li>If a player has {@code > maxArtists} Artists → gains {@code prestigeGain} per Artist</li>
+ *   <li>If a player has {@code [0, penaltyThreshold]} Artists → loses {@code prestigeLoss} prestige</li>
+ *   <li>If a player has {@code > penaltyThreshold} Artists → gains {@code prestigeGain} per Artist</li>
  * </ul>
  */
 public class Paintings extends EventCard {
@@ -28,28 +28,28 @@ public class Paintings extends EventCard {
      * Maximum Artist count that still results in a prestige loss
      * (e.g. 1 → having 0 or 1 Artists causes a loss).
      */
-    private final int maxArtists;
+    private final int penaltyThreshold;
 
-    /** prestige lost if the player is at or below maxArtists. */
+    /** prestige lost if the player is at or below penaltyThreshold. */
     private final int prestigeLoss;
 
-    /** prestige gained per Artist if the player is above maxArtists. */
+    /** prestige gained per Artist if the player is above penaltyThreshold. */
     private final int prestigeGain;
 
-    public Paintings(Era era, CardType cardType, EventCardType eventCardType, int maxArtists, int prestigeLoss, int prestigeGain) {
+    public Paintings(Era era, CardType cardType, EventCardType eventCardType, int penaltyThreshold, int prestigeLoss, int prestigeGain) {
         super(era, cardType, eventCardType);
-        this.maxArtists = maxArtists;
+        this.penaltyThreshold = penaltyThreshold;
         this.prestigeLoss = prestigeLoss;
         this.prestigeGain = prestigeGain;
     }
 
     @Override
-    public void activateEffect(List<Player> players, DashBoardListener listener) {
+    public void activateEffect(List<Player> players, List<DashBoardListener> listeners) {
         Map<Player, Integer> prestigeChanged = new LinkedHashMap<>();
         for (Player p : players) {
             int artists = Artist.countIn(p.getCharacterDeque());
             int delta;
-            if (artists <= maxArtists) {
+            if (artists <= penaltyThreshold) {
                 // too few artists: lose prestige
                 delta = -prestigeLoss;
                 p.removePrestige(prestigeLoss);
@@ -65,20 +65,18 @@ public class Paintings extends EventCard {
             }
             prestigeChanged.put(p, delta);
         }
-        if (listener != null) {
-            listener.onPaintingsResolved(prestigeChanged);
-        }
+        for (DashBoardListener __l : listeners) __l.onPaintingsResolved(prestigeChanged);
     }
 
     @Override
     protected void addEventExtras(Map<String, String> extras) {
-        extras.put("maxArtists",         String.valueOf(maxArtists));
+        extras.put("penaltyThreshold",         String.valueOf(penaltyThreshold));
         extras.put("prestigeLoss",       String.valueOf(prestigeLoss));
         extras.put("prestigePerArtist",  String.valueOf(prestigeGain));
     }
 
-    public int getMaxArtists() {
-        return maxArtists;
+    public int getPenaltyThreshold() {
+        return penaltyThreshold;
     }
 
     public int getPrestigeLoss() {

@@ -62,12 +62,29 @@ public class EventStartController {
     /**
      * Resolves all events in the lower row, resets the action-phase turn counter,
      * then hands off to {@link ChangeDashboardController}.
+     *
+     * <p><b>Final round special case</b>: when the tribal deck is already empty
+     * (we're at the end of round 10 — see
+     * {@link ChangeDashboardController#handle()} and the rulebook excerpt
+     * quoted there), the lower-row event resolution is skipped. The era X
+     * events that just appeared on the upper row during the last refill
+     * have not been resolved either, and the rulebook says <em>all visible
+     * events</em> must be resolved at the end of round 10 — Sustentance
+     * still last. This is done by
+     * {@link it.polimi.ingsw.game.model.dashboard.Dashboard#resolveFinalRoundEvents(List)}
+     * in {@link EndGameController#handle()}, which iterates over upper +
+     * lower together (using {@link it.polimi.ingsw.game.model.cards.EventCard#getPriority()}
+     * for ordering).
+     * Skipping {@code resolveEvents} here avoids resolving the lower-row
+     * events twice.
      */
     public void handle() {
-        eventHandler.AddEvent("event", "ROUND_EVENTS_RESOLVING");
-        eventHandler.SendAllEvents();
+        eventHandler.addEvent("event", "ROUND_EVENTS_RESOLVING");
+        eventHandler.sendAllEvents();
 
-        dashboard.resolveEvents(players);
+        if (!dashboard.isDeckEmpty()) {
+            dashboard.resolveEvents(players);
+        }
 
         if (roundController != null) {
             roundController.resetForNewRound();

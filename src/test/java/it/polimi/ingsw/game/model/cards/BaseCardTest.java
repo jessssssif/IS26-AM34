@@ -50,7 +50,7 @@ public class BaseCardTest {
     @Test
     public void testPaintingsGetters() {
         Paintings p = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
-        assertEquals(1, p.getMaxArtists());
+        assertEquals(1, p.getPenaltyThreshold());
         assertEquals(3, p.getPrestigeLoss());
         assertEquals(2, p.getPrestigeGain());
     }
@@ -80,6 +80,8 @@ public class BaseCardTest {
         Card card = new Card(Era.I, CardType.EVENT) {
             @Override
             public boolean isPickable(Player player) { return true; }
+            @Override
+            public String getNormalName() { return "TEST"; }
         };
         
         assertEquals(0, card.givesDiscountOnBuildingPurchase());
@@ -96,7 +98,7 @@ public class BaseCardTest {
     public void testBaseEventCard() {
         EventCard ec = new EventCard(Era.I, CardType.EVENT, EventCardType.HUNT) {
             @Override
-            public void activateEffect(List<Player> players, DashBoardListener listener) {}
+            public void activateEffect(List<Player> players, List<DashBoardListener> listeners) {}
         };
         
         assertEquals(EventCardType.HUNT, ec.getEventCardType());

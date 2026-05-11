@@ -1,7 +1,5 @@
 package it.polimi.ingsw.server.middleware;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
@@ -59,7 +57,7 @@ import java.util.function.Consumer;
  * are synchronised on the room itself ({@code GameRoomContext}) and
  * thus thread-safe under concurrent submissions. Match calls are
  * routed through {@link ServerControllerApi}; the routing
- * implementation ({@code RoomScopedServerController}) acquires the
+ * implementation ({@code ServerControllerRouter}) acquires the
  * per-room {@link it.polimi.ingsw.game.controller.GameStateController
  * GameStateController} monitor before delegating, so two concurrent
  * player actions in the same room are serialised.
@@ -67,8 +65,6 @@ import java.util.function.Consumer;
 public class ServerRequestDispatcher {
 
     private static final Logger LOGGER = Logger.getLogger(ServerRequestDispatcher.class.getName());
-
-    private static final ObjectMapper JACKSON = new ObjectMapper();
 
     private final ServerConnectionRegistry connectionRegistry;
     private final LobbyService lobbyService;
@@ -233,12 +229,12 @@ public class ServerRequestDispatcher {
                     Color.valueOf(requireString(payload, "color").toUpperCase(Locale.ROOT)));
             case PLACE_TOTEM -> controllerApi.handleTotemPlacement(
                     nickname, asOfferCardStub(requireInt(payload, "tileIndex")));
-            case PICK_CARD -> controllerApi.handleCardPick(
+            case PICK_CARD -> controllerApi.handleCardPickByPosition(
                     nickname,
-                    asCard(payload),
-                    requireBoolean(payload, "fromUpperRow"));
-            case EXTRA_CARD_PICK -> controllerApi.handleExtraCardPick(
-                    nickname, asCard(payload));
+                    requireBoolean(payload, "fromUpperRow"),
+                    requireInt(payload, "position"));
+            case EXTRA_CARD_PICK -> controllerApi.handleExtraCardPickByPosition(
+                    nickname, requireInt(payload, "position"));
             case END_TURN -> controllerApi.handleTurnEnd(nickname);
             case SKIP_EXTRA_TURN -> controllerApi.handleExtraTurnSkip(nickname);
             case RECONNECT -> {
@@ -298,50 +294,6 @@ public class ServerRequestDispatcher {
             throw new IllegalArgumentException(
                     "Protocol error: payload field '" + key + "' must be a boolean");
         }
-    }
-
-    /**
-     * Resolves the {@link Card} referenced by either {@code card}
-     * (full serialised object — RMI fast path) or {@code cardName}
-     * (compact form used by TCP). Existence of {@code cardName} is
-     * already guaranteed by {@link Action#validate(NetworkRequest)}
-     * for {@code PICK_CARD}/{@code EXTRA_CARD_PICK}.
-     */
-    @SuppressWarnings("unused")
-    private static Card asCard(Map<String, Object> payload) {
-        Object raw = payload.get("card");
-        if (raw != null) {
-            try {
-                return (Card) raw;
-            } catch (ClassCastException notACard) {
-                // Fall through to JSON-shape handling.
-            }
-            try {
-                return JACKSON.convertValue(raw, Card.class);
-            } catch (Exception ignored) {
-                // Fall through to cardName.
-            }
-        }
-        Object name = payload.get("cardName");
-        try {
-            String s = (String) name;
-            if (s != null && !s.isBlank()) {
-                // Position is optional on the wire (older clients omit it,
-                // and tests that drive the dispatcher directly may too).
-                // When present, GameStateController.resolveCard uses it as
-                // the authoritative identifier — see its javadoc.
-                int position = 0;
-                Object rawPosition = payload.get("position");
-                if (rawPosition instanceof Number n) {
-                    position = n.intValue();
-                }
-                return new CardStub(s, position);
-            }
-        } catch (ClassCastException ignored) {
-            // Fall through to error.
-        }
-        throw new IllegalArgumentException(
-                "Protocol error: PICK_CARD/EXTRA_CARD_PICK requires either 'card' or 'cardName'");
     }
 
     /**
