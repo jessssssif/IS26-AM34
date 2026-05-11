@@ -21,9 +21,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -66,12 +65,6 @@ public class ConnectionSceneController {
      * is what stops the window from freezing during a slow handshake.
      * Daemon so the JVM can exit cleanly when the window closes.
      */
-    private static final ExecutorService CONNECT_WORKER = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "gui-connect-worker");
-        t.setDaemon(true);
-        return t;
-    });
-
     @FXML private TextField ipField;
     @FXML private ComboBox<String> protocolBox;
     @FXML private TextField nicknameField;
@@ -137,7 +130,7 @@ public class ConnectionSceneController {
         connectButton.setDisable(true);
         connectButton.setStyle(STYLE_DISABLED);
 
-        CONNECT_WORKER.submit(() -> wireBackend(transport, host, port, nickname));
+        GuiBackgroundExecutor.submit(() -> wireBackend(transport, host, port, nickname));
     }
 
     /**

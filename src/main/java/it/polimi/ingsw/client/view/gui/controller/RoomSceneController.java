@@ -14,9 +14,8 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Controller for the room scene (FXML-driven).
@@ -38,12 +37,6 @@ public class RoomSceneController implements ModelListener {
      * {@code startRoom}, {@code leaveRoom}). Daemon so the JVM
      * can exit cleanly when the window closes.
      */
-    private static final ExecutorService ACTION_WORKER = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "gui-room-worker");
-        t.setDaemon(true);
-        return t;
-    });
-
     private ClientLobbyController lobbyController;
     private ClientLobbyModel lobbyModel;
 
@@ -110,7 +103,7 @@ public class RoomSceneController implements ModelListener {
         if (currentRoomId == null) return;
         boolean next = !lobbyModel.isCurrentUserReady();
         System.out.println("GUI: ready=" + next);
-        ACTION_WORKER.submit(() -> {
+        GuiBackgroundExecutor.submit(() -> {
             try {
                 lobbyController.setReady(currentRoomId, next);
             } catch (Exception e) {
@@ -131,7 +124,7 @@ public class RoomSceneController implements ModelListener {
         }
         System.out.println("GUI: starting game");
         RoomId currentRoomId = lobbyModel.getCurrentRoom();
-        ACTION_WORKER.submit(() -> {
+        GuiBackgroundExecutor.submit(() -> {
             try {
                 lobbyController.startRoom(currentRoomId);
             } catch (Exception e) {
@@ -149,7 +142,7 @@ public class RoomSceneController implements ModelListener {
         RoomId currentRoomId = lobbyModel.getCurrentRoom();
         if (currentRoomId == null) return;
         System.out.println("GUI: leaving room");
-        ACTION_WORKER.submit(() -> {
+        GuiBackgroundExecutor.submit(() -> {
             try {
                 lobbyController.leaveRoom(currentRoomId);
                 Platform.runLater(() -> {

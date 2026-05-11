@@ -151,9 +151,7 @@ public class ClientMatchEventApplier implements VirtualView {
                                int picksUpper, int picksLower, String tileLabel) {
         model.setCurrentActor(recipientNickname);
         if (!isForMe(recipientNickname)) {
-            // Another player got the prompt — drop into WAITING so my
-            // CLI command filter disables 'pick'/'end' until I'm
-            // prompted myself.
+            // Another player's prompt: drop into WAITING so CLI filter blocks 'pick'/'end'.
             model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
             info.onInfo("It's " + recipientNickname + "'s turn to pick. Waiting...");
             return;
@@ -172,21 +170,14 @@ public class ClientMatchEventApplier implements VirtualView {
 
     @Override
     public void notifyAllTotemsPlaced() {
-        // Phase 1 is over. Drop into WAITING so the CLI command filter
-        // disables "place" until the per-player YOUR_TURN prompt
-        // arrives — without this, the user could still type "place N"
-        // for the brief window between this event and the first
-        // YOUR_TURN, and would get a confusing "not your turn" error
-        // from the server.
+        // Phase 1 over: WAITING so CLI filter blocks 'place' until next YOUR_TURN.
         model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
         info.onInfo("All totems have been placed.");
     }
 
     @Override
     public void notifyTotemPlaced(String nickname, int tileIndex) {
-        // Mark the tile as occupied in the local snapshot so the next render
-        // shows it taken. The server doesn't re-broadcast OFFER_TILES_AVAILABLE
-        // until the next placement turn, so we update locally instead.
+        // Local-update tile as occupied: server won't rebroadcast OFFER_TILES_AVAILABLE until next placement.
         PlayerState ps = model.getPlayerState(nickname);
         String color = ps != null ? ps.getColor() : null;
         List<OfferTileView> updated = new ArrayList<>();
@@ -203,12 +194,7 @@ public class ClientMatchEventApplier implements VirtualView {
         model.setAvailableOfferTiles(updated);
 
         if (isForMe(nickname)) {
-            // I just placed my totem successfully. Drop into WAITING so the
-            // CLI command filter disables "place" while remaining players
-            // take their turns. Without this, the user could re-issue
-            // "place N" between TOTEM_PLACED and either PLACE_YOUR_TOTEM
-            // (for the next player) or ALL_TOTEMS_PLACED — the server then
-            // rejects with "Not your turn to place".
+            // Just placed mine → WAITING (CLI filter blocks 'place' until others finish).
             model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
         }
         info.onInfo(nickname + " placed totem on tile " + tileIndex + ".");
@@ -238,10 +224,7 @@ public class ClientMatchEventApplier implements VirtualView {
 
     @Override
     public void notifyCardRemovedFromUpper(String cardType) {
-        // Apply the delta to the visible display so the user sees the
-        // card disappear immediately, without waiting for the next
-        // BOARD_ROWS_UPDATED snapshot. Pickability is refreshed via
-        // a separate PICKABLE_UPDATED.
+        // Delta apply so the card disappears before the next snapshot.
         model.removeFromUpperDisplay(cardType);
         info.onInfo("Upper row no longer holds: " + cardType + ".");
     }
@@ -289,13 +272,7 @@ public class ClientMatchEventApplier implements VirtualView {
 
     @Override
     public void notifyBoardRowsUpdated(List<CardView> upperRow, List<CardView> lowerRow) {
-        // Full visible board snapshot — events and unaffordable
-        // buildings included. Use {@link #notifyPickableUpdated} for
-        // the filtered subset the player is allowed to pick.
-        // FINE level: this fires on every model refresh (multiple times
-        // per turn) and would otherwise interleave with the user-facing
-        // CLI output. Visible only when the developer raises the JUL
-        // level explicitly.
+        // Full board snapshot; FINE level since it fires on every refresh.
         LOGGER.fine(() -> "[Client] BOARD_ROWS_UPDATED received: upper="
                 + (upperRow == null ? "null" : upperRow.size())
                 + " lower=" + (lowerRow == null ? "null" : lowerRow.size()));

@@ -81,6 +81,7 @@ public class Sustentance extends EventCard {
     }
     @Override
     protected void addEventExtras(Map<String, String> extras) {
+        extras.put("foodPerCharacter", "1");
         extras.put("prestigeLostPerCharacter", String.valueOf(pointLostPerCharacter));
     }
 }

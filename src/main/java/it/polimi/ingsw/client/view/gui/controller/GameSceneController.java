@@ -16,12 +16,11 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Controller for the main game scene (FXML-driven).
@@ -57,12 +56,6 @@ public class GameSceneController implements ModelListener {
      * network calls off the JavaFX EDT. Daemon thread so the JVM
      * can exit cleanly when the window closes.
      */
-    private static final ExecutorService ACTION_WORKER = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "gui-action-worker");
-        t.setDaemon(true);
-        return t;
-    });
-
     private ClientMatchController matchController;
     private ClientMatchModel matchModel;
 
@@ -187,7 +180,7 @@ public class GameSceneController implements ModelListener {
             showNotConnectedAlert("pickCard");
             return;
         }
-        ACTION_WORKER.submit(() -> {
+        GuiBackgroundExecutor.submit(() -> {
             try {
                 matchController.pickCardByPosition(fromUpper, position);
             } catch (Exception ex) {
@@ -202,7 +195,7 @@ public class GameSceneController implements ModelListener {
             showNotConnectedAlert("endTurn");
             return;
         }
-        ACTION_WORKER.submit(() -> {
+        GuiBackgroundExecutor.submit(() -> {
             try {
                 matchController.endTurn();
             } catch (Exception ex) {

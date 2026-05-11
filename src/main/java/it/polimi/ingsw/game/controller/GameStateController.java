@@ -425,9 +425,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         eventHandler.addEvent("event", "UPPER_MOVED_TO_LOWER");
         eventHandler.addEvent("count", movedCards.size());
         eventHandler.sendAllEvents();
-        // The bulk move mutated both rows: re-broadcast the snapshot so
-        // every client refreshes upperDisplay/lowerDisplay. Otherwise
-        // pick-by-position would resolve against a stale display.
+        // Bulk mutation: re-broadcast snapshot so pick-by-position resolves correctly.
         broadcastRowsSnapshot();
     }
 
@@ -453,10 +451,6 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     @Override public void onRefreshPickableCard(Player player, List<Card> upperPickable, List<Card> lowerPickable) {
-        // Wrap each card as a CardView so the client can render it
-        // with kind, era and per-kind extras (meal, stars, discount,
-        // icon, cost, ...). The previous String-only path lost all
-        // that detail.
         List<CardView> upper = new ArrayList<>();
         List<CardView> lower = new ArrayList<>();
         for (Card c : upperPickable) upper.add(CardViewBuilder.fromCard(c));

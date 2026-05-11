@@ -7,9 +7,8 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Controller for the color-choice scene (FXML-driven).
@@ -31,12 +30,6 @@ public class ColorChoiceController {
      * Keeps the network call off the JavaFX EDT. Daemon so the JVM
      * can exit cleanly when the window closes.
      */
-    private static final ExecutorService ACTION_WORKER = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "gui-colorchoice-worker");
-        t.setDaemon(true);
-        return t;
-    });
-
     private ClientMatchController matchController;
 
     @FXML private HBox colorBox;
@@ -68,7 +61,7 @@ public class ColorChoiceController {
         // the actual remote call; on failure we re-enable on the EDT.
         colorBox.setDisable(true);
         statusLabel.setText("Chosen " + color + ", waiting for other players...");
-        ACTION_WORKER.submit(() -> {
+        GuiBackgroundExecutor.submit(() -> {
             try {
                 matchController.chooseColor(color);
             } catch (Exception e) {

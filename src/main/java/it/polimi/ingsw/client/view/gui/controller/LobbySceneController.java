@@ -12,11 +12,10 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.ListView;
+import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Controller for the lobby scene (FXML-driven).
@@ -42,12 +41,6 @@ public class LobbySceneController implements ModelListener {
      * network calls off the JavaFX EDT. Daemon so the JVM can exit
      * cleanly when the window closes.
      */
-    private static final ExecutorService ACTION_WORKER = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "gui-lobby-worker");
-        t.setDaemon(true);
-        return t;
-    });
-
     private ClientLobbyController lobbyController;
     private ClientLobbyModel lobbyModel;
 
@@ -102,7 +95,7 @@ public class LobbySceneController implements ModelListener {
             infoAlert("Not connected to the server.");
             return;
         }
-        ACTION_WORKER.submit(() -> {
+        GuiBackgroundExecutor.submit(() -> {
             try {
                 lobbyController.refreshOpenRooms();
             } catch (Exception e) {
@@ -124,7 +117,7 @@ public class LobbySceneController implements ModelListener {
                 infoAlert("Not connected to the server.");
                 return;
             }
-            ACTION_WORKER.submit(() -> {
+            GuiBackgroundExecutor.submit(() -> {
                 try {
                     lobbyController.createRoom(count);
                     Platform.runLater(JavaFXApp::showRoomScene);
@@ -147,7 +140,7 @@ public class LobbySceneController implements ModelListener {
             infoAlert("Not connected to the server.");
             return;
         }
-        ACTION_WORKER.submit(() -> {
+        GuiBackgroundExecutor.submit(() -> {
             try {
                 lobbyController.joinRoom(selected.roomId());
                 Platform.runLater(JavaFXApp::showRoomScene);
