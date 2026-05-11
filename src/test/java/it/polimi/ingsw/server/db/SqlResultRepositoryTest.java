@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests for {@link SqlGameResultRepository} against an embedded H2
+ * Tests for {@link SqlResultRepository} against an embedded H2
  * database running in MySQL compatibility mode.
  *
  * <p>H2 is used instead of a real MySQL server: it speaks the same
@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link #setUp()} using the same DDL the repository would issue.
  */
 @SuppressWarnings({"SqlDialectInspection", "SqlNoDataSourceInspection"})
-class SqlGameResultRepositoryTest {
+class SqlResultRepositoryTest {
 
     private static final String MYSQL_DDL =
             "CREATE TABLE IF NOT EXISTS game_results ("
@@ -47,7 +47,7 @@ class SqlGameResultRepositoryTest {
                     + "player_count INT NOT NULL)";
 
     private String jdbcUrl;
-    private SqlGameResultRepository repo;
+    private SqlResultRepository repo;
 
     @BeforeEach
     void setUp() throws SQLException {
@@ -58,7 +58,7 @@ class SqlGameResultRepositoryTest {
              Statement st = c.createStatement()) {
             st.execute(MYSQL_DDL);
         }
-        repo = new SqlGameResultRepository(jdbcUrl, "sa", "");
+        repo = new SqlResultRepository(jdbcUrl, "sa", "");
     }
 
     @AfterEach
@@ -217,7 +217,7 @@ class SqlGameResultRepositoryTest {
         // jdbc:h2: prefix is not recognised; bootstrap skips with a
         // warning to stderr but does not propagate.
         assertDoesNotThrow(() ->
-                new SqlGameResultRepository("jdbc:h2:mem:unknown_dialect", "sa", ""));
+                new SqlResultRepository("jdbc:h2:mem:unknown_dialect", "sa", ""));
     }
 
     @Test
@@ -225,14 +225,14 @@ class SqlGameResultRepositoryTest {
         // The repo never propagates SQLException from bootstrap — it
         // logs and lets subsequent save/get surface the error.
         assertDoesNotThrow(() ->
-                new SqlGameResultRepository(
+                new SqlResultRepository(
                         "jdbc:mysql://localhost:1/no_such_db",
                         "root", "wrong"));
     }
 
     @Test
     void saveOnUnreachableDbDoesNotThrow() {
-        SqlGameResultRepository broken = new SqlGameResultRepository(
+        SqlResultRepository broken = new SqlResultRepository(
                 "jdbc:mysql://localhost:1/no_such_db", "root", "wrong");
         assertDoesNotThrow(() ->
                 broken.save(new GameResult("x", 0, 0, LocalDate.now(), 2)));
@@ -240,7 +240,7 @@ class SqlGameResultRepositoryTest {
 
     @Test
     void rankingOnUnreachableDbReturnsEmptyList() {
-        SqlGameResultRepository broken = new SqlGameResultRepository(
+        SqlResultRepository broken = new SqlResultRepository(
                 "jdbc:mysql://localhost:1/no_such_db", "root", "wrong");
         assertTrue(broken.getRanking(4).isEmpty());
     }

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * JDBC-backed {@link GameResultRepository}. Works with any JDBC-4 driver
+ * JDBC-backed {@link ResultRepository}. Works with any JDBC-4 driver
  * (MySQL, MariaDB, PostgreSQL).
  *
  * <p>The constructor runs {@code CREATE TABLE IF NOT EXISTS} using the
@@ -20,24 +20,24 @@ import java.util.Locale;
  * {@code db.url}, {@code db.user}, {@code db.password}.
  */
 @SuppressWarnings({"SqlDialectInspection", "SqlNoDataSourceInspection"})
-public class SqlGameResultRepository implements GameResultRepository {
+public class SqlResultRepository implements ResultRepository {
 
     private static final String INSERT_SQL =
             "INSERT INTO game_results (nickname, prestige, food, game_date, player_count) " +
-            "VALUES (?, ?, ?, ?, ?)";
+                    "VALUES (?, ?, ?, ?, ?)";
 
     private static final String RANKING_SQL =
             "SELECT nickname, prestige, food, game_date, " +
-            "RANK() OVER (ORDER BY prestige DESC, food DESC) AS rank " +
-            "FROM game_results " +
-            "WHERE player_count = ? " +
-            "ORDER BY prestige DESC, food DESC";
+                    "RANK() OVER (ORDER BY prestige DESC, food DESC) AS rank " +
+                    "FROM game_results " +
+                    "WHERE player_count = ? " +
+                    "ORDER BY prestige DESC, food DESC";
 
     private final String url;
     private final String user;
     private final String password;
 
-    public SqlGameResultRepository(String url, String user, String password) {
+    public SqlResultRepository(String url, String user, String password) {
         this.url      = url;
         this.user     = user;
         this.password = password;
@@ -75,18 +75,9 @@ public class SqlGameResultRepository implements GameResultRepository {
     private static String ddlFor(String jdbcUrl) {
         if (jdbcUrl == null) return null;
         String url = jdbcUrl.toLowerCase(Locale.ROOT);
-        if (url.startsWith("jdbc:mysql:") || url.startsWith("jdbc:mariadb:")) {
+        if (url.startsWith("jdbc:mysql:")) {
             return "CREATE TABLE IF NOT EXISTS game_results ("
                     + "id INT AUTO_INCREMENT PRIMARY KEY, "
-                    + "nickname VARCHAR(100) NOT NULL, "
-                    + "prestige INT NOT NULL, "
-                    + "food INT NOT NULL, "
-                    + "game_date DATE NOT NULL, "
-                    + "player_count INT NOT NULL)";
-        }
-        if (url.startsWith("jdbc:postgresql:")) {
-            return "CREATE TABLE IF NOT EXISTS game_results ("
-                    + "id SERIAL PRIMARY KEY, "
                     + "nickname VARCHAR(100) NOT NULL, "
                     + "prestige INT NOT NULL, "
                     + "food INT NOT NULL, "

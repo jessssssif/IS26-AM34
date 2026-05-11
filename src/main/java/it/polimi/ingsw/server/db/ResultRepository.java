@@ -8,7 +8,7 @@ import java.util.List;
  * Persistence contract for game results.
  * Implementations may be backed by a real SQL database or be a no-op.
  */
-public interface GameResultRepository {
+public interface ResultRepository {
 
     /**
      * Persists the result for one player.

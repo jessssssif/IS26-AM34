@@ -3,8 +3,8 @@ package it.polimi.ingsw.server.lobby;
 import it.polimi.ingsw.game.controller.GameStateController;
 import it.polimi.ingsw.game.controller.phases.PreparationController;
 import it.polimi.ingsw.game.model.Player;
-import it.polimi.ingsw.server.db.GameResultRepository;
-import it.polimi.ingsw.server.db.NoOpGameResultRepository;
+import it.polimi.ingsw.server.db.ResultRepository;
+import it.polimi.ingsw.server.db.NoOpResultRepository;
 import it.polimi.ingsw.server.match.GameEventBroadcaster;
 import it.polimi.ingsw.server.match.MatchEventBroadcaster;
 import it.polimi.ingsw.server.network.*;
@@ -34,7 +34,7 @@ public class LobbyServiceImpl implements LobbyService {
     private final ServerRoomDirectory roomDirectory;
     private final LobbyView lobbyView;
     private final ServerConnectionRegistry connectionRegistry;
-    private final GameResultRepository resultRepository;
+    private final ResultRepository resultRepository;
 
     /** Convenience constructor for setups without a persistent database. */
     public LobbyServiceImpl(
@@ -42,14 +42,14 @@ public class LobbyServiceImpl implements LobbyService {
             LobbyView lobbyView,
             ServerConnectionRegistry connectionRegistry
     ) {
-        this(roomDirectory, lobbyView, connectionRegistry, new NoOpGameResultRepository());
+        this(roomDirectory, lobbyView, connectionRegistry, new NoOpResultRepository());
     }
 
     public LobbyServiceImpl(
             ServerRoomDirectory roomDirectory,
             LobbyView lobbyView,
             ServerConnectionRegistry connectionRegistry,
-            GameResultRepository resultRepository
+            ResultRepository resultRepository
     ) {
         this.roomDirectory = Objects.requireNonNull(roomDirectory, "roomDirectory cannot be null");
         this.lobbyView = Objects.requireNonNull(lobbyView, "lobbyView cannot be null");

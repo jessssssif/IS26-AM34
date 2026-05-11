@@ -6,8 +6,8 @@ import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.server.db.GameResult;
-import it.polimi.ingsw.server.db.GameResultRepository;
-import it.polimi.ingsw.server.db.NoOpGameResultRepository;
+import it.polimi.ingsw.server.db.ResultRepository;
+import it.polimi.ingsw.server.db.NoOpResultRepository;
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 
 import java.time.LocalDate;
@@ -18,7 +18,7 @@ import java.util.*;
  * (Sustentance last), adds end-game prestige, picks the winner
  * (tiebreak: food, then shared victory), notifies via
  * {@link DashBoardListener#onGameEnded}, persists to
- * {@link GameResultRepository}, broadcasts leaderboard.
+ * {@link ResultRepository}, broadcasts leaderboard.
  */
 public class EndGameController {
 
@@ -26,26 +26,26 @@ public class EndGameController {
     private final Dashboard             dashboard;
     private final DashBoardListener     listener;
     private final EventHandler          eventHandler;
-    private final GameResultRepository  resultRepository;
+    private final ResultRepository resultRepository;
 
     // ── Constructors ──────────────────────────────────────────────────────
 
     /** Convenience constructor without database persistence; wires a default EventHandler. */
     public EndGameController(List<Player> players, Dashboard dashboard,
                              DashBoardListener listener) {
-        this(players, dashboard, listener, new EventHandlerImpl(), new NoOpGameResultRepository());
+        this(players, dashboard, listener, new EventHandlerImpl(), new NoOpResultRepository());
     }
 
     /** Convenience constructor for runs without database persistence. */
     public EndGameController(List<Player> players, Dashboard dashboard,
                              DashBoardListener listener, EventHandler eventHandler) {
-        this(players, dashboard, listener, eventHandler, new NoOpGameResultRepository());
+        this(players, dashboard, listener, eventHandler, new NoOpResultRepository());
     }
 
     /** Full constructor. */
     public EndGameController(List<Player> players, Dashboard dashboard,
                              DashBoardListener listener, EventHandler eventHandler,
-                             GameResultRepository resultRepository) {
+                             ResultRepository resultRepository) {
         this.players          = players;
         this.dashboard        = dashboard;
         this.listener         = listener;

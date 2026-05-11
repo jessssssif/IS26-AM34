@@ -3,8 +3,8 @@ package it.polimi.ingsw.game.controller;
 import it.polimi.ingsw.game.controller.listener.EventHandler;
 import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
 import it.polimi.ingsw.game.controller.phases.*;
-import it.polimi.ingsw.server.db.GameResultRepository;
-import it.polimi.ingsw.server.db.NoOpGameResultRepository;
+import it.polimi.ingsw.server.db.ResultRepository;
+import it.polimi.ingsw.server.db.NoOpResultRepository;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.Card;
@@ -57,22 +57,22 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
 
     /** Creates a controller with the default {@link EventHandlerImpl}. */
     public GameStateController(List<Player> players, Dashboard dashboard) {
-        this(players, dashboard, new EventHandlerImpl(), new NoOpGameResultRepository());
+        this(players, dashboard, new EventHandlerImpl(), new NoOpResultRepository());
     }
 
     /** Convenience constructor for runs without database persistence. */
     public GameStateController(List<Player> players, Dashboard dashboard,
                                EventHandler eventHandler) {
-        this(players, dashboard, eventHandler, new NoOpGameResultRepository());
+        this(players, dashboard, eventHandler, new NoOpResultRepository());
     }
 
     /**
      * Full constructor. Pass a custom {@link EventHandler} to wire the game
-     * to a real network transport and a {@link GameResultRepository} to persist results.
+     * to a real network transport and a {@link ResultRepository} to persist results.
      */
     public GameStateController(List<Player> players, Dashboard dashboard,
                                EventHandler eventHandler,
-                               GameResultRepository resultRepository) {
+                               ResultRepository resultRepository) {
         this.players      = players;
         this.dashboard    = dashboard;
         this.eventHandler = eventHandler;

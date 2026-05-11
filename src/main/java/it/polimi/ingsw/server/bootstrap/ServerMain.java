@@ -1,8 +1,8 @@
 package it.polimi.ingsw.server.bootstrap;
 
-import it.polimi.ingsw.server.db.GameResultRepository;
-import it.polimi.ingsw.server.db.NoOpGameResultRepository;
-import it.polimi.ingsw.server.db.SqlGameResultRepository;
+import it.polimi.ingsw.server.db.ResultRepository;
+import it.polimi.ingsw.server.db.NoOpResultRepository;
+import it.polimi.ingsw.server.db.SqlResultRepository;
 import it.polimi.ingsw.server.transport.rmi.RmiServerTransport;
 import it.polimi.ingsw.server.transport.tcp.TcpServerTransport;
 import it.polimi.ingsw.server.lobby.LobbyServiceImpl;
@@ -65,7 +65,7 @@ public final class ServerMain {
         ServerRoomDirectory roomDir = createRoomDirectory();
         ServerConnectionRegistry registry = createConnectionRegistry();
 
-        GameResultRepository resultRepository = createResultRepository(dbUrl, dbUser, dbPass);
+        ResultRepository resultRepository = createResultRepository(dbUrl, dbUser, dbPass);
 
         LobbyView lobbyView = new LobbyEventBroadcaster(registry);
         LobbyService lobbyService = createLobbyService(roomDir, lobbyView, registry, resultRepository);
@@ -111,14 +111,14 @@ public final class ServerMain {
      * {@code --db-password}) override {@code config.properties}. If none of
      * these are provided and {@code db.enabled=false} the no-op is returned.
      */
-    public static GameResultRepository createResultRepository(
+    public static ResultRepository createResultRepository(
             String dbUrlOverride, String dbUserOverride, String dbPassOverride) {
         boolean enabled = Boolean.parseBoolean(
                 ConfigLoader.getString("db.enabled", "false"));
         // CLI flags force the DB on even if config says disabled.
         if (!enabled && dbUrlOverride == null) {
             System.out.println("[Server] DB disabled — leaderboard will not be persisted.");
-            return new NoOpGameResultRepository();
+            return new NoOpResultRepository();
         }
         String url = dbUrlOverride != null ? dbUrlOverride
                 : ConfigLoader.getString("db.url", "jdbc:mysql://localhost:3306/mesos");
@@ -127,14 +127,14 @@ public final class ServerMain {
         String pass = dbPassOverride != null ? dbPassOverride
                 : ConfigLoader.getString("db.password", "mesos");
         System.out.println("[Server] DB enabled — " + url);
-        return new SqlGameResultRepository(url, user, pass);
+        return new SqlResultRepository(url, user, pass);
     }
 
     public static LobbyService createLobbyService(
             ServerRoomDirectory roomDirectory,
             LobbyView lobbyView,
             ServerConnectionRegistry connectionRegistry,
-            GameResultRepository resultRepository
+            ResultRepository resultRepository
     ) {
         return new LobbyServiceImpl(roomDirectory, lobbyView, connectionRegistry, resultRepository);
     }
