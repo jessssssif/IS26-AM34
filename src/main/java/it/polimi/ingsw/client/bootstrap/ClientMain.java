@@ -1,5 +1,6 @@
 package it.polimi.ingsw.client.bootstrap;
 
+import it.polimi.ingsw.client.JavaFXApp;
 import it.polimi.ingsw.client.lobby.ClientLobbyController;
 import it.polimi.ingsw.client.lobby.ClientLobbyEventApplier;
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
@@ -32,11 +33,19 @@ import java.util.Locale;
  * Client bootstrap.
  *
  * <pre>
- * java -jar mesos.jar [--tcp|--rmi] [--host H] [--port P] [--nickname N]
+ * java -jar mesos.jar [--cli|--gui] [--tcp|--rmi] [--host H] [--port P] [--nickname N]
  * </pre>
  *
- * <p>Default: TCP, localhost, port from {@code config.properties}, prompt
- * for nickname.
+ * <p>UI mode:
+ * <ul>
+ *   <li>{@code --gui} → JavaFX (mock) client</li>
+ *   <li>{@code --cli} → CLI client</li>
+ *   <li>no flag and no other args → interactive prompt</li>
+ *   <li>no flag but other args present → CLI (args imply intent)</li>
+ * </ul>
+ *
+ * <p>For CLI: default TCP, localhost, port from {@code config.properties},
+ * prompt for nickname.
  *
  * <p>Responsibilities, and only these:
  * <ul>
@@ -63,6 +72,28 @@ public final class ClientMain {
     private ClientMain() {}
 
     public static void main(String[] args) {
+        // ── UI mode dispatch ───────────────────────────────────────────────
+        // --gui  → JavaFX (mock) client
+        // --cli  → CLI client
+        // neither, no other args → interactive prompt
+        // neither, but CLI-specific args present → CLI (the args imply intent)
+        boolean wantsGui = false;
+        boolean wantsCli = false;
+        for (String a : args) {
+            if ("--gui".equals(a)) wantsGui = true;
+            else if ("--cli".equals(a)) wantsCli = true;
+        }
+        if (!wantsGui && !wantsCli && args.length == 0) {
+            String choice = new CliClientView()
+                    .readLine("Interface (cli/gui) [cli]: ")
+                    .trim().toLowerCase(Locale.ROOT);
+            if (choice.equals("gui") || choice.equals("g")) wantsGui = true;
+        }
+        if (wantsGui) {
+            JavaFXApp.main(args);
+            return;
+        }
+
         String host = "localhost";
         int port = ConfigLoader.getInt("tcp.port", 12345);
         String nickname = null;
@@ -76,6 +107,7 @@ public final class ClientMain {
                 case "--host" -> host = args[++i];
                 case "--port" -> port = Integer.parseInt(args[++i]);
                 case "--nickname" -> nickname = args[++i];
+                case "--cli", "--gui" -> {} // already handled above
             }
         }
 

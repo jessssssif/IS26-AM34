@@ -1,0 +1,166 @@
+package it.polimi.ingsw.client;
+
+import it.polimi.ingsw.client.lobby.ClientLobbyController;
+import it.polimi.ingsw.client.lobby.ClientLobbyModel;
+import it.polimi.ingsw.client.match.ClientMatchController;
+import it.polimi.ingsw.client.match.ClientMatchModel;
+import it.polimi.ingsw.client.observer.InfoListener;
+import it.polimi.ingsw.client.observer.ModelListener;
+import it.polimi.ingsw.client.view.GuiClientView;
+import it.polimi.ingsw.client.view.gui.controller.ColorChoiceController;
+import it.polimi.ingsw.client.view.gui.controller.GameSceneController;
+import it.polimi.ingsw.client.view.gui.controller.LobbySceneController;
+import it.polimi.ingsw.client.view.gui.controller.RoomSceneController;
+import it.polimi.ingsw.client.view.gui.controller.WinnerSceneController;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+
+/**
+ * JavaFX entry point. Hosts the primary {@link Stage} and exposes
+ * static scene-switching helpers used by the GUI controllers and by
+ * the top-level {@link GuiClientView}.
+ *
+ * <p>Out of the box the app starts in <em>mock mode</em>: the network
+ * fields are null and user actions show informational alerts.
+ * {@link #setNetworkComponents} is the injection seam where the nogui
+ * bootstrap plugs in the live controllers and models; once called,
+ * it also wires a {@link GuiClientView} as a {@link ModelListener}
+ * on both models (Observer pattern), so scene transitions follow
+ * model state.
+ */
+public class JavaFXApp extends Application {
+    private static Stage mainStage;
+    private static ClientMatchController matchController;
+    private static ClientLobbyController lobbyController;
+    private static ClientMatchModel gameModel;
+    private static ClientLobbyModel lobbyModel;
+    private static GuiClientView guiView;
+
+    /**
+     * Injection point for the nogui bootstrap. Stores the live
+     * controllers + models and registers a {@link GuiClientView} as
+     * listener on both models so scene transitions react to model
+     * changes (Observer pattern).
+     */
+    @SuppressWarnings("unused") // public injection seam — called by bootstrap when wiring the GUI to the live backend
+    public static void setNetworkComponents(ClientMatchController mc,
+                                            ClientLobbyController lc,
+                                            ClientMatchModel gm,
+                                            ClientLobbyModel lm) {
+        matchController = mc;
+        lobbyController = lc;
+        gameModel = gm;
+        lobbyModel = lm;
+
+        // Observer wire-up: top-level view reacts to model state.
+        guiView = new GuiClientView();
+        if (lm != null) lm.addListener(() -> guiView.renderLobby(lm));
+        if (gm != null) gm.addListener(() -> guiView.renderGame(gm));
+    }
+
+    /** @return the GuiClientView (for {@link InfoListener} routing). May be null in mock mode. */
+    @SuppressWarnings("unused") // called by bootstrap for InfoListener routing once GUI is wired
+    public static GuiClientView getGuiView() {
+        return guiView;
+    }
+
+    @Override
+    public void start(Stage primaryStage) {
+        mainStage = primaryStage;
+        showConnectionScene();
+        primaryStage.show();
+    }
+
+    /** Entry point for the JavaFX (mock) client. */
+    public static void main(String[] args) {
+        launch(args);
+    }
+
+    // ── Scene Navigation Methods ────────────────────────────────────────────
+
+    public static void showConnectionScene() {
+        try {
+            FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/connection.fxml"));
+            Parent root = loader.load();
+            updateScene(root, "Mesos - Connect to Server");
+        } catch (java.io.IOException e) {
+            System.err.println("[GUI] Failed to load connection.fxml: " + e.getMessage());
+        }
+    }
+
+    public static void showLobbyScene() {
+        try {
+            FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/lobby.fxml"));
+            Parent root = loader.load();
+            LobbySceneController c = loader.getController();
+            c.setDependencies(lobbyController, lobbyModel);
+            updateScene(root, "Mesos - Game Lobby");
+        } catch (java.io.IOException e) {
+            System.err.println("[GUI] Failed to load lobby.fxml: " + e.getMessage());
+        }
+    }
+
+    public static void showRoomScene() {
+        try {
+            FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/room.fxml"));
+            Parent root = loader.load();
+            RoomSceneController c = loader.getController();
+            c.setDependencies(lobbyController, lobbyModel);
+            updateScene(root, "Mesos - Waiting Room");
+        } catch (java.io.IOException e) {
+            System.err.println("[GUI] Failed to load room.fxml: " + e.getMessage());
+        }
+    }
+
+    public static void showColorChoiceScene() {
+        try {
+            FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/color_choice.fxml"));
+            Parent root = loader.load();
+            ColorChoiceController c = loader.getController();
+            c.setMatchController(matchController);
+            updateScene(root, "Mesos - Pick Color");
+        } catch (java.io.IOException e) {
+            System.err.println("[GUI] Failed to load color_choice.fxml: " + e.getMessage());
+        }
+    }
+
+    public static void showGameScene(ClientMatchModel model) {
+        try {
+            FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/game.fxml"));
+            Parent root = loader.load();
+            GameSceneController c = loader.getController();
+            c.setDependencies(matchController, model != null ? model : gameModel);
+            updateScene(root, "Mesos - Game");
+        } catch (java.io.IOException e) {
+            System.err.println("[GUI] Failed to load game.fxml: " + e.getMessage());
+        }
+    }
+
+    public static void showWinnerScene() {
+        try {
+            FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/winner.fxml"));
+            Parent root = loader.load();
+            WinnerSceneController c = loader.getController();
+            c.setModel(gameModel);
+            updateScene(root, "Mesos - Game Over");
+        } catch (java.io.IOException e) {
+            System.err.println("[GUI] Failed to load winner.fxml: " + e.getMessage());
+        }
+    }
+
+    private static void updateScene(Parent root, String title) {
+        Platform.runLater(() -> {
+            if (mainStage.getScene() == null) {
+                mainStage.setScene(new Scene(root, 1024, 768));
+            } else {
+                mainStage.getScene().setRoot(root);
+            }
+            mainStage.setTitle(title);
+            mainStage.centerOnScreen();
+        });
+    }
+}

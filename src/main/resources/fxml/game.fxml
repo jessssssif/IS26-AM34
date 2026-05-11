@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="it.polimi.ingsw.client.view.gui.controller.GameSceneController"
+            style="-fx-background-color: #2b2b2b;">
+
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="20"
+              style="-fx-background-color: #1e1e1e; -fx-padding: 12;">
+            <Label fx:id="playerNameLabel" text="-"
+                   style="-fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 16;"/>
+            <Label fx:id="foodLabel" text="Food: 0"
+                   style="-fx-text-fill: #f4c542; -fx-font-size: 14;"/>
+            <Label fx:id="prestigeLabel" text="Prestige: 0"
+                   style="-fx-text-fill: #4CAF50; -fx-font-size: 14;"/>
+        </HBox>
+    </top>
+
+    <center>
+        <ScrollPane fitToWidth="true" style="-fx-background: #2b2b2b; -fx-background-color: transparent;">
+            <VBox spacing="20" alignment="CENTER">
+                <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
+                <Label text="UPPER ROW"
+                       style="-fx-text-fill: #cccccc; -fx-font-size: 14;"/>
+                <HBox fx:id="upperRowBox" alignment="CENTER" spacing="10"/>
+                <Label text="LOWER ROW"
+                       style="-fx-text-fill: #cccccc; -fx-font-size: 14;"/>
+                <HBox fx:id="lowerRowBox" alignment="CENTER" spacing="10"/>
+                <Label text="OPPONENTS"
+                       style="-fx-text-fill: #cccccc; -fx-font-size: 14;"/>
+                <VBox fx:id="opponentsBox" spacing="6"/>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+    <bottom>
+        <HBox alignment="CENTER" spacing="20"
+              style="-fx-background-color: #1e1e1e; -fx-padding: 12;">
+            <Button text="End Turn" onAction="#handleEndTurn"
+                    style="-fx-background-color: #007ACC; -fx-text-fill: white; -fx-padding: 8 16; -fx-font-weight: bold;"/>
+            <Button text="Leave" onAction="#handleLeave"
+                    style="-fx-background-color: #f44336; -fx-text-fill: white; -fx-padding: 8 16; -fx-font-weight: bold;"/>
+        </HBox>
+    </bottom>
+</BorderPane>

@@ -11,7 +11,7 @@
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>2.15.2</version> <scope>compile</scope>
+            <version>2.17.2</version> <scope>compile</scope>
         </dependency>
         <!-- JDBC driver — MySQL 8 / MariaDB / PostgreSQL all via DriverManager auto-discovery -->
         <dependency>
@@ -21,10 +21,24 @@
             <scope>runtime</scope>
             <optional>true</optional>
         </dependency>
+        <!-- Explicit override to silence GHSA-735f-pc8j-v9w8 on protobuf-java
+             (transitive of mysql-connector-j 8.3.0). 3.25.5+ patches the DoS. -->
+        <dependency>
+            <groupId>com.google.protobuf</groupId>
+            <artifactId>protobuf-java</artifactId>
+            <version>3.25.5</version>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
             <version>21.0.2</version> </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <version>21.0.2</version>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-api</artifactId>
@@ -84,7 +98,7 @@
                     <execution>
                         <id>default-cli</id>
                         <configuration>
-                            <mainClass>it.polimi.ingsw.App</mainClass>
+                            <mainClass>it.polimi.ingsw.client.JavaFXApp</mainClass>
                         </configuration>
                     </execution>
                 </executions>
