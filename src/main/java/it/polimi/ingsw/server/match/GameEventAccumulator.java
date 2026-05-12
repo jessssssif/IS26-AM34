@@ -12,20 +12,20 @@ import java.util.logging.Logger;
 /**
  * Adapts the {@link EventHandler} accumulator API used by the game
  * controllers into a room-scoped dispatch through
- * {@link MatchEventBroadcaster}. Each {@code sendAllEvents} call
+ * {@link ServerMatchEventBroadcaster}. Each {@code sendAllEvents} call
  * builds a {@link it.polimi.ingsw.shared.protocol.NetworkEvent} and
  * routes it: per-player ({@code recipient} set), per-room
  * ({@code roomId} set), or broadcast (neither set).
  */
-public class GameEventBroadcaster implements EventHandler {
+public class GameEventAccumulator implements EventHandler {
 
-    private static final Logger LOGGER = Logger.getLogger(GameEventBroadcaster.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(GameEventAccumulator.class.getName());
 
-    private final MatchEventBroadcaster virtualView;
+    private final ServerMatchEventBroadcaster virtualView;
     private final Map<String, Object> current = new LinkedHashMap<>();
     private RoomId roomId;
 
-    public GameEventBroadcaster(MatchEventBroadcaster virtualView, RoomId roomId) {
+    public GameEventAccumulator(ServerMatchEventBroadcaster virtualView, RoomId roomId) {
         this.virtualView = Objects.requireNonNull(virtualView, "virtualView cannot be null");
         this.roomId = roomId;
     }

@@ -1,7 +1,7 @@
 package it.polimi.ingsw.server.network;
 
 import it.polimi.ingsw.game.controller.GameStateController;
-import it.polimi.ingsw.server.match.MatchEventBroadcaster;
+import it.polimi.ingsw.server.match.ServerMatchEventBroadcaster;
 import it.polimi.ingsw.shared.lobby.LobbyService;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.RoomId;
@@ -62,7 +62,7 @@ public final class ConnectionLifecycleHandler {
         try {
             if (activeController.isPresent()) {
                 // Broadcaster for this room
-                MatchEventBroadcaster virtualView = new MatchEventBroadcaster(connectionRegistry, roomId);
+                ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
                 virtualView.notifyPlayerDisconnected(nickname);
 
                 // Resilience logic: check how many players are still connected
@@ -98,7 +98,7 @@ public final class ConnectionLifecycleHandler {
                 // If room still exists, notify others it was terminated?
                 // Actually, let's just close it to be safe and match the requirement.
                 if (roomDirectory.getRoom(roomId).isPresent()) {
-                    MatchEventBroadcaster virtualView = new MatchEventBroadcaster(connectionRegistry, roomId);
+                    ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
                     virtualView.notifyMatchTerminated("A player disconnected during setup.");
                     roomDirectory.closeRoom(roomId);
                 }

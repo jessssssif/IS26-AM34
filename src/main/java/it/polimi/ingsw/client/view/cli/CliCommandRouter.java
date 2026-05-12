@@ -55,32 +55,8 @@ public class CliCommandRouter {
         this.lobbyController = lobbyController;
     }
 
-    /**
-     * Result of dispatching one command line. Subtypes (Continue,
-     * Shutdown, JoinAttempt) are handled via {@link #accept(Handler)}
-     * (Visitor — no instanceof).
-     */
-    public sealed interface Result {
-        /** Visitor for {@link Result} — one method per subtype. */
-        interface Handler {
-            void onContinue();
-            void onShutdown();
-            void onJoinAttempt();
-        }
-
-        /** Dispatches this result to the matching {@link Handler} method. */
-        void accept(Handler handler);
-
-        record Continue() implements Result {
-            @Override public void accept(Handler h) { h.onContinue(); }
-        }
-        record Shutdown() implements Result {
-            @Override public void accept(Handler h) { h.onShutdown(); }
-        }
-        record JoinAttempt() implements Result {
-            @Override public void accept(Handler h) { h.onJoinAttempt(); }
-        }
-    }
+    /** Outcome of dispatching one command line. Exhaustive switch in the caller. */
+    public enum Result { CONTINUE, SHUTDOWN, JOIN_ATTEMPT }
 
     /**
      * Dispatch a single command line. Returns a {@link Result} the
@@ -91,7 +67,7 @@ public class CliCommandRouter {
      *                          when no game is in progress
      */
     public Result handle(String line, ClientMatchController currentController) {
-        if (line == null || line.isBlank()) return new Result.Continue();
+        if (line == null || line.isBlank()) return Result.CONTINUE;
         String[] parts = line.trim().split("\\s+");
 
         // Contextual shortcut: bare colour name (e.g. "RED") during
@@ -110,20 +86,20 @@ public class CliCommandRouter {
                 && !allowedCommands().contains(command)) {
             info.onError("Command not allowed right now. Allowed: "
                     + String.join(", ", allowedCommands()));
-            return new Result.Continue();
+            return Result.CONTINUE;
         }
 
         try {
             return dispatch(command, parts, currentController);
         } catch (IllegalArgumentException ex) {
             info.onError(ex.getMessage());
-            return new Result.Continue();
+            return Result.CONTINUE;
         }
     }
 
     private Result dispatch(String command, String[] parts, ClientMatchController gameController) {
         if ("quit".equals(command) || "exit".equals(command)) {
-            return new Result.Shutdown();
+            return Result.SHUTDOWN;
         }
         if ("help".equals(command)) {
             // Re-render whatever screen is current. The view pulls from
@@ -133,7 +109,7 @@ public class CliCommandRouter {
             } else {
                 view.renderLobby(lobbyModel);
             }
-            return new Result.Continue();
+            return Result.CONTINUE;
         }
 
         boolean isJoinAttempt = "create".equals(command) || "join".equals(command);
@@ -144,7 +120,7 @@ public class CliCommandRouter {
             handleLobbyCommand(parts);
         }
 
-        return isJoinAttempt ? new Result.JoinAttempt() : new Result.Continue();
+        return isJoinAttempt ? Result.JOIN_ATTEMPT : Result.CONTINUE;
     }
 
     // ── Lobby commands ─────────────────────────────────────────────────────

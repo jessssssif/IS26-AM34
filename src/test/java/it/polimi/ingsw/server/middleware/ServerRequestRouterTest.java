@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
 import it.polimi.ingsw.shared.protocol.Action;
 
 /**
- * Tests for {@link ServerRequestDispatcher} focused on protocol-level
+ * Tests for {@link ServerRequestRouter} focused on protocol-level
  * validation: unknown verbs, missing envelope/payload fields, scope
  * mismatches.
  * <p>
@@ -41,12 +41,12 @@ import it.polimi.ingsw.shared.protocol.Action;
 // is the standard JUnit + Mockito pattern. The "Field can be converted to a
 // local variable" inspection is suppressed here.
 @SuppressWarnings("FieldCanBeLocal")
-class ServerRequestDispatcherTest {
+class ServerRequestRouterTest {
 
     private ServerConnectionRegistry registry;
     private LobbyService lobbyService;
     private ServerControllerApi controllerApi;
-    private ServerRequestDispatcher dispatcher;
+    private ServerRequestRouter dispatcher;
     private ConnectionId aliceConn;
     private ConnectionId bobConn;
 
@@ -55,7 +55,7 @@ class ServerRequestDispatcherTest {
         registry = new ServerConnectionRegistry();
         lobbyService = mock(LobbyService.class);
         controllerApi = mock(ServerControllerApi.class);
-        dispatcher = new ServerRequestDispatcher(
+        dispatcher = new ServerRequestRouter(
                 registry, lobbyService, controllerApi, new ServerExecutor(1));
         // Pre-register two connections so dispatch's bindRoom calls
         // succeed without "Unknown connection" failures.

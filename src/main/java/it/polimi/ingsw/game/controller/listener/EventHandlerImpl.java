@@ -10,7 +10,7 @@ import java.util.Map;
  * {@link #sendAllEvents} call to {@code System.out}.
  *
  * <p>Standalone/test default; server runs wire to
- * {@link it.polimi.ingsw.server.match.GameEventBroadcaster} instead.
+ * {@link it.polimi.ingsw.server.match.GameEventAccumulator} instead.
  * Not thread-safe: one instance per game session.
  */
 public class EventHandlerImpl implements EventHandler {

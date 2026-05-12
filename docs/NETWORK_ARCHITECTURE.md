@@ -14,7 +14,7 @@ package tree.
 2. **Single-source dispatch.** The server has exactly one place where an
    action string (`PICK_CARD`, `MARK_READY`, …) is mapped to a domain
    call, and one place where payload fields are coerced to typed values.
-   Both transports go through it: `server.middleware.ServerRequestDispatcher`.
+   Both transports go through it: `server.middleware.ServerRequestRouter`.
 3. **Symmetric client middleware.** The CLI and the GUI never construct
    an envelope by hand. They call typed methods on a `ServerProxy`; the
    transport-specific subclass writes the envelope. The methods called
@@ -36,11 +36,11 @@ you its **role** and the **direction** of communication at a glance.
 | Suffix             | Role                                                        | Examples                                                |
 | ------------------ | ----------------------------------------------------------- | ------------------------------------------------------- |
 | `*Transport`       | Low-level connection (socket / RMI stub)                    | `TcpClientTransport`, `RmiServerTransport`              |
-| `*Proxy`           | **Client-side** facade that calls the server                | `ServerProxy`, `TcpServerProxy`, `RmiServerProxy`       |
+| `*Proxy`           | **Client-side** facade that calls the server                | `ServerProxy`, `ServerProxyImpl`                        |
 | `*Service`         | **Server-side** facade for inbound commands                 | `LobbyService`, `LobbyServiceImpl`                      |
-| `*Dispatcher`      | Routes inbound requests to the right handler                | `ServerRequestDispatcher`                               |
+| `*Dispatcher`      | Routes inbound requests to the right handler                | `ServerRequestRouter`                               |
 | `*Router`          | Routes inbound events to the right applier                  | `ClientEventRouter`                                     |
-| `*Broadcaster`     | **Server → clients** push surface (one-to-many)             | `LobbyEventBroadcaster`, `MatchEventBroadcaster`        |
+| `*Broadcaster`     | **Server → clients** push surface (one-to-many)             | `ServerLobbyEventBroadcaster`, `ServerMatchEventBroadcaster`        |
 | `*EventApplier`    | **Client side**, applies incoming events to the local model | `ClientLobbyEventApplier`, `ClientMatchEventApplier`    |
 | `*Controller`      | Coordinates a slice of the model                            | `GameStateController`, `ClientMatchController`          |
 | `*Listener`        | Internal model-level callback                               | `DashBoardListener`, `PlayerListener`                   |
@@ -73,8 +73,8 @@ it.polimi.ingsw
 │   ├── transport    # ClientTransport (interface), ClientEventRouter
 │   │   ├── tcp      #   TcpClientTransport
 │   │   └── rmi      #   RmiClientTransport
-│   ├── middleware   # AbstractServerProxy (transport-agnostic core);
-│   │                # tcp/TcpServerProxy and rmi/RmiServerProxy
+│   ├── middleware   # ServerProxyImpl (single concrete ServerProxy;
+│   │                # the transport is injected by the bootstrap)
 │   ├── lobby        # ClientLobbyController (interface),
 │   │                # DefaultClientLobbyController, ClientLobbyModel,
 │   │                # ClientLobbyEventApplier
@@ -88,12 +88,12 @@ it.polimi.ingsw
 │   ├── transport    # ServerTransport (interface)
 │   │   ├── tcp      #   TcpServerTransport, TcpClientSession
 │   │   └── rmi      #   RmiServerTransport
-│   ├── middleware   # ServerRequestDispatcher, ServerExecutor, CardStub
+│   ├── middleware   # ServerRequestRouter, ServerExecutor, CardStub
 │   ├── network      # ServerConnectionRegistry, ServerRoomDirectory,
 │   │                # GameRoomContext  (cross-cutting infrastructure)
-│   ├── lobby        # LobbyServiceImpl, LobbyEventBroadcaster
+│   ├── lobby        # LobbyServiceImpl, ServerLobbyEventBroadcaster
 │   ├── match        # RoomScopedServerController,
-│   │                # MatchEventBroadcaster, GameEventBroadcaster
+│   │                # ServerMatchEventBroadcaster, GameEventAccumulator
 │   └── db           # GameResultRepository + SQL/NoOp implementations
 │
 └── game             # Domain (model + phase controllers) — untouched
@@ -123,7 +123,7 @@ client.transport.{tcp,rmi}.{Tcp,Rmi}ClientTransport
 server.transport.{tcp,rmi}.{Tcp,Rmi}ServerTransport
       │   reads the envelope, resolves the nickname
       ▼
-server.middleware.ServerRequestDispatcher
+server.middleware.ServerRequestRouter
       │   1) parses the verb against the Action enum
       │      → unknown verb rejected with ERROR event
       │   2) validates required envelope/payload fields
@@ -149,12 +149,12 @@ the same `ServerProxy` interface and end up at the same dispatcher. The
 game.controller.GameStateController            (the domain)
       │   emits events through the EventHandler
       ▼
-server.match.GameEventBroadcaster              (translates to NetworkEvent)
+server.match.GameEventAccumulator              (translates to NetworkEvent)
       │   invokes …
       ▼
-server.match.MatchEventBroadcaster             (in-game) — implements
+server.match.ServerMatchEventBroadcaster             (in-game) — implements
        OR                                        VirtualView
-server.lobby.LobbyEventBroadcaster             (lobby) — implements
+server.lobby.ServerLobbyEventBroadcaster             (lobby) — implements
                                                  LobbyView
       │   calls ClientEventSink.pushEvent(...)
       ▼
@@ -211,7 +211,7 @@ View re-renders
 - `payload` — typed DTOs or primitives.
 
 The "no duplicates" rule is enforced **by construction** in
-`AbstractServerProxy` (client side) and respected by every
+`ServerProxyImpl` (client side) and respected by every
 `*Broadcaster` (server side).
 
 ### 5.3 The `Action` enum — single source of truth
@@ -260,7 +260,7 @@ Both nicknames and room ids in MESOS are **case-insensitive** and
   internal maps.
 - **`GameRoomContext`** — `attachPlayer`, `detachPlayer`, and
   `setPlayerReady` normalise their input.
-- **`AbstractServerProxy`** — `setNickname` normalises at `connect()`
+- **`ServerProxyImpl`** — the nickname is normalised at `connect()`
   time, so what travels on the wire is already canonical.
 - **`Action.fromWire(String)`** — already case-insensitive (trims and
   upper-cases before lookup).
@@ -293,10 +293,10 @@ registry exposes two scoped lookups:
   `ROOM_LIST`) addressed to the specific connection that asked.
 - `getSinkInRoom(nickname, roomId)` — for in-game unicast: combined
   with the per-room uniqueness rule, the pair (nickname, roomId) is
-  globally unique, and `MatchEventBroadcaster.sendTo` uses this to
+  globally unique, and `ServerMatchEventBroadcaster.sendTo` uses this to
   resolve the recipient.
 
-`LobbyEventBroadcaster.unicast` instead pushes to *all* connections
+`ServerLobbyEventBroadcaster.unicast` instead pushes to *all* connections
 that share a nickname — a lobby-level error like "you cannot create
 this room" is meant to reach every device the user is logged in with.
 
@@ -308,7 +308,7 @@ this room" is meant to reach every device the user is logged in with.
 
 `ServerExecutor` exposes a single fixed pool (default 20 daemon
 workers). **Both** TCP and RMI transports submit incoming requests to
-it via `ServerRequestDispatcher.submitAsync(...)`. This means:
+it via `ServerRequestRouter.submitAsync(...)`. This means:
 
 - The TCP read loop in `TcpClientSession` never blocks on game logic.
 - A slow `LobbyServiceImpl.startRoom` (which loads JSON, builds the
@@ -355,12 +355,12 @@ is extremely short.
 3. **Start.** When the host calls `startRoom()`, `LobbyServiceImpl`
    makes the lobby→in-game transition atomic on the room monitor,
    instantiates `PreparationController` and `GameStateController`,
-   wires them to a `GameEventBroadcaster`, and stores the controller
+   wires them to a `GameEventAccumulator`, and stores the controller
    in the room directory.
 4. **Match.** Each player action goes through the proxy → dispatcher →
    `RoomScopedServerController` (which acquires the per-room
    controller monitor) → phase controller. Notifications come back
-   through `MatchEventBroadcaster` → `ClientEventSink` →
+   through `ServerMatchEventBroadcaster` → `ClientEventSink` →
    `ClientEventRouter`.
 5. **Teardown.** `EndGameController` emits `GAME_ENDED`; the client
    transitions to its `GAME_ENDED` state and the room is removed by
@@ -405,9 +405,11 @@ The middleware layer makes this almost mechanical:
 2. Implement a low-level `client.transport.ClientTransport` for the
    client side (read loop + write sink).
 3. Add a new `ServerProxy` subclass under
-   `client.middleware.<your-transport>/` extending
-   `AbstractServerProxy` and wiring its `submitLobby`/`submitRoom`
-   hooks to the new transport. `setEventSink` returns events from
+   `client.transport.<your-transport>/` implementing the
+   `ClientTransport` interface (`connect`, `disconnect`,
+   `sendLobbyRequest`, `sendRoomRequest`, `setEventSink`). The
+   bootstrap then builds `new ServerProxyImpl(new YourTransport(...))`.
+   `setEventSink` returns events from
    the wire to the `ClientEventRouter`.
 
 No domain code changes. No additional thread pool. No new switch
@@ -421,10 +423,10 @@ statement.
    `requiresRoomId`, and required payload keys.
 2. Add a method to `shared.protocol.ServerProxy` (signature with the
    typed parameters the upper layers will pass).
-3. Implement that method in `client.middleware.AbstractServerProxy`
-   using `Action.MY_VERB.wire()` and the right `submit*` hook.
+3. Implement that method in `client.middleware.ServerProxyImpl`
+   using `Action.MY_VERB.wire()` and the right `transport.sendXxxRequest`.
 4. Add a `case MY_VERB ->` to the right branch
-   (`dispatchLobby`/`dispatchRoom`) of `ServerRequestDispatcher`,
+   (`dispatchLobby`/`dispatchRoom`) of `ServerRequestRouter`,
    delegating to `LobbyService` or `ServerControllerApi`.
 5. If a new domain method is needed, add it to `ServerControllerApi`
    and implement it in `RoomScopedServerController` +

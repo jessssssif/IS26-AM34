@@ -16,11 +16,11 @@ import java.util.HashMap;
  * everyone; lobby errors / room list unicast to the named recipient
  * (null recipient = broadcast, for server-side failures).
  */
-public class LobbyEventBroadcaster implements LobbyView {
+public class ServerLobbyEventBroadcaster implements LobbyView {
 
     private final ServerConnectionRegistry registry;
 
-    public LobbyEventBroadcaster(ServerConnectionRegistry registry) {
+    public ServerLobbyEventBroadcaster(ServerConnectionRegistry registry) {
         this.registry = Objects.requireNonNull(registry, "registry cannot be null");
     }
 

@@ -21,12 +21,12 @@ import java.util.Objects;
 /**
  * Server-side VirtualView that dispatches typed notifications to client sinks.
  */
-public class MatchEventBroadcaster implements VirtualView {
+public class ServerMatchEventBroadcaster implements VirtualView {
 
     private final ServerConnectionRegistry connectionRegistry;
     private final RoomId roomId;
 
-    public MatchEventBroadcaster(ServerConnectionRegistry connectionRegistry, RoomId roomId) {
+    public ServerMatchEventBroadcaster(ServerConnectionRegistry connectionRegistry, RoomId roomId) {
         this.connectionRegistry = Objects.requireNonNull(
                 connectionRegistry,
                 "connectionRegistry cannot be null"

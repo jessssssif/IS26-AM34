@@ -8,10 +8,10 @@ import it.polimi.ingsw.server.transport.tcp.TcpServerTransport;
 import it.polimi.ingsw.server.lobby.LobbyServiceImpl;
 import it.polimi.ingsw.server.network.*;
 import it.polimi.ingsw.server.transport.ServerTransport;
-import it.polimi.ingsw.server.lobby.LobbyEventBroadcaster;
+import it.polimi.ingsw.server.lobby.ServerLobbyEventBroadcaster;
 import it.polimi.ingsw.server.match.ServerControllerRouter;
 import it.polimi.ingsw.server.middleware.ServerExecutor;
-import it.polimi.ingsw.server.middleware.ServerRequestDispatcher;
+import it.polimi.ingsw.server.middleware.ServerRequestRouter;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
 import it.polimi.ingsw.shared.lobby.*;
 import it.polimi.ingsw.shared.match.*;
@@ -67,13 +67,13 @@ public final class ServerMain {
 
         ResultRepository resultRepository = createResultRepository(dbUrl, dbUser, dbPass);
 
-        LobbyView lobbyView = new LobbyEventBroadcaster(registry);
+        LobbyView lobbyView = new ServerLobbyEventBroadcaster(registry);
         LobbyService lobbyService = createLobbyService(roomDir, lobbyView, registry, resultRepository);
         ServerControllerApi ctrl = createControllerApi(roomDir);
 
         // Shared executor + single dispatcher used by every transport.
         ServerExecutor executor = new ServerExecutor();
-        ServerRequestDispatcher dispatcher = new ServerRequestDispatcher(
+        ServerRequestRouter dispatcher = new ServerRequestRouter(
                 registry, lobbyService, ctrl, executor);
 
         // Maps transport disconnect → server reaction (leaveRoom pre-game, forced turn-end in-game).
@@ -144,14 +144,14 @@ public final class ServerMain {
     }
 
     public static ServerTransport createTcpHandler(ServerConnectionRegistry registry,
-                                                   ServerRequestDispatcher dispatcher,
+                                                   ServerRequestRouter dispatcher,
                                                    ConnectionLifecycleHandler lifecycle,
                                                    LobbyView lobbyView) {
         return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec(), lifecycle, lobbyView);
     }
 
     public static ServerTransport createRmiHandler(ServerConnectionRegistry registry,
-                                                   ServerRequestDispatcher dispatcher,
+                                                   ServerRequestRouter dispatcher,
                                                    LobbyService lobbyService,
                                                    ConnectionLifecycleHandler lifecycle,
                                                    LobbyView lobbyView) {

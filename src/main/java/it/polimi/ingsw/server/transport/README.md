@@ -17,5 +17,5 @@ Server-side network transports.
 
 Both `TcpServerTransport` and `RmiServerTransport` are *thin*: once
 they have decoded an incoming request into a `NetworkRequest`, they
-delegate it to the same `server.middleware.ServerRequestDispatcher`.
+delegate it to the same `server.middleware.ServerRequestRouter`.
 There is no transport-specific business logic.

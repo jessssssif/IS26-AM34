@@ -88,7 +88,7 @@ public class SqlResultRepository implements ResultRepository {
     }
 
     @Override
-    public void save(GameResult result) {
+    public synchronized void save(GameResult result) {
         try (Connection conn = DriverManager.getConnection(url, user, password);
              PreparedStatement ps = conn.prepareStatement(INSERT_SQL)) {
             ps.setString(1, result.nickname());

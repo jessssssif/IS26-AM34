@@ -34,16 +34,16 @@ import java.util.function.Consumer;
  * {@code GameRoomContext}; match calls are serialised per-room via the
  * {@link it.polimi.ingsw.game.controller.GameStateController} monitor.
  */
-public class ServerRequestDispatcher {
+public class ServerRequestRouter {
 
-    private static final Logger LOGGER = Logger.getLogger(ServerRequestDispatcher.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(ServerRequestRouter.class.getName());
 
     private final ServerConnectionRegistry connectionRegistry;
     private final LobbyService lobbyService;
     private final ServerControllerApi controllerApi;
     private final ServerExecutor executor;
 
-    public ServerRequestDispatcher(
+    public ServerRequestRouter(
             ServerConnectionRegistry connectionRegistry,
             LobbyService lobbyService,
             ServerControllerApi controllerApi,

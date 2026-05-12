@@ -11,7 +11,7 @@ import java.util.Locale;
  * <p>Enforced at: {@code RoomId} canonical constructor,
  * {@code ServerConnectionRegistry} register/bind/getSink,
  * {@code GameRoomContext} attach/detach/setReady, and
- * {@code AbstractServerProxy.connect()} (client-side).
+ * {@code ServerProxyImpl.connect()} (client-side).
  */
 public final class IdentityNormalizer {
 

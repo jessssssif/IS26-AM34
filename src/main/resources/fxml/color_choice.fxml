@@ -21,16 +21,16 @@
         <Label text="CHOOSE YOUR TOTEM"
                style="-fx-text-fill: white; -fx-font-size: 40px; -fx-font-weight: bold;"/>
 
-        <HBox fx:id="colorBox" alignment="CENTER" spacing="30">
-            <Button text="RED"    onAction="#handleRed"
+        <HBox alignment="CENTER" spacing="30">
+            <Button fx:id="redButton"    text="RED"    onAction="#handleRed"
                     style="-fx-background-color: #ff4d4d; -fx-text-fill: white; -fx-padding: 12 24; -fx-font-weight: bold;"/>
-            <Button text="BLUE"   onAction="#handleBlue"
+            <Button fx:id="blueButton"   text="BLUE"   onAction="#handleBlue"
                     style="-fx-background-color: #4d94ff; -fx-text-fill: white; -fx-padding: 12 24; -fx-font-weight: bold;"/>
-            <Button text="BLACK"  onAction="#handleBlack"
+            <Button fx:id="blackButton"  text="BLACK"  onAction="#handleBlack"
                     style="-fx-background-color: #333333; -fx-text-fill: white; -fx-padding: 12 24; -fx-font-weight: bold;"/>
-            <Button text="YELLOW" onAction="#handleYellow"
+            <Button fx:id="yellowButton" text="YELLOW" onAction="#handleYellow"
                     style="-fx-background-color: #ffff4d; -fx-text-fill: black; -fx-padding: 12 24; -fx-font-weight: bold;"/>
-            <Button text="WHITE"  onAction="#handleWhite"
+            <Button fx:id="whiteButton"  text="WHITE"  onAction="#handleWhite"
                     style="-fx-background-color: #f2f2f2; -fx-text-fill: black; -fx-padding: 12 24; -fx-font-weight: bold;"/>
         </HBox>
 

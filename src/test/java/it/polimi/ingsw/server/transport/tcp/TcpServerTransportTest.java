@@ -2,7 +2,7 @@ package it.polimi.ingsw.server.transport.tcp;
 
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.server.middleware.ServerExecutor;
-import it.polimi.ingsw.server.middleware.ServerRequestDispatcher;
+import it.polimi.ingsw.server.middleware.ServerRequestRouter;
 import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
@@ -34,7 +34,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * Tests for {@link TcpServerTransport}: the transport itself is now thin,
- * delegating to {@link ServerRequestDispatcher}. We use a single-thread
+ * delegating to {@link ServerRequestRouter}. We use a single-thread
  * {@link ServerExecutor} so each call to
  * {@link TcpServerTransport#handleLobbyRequest} / {@code handleRoomRequest}
  * lands on a deterministic worker; {@code Mockito.timeout(...)} waits for
@@ -46,7 +46,7 @@ class TcpServerTransportTest {
                                                    LobbyService lobbyService,
                                                    ServerControllerApi controllerApi,
                                                    ServerExecutor executor) {
-        ServerRequestDispatcher dispatcher = new ServerRequestDispatcher(
+        ServerRequestRouter dispatcher = new ServerRequestRouter(
                 registry, lobbyService, controllerApi, executor);
         ConnectionLifecycleHandler lifecycle = mock(ConnectionLifecycleHandler.class);
         LobbyView lobbyView = mock(LobbyView.class);

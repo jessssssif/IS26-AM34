@@ -1,6 +1,6 @@
 package it.polimi.ingsw.server.transport.tcp;
 
-import it.polimi.ingsw.server.middleware.ServerRequestDispatcher;
+import it.polimi.ingsw.server.middleware.ServerRequestRouter;
 import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.server.transport.ServerTransport;
@@ -25,7 +25,7 @@ import it.polimi.ingsw.shared.lobby.LobbyView;
 
 /**
  * TCP transport. Pure I/O: accepts sockets, decodes line-delimited JSON
- * via {@link TcpMessageCodec}, forwards to {@link ServerRequestDispatcher}.
+ * via {@link TcpMessageCodec}, forwards to {@link ServerRequestRouter}.
  * Routing/threading live in the dispatcher and its executor.
  *
  * <p>The first request with a nickname binds it to the connection in
@@ -35,7 +35,7 @@ import it.polimi.ingsw.shared.lobby.LobbyView;
 public class TcpServerTransport implements ServerTransport {
 
     private final ServerConnectionRegistry connectionRegistry;
-    private final ServerRequestDispatcher dispatcher;
+    private final ServerRequestRouter dispatcher;
     private final TcpMessageCodec codec;
     private final ConnectionLifecycleHandler lifecycle;
     private final LobbyView lobbyView;
@@ -49,7 +49,7 @@ public class TcpServerTransport implements ServerTransport {
 
     public TcpServerTransport(
             ServerConnectionRegistry connectionRegistry,
-            ServerRequestDispatcher dispatcher,
+            ServerRequestRouter dispatcher,
             TcpMessageCodec codec,
             ConnectionLifecycleHandler lifecycle,
             LobbyView lobbyView
@@ -134,7 +134,7 @@ public class TcpServerTransport implements ServerTransport {
     private void handleIncomingLine(ConnectionId id, String rawLine) {
         try {
             NetworkRequest request = codec.decodeRequest(rawLine);
-            if (ServerRequestDispatcher.isLobbyAction(request.action())) {
+            if (ServerRequestRouter.isLobbyAction(request.action())) {
                 handleLobbyRequest(id, request);
             } else {
                 handleRoomRequest(id, request.roomId(), request);

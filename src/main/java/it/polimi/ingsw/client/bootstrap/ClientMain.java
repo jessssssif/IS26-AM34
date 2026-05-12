@@ -8,8 +8,12 @@ import it.polimi.ingsw.client.match.ClientMatchController;
 import it.polimi.ingsw.client.match.ClientMatchEventApplier;
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.match.DefaultClientMatchController;
-import it.polimi.ingsw.client.middleware.rmi.RmiServerProxy;
-import it.polimi.ingsw.client.middleware.tcp.TcpServerProxy;
+import it.polimi.ingsw.client.middleware.ServerProxyImpl;
+import it.polimi.ingsw.client.transport.rmi.RmiClientTransport;
+import it.polimi.ingsw.client.transport.tcp.TcpClientTransport;
+import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
+
+import java.rmi.RemoteException;
 import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.transport.ClientEventRouter;
 import it.polimi.ingsw.client.view.CliClientView;
@@ -198,9 +202,8 @@ public final class ClientMain {
     /**
      * Thin loop: read line, hand it to the {@link CliCommandRouter},
      * act on the {@code Result}. The router owns parsing, validation
-     * and inspect commands. Result dispatch goes through
-     * {@link CliCommandRouter.Result#accept(CliCommandRouter.Result.Handler)}
-     * (Visitor pattern) — no runtime type checks here.
+     * and inspect commands. Result dispatch is an exhaustive switch on
+     * the enum returned by {@link CliCommandRouter#handle}.
      */
     private static String runCommandLoop(
             CliClientView cli,
@@ -211,22 +214,6 @@ public final class ClientMain {
     ) {
         CliCommandRouter router = new CliCommandRouter(
                 cli, cli, lobbyModel, gameModel, lobbyController);
-
-        // The handler captures the loop's local state via mutable
-        // boxes — the inner record-instance methods can't reach
-        // {@code return} of the outer method directly, so we collect
-        // the decision and act on it after each round-trip.
-        class LoopState {
-            boolean shutdown = false;
-            boolean joinPending = false;
-        }
-        LoopState state = new LoopState();
-
-        CliCommandRouter.Result.Handler handler = new CliCommandRouter.Result.Handler() {
-            @Override public void onContinue()       { /* keep looping */ }
-            @Override public void onShutdown()       { state.shutdown = true; }
-            @Override public void onJoinAttempt()    { state.joinPending = true; }
-        };
 
         ClientMatchController gameController = null;
 
@@ -241,17 +228,13 @@ public final class ClientMain {
                 gameController = createGameController(serverProxy, gameModel, lobbyModel.getCurrentRoom());
             }
 
-            CliCommandRouter.Result result = router.handle(line, gameController);
-            // Reset per-iteration flags before the visitor runs.
-            state.joinPending = false;
-            result.accept(handler);
-
-            if (state.shutdown) {
-                return null;
-            }
-            if (state.joinPending) {
-                String newNick = handlePossibleNicknameRejection(cli, lobbyModel);
-                if (newNick != null) return newNick;
+            switch (router.handle(line, gameController)) {
+                case CONTINUE -> { /* keep looping */ }
+                case SHUTDOWN -> { return null; }
+                case JOIN_ATTEMPT -> {
+                    String newNick = handlePossibleNicknameRejection(cli, lobbyModel);
+                    if (newNick != null) return newNick;
+                }
             }
         }
     }
@@ -290,8 +273,14 @@ public final class ClientMain {
 
     public static ServerProxy createServerProxy(TransportType transportType) {
         return switch (transportType) {
-            case TCP -> new TcpServerProxy();
-            case RMI -> new RmiServerProxy();
+            case TCP -> new ServerProxyImpl(new TcpClientTransport(new TcpMessageCodec()));
+            case RMI -> {
+                try {
+                    yield new ServerProxyImpl(new RmiClientTransport());
+                } catch (RemoteException ex) {
+                    throw new IllegalStateException("Cannot create RMI client", ex);
+                }
+            }
         };
     }
 

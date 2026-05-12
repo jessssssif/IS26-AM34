@@ -1,6 +1,6 @@
 package it.polimi.ingsw.server.transport.rmi;
 
-import it.polimi.ingsw.server.middleware.ServerRequestDispatcher;
+import it.polimi.ingsw.server.middleware.ServerRequestRouter;
 import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.server.transport.ServerTransport;
@@ -30,7 +30,7 @@ import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
  * RMI transport. Pure transport: exposes {@link RemoteServerApi}, manages
  * the RMI registry binding, tracks per-nickname callbacks, runs the
  * heartbeat scheduler, and forwards requests to
- * {@link ServerRequestDispatcher}.
+ * {@link ServerRequestRouter}.
  *
  * <p>Extends {@link UnicastRemoteObject}; the JVM embeds
  * {@code java.rmi.server.hostname} into client stubs at construction —
@@ -40,7 +40,7 @@ public class RmiServerTransport extends UnicastRemoteObject
         implements ServerTransport, RemoteServerApi {
 
     private final ServerConnectionRegistry connectionRegistry;
-    private final ServerRequestDispatcher dispatcher;
+    private final ServerRequestRouter dispatcher;
     private final LobbyService lobbyService;
     private final ConnectionLifecycleHandler lifecycle;
     private final LobbyView lobbyView;
@@ -55,7 +55,7 @@ public class RmiServerTransport extends UnicastRemoteObject
 
     public RmiServerTransport(
             ServerConnectionRegistry connectionRegistry,
-            ServerRequestDispatcher dispatcher,
+            ServerRequestRouter dispatcher,
             LobbyService lobbyService,
             ConnectionLifecycleHandler lifecycle,
             LobbyView lobbyView

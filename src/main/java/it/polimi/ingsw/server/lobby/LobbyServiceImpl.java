@@ -5,8 +5,8 @@ import it.polimi.ingsw.game.controller.phases.PreparationController;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.server.db.ResultRepository;
 import it.polimi.ingsw.server.db.NoOpResultRepository;
-import it.polimi.ingsw.server.match.GameEventBroadcaster;
-import it.polimi.ingsw.server.match.MatchEventBroadcaster;
+import it.polimi.ingsw.server.match.GameEventAccumulator;
+import it.polimi.ingsw.server.match.ServerMatchEventBroadcaster;
 import it.polimi.ingsw.server.network.*;
 import it.polimi.ingsw.shared.lobby.*;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
@@ -21,7 +21,7 @@ import java.util.Optional;
 /**
  * Lobby service: room lifecycle. {@link #startRoom} marks the room
  * in-game, builds the game state via {@link PreparationController},
- * wires a {@link GameStateController} to a {@link GameEventBroadcaster},
+ * wires a {@link GameStateController} to a {@link GameEventAccumulator},
  * and stores it in {@link ServerRoomDirectory} so subsequent in-game
  * requests can be routed.
  */
@@ -199,7 +199,7 @@ public boolean reconnect(String nickname, RoomId roomId) {
         connectionRegistry.clearZombieRoom(normalised);
 
         // Notify everyone in the room
-        MatchEventBroadcaster virtualView = new MatchEventBroadcaster(connectionRegistry, roomId);
+        ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
         virtualView.notifyPlayerReconnected(normalised);
 
         System.out.println("[LobbyServiceImpl] Player " + normalised + " reconnected to room " + roomId.value());
@@ -230,9 +230,9 @@ public List<RoomSummaryView> listOpenRooms() {
 
         try {
             // Wire the EventHandler to the network so setup and game events reach clients.
-            MatchEventBroadcaster virtualView = new MatchEventBroadcaster(connectionRegistry, roomId);
-            GameEventBroadcaster eventHandler =
-                    new GameEventBroadcaster(virtualView, roomId);
+            ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
+            GameEventAccumulator eventHandler =
+                    new GameEventAccumulator(virtualView, roomId);
 
             // Build dashboard and deck. Do NOT broadcast yet — the controller
             // must be stored before PREPARATION_COMPLETE reaches clients so that

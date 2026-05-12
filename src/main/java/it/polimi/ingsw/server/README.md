@@ -9,13 +9,13 @@ state.
 - **`bootstrap`** — `ServerMain`, the composition root.
 - **`transport`** — `ServerTransport` interface and TCP/RMI
   implementations under `transport/tcp` and `transport/rmi`. Pure I/O.
-- **`middleware`** — `ServerRequestDispatcher` (single dispatch
+- **`middleware`** — `ServerRequestRouter` (single dispatch
   authority), `ServerExecutor` (shared thread pool), `CardStub`.
 - **`network`** — cross-cutting infrastructure: `ServerConnectionRegistry`,
   `ServerRoomDirectory`, `GameRoomContext`.
-- **`lobby`** — `LobbyServiceImpl` and `LobbyEventBroadcaster`.
+- **`lobby`** — `LobbyServiceImpl` and `ServerLobbyEventBroadcaster`.
 - **`match`** — `RoomScopedServerController` (per-room dispatch with
-  monitor), `MatchEventBroadcaster` (server-side `VirtualView`),
-  `GameEventBroadcaster` (translates internal `EventHandler` events
+  monitor), `ServerMatchEventBroadcaster` (server-side `VirtualView`),
+  `GameEventAccumulator` (translates internal `EventHandler` events
   into `NetworkEvent`s).
 - **`db`** — optional persistence of game results.
