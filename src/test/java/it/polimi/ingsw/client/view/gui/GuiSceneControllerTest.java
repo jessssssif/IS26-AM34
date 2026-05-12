@@ -136,7 +136,8 @@ class GuiSceneControllerTest {
     void colorChoiceFxmlLoadsAllHandlers() throws Exception {
         Loaded<ColorChoiceController> r = loadOnFxThread("/fxml/color_choice.fxml");
         assertNotNull(r.controller);
-        assertInjected(r.controller, "colorBox", "statusLabel");
+        assertInjected(r.controller, "statusLabel",
+                "redButton", "blueButton", "blackButton", "yellowButton", "whiteButton");
     }
 
     @Test
