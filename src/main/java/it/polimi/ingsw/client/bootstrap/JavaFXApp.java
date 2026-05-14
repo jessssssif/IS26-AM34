@@ -48,8 +48,13 @@ public class JavaFXApp extends Application {
         lobbyModel = lm;
 
         // Observer wire-up: top-level view reacts to model state.
+        // renderLobby is called once immediately to seed the initial scene so that
+        // subsequent model events find current != NONE and skip the reload.
         guiView = new GuiClientView();
-        if (lm != null) lm.addListener(() -> guiView.renderLobby(lm));
+        if (lm != null) {
+            lm.addListener(() -> guiView.renderLobby(lm));
+            guiView.renderLobby(lm);
+        }
         if (gm != null) gm.addListener(() -> guiView.renderGame(gm));
     }
 
@@ -159,8 +164,9 @@ public class JavaFXApp extends Application {
             ColorChoiceController c = loader.getController();
             c.setDependencies(matchController, gameModel);
             updateScene(root, "Mesos - Pick Color");
-        } catch (java.io.IOException e) {
+        } catch (Exception e) {
             System.err.println("[GUI] Failed to load color_choice.fxml: " + e.getMessage());
+            throw new RuntimeException("showColorChoiceScene failed", e);
         }
     }
 
@@ -171,8 +177,9 @@ public class JavaFXApp extends Application {
             GameSceneController c = loader.getController();
             c.setDependencies(matchController, model != null ? model : gameModel);
             updateScene(root, "Mesos - Game");
-        } catch (java.io.IOException e) {
+        } catch (Exception e) {
             System.err.println("[GUI] Failed to load game.fxml: " + e.getMessage());
+            throw new RuntimeException("showGameScene failed", e);
         }
     }
 
@@ -189,14 +196,12 @@ public class JavaFXApp extends Application {
     }
 
     private static void updateScene(Parent root, String title) {
-        Platform.runLater(() -> {
-            if (mainStage.getScene() == null) {
-                mainStage.setScene(new Scene(root, 1024, 768));
-            } else {
-                mainStage.getScene().setRoot(root);
-            }
-            mainStage.setTitle(title);
-            mainStage.centerOnScreen();
-        });
+        if (mainStage.getScene() == null) {
+            mainStage.setScene(new Scene(root, 1024, 768));
+        } else {
+            mainStage.getScene().setRoot(root);
+        }
+        mainStage.setTitle(title);
+        mainStage.centerOnScreen();
     }
 }

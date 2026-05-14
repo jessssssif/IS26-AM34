@@ -50,6 +50,8 @@ public class ClientMatchModel {
     private int leaderboardPlayerCount = 0;
     private int myLeaderboardPosition = 0;
     private InteractionState interactionState = InteractionState.WAITING;
+    private String currentEraName = "I";
+    private int    currentRound   = 1;
     private String assignedColor;
     private final Set<String> assignedColors = new LinkedHashSet<>();
     private String currentActor;
@@ -98,6 +100,8 @@ public class ClientMatchModel {
     public int getLeaderboardPlayerCount() { return leaderboardPlayerCount; }
     public int getMyLeaderboardPosition() { return myLeaderboardPosition; }
     public InteractionState getInteractionState() { return interactionState; }
+    public String getCurrentEraName() { return currentEraName; }
+    public int    getCurrentRound()   { return currentRound; }
     public String getAssignedColor() { return assignedColor; }
     public Set<String> getAssignedColors() { return Collections.unmodifiableSet(new LinkedHashSet<>(assignedColors)); }
     public String getCurrentActor() { return currentActor; }
@@ -201,6 +205,17 @@ public class ClientMatchModel {
         fireChanged();
     }
 
+    public void setCurrentEraName(String eraName) {
+        this.currentEraName = (eraName != null && !eraName.isBlank()) ? eraName : "-";
+        this.currentRound = 1;
+        fireChanged();
+    }
+
+    public void incrementRound() {
+        this.currentRound++;
+        fireChanged();
+    }
+
     public void setAssignedColor(String assignedColor) {
         this.assignedColor = assignedColor;
         fireChanged();
@@ -244,6 +259,8 @@ public class ClientMatchModel {
         this.leaderboardPlayerCount = 0;
         this.myLeaderboardPosition = 0;
         this.interactionState = InteractionState.WAITING;
+        this.currentEraName = "I";
+        this.currentRound = 1;
         this.assignedColor = null;
         this.assignedColors.clear();
         this.currentActor = null;

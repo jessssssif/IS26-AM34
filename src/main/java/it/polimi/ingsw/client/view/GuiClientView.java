@@ -22,7 +22,10 @@ public class GuiClientView implements ClientView {
         System.out.println("GUI: PREPARATION OF LOBBY");
         Platform.runLater(() -> {
             try {
-                if (model.getCurrentRoom() != null) {//se è già in una stanza
+                if (model.getCurrentRoom() != null) {
+                    if (current == SceneCategory.COLOR_CHOICE || current == SceneCategory.GAME) {
+                        return;
+                    }
                     switchTo(SceneCategory.ROOM, JavaFXApp::showRoomScene);
                 } else {
                     switchTo(SceneCategory.LOBBY, JavaFXApp::showLobbyScene);
@@ -41,7 +44,7 @@ public class GuiClientView implements ClientView {
                 switch (model.getInteractionState()) {
                     case CHOOSING_COLOR ->
                             switchTo(SceneCategory.COLOR_CHOICE, JavaFXApp::showColorChoiceScene);
-                    case PLACE_TOTEM, TURN_ACTION, EXTRA_TURN_ACTION, WAITING ->
+                    case PLACE_TOTEM, TURN_ACTION, EXTRA_TURN_ACTION, WAITING, SUSPENDED ->
                             switchTo(SceneCategory.GAME, () -> JavaFXApp.showGameScene(model));
                     case GAME_ENDED ->
                             switchTo(SceneCategory.WINNER, JavaFXApp::showWinnerScene);
@@ -54,8 +57,14 @@ public class GuiClientView implements ClientView {
 
     private void switchTo(SceneCategory target, Runnable showScene) {
         if (current == target) return;
+        SceneCategory previous = current;
         current = target;
-        showScene.run();
+        try {
+            showScene.run();
+        } catch (Exception e) {
+            current = previous;
+            throw e;
+        }
     }
 
     @Override

@@ -11,6 +11,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
 import java.util.Set;
@@ -50,16 +51,46 @@ public class ColorChoiceController implements ModelListener {
 
     private void refreshUiFromModel() {
         if (matchModel == null || colorBox == null) return;
-        boolean iAlreadyChose = matchModel.getAssignedColor() != null;
-        Set<String> taken = matchModel.getAssignedColors();
+        String myColor      = matchModel.getAssignedColor();
+        boolean iAlreadyChose = myColor != null;
+        Set<String> taken   = matchModel.getAssignedColors();
+
         for (Node node : colorBox.getChildren()) {
-            if (!(node instanceof Button btn)) continue;
+            if (!(node instanceof VBox vbox)) continue;
+            Button btn = null;
+            for (Node child : vbox.getChildren()) {
+                if (child instanceof Button b) { btn = b; break; }
+            }
+            if (btn == null) continue;
+
             String colorName = btn.getText();
-            btn.setDisable(iAlreadyChose || taken.contains(colorName));
+            boolean isMyColor      = colorName.equals(myColor);
+            boolean isTakenByOther = !isMyColor && taken.contains(colorName);
+
+            if (iAlreadyChose) {
+                btn.setDisable(true);
+                vbox.setOpacity(isMyColor ? 1.0 : 0.28);
+                vbox.setScaleX(isMyColor ? 1.18 : 1.0);
+                vbox.setScaleY(isMyColor ? 1.18 : 1.0);
+                vbox.setOnMouseEntered(null);
+                vbox.setOnMouseExited(null);
+            } else {
+                btn.setDisable(isTakenByOther);
+                vbox.setOpacity(isTakenByOther ? 0.28 : 1.0);
+                vbox.setScaleX(1.0);
+                vbox.setScaleY(1.0);
+                if (!isTakenByOther) {
+                    vbox.setOnMouseEntered(e -> { vbox.setScaleX(1.38); vbox.setScaleY(1.38); });
+                    vbox.setOnMouseExited(e  -> { vbox.setScaleX(1.0);  vbox.setScaleY(1.0);  });
+                } else {
+                    vbox.setOnMouseEntered(null);
+                    vbox.setOnMouseExited(null);
+                }
+            }
         }
+
         if (iAlreadyChose && statusLabel != null) {
-            statusLabel.setText("Chosen " + matchModel.getAssignedColor()
-                    + ", waiting for other players...");
+            statusLabel.setText("Chosen " + myColor + ", waiting for other players...");
         }
     }
 
@@ -79,11 +110,13 @@ public class ColorChoiceController implements ModelListener {
             a.showAndWait();
             return;
         }
-        // Optimistic UI: lock the box immediately so the user can't
-        // double-click while the call is in flight. Worker thread does
-        // the actual remote call; on failure we re-enable on the EDT.
+        // Optimistic UI: disable all buttons immediately. colorBox children
+        // are VBoxes (not Buttons), so we must traverse one level deeper.
         for (Node node : colorBox.getChildren()) {
-            if (node instanceof Button btn) btn.setDisable(true);
+            if (!(node instanceof VBox vbox)) continue;
+            for (Node child : vbox.getChildren()) {
+                if (child instanceof Button btn) btn.setDisable(true);
+            }
         }
         statusLabel.setText("Chosen " + color + ", waiting for other players...");
         GuiBackgroundExecutor.submit(() -> {

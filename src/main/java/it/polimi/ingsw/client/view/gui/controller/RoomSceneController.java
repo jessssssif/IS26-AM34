@@ -128,7 +128,13 @@ public class RoomSceneController implements ModelListener {
             return;
         }
         RoomId currentRoomId = lobbyModel.getCurrentRoom();
-        if (currentRoomId == null) return;
+        if (currentRoomId == null) {
+            // Join was rejected or room data not yet received — just go back to lobby.
+            try { JavaFXApp.showLobbyScene(); } catch (Exception e) {
+                System.err.println("[GUI] showLobbyScene failed: " + e.getMessage());
+            }
+            return;
+        }
         System.out.println("GUI: leaving room");
         GuiBackgroundExecutor.submit(() -> {
             try {

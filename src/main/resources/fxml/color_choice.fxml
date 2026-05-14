@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.image.Image?>
-<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
@@ -12,29 +12,80 @@
            fx:controller="it.polimi.ingsw.client.view.gui.controller.ColorChoiceController">
 
     <ImageView fitWidth="1024" fitHeight="768">
-        <Image url="@/images/mesos.loading.jpg"/>
+        <image><Image url="@/images/mesos.loading.jpg"/></image>
     </ImageView>
 
-    <VBox alignment="CENTER" spacing="40"
-          style="-fx-background-color: rgba(0,0,0,0.7); -fx-padding: 50;">
+    <VBox alignment="CENTER" spacing="30"
+          style="-fx-background-color: rgba(0,0,0,0.65); -fx-padding: 50;">
 
         <Label text="CHOOSE YOUR TOTEM"
-               style="-fx-text-fill: white; -fx-font-size: 40px; -fx-font-weight: bold;"/>
+               style="-fx-text-fill: white; -fx-font-size: 36px; -fx-font-weight: bold;"/>
 
-        <HBox fx:id="colorBox" alignment="CENTER" spacing="30">
-            <Button text="RED"    onAction="#handleRed"
-                    style="-fx-background-color: #ff4d4d; -fx-text-fill: white; -fx-padding: 12 24; -fx-font-weight: bold;"/>
-            <Button text="BLUE"   onAction="#handleBlue"
-                    style="-fx-background-color: #4d94ff; -fx-text-fill: white; -fx-padding: 12 24; -fx-font-weight: bold;"/>
-            <Button text="BLACK"  onAction="#handleBlack"
-                    style="-fx-background-color: #333333; -fx-text-fill: white; -fx-padding: 12 24; -fx-font-weight: bold;"/>
-            <Button text="YELLOW" onAction="#handleYellow"
-                    style="-fx-background-color: #ffff4d; -fx-text-fill: black; -fx-padding: 12 24; -fx-font-weight: bold;"/>
-            <Button text="WHITE"  onAction="#handleWhite"
-                    style="-fx-background-color: #f2f2f2; -fx-text-fill: black; -fx-padding: 12 24; -fx-font-weight: bold;"/>
+        <HBox fx:id="colorBox" alignment="CENTER" spacing="24">
+
+            <VBox alignment="CENTER" spacing="8">
+                <Button text="RED" onAction="#handleRed"
+                        style="-fx-background-color: transparent; -fx-cursor: hand;">
+                    <graphic>
+                        <ImageView fitHeight="180" preserveRatio="true">
+                            <image><Image url="@/images/Totem/totem_red.png"/></image>
+                        </ImageView>
+                    </graphic>
+                </Button>
+                <Label text="RED" style="-fx-text-fill: #ff4d4d; -fx-font-weight: bold; -fx-font-size: 14;"/>
+            </VBox>
+
+            <VBox alignment="CENTER" spacing="8">
+                <Button text="BLUE" onAction="#handleBlue"
+                        style="-fx-background-color: transparent; -fx-cursor: hand;">
+                    <graphic>
+                        <ImageView fitHeight="180" preserveRatio="true">
+                            <image><Image url="@/images/Totem/totem_blue.png"/></image>
+                        </ImageView>
+                    </graphic>
+                </Button>
+                <Label text="BLUE" style="-fx-text-fill: #4d94ff; -fx-font-weight: bold; -fx-font-size: 14;"/>
+            </VBox>
+
+            <VBox alignment="CENTER" spacing="8">
+                <Button text="BLACK" onAction="#handleBlack"
+                        style="-fx-background-color: transparent; -fx-cursor: hand;">
+                    <graphic>
+                        <ImageView fitHeight="180" preserveRatio="true">
+                            <image><Image url="@/images/Totem/totem_black.png"/></image>
+                        </ImageView>
+                    </graphic>
+                </Button>
+                <Label text="BLACK" style="-fx-text-fill: #cccccc; -fx-font-weight: bold; -fx-font-size: 14;"/>
+            </VBox>
+
+            <VBox alignment="CENTER" spacing="8">
+                <Button text="YELLOW" onAction="#handleYellow"
+                        style="-fx-background-color: transparent; -fx-cursor: hand;">
+                    <graphic>
+                        <ImageView fitHeight="180" preserveRatio="true">
+                            <image><Image url="@/images/Totem/totem_yellow.png"/></image>
+                        </ImageView>
+                    </graphic>
+                </Button>
+                <Label text="YELLOW" style="-fx-text-fill: #ffff4d; -fx-font-weight: bold; -fx-font-size: 14;"/>
+            </VBox>
+
+            <VBox alignment="CENTER" spacing="8">
+                <Button text="WHITE" onAction="#handleWhite"
+                        style="-fx-background-color: transparent; -fx-cursor: hand;">
+                    <graphic>
+                        <ImageView fitHeight="180" preserveRatio="true">
+                            <image><Image url="@/images/Totem/totem_white.png"/></image>
+                        </ImageView>
+                    </graphic>
+                </Button>
+                <Label text="WHITE" style="-fx-text-fill: #f2f2f2; -fx-font-weight: bold; -fx-font-size: 14;"/>
+            </VBox>
+
         </HBox>
 
         <Label fx:id="statusLabel" text="Pick a totem color to claim your colour for this match."
-               style="-fx-text-fill: #dddddd; -fx-font-size: 18px; -fx-font-style: italic;"/>
+               style="-fx-text-fill: #dddddd; -fx-font-size: 16px; -fx-font-style: italic;"/>
     </VBox>
 </StackPane>

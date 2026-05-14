@@ -265,6 +265,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
             }
         }
         eventHandler.addEvent("event",     "OFFER_TILES_AVAILABLE");
+        eventHandler.addEvent("scope",     "ROOM");
         eventHandler.addEvent("recipient", recipientNickname);
         eventHandler.addEvent("tiles",     tiles);
         eventHandler.sendAllEvents();
