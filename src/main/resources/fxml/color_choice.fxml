@@ -12,7 +12,7 @@
            fx:controller="it.polimi.ingsw.client.view.gui.controller.ColorChoiceController">
 
     <ImageView fitWidth="1024" fitHeight="768">
-        <Image url="@/images/mesos.loading.jpg"/>
+        <image><Image url="@/images/mesos.loading.jpg"/></image>
     </ImageView>
 
     <VBox alignment="CENTER" spacing="30"
