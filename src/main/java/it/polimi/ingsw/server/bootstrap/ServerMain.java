@@ -68,7 +68,7 @@ public final class ServerMain {
         ResultRepository resultRepository = createResultRepository(dbUrl, dbUser, dbPass);
 
         LobbyView lobbyView = new ServerLobbyEventBroadcaster(registry);
-        LobbyService lobbyService = createLobbyService(roomDir, lobbyView, registry, resultRepository);
+        LobbyServiceImpl lobbyService = createLobbyService(roomDir, lobbyView, registry, resultRepository);
         ServerControllerApi ctrl = createControllerApi(roomDir);
 
         // Shared executor + single dispatcher used by every transport.
@@ -76,9 +76,12 @@ public final class ServerMain {
         ServerRequestRouter dispatcher = new ServerRequestRouter(
                 registry, lobbyService, ctrl, executor);
 
-        // Maps transport disconnect → server reaction (leaveRoom pre-game, forced turn-end in-game).
+        // Maps transport disconnect → server reaction (leaveRoom pre-game, mark offline + suspend timer in-game).
         ConnectionLifecycleHandler lifecycle =
                 new ConnectionLifecycleHandler(registry, roomDir, lobbyService);
+        // The lobby service needs to call the handler back on reconnect
+        // to cancel the suspend timer (cyclic dependency, resolved via setter).
+        lobbyService.setLifecycleHandler(lifecycle);
 
         if (!noTcp) {
             createTcpHandler(registry, dispatcher, lifecycle, lobbyView).start(tcpPort);
@@ -130,7 +133,7 @@ public final class ServerMain {
         return new SqlResultRepository(url, user, pass);
     }
 
-    public static LobbyService createLobbyService(
+    public static LobbyServiceImpl createLobbyService(
             ServerRoomDirectory roomDirectory,
             LobbyView lobbyView,
             ServerConnectionRegistry connectionRegistry,
@@ -223,8 +226,8 @@ public final class ServerMain {
             byte[] b = InetAddress.getByName(ip).getAddress();
             int a = b[0] & 0xFF, c = b[1] & 0xFF;
             return a == 10
-                || (a == 172 && c >= 16 && c <= 31)
-                || (a == 192 && c == 168);
+                    || (a == 172 && c >= 16 && c <= 31)
+                    || (a == 192 && c == 168);
         } catch (UnknownHostException ignored) { return false; }
     }
 }

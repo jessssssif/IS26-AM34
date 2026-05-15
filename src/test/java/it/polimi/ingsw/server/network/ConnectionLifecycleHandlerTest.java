@@ -85,7 +85,11 @@ class ConnectionLifecycleHandlerTest {
 
         handler.onConnectionLost(id);
 
-        verify(controller, times(1)).handleTurnEnd("alice");
+        // The handler now marks the player offline (so subsequent rounds
+        // skip their slot) instead of forcing a turn end directly — the
+        // RoundController forces the auto-end via onPlayerDisconnected
+        // if it was the player's current turn.
+        verify(controller, times(1)).markDisconnected("alice");
         // Lobby is NOT touched in-game: the player stays in the room.
         verify(lobbyService, never()).leaveRoom(anyString(), any());
     }

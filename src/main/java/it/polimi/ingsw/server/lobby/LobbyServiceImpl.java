@@ -10,6 +10,7 @@ import it.polimi.ingsw.server.match.ServerMatchEventBroadcaster;
 import it.polimi.ingsw.server.network.*;
 import it.polimi.ingsw.shared.lobby.*;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
+import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.game.utility.ConfigLoader;
 
@@ -35,6 +36,8 @@ public class LobbyServiceImpl implements LobbyService {
     private final LobbyView lobbyView;
     private final ServerConnectionRegistry connectionRegistry;
     private final ResultRepository resultRepository;
+    /** Set by the bootstrap after construction (cyclic dependency). */
+    private ConnectionLifecycleHandler lifecycleHandler;
 
     /** Convenience constructor for setups without a persistent database. */
     public LobbyServiceImpl(
@@ -55,6 +58,10 @@ public class LobbyServiceImpl implements LobbyService {
         this.lobbyView = Objects.requireNonNull(lobbyView, "lobbyView cannot be null");
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry, "connectionRegistry cannot be null");
         this.resultRepository = Objects.requireNonNull(resultRepository, "resultRepository cannot be null");
+    }
+
+    public void setLifecycleHandler(ConnectionLifecycleHandler handler) {
+        this.lifecycleHandler = handler;
     }
 
     // ── LobbyService ───────────────────────────────────────────────────────
@@ -185,22 +192,23 @@ public boolean reconnect(String nickname, RoomId roomId) {
             return false;
         }
 
-        // Zombie session: ConnectionId already registered by RECONNECT; just bind it to the room.
-        connectionRegistry.getSinkInRoom(normalised, null)
-                .ifPresent(sink -> {
-                    // find the ConnectionId for this sink
-                    connectionRegistry.getConnectionIds(normalised).forEach(cid -> {
-                        if (connectionRegistry.getRoomOf(cid).isEmpty()) {
-                            connectionRegistry.bindRoom(cid, roomId);
-                        }
-                    });
-                });
+        // The new ConnectionId was already registered (RECONNECT request);
+        // here we bind any still-unbound one for this nickname to the room.
+        for (ConnectionId cid : connectionRegistry.getConnectionIds(normalised)) {
+            if (connectionRegistry.getRoomOf(cid).isEmpty()) {
+                connectionRegistry.bindRoom(cid, roomId);
+            }
+        }
 
         connectionRegistry.clearZombieRoom(normalised);
 
-        // Notify everyone in the room
+        // Notify everyone in the room and let the lifecycle handler
+        // cancel the suspend timer and mark the player back online.
         ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
         virtualView.notifyPlayerReconnected(normalised);
+        if (lifecycleHandler != null) {
+            lifecycleHandler.onPlayerReconnected(normalised, roomId);
+        }
 
         System.out.println("[LobbyServiceImpl] Player " + normalised + " reconnected to room " + roomId.value());
         return true;

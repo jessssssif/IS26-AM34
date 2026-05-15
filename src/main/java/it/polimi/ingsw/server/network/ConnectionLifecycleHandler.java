@@ -6,16 +6,22 @@ import it.polimi.ingsw.shared.lobby.LobbyService;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Reacts to a connection loss (TCP close / RMI heartbeat timeout):
  * pre-game → {@link LobbyService#leaveRoom} (auto re-promotes host);
- * in-game → {@code handleTurnEnd} on the room's
- * {@link GameStateController}.
+ * in-game → marks the player offline so the round controller skips
+ * their slots, suspends the match if only one player remains, and
+ * arms a victory timer that declares the survivor winner on timeout.
  *
  * <p>Idempotent and never throws (callers are transport hooks with no
  * client to surface errors to). Transports MUST call
@@ -23,9 +29,21 @@ import java.util.Set;
  */
 public final class ConnectionLifecycleHandler {
 
+    /** Seconds to wait while the match is suspended before declaring
+     *  the lone survivor winner by timeout. */
+    private static final long SUSPEND_TIMEOUT_SECONDS = 60;
+
     private final ServerConnectionRegistry connectionRegistry;
     private final ServerRoomDirectory roomDirectory;
     private final LobbyService lobbyService;
+
+    private final ScheduledExecutorService suspendScheduler =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "suspend-timer");
+                t.setDaemon(true);
+                return t;
+            });
+    private final Map<RoomId, ScheduledFuture<?>> suspendTimers = new HashMap<>();
 
     public ConnectionLifecycleHandler(
             ServerConnectionRegistry connectionRegistry,
@@ -40,18 +58,15 @@ public final class ConnectionLifecycleHandler {
     /**
      * Called BEFORE the connection is removed from the registry.
      * Looks up nickname and current room, then either ejects the
-     * player from the pre-game lobby (re-promoting host if needed) or
-     * forces a turn-end on the active game controller.
+     * player from the pre-game lobby or marks them offline in the
+     * active game and adjusts the suspend/terminate state.
      */
     public void onConnectionLost(ConnectionId connectionId) {
         if (connectionId == null) return;
 
         Optional<String> nicknameOpt = connectionRegistry.getNickname(connectionId);
         Optional<RoomId> roomOpt = connectionRegistry.getRoomOf(connectionId);
-
-        if (nicknameOpt.isEmpty() || roomOpt.isEmpty()) {
-            return;
-        }
+        if (nicknameOpt.isEmpty() || roomOpt.isEmpty()) return;
 
         String nickname = nicknameOpt.get();
         RoomId roomId = roomOpt.get();
@@ -61,44 +76,31 @@ public final class ConnectionLifecycleHandler {
 
         try {
             if (activeController.isPresent()) {
-                // Broadcaster for this room
-                ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
+                ServerMatchEventBroadcaster virtualView =
+                        new ServerMatchEventBroadcaster(connectionRegistry, roomId);
                 virtualView.notifyPlayerDisconnected(nickname);
 
-                // Resilience logic: check how many players are still connected
-                List<String> roomPlayers = roomContext.map(GameRoomContext::getPlayers).orElse(List.of());
-                long activeCount = roomPlayers.stream()
-                        .filter(p -> {
-                            Set<ConnectionId> ids = connectionRegistry.getConnectionIds(p);
-                            return ids.stream().anyMatch(id -> connectionRegistry.getRoomOf(id).map(r -> r.equals(roomId)).orElse(false));
-                        })
-                        .count();
-
-                // Note: since this is called BEFORE registry removal, the current connection is still counted.
-                // We want the count AFTER removal.
-                activeCount--;
+                // Count members still connected to this room, excluding
+                // the dying connection (which is still registered here).
+                long activeCount = countActiveInRoom(roomContext.orElse(null), roomId) - 1;
 
                 if (activeCount <= 0) {
-                    // No one left: terminate and close
+                    cancelSuspendTimer(roomId);
                     activeController.get().terminateMatch("All players disconnected.");
                     roomDirectory.closeRoom(roomId);
                 } else if (activeCount == 1) {
-                    // Only one left: suspend (FA4)
                     virtualView.notifyMatchSuspended();
-                    // In a real implementation we would start a timer here.
+                    startSuspendTimer(roomId);
                 }
 
-                // Still skip the turn if it was their turn
-                activeController.get().handleTurnEnd(nickname);
+                // Mark offline so subsequent rounds skip the player's slot.
+                activeController.get().markDisconnected(nickname);
             } else {
-                // Pre-game: Base Requirement says terminate if ANYONE drops.
-                // But typically we just remove them from lobby unless we want to be strict.
-                // The prompt says "terminate even if in startup phase".
+                // Pre-game: terminate the room if anyone drops during setup.
                 lobbyService.leaveRoom(nickname, roomId);
-                // If room still exists, notify others it was terminated?
-                // Actually, let's just close it to be safe and match the requirement.
                 if (roomDirectory.getRoom(roomId).isPresent()) {
-                    ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
+                    ServerMatchEventBroadcaster virtualView =
+                            new ServerMatchEventBroadcaster(connectionRegistry, roomId);
                     virtualView.notifyMatchTerminated("A player disconnected during setup.");
                     roomDirectory.closeRoom(roomId);
                 }
@@ -108,5 +110,95 @@ public final class ConnectionLifecycleHandler {
                     + nickname + " in room " + roomId.value()
                     + ": " + ex.getMessage());
         }
+    }
+
+    /**
+     * Called by {@link LobbyService#reconnect} once the new connection
+     * is bound to the room. Cancels a pending suspend timer, marks
+     * the player back online and tells everyone the match resumed
+     * if it was suspended.
+     */
+    public void onPlayerReconnected(String nickname, RoomId roomId) {
+        if (nickname == null || roomId == null) return;
+        Optional<GameStateController> ctrl = roomDirectory.getController(roomId);
+        if (ctrl.isEmpty()) return;
+
+        ctrl.get().markReconnected(nickname);
+
+        boolean hadSuspendTimer = cancelSuspendTimer(roomId);
+        if (hadSuspendTimer) {
+            ServerMatchEventBroadcaster virtualView =
+                    new ServerMatchEventBroadcaster(connectionRegistry, roomId);
+            virtualView.notifyMatchResumed();
+        }
+    }
+
+    // ── Suspend timer ─────────────────────────────────────────────────────
+
+    private void startSuspendTimer(RoomId roomId) {
+        synchronized (suspendTimers) {
+            ScheduledFuture<?> existing = suspendTimers.remove(roomId);
+            if (existing != null) existing.cancel(false);
+            ScheduledFuture<?> task = suspendScheduler.schedule(
+                    () -> declareTimeoutWinner(roomId),
+                    SUSPEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            suspendTimers.put(roomId, task);
+        }
+    }
+
+    /** Returns true if a timer was actually cancelled. */
+    private boolean cancelSuspendTimer(RoomId roomId) {
+        synchronized (suspendTimers) {
+            ScheduledFuture<?> existing = suspendTimers.remove(roomId);
+            if (existing == null) return false;
+            existing.cancel(false);
+            return true;
+        }
+    }
+
+    private void declareTimeoutWinner(RoomId roomId) {
+        synchronized (suspendTimers) {
+            suspendTimers.remove(roomId);
+        }
+        Optional<GameStateController> ctrl = roomDirectory.getController(roomId);
+        Optional<GameRoomContext> roomCtx = roomDirectory.getRoom(roomId);
+        if (ctrl.isEmpty() || roomCtx.isEmpty()) return;
+
+        String survivor = findSoleSurvivor(roomCtx.get(), roomId);
+        String reason = (survivor == null)
+                ? "Suspend timeout expired."
+                : "Suspend timeout expired — winner: " + survivor + ".";
+        try {
+            ctrl.get().terminateMatch(reason);
+        } finally {
+            roomDirectory.closeRoom(roomId);
+        }
+    }
+
+    private String findSoleSurvivor(GameRoomContext room, RoomId roomId) {
+        for (String nick : room.getPlayers()) {
+            Set<ConnectionId> ids = connectionRegistry.getConnectionIds(nick);
+            for (ConnectionId id : ids) {
+                if (connectionRegistry.getRoomOf(id).map(r -> r.equals(roomId)).orElse(false)) {
+                    return nick;
+                }
+            }
+        }
+        return null;
+    }
+
+    private long countActiveInRoom(GameRoomContext roomContext, RoomId roomId) {
+        if (roomContext == null) return 0;
+        long count = 0;
+        for (String p : roomContext.getPlayers()) {
+            Set<ConnectionId> ids = connectionRegistry.getConnectionIds(p);
+            for (ConnectionId id : ids) {
+                if (connectionRegistry.getRoomOf(id).map(r -> r.equals(roomId)).orElse(false)) {
+                    count++;
+                    break;
+                }
+            }
+        }
+        return count;
     }
 }

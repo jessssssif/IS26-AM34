@@ -16,11 +16,9 @@ import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.controller.listener.DashBoardListener;
 import it.polimi.ingsw.game.controller.listener.PlayerListener;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
-import it.polimi.ingsw.game.model.dashboard.OfferTrace;
 import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.CardViewBuilder;
 import it.polimi.ingsw.shared.match.view.HuntResultView;
-import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
 import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 
@@ -183,6 +181,35 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         eventHandler.sendAllEvents();
     }
 
+    /**
+     * Marks a player as disconnected so the round flow can skip their
+     * turns. Also force-ends the turn if it is currently theirs.
+     */
+    public void markDisconnected(String nickname) {
+        Player p = findByNickname(nickname);
+        if (p == null) return;
+        p.setOnline(false);
+        roundController.onPlayerDisconnected(nickname);
+    }
+
+    /**
+     * Marks a player as reconnected. The placement of the next round
+     * will be done automatically (first free tile in letter order)
+     * via {@link RoundController#startPlacementRound}, after which
+     * the player resumes playing normally.
+     */
+    public void markReconnected(String nickname) {
+        Player p = findByNickname(nickname);
+        if (p == null) return;
+        p.setOnline(true);
+        p.setPendingReconnect(true);
+    }
+
+    private Player findByNickname(String nickname) {
+        for (Player p : players) if (p.getNickname().equals(nickname)) return p;
+        return null;
+    }
+
     // ── Card / OfferCard resolution ────────────────────────────────────────
 
     private OfferCard resolveOfferCard(OfferCard chosenOffer) {
@@ -228,46 +255,9 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     private void onNewRoundReady() {
         eventHandler.addEvent("event", "NEW_ROUND_READY");
         eventHandler.sendAllEvents();
-
-        List<Player> order = dashboard.getPlayersInTurnOrder(players);
-        if (!order.isEmpty()) {
-            Player first = order.get(0);
-            broadcastOfferTilesAvailable(first.getNickname());
-            broadcastRowsSnapshot();
-            eventHandler.addEvent("event",     "PLACE_YOUR_TOTEM");
-            eventHandler.addEvent("recipient", first.getNickname());
-            eventHandler.addEvent("scope",     "ROOM");
-            eventHandler.addEvent("food",      first.getFood());
-            eventHandler.addEvent("prestige",  first.getPrestige());
-            eventHandler.sendAllEvents();
-        }
-    }
-
-    /**
-     * Emits the {@code OFFER_TILES_AVAILABLE} event with a fresh
-     * snapshot of every offer tile (free or occupied) so the
-     * recipient client can render its placement options.
-     */
-    private void broadcastOfferTilesAvailable(String recipientNickname) {
-        List<OfferTileView> tiles = new ArrayList<>();
-        OfferTrace trace =
-                dashboard == null ? null : dashboard.getOfferTrace();
-        if (trace != null) {
-            for (OfferCard oc : trace.getOfferCards()) {
-                String label = oc.getLetterOrder() >= 0 && oc.getLetterOrder() <= 25
-                        ? String.valueOf((char) ('A' + oc.getLetterOrder()))
-                        : String.valueOf(oc.getLetterOrder());
-                String occupiedColor = oc.getColor() == null ? null : oc.getColor().name();
-                boolean free = oc.getColor() == null;
-                tiles.add(new OfferTileView(
-                        oc.getLetterOrder(), label, free, occupiedColor,
-                        oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
-            }
-        }
-        eventHandler.addEvent("event",     "OFFER_TILES_AVAILABLE");
-        eventHandler.addEvent("recipient", recipientNickname);
-        eventHandler.addEvent("tiles",     tiles);
-        eventHandler.sendAllEvents();
+        // Delegate to the round controller so offline / just-reconnected
+        // players are auto-placed instead of being prompted.
+        roundController.startPlacementRound();
     }
 
     /**

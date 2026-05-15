@@ -139,23 +139,55 @@ public class RoundController {
         // ({@code GameStateController.onTotemPlaced}) — emitting it
         // again here would double-print to every client.
 
-        if (placementsThisRound < players.size()) {
-            // Prompt the next player in leaderboard order
+        advancePlacement();
+    }
+
+    /**
+     * Promotes the next placement player, or transitions to Phase 2
+     * if everyone has placed. Offline players and just-reconnected
+     * ones are auto-placed on the first free offer tile (by letter
+     * order) and skipped through.
+     */
+    private void advancePlacement() {
+        while (placementsThisRound < players.size()) {
             List<Player> order = dashboard.getPlayersInTurnOrder(players);
-            if (!order.isEmpty()) {
-                Player next = order.get(0);
+            if (order.isEmpty()) break;
+            Player next = order.get(0);
+
+            if (next.isOnline() && !next.isPendingReconnect()) {
                 broadcastOfferTilesAvailable(next.getNickname());
                 broadcastRowsSnapshot();
                 eventHandler.addEvent("event",     "PLACE_YOUR_TOTEM");
                 eventHandler.addEvent("recipient", next.getNickname());
                 eventHandler.addEvent("scope",     "ROOM");
-                eventHandler.addEvent("food",  next.getFood());
+                eventHandler.addEvent("food",      next.getFood());
                 eventHandler.addEvent("prestige",  next.getPrestige());
                 eventHandler.sendAllEvents();
+                return;
             }
-        } else {
+
+            // Offline OR just reconnected → auto-place on first free tile.
+            OfferCard freeTile = firstFreeOfferCard();
+            if (freeTile == null) break;
+            playerTurn.placeTotem(next, freeTile);
+            placementsThisRound++;
+            String reason = next.isOnline() ? "auto-place after reconnect" : "disconnected";
+            next.setPendingReconnect(false);
+            eventHandler.addEvent("event",    "TURN_SKIPPED");
+            eventHandler.addEvent("nickname", next.getNickname());
+            eventHandler.addEvent("reason",   reason);
+            eventHandler.sendAllEvents();
+        }
+        if (placementsThisRound >= players.size()) {
             startPhase2();
         }
+    }
+
+    private OfferCard firstFreeOfferCard() {
+        for (OfferCard oc : dashboard.getOfferTrace().getOfferCards()) {
+            if (dashboard.isOfferCardFree(oc)) return oc;
+        }
+        return null;
     }
 
     /**
@@ -378,6 +410,54 @@ public class RoundController {
         actionOrder              = List.of();
     }
 
+    /**
+     * Resets the round counters and prompts (or auto-places) the first
+     * player in leaderboard order. Used by {@code GameStateController}
+     * at the start of every round so that offline / just-reconnected
+     * players get skipped instead of stalling the flow.
+     */
+    public void startPlacementRound() {
+        resetForNewRound();
+        if (players.isEmpty()) return;
+        advancePlacement();
+    }
+
+    /**
+     * Reactive hook: if the disconnected player is the one currently
+     * expected to act, immediately auto-place (Phase 1) or auto-end
+     * (Phase 2) so the flow does not stall waiting for input that
+     * will never arrive. Players already marked offline whose slot
+     * is in the future are handled by {@link #advancePlacement} /
+     * {@link #promptNextActionOrSkip} when the turn reaches them.
+     */
+    public void onPlayerDisconnected(String nickname) {
+        Player player = findByNickname(nickname);
+        if (player == null) return;
+
+        if (isCurrentPlacementPlayer(player)) {
+            OfferCard free = firstFreeOfferCard();
+            if (free != null) {
+                playerTurn.placeTotem(player, free);
+                placementsThisRound++;
+                eventHandler.addEvent("event",    "TURN_SKIPPED");
+                eventHandler.addEvent("nickname", nickname);
+                eventHandler.addEvent("reason",   "disconnected");
+                eventHandler.sendAllEvents();
+                advancePlacement();
+            }
+            return;
+        }
+        if (!isNotCurrentActionPlayer(player)) {
+            // It is currently their action turn — return totem and advance.
+            playerTurn.returnTotem(player);
+            eventHandler.addEvent("event",    "TURN_SKIPPED");
+            eventHandler.addEvent("nickname", nickname);
+            eventHandler.addEvent("reason",   "disconnected");
+            eventHandler.sendAllEvents();
+            advanceAction();
+        }
+    }
+
     // ── Private helpers ───────────────────────────────────────────────────
 
     /** Transition from Phase 1 to Phase 2. */
@@ -391,17 +471,7 @@ public class RoundController {
         refreshTurnOrderDisplay();
 
         actionOrder = dashboard.getPlayersInOfferOrder(players);
-        if (!actionOrder.isEmpty()) {
-            Player first = actionOrder.get(0);
-            applyOfferTileFood(first);
-            notifyYourTurn(first);
-            // Same auto-end as advanceAction: if the player landed on
-            // a tile with no useful pick action, end immediately.
-            OfferCard tile = dashboard.getOfferCardForPlayer(first);
-            if (shouldAutoEndTurn(tile, first)) {
-                handleTurnEnd(first.getNickname());
-            }
-        }
+        promptNextActionOrSkip();
     }
 
     /**
@@ -426,17 +496,42 @@ public class RoundController {
             // All players resolved — check ExtraTurn buildings before end-of-round events
             checkExtraTurns();
         } else {
-            if (actionsResolvedThisRound < actionOrder.size()) {
-                Player next = actionOrder.get(actionsResolvedThisRound);
-                applyOfferTileFood(next);
-                broadcastRowsSnapshot();
-                notifyYourTurn(next);
-                // Food-only tile (A) → no picks: auto-end the turn.
-                OfferCard tile = dashboard.getOfferCardForPlayer(next);
-                if (shouldAutoEndTurn(tile, next)) {
-                    handleTurnEnd(next.getNickname());
-                }
+            promptNextActionOrSkip();
+        }
+    }
+
+    /**
+     * Prompts the next action player, or skips them silently when
+     * offline so the round can continue. {@code TURN_SKIPPED} is
+     * broadcast on each skip; if the active player would land on a
+     * food-only tile, the auto-end logic kicks in as usual.
+     */
+    private void promptNextActionOrSkip() {
+        while (actionsResolvedThisRound < actionOrder.size()) {
+            Player next = actionOrder.get(actionsResolvedThisRound);
+            if (!next.isOnline()) {
+                eventHandler.addEvent("event",    "TURN_SKIPPED");
+                eventHandler.addEvent("nickname", next.getNickname());
+                eventHandler.addEvent("reason",   "disconnected");
+                eventHandler.sendAllEvents();
+                actionsResolvedThisRound++;
+                currentPlayerUpperPicks = 0;
+                currentPlayerLowerPicks = 0;
+                continue;
             }
+            applyOfferTileFood(next);
+            broadcastRowsSnapshot();
+            notifyYourTurn(next);
+            OfferCard tile = dashboard.getOfferCardForPlayer(next);
+            if (shouldAutoEndTurn(tile, next)) {
+                handleTurnEnd(next.getNickname());
+            }
+            return;
+        }
+        // Ran out of players in actionOrder — everyone left was offline.
+        if (actionsResolvedThisRound >= players.size()) {
+            refreshTurnOrderDisplay();
+            checkExtraTurns();
         }
     }
 
