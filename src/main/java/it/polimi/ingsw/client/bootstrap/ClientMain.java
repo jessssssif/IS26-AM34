@@ -141,8 +141,12 @@ public final class ClientMain {
         ClientMatchModel gameModel = createGameModel(nickname);
 
         // CLI view subscribes to both models; re-renders on every mutation.
-        lobbyModel.addListener(() -> cli.renderLobby(lobbyModel));
-        gameModel.addListener(() -> cli.renderGame(gameModel));
+        lobbyModel.addListener(() -> {
+            if (!lobbyModel.isCurrentRoomInGame()) cli.renderLobby(lobbyModel);
+        });
+        gameModel.addListener(() -> {
+            if (lobbyModel.isCurrentRoomInGame()) cli.renderGame(gameModel);
+        });
 
         ClientMatchEventApplier gameAdapter = createGameAdapter(gameModel, cli);
         ClientLobbyEventApplier lobbyAdapter = createLobbyAdapter(lobbyModel, gameModel, cli);

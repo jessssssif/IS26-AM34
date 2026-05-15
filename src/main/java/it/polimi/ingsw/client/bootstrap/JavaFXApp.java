@@ -45,8 +45,12 @@ public class JavaFXApp extends Application {
         lobbyModel = lm;
 
         guiView = new GuiClientView();
-        if (lm != null) lm.addListener(() -> guiView.renderLobby(lm));
-        if (gm != null) gm.addListener(() -> guiView.renderGame(gm));
+        if (lm != null) lm.addListener(() -> {
+            if (!lm.isCurrentRoomInGame()) guiView.renderLobby(lm);
+        });
+        if (gm != null) gm.addListener(() -> {
+            if (lm != null && lm.isCurrentRoomInGame()) guiView.renderGame(gm);
+        });
     }
 
     /** @return the GuiClientView, or {@code null} before connect. */

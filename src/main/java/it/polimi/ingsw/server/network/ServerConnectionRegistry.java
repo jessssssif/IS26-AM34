@@ -240,11 +240,20 @@ public class ServerConnectionRegistry {
         }
     }
 
-    public List<ClientEventSink> getAllSinks() {
+    /**
+     * Returns the sinks of every connection that is either in the
+     * global lobby (no roomId bound) or bound to the given room.
+     * Used by {@code ServerLobbyEventBroadcaster} to scope lobby
+     * events: clients sitting in *other* rooms (e.g. mid-match) must
+     * not receive lobby chatter from rooms they are not in.
+     */
+    public List<ClientEventSink> getLobbyAndRoomSinks(RoomId roomId) {
         synchronized (this) {
-            List<ClientEventSink> sinks = new ArrayList<>(byConnectionId.size());
+            List<ClientEventSink> sinks = new ArrayList<>();
             for (ConnectionEntry entry : byConnectionId.values()) {
-                sinks.add(entry.sink);
+                if (entry.roomId == null || entry.roomId.equals(roomId)) {
+                    sinks.add(entry.sink);
+                }
             }
             return sinks;
         }

@@ -35,7 +35,10 @@ public class ServerMatchEventBroadcaster implements VirtualView {
     }
 
     public void broadcast(NetworkEvent event) {
-        for (var sink : connectionRegistry.getAllSinks()) {
+        // Match events are room-scoped by definition: a broadcaster
+        // is created per room, so events without an explicit recipient
+        // must reach only that room's members, never the whole server.
+        for (var sink : connectionRegistry.getRoomSinks(roomId)) {
             sink.pushEvent(event);
         }
     }

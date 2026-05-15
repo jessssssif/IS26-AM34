@@ -12,9 +12,10 @@ import java.util.HashMap;
 
 /**
  * {@link LobbyView} that pushes events via
- * {@link ServerConnectionRegistry}. Room lifecycle events broadcast to
- * everyone; lobby errors / room list unicast to the named recipient
- * (null recipient = broadcast, for server-side failures).
+ * {@link ServerConnectionRegistry}. Lobby events are scoped to the
+ * relevant room plus clients in the global lobby — clients sitting
+ * in <em>other</em> rooms (e.g. mid-match) must not see chatter
+ * from rooms they are not in.
  */
 public class ServerLobbyEventBroadcaster implements LobbyView {
 
@@ -24,10 +25,25 @@ public class ServerLobbyEventBroadcaster implements LobbyView {
         this.registry = Objects.requireNonNull(registry, "registry cannot be null");
     }
 
-    @Override public void notifyRoomCreated(RoomSummaryView room) { broadcast("ROOM_CREATED", Map.of("room", room)); }
-    @Override public void notifyRoomUpdated(RoomSummaryView room) { broadcast("ROOM_UPDATED", Map.of("room", room)); }
-    @Override public void notifyRoomClosed(RoomId roomId) { broadcast("ROOM_CLOSED", Map.of("roomId", roomId.value())); }
-    @Override public void notifyRoomStarted(RoomId roomId) { broadcast("ROOM_STARTED", Map.of("roomId", roomId.value())); }
+    @Override
+    public void notifyRoomCreated(RoomSummaryView room) {
+        broadcastToLobbyAndRoom(room.roomId(), "ROOM_CREATED", Map.of("room", room));
+    }
+
+    @Override
+    public void notifyRoomUpdated(RoomSummaryView room) {
+        broadcastToLobbyAndRoom(room.roomId(), "ROOM_UPDATED", Map.of("room", room));
+    }
+
+    @Override
+    public void notifyRoomClosed(RoomId roomId) {
+        broadcastToLobbyAndRoom(roomId, "ROOM_CLOSED", Map.of("roomId", roomId.value()));
+    }
+
+    @Override
+    public void notifyRoomStarted(RoomId roomId) {
+        broadcastToLobbyAndRoom(roomId, "ROOM_STARTED", Map.of("roomId", roomId.value()));
+    }
 
     @Override
     public void notifyConnectionReady(String nickname, RoomId zombieRoomId) {
@@ -43,27 +59,29 @@ public class ServerLobbyEventBroadcaster implements LobbyView {
 
     @Override
     public void notifyRoomJoined(String nickname, RoomId roomId) {
-        broadcast("ROOM_JOINED", Map.of("nickname", nickname, "roomId", roomId.value()));
+        broadcastToLobbyAndRoom(roomId, "ROOM_JOINED",
+                Map.of("nickname", nickname, "roomId", roomId.value()));
     }
 
     @Override
     public void notifyRoomLeft(String nickname, RoomId roomId) {
-        broadcast("ROOM_LEFT", Map.of("nickname", nickname, "roomId", roomId.value()));
+        broadcastToLobbyAndRoom(roomId, "ROOM_LEFT",
+                Map.of("nickname", nickname, "roomId", roomId.value()));
     }
 
     @Override
     public void notifyRoomReadyChanged(String nickname, RoomId roomId, boolean ready) {
-        broadcast("ROOM_READY_CHANGED",
+        broadcastToLobbyAndRoom(roomId, "ROOM_READY_CHANGED",
                 Map.of("nickname", nickname, "roomId", roomId.value(), "ready", ready));
     }
 
     @Override
     public void notifyLobbyError(String recipientNickname, String message) {
-        if (recipientNickname == null) {
-            broadcast("LOBBY_ERROR", Map.of("message", message));
-        } else {
+        if (recipientNickname != null) {
             unicast(recipientNickname, "LOBBY_ERROR", Map.of("message", message));
         }
+        // Server-side failures with no recipient are logged upstream;
+        // never broadcast errors globally — they would leak into other rooms.
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────
@@ -77,8 +95,12 @@ public class ServerLobbyEventBroadcaster implements LobbyView {
         }
     }
 
-    private void broadcast(String type, Map<String, Object> payload) {
-        for (ClientEventSink sink : registry.getAllSinks()) {
+    /**
+     * Pushes the event to clients in the global lobby and to members
+     * of the given room. Clients bound to other rooms are skipped.
+     */
+    private void broadcastToLobbyAndRoom(RoomId roomId, String type, Map<String, Object> payload) {
+        for (ClientEventSink sink : registry.getLobbyAndRoomSinks(roomId)) {
             sink.pushEvent(new NetworkEvent(type, null, null, payload));
         }
     }
