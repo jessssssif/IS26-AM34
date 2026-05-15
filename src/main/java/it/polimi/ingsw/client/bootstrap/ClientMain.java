@@ -123,7 +123,12 @@ public final class ClientMain {
         // Re-entrant: if the server rejected the nickname, the user picks
         // a new one and we reconnect.
         while (nickname != null) {
-            nickname = connectAndRunSession(cli, host, port, transport, nickname);
+            try {
+                nickname = connectAndRunSession(cli, host, port, transport, nickname);
+            } catch (IllegalStateException ex) {
+                cli.onError(ex.getMessage());
+                return;
+            }
         }
     }
 

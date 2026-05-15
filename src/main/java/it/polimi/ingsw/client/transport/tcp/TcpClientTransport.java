@@ -11,6 +11,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.net.ConnectException;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -57,6 +58,10 @@ public class TcpClientTransport implements ClientTransport {
             this.readThread = new Thread(this::runReadLoop, "tcp-client-read-loop");
             this.readThread.setDaemon(true);
             this.readThread.start();
+        } catch (ConnectException ex) {
+            disconnect();
+            throw new IllegalStateException("Cannot reach TCP server at " + host + ":" + port
+                    + " _ make sure the server is running.", ex);
         } catch (IOException ex) {
             disconnect();
             throw new IllegalStateException("Unable to connect TCP client", ex);

@@ -90,6 +90,9 @@ public class RmiClientTransport extends UnicastRemoteObject
             lastPingReceived.set(System.currentTimeMillis());
             connected.set(true);
             System.out.println("[RMI Client] Connected to " + host + ":" + port + " as " + norm);
+        } catch (ConnectException e) {
+            throw new IllegalStateException("Cannot reach RMI server at " + host + ":" + port
+                    + " _  make sure the server is running.", e);
         } catch (Exception e) {
             throw new IllegalStateException("RMI connect failed", e);
         }
