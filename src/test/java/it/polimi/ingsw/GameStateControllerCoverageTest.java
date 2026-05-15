@@ -231,7 +231,7 @@ public class GameStateControllerCoverageTest {
         gsc.onLowerRowDiscarded(new ArrayList<>());
         gsc.onUpperRowRefilled(new ArrayList<>());
         gsc.onLowerRowRefilled(new ArrayList<>());
-        gsc.onRefreshPickableCard(p1, new ArrayList<>(), new ArrayList<>());
+        gsc.onRefreshPickableCard(p1, 0, 0, new ArrayList<>(), new ArrayList<>());
         gsc.onHuntResolved(Collections.emptyMap(), Collections.emptyMap());
         gsc.onRitualResolved(new ArrayList<>(), new ArrayList<>(), 10, 5);
         gsc.onPaintingsResolved(Collections.emptyMap());

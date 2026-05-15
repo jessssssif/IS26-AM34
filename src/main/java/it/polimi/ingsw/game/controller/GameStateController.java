@@ -407,15 +407,18 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         broadcastRowsSnapshot();
     }
 
-    @Override public void onRefreshPickableCard(Player player, List<Card> upperPickable, List<Card> lowerPickable) {
+    @Override public void onRefreshPickableCard(Player player, int remainingUpperPicks, int remainingLowerPicks,
+                                                List<Card> upperPickable, List<Card> lowerPickable) {
         List<CardView> upper = new ArrayList<>();
         List<CardView> lower = new ArrayList<>();
         for (Card c : upperPickable) upper.add(CardViewBuilder.fromCard(c));
         for (Card c : lowerPickable) lower.add(CardViewBuilder.fromCard(c));
-        eventHandler.addEvent("event",     "PICKABLE_UPDATED");
-        eventHandler.addEvent("recipient", player.getNickname());
-        eventHandler.addEvent("upper",     upper);
-        eventHandler.addEvent("lower",     lower);
+        eventHandler.addEvent("event",          "PICKABLE_UPDATED");
+        eventHandler.addEvent("recipient",      player.getNickname());
+        eventHandler.addEvent("remainingUpper", remainingUpperPicks);
+        eventHandler.addEvent("remainingLower", remainingLowerPicks);
+        eventHandler.addEvent("upper",          upper);
+        eventHandler.addEvent("lower",          lower);
         eventHandler.sendAllEvents();
     }
 

@@ -5,6 +5,7 @@ import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
+import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 
 import java.util.ArrayList;
@@ -41,6 +42,10 @@ public class ClientMatchModel {
     // *Pickable: legally pickable. *Display: every card on the board (events / unaffordable included).
     private List<CardView> upperPickable = List.of();
     private List<CardView> lowerPickable = List.of();
+    // Picks left in TURN_ACTION / EXTRA_TURN_ACTION — pushed by the server
+    // so the view renders dynamic prompts without inferring from list deltas.
+    private int remainingUpperPicks = 0;
+    private int remainingLowerPicks = 0;
     private List<CardView> upperDisplay = List.of();
     private List<CardView> lowerDisplay = List.of();
     private List<TurnOrderEntryView> turnOrder = List.of();
@@ -59,10 +64,9 @@ public class ClientMatchModel {
     private final List<ModelListener> listeners = new CopyOnWriteArrayList<>();
 
     public ClientMatchModel(String nickname) {
-        if (nickname == null || nickname.isBlank()) {
-            throw new IllegalArgumentException("nickname cannot be blank");
-        }
-        this.nickname = nickname;
+        // Canonical form: aligns with the server-side normalisation and with
+        // every isForMe filter on incoming events.
+        this.nickname = IdentityNormalizer.normalizeNickname(nickname);
     }
 
     // ── Observer registration ──────────────────────────────────────────────
@@ -89,6 +93,8 @@ public class ClientMatchModel {
     public int getPrestige() { return prestige; }
     public List<CardView> getUpperPickable() { return new ArrayList<>(upperPickable); }
     public List<CardView> getLowerPickable() { return new ArrayList<>(lowerPickable); }
+    public int getRemainingUpperPicks() { return remainingUpperPicks; }
+    public int getRemainingLowerPicks() { return remainingLowerPicks; }
     public List<CardView> getUpperDisplay() { return new ArrayList<>(upperDisplay); }
     public List<CardView> getLowerDisplay() { return new ArrayList<>(lowerDisplay); }
     public List<TurnOrderEntryView> getTurnOrder() { return new ArrayList<>(turnOrder); }
@@ -112,10 +118,7 @@ public class ClientMatchModel {
     // ── Write API (each mutator fires onChanged) ───────────────────────────
 
     public void setNickname(String nickname) {
-        if (nickname == null || nickname.isBlank()) {
-            throw new IllegalArgumentException("nickname cannot be blank");
-        }
-        this.nickname = nickname;
+        this.nickname = IdentityNormalizer.normalizeNickname(nickname);
         fireChanged();
     }
 
@@ -132,6 +135,12 @@ public class ClientMatchModel {
     public void setPickableCards(List<CardView> upperPickable, List<CardView> lowerPickable) {
         this.upperPickable = List.copyOf(upperPickable);
         this.lowerPickable = List.copyOf(lowerPickable);
+        fireChanged();
+    }
+
+    public void setRemainingPicks(int remainingUpper, int remainingLower) {
+        this.remainingUpperPicks = Math.max(0, remainingUpper);
+        this.remainingLowerPicks = Math.max(0, remainingLower);
         fireChanged();
     }
 
@@ -235,6 +244,8 @@ public class ClientMatchModel {
         this.prestige = 0;
         this.upperPickable = List.of();
         this.lowerPickable = List.of();
+        this.remainingUpperPicks = 0;
+        this.remainingLowerPicks = 0;
         this.upperDisplay = List.of();
         this.lowerDisplay = List.of();
         this.turnOrder = List.of();

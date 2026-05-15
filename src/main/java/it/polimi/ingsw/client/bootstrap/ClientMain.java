@@ -56,11 +56,11 @@ public final class ClientMain {
     private ClientMain() {}
 
     public static void main(String[] args) {
-        // ── UI mode dispatch ───────────────────────────────────────────────
-        // --gui  → JavaFX GUI client
-        // --cli  → CLI client
-        // neither, no other args → interactive prompt
-        // neither, but CLI-specific args present → CLI (the args imply intent)
+        // Fail-fast on RMI calls > 10s, otherwise an unreachable host hangs
+        // for minutes on the default OS TCP timeout. Set before any RMI class loads.
+        System.setProperty("sun.rmi.transport.tcp.responseTimeout", "10000");
+
+        // UI mode dispatch: --gui / --cli / interactive prompt if no args.
         boolean wantsGui = false;
         boolean wantsCli = false;
         for (String a : args) {
@@ -91,7 +91,7 @@ public final class ClientMain {
                 case "--host" -> host = args[++i];
                 case "--port" -> port = Integer.parseInt(args[++i]);
                 case "--nickname" -> nickname = args[++i];
-                case "--cli", "--gui" -> {} // already handled above
+                case "--cli", "--gui" -> {} // handled above
             }
         }
 
@@ -107,16 +107,11 @@ public final class ClientMain {
             if (!p.isBlank()) port = Integer.parseInt(p);
         }
 
-        // Nickname is mandatory.
         while (nickname == null || nickname.isBlank()) {
             nickname = cli.readLine("Nickname: ");
         }
-        // Normalise once at entry — the server stores nicknames in canonical
-        // (lowercase, trimmed) form and tags every recipient-addressed event
-        // with that form. The local model must agree, otherwise the
-        // {@code isForMe} filters in the lobby/match appliers drop every
-        // event whose recipient comes back normalised. Do the same on the
-        // retry path in {@link #handlePossibleNicknameRejection}.
+        // Normalise at entry so the local model agrees with the server's canonical
+        // form; otherwise isForMe drops every recipient-addressed event.
         nickname = IdentityNormalizer.normalizeNickname(nickname);
 
         if (transport == TransportType.RMI) {
@@ -125,20 +120,16 @@ public final class ClientMain {
             System.out.println("[Client] RMI callback address: " + callbackAddr);
         }
 
-        // Re-entrant connect/run loop. If a session ends with the
-        // server having rejected the nickname, the user picks a new
-        // one and we reconnect.
+        // Re-entrant: if the server rejected the nickname, the user picks
+        // a new one and we reconnect.
         while (nickname != null) {
             nickname = connectAndRunSession(cli, host, port, transport, nickname);
         }
     }
 
     /**
-     * Single session lifecycle: connect, wire Observer, run loop,
-     * disconnect.
-     *
-     * @return the new nickname to retry with, or {@code null} if the
-     *         session ended normally (quit/exit).
+     * Single session lifecycle: connect, wire Observer, run loop, disconnect.
+     * @return new nickname to retry with, or {@code null} on normal exit.
      */
     private static String connectAndRunSession(
             CliClientView cli, String host, int port,
@@ -149,7 +140,6 @@ public final class ClientMain {
         ClientLobbyModel lobbyModel = createLobbyModel(nickname);
         ClientMatchModel gameModel = createGameModel(nickname);
 
-        // ── Observer wiring ───────────────────────────────────────
         // CLI view subscribes to both models; re-renders on every mutation.
         lobbyModel.addListener(() -> cli.renderLobby(lobbyModel));
         gameModel.addListener(() -> cli.renderGame(gameModel));
@@ -164,7 +154,7 @@ public final class ClientMain {
 
         cli.onInfo("Connected as " + nickname + " via " + transport);
 
-        // FA4: Check for reconnection after a brief wait for CONNECTION_READY
+        // FA4: brief wait for CONNECTION_READY so a reconnection prompt can fire.
         try {
             Thread.sleep(300);
         } catch (InterruptedException ignored) {
@@ -183,9 +173,7 @@ public final class ClientMain {
         }
 
         lobbyController.refreshOpenRooms();
-        // Give the server a brief moment to push ROOM_LIST before the
-        // first prompt — otherwise the prompt races ahead of the
-        // network round-trip and the user faces a bare "> ".
+        // Let ROOM_LIST land before the first prompt.
         try {
             Thread.sleep(200);
         } catch (InterruptedException ignored) {
@@ -200,10 +188,8 @@ public final class ClientMain {
     }
 
     /**
-     * Thin loop: read line, hand it to the {@link CliCommandRouter},
-     * act on the {@code Result}. The router owns parsing, validation
-     * and inspect commands. Result dispatch is an exhaustive switch on
-     * the enum returned by {@link CliCommandRouter#handle}.
+     * Read-line loop. Parsing lives in {@link CliCommandRouter}; here we
+     * only dispatch on its {@link CliCommandRouter.Result}.
      */
     private static String runCommandLoop(
             CliClientView cli,
@@ -220,8 +206,7 @@ public final class ClientMain {
         while (true) {
             String line = cli.readLine("> ");
 
-            // In-game controller lifecycle: spawn once when the room
-            // transitions to IN_GAME, drop when the room is gone.
+            // Match controller lifecycle: spawn on IN_GAME, drop on room exit.
             if (lobbyModel.getCurrentRoom() == null) {
                 gameController = null;
             } else if (lobbyModel.isCurrentRoomInGame() && gameController == null) {
@@ -240,13 +225,10 @@ public final class ClientMain {
     }
 
     /**
-     * After a create/join, the server may have replied with a
-     * {@code LOBBY_ERROR} carrying "Player already in room: ...".
-     * The event is asynchronous; we wait briefly for it to land,
-     * and if it did, ask the user for a new nickname.
-     *
-     * @return the new nickname to retry with, or {@code null} if no
-     *         rejection arrived.
+     * After create/join, the server may async-reply with LOBBY_ERROR
+     * "Player already in room: …". Wait briefly and, if so, prompt
+     * for a new nickname.
+     * @return the new nickname, or {@code null} if no rejection arrived.
      */
     private static String handlePossibleNicknameRejection(
             CliClientView cli, ClientLobbyModel lobbyModel

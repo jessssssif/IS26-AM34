@@ -65,12 +65,12 @@ public interface VirtualView {
     void notifyLowerRefilled(int cardCount);
 
     /**
-     * Pushes the current pickable rows to the recipient. Cards are
-     * delivered as {@link CardView} so the client can render kind,
-     * era and per-kind extras (meal, stars, discount, icon, cost,
-     * ...).
+     * Pushes the current pickable rows to the recipient.
+     * {@code remainingUpper}/{@code remainingLower} expose the pick budget left
+     * on the player's tile this turn — so the client can render dynamic prompts.
      */
-    void notifyPickableUpdated(List<CardView> upperPickable, List<CardView> lowerPickable);
+    void notifyPickableUpdated(int remainingUpper, int remainingLower,
+                               List<CardView> upperPickable, List<CardView> lowerPickable);
 
     /**
      * Full physical board (events + unaffordable buildings included).

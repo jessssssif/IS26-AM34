@@ -27,7 +27,8 @@ public interface DashBoardListener {
 
     // Risoluzione eventi
 
-    void onRefreshPickableCard(Player player, List<Card> upperCards, List<Card> lowerCards);
+    void onRefreshPickableCard(Player player, int remainingUpperPicks, int remainingLowerPicks,
+                               List<Card> upperCards, List<Card> lowerCards);
 
     /**
      * Called by Hunt.activateEffect() after resolution.

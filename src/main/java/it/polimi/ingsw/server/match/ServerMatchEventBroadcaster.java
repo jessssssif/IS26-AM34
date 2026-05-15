@@ -213,10 +213,13 @@ public class ServerMatchEventBroadcaster implements VirtualView {
     }
 
     @Override
-    public void notifyPickableUpdated(List<CardView> upperPickable, List<CardView> lowerPickable) {
+    public void notifyPickableUpdated(int remainingUpper, int remainingLower,
+                                      List<CardView> upperPickable, List<CardView> lowerPickable) {
         sendToRoom(
                 roomId,
-                event("PICKABLE_UPDATED", null, payload("upper", upperPickable, "lower", lowerPickable))
+                event("PICKABLE_UPDATED", null,
+                        payload("remainingUpper", remainingUpper, "remainingLower", remainingLower,
+                                "upper", upperPickable, "lower", lowerPickable))
         );
     }
 

@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import it.polimi.ingsw.shared.lobby.RoomPlayerView;
+import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 
 /**
  * Client-side lobby/room state container. Observable.
@@ -37,10 +38,9 @@ public class ClientLobbyModel {
     private final List<ModelListener> listeners = new CopyOnWriteArrayList<>();
 
     public ClientLobbyModel(String nickname) {
-        if (nickname == null || nickname.isBlank()) {
-            throw new IllegalArgumentException("nickname cannot be blank");
-        }
-        this.nickname = nickname;
+        // Canonical form: aligns with the server-side normalisation and with
+        // every isForMe filter on incoming events.
+        this.nickname = IdentityNormalizer.normalizeNickname(nickname);
     }
 
     public void addListener(ModelListener listener) {

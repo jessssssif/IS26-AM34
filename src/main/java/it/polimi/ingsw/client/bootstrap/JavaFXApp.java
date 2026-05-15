@@ -4,11 +4,9 @@ import it.polimi.ingsw.client.lobby.ClientLobbyController;
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientMatchController;
 import it.polimi.ingsw.client.match.ClientMatchModel;
-import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.observer.ModelListener;
 import it.polimi.ingsw.client.view.GuiClientView;
 import it.polimi.ingsw.client.view.gui.controller.ColorChoiceController;
-import it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController;
 import it.polimi.ingsw.client.view.gui.controller.GameSceneController;
 import it.polimi.ingsw.client.view.gui.controller.LobbySceneController;
 import it.polimi.ingsw.client.view.gui.controller.RoomSceneController;
@@ -22,11 +20,10 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 /**
- * JavaFX entry point. Hosts the primary {@link Stage} and exposes
- * static scene-switching helpers. The connection scene starts first
- * (see ConnectionSceneController); after Connect succeeds,
+ * JavaFX entry point. Hosts the primary {@link Stage} and exposes static
+ * scene-switching helpers. Connection scene first; after Connect succeeds,
  * {@link #setNetworkComponents} wires a {@link GuiClientView} as a
- * {@link ModelListener} on both models so scenes follow model state.
+ * {@link ModelListener} on both models.
  */
 public class JavaFXApp extends Application {
     private static Stage mainStage;
@@ -36,8 +33,8 @@ public class JavaFXApp extends Application {
     private static ClientLobbyModel lobbyModel;
     private static GuiClientView guiView;
 
-    /** Bootstrap injection: stores controllers/models and registers a GuiClientView Observer. */
-    @SuppressWarnings("unused") // public injection seam — called by bootstrap when wiring the GUI to the live backend
+    /** Stores controllers/models and registers a GuiClientView Observer on both. */
+    @SuppressWarnings("unused")
     public static void setNetworkComponents(ClientMatchController mc,
                                             ClientLobbyController lc,
                                             ClientMatchModel gm,
@@ -47,26 +44,20 @@ public class JavaFXApp extends Application {
         gameModel = gm;
         lobbyModel = lm;
 
-        // Observer wire-up: top-level view reacts to model state.
         guiView = new GuiClientView();
         if (lm != null) lm.addListener(() -> guiView.renderLobby(lm));
         if (gm != null) gm.addListener(() -> guiView.renderGame(gm));
     }
 
-    /** @return the GuiClientView (for {@link InfoListener} routing). May be null before the user connects. */
-    @SuppressWarnings("unused") // called by bootstrap for InfoListener routing once GUI is wired
+    /** @return the GuiClientView, or {@code null} before connect. */
+    @SuppressWarnings("unused")
     public static GuiClientView getGuiView() {
         return guiView;
     }
 
     /**
-     * Late-binds the in-match controller once the player has joined a
-     * room that has transitioned to IN_GAME. The match controller
-     * carries a {@link it.polimi.ingsw.shared.protocol.RoomId} that
-     * only becomes known after create/join + start, so it can't be
-     * built at connect time. The {@link ConnectionSceneController}
-     * registers a listener on the lobby model that calls this method
-     * the first time the room enters game state.
+     * Late-binds the in-match controller once the room reaches IN_GAME
+     * (RoomId only known after create/join + start).
      */
     public static void setMatchController(ClientMatchController mc) {
         matchController = mc;
@@ -85,24 +76,19 @@ public class JavaFXApp extends Application {
         launch(args);
     }
 
-    // Pre-launch CLI args parsed by parseInitialArgs(args), read by
-    // ConnectionSceneController to prefill the form. null = no value.
-
+    // Pre-launch CLI args read by ConnectionSceneController to prefill the form.
     private static TransportType initialTransport;
     private static String initialHost;
     private static String initialNickname;
 
     public static TransportType getInitialTransport() { return initialTransport; }
-    public static String getInitialHost()             { return initialHost; }
-    public static String getInitialNickname()         { return initialNickname; }
+    public static String getInitialHost() { return initialHost; }
+    public static String getInitialNickname() { return initialNickname; }
 
     /**
-     * Parses the launch arguments before {@link Application#launch}.
-     * Recognised flags: {@code --tcp}, {@code --rmi}, {@code --host H},
-     * {@code --nickname N}. Anything else (including {@code --gui}
-     * itself and {@code --port}) is ignored — the GUI derives the
-     * port from the chosen transport and the user can still override
-     * everything from the Connection scene.
+     * Parses launch arguments before {@link Application#launch}. Recognised:
+     * {@code --tcp}, {@code --rmi}, {@code --host H}, {@code --nickname N}.
+     * Everything else is ignored — the user can override from the Connection scene.
      */
     private static void parseInitialArgs(String[] args) {
         for (int i = 0; i < args.length; i++) {

@@ -2,6 +2,7 @@ package it.polimi.ingsw.client.lobby;
 
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.observer.InfoListener;
+import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
@@ -105,6 +106,10 @@ public class ClientLobbyEventApplier implements LobbyView {
     }
 
     private boolean isForMe(String recipientNickname) {
-        return recipientNickname == null || model.getNickname().equals(recipientNickname);
+        // Normalise on receive too — defence in depth against senders
+        // that forget to. model.getNickname() is stored normalised.
+        if (recipientNickname == null) return true;
+        return model.getNickname().equals(
+                IdentityNormalizer.normalizeOptionalNickname(recipientNickname));
     }
 }

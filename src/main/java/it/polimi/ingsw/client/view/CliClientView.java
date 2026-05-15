@@ -2,6 +2,8 @@ package it.polimi.ingsw.client.view;
 
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientMatchModel;
+import it.polimi.ingsw.client.match.PlayerState;
+import it.polimi.ingsw.client.view.cli.Printer;
 import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.lobby.RoomPlayerView;
@@ -215,18 +217,18 @@ public class CliClientView implements ClientView {
         if (isLobbyShape(gameModel)) return;
 
         sb.append('\n');
-        sb.append("=== GAME ===\n");
+        sb.append(Printer.banner("═══ GAME ═══")).append('\n');
         appendSuspendedBannerIfAny(sb, gameModel);
-        appendResourcesAndState(sb, gameModel);
-        appendWaitingFor(sb, gameModel);
         appendDisconnectedPlayers(sb, gameModel);
         appendTurnOrder(sb, gameModel);
         appendOfferTiles(sb, gameModel);
         appendFinalScores(sb, gameModel);
         appendLeaderboard(sb, gameModel);
+        appendInstruction(sb, gameModel);
+        appendPlayerFooter(sb, gameModel);
 
-        sb.append("Allowed commands: ").append(String.join(", ", gameCommands(gameModel))).append('\n');
-        sb.append("Global commands: help, quit\n");
+        sb.append(Printer.label("Commands: ")).append(String.join(", ", gameCommands(gameModel))).append('\n');
+        sb.append(Printer.label("Global: ")).append("help, quit\n");
     }
 
     /** "Lobby shape": every game-side collection empty and state at WAITING. */
@@ -241,55 +243,129 @@ public class CliClientView implements ClientView {
 
     private static void appendSuspendedBannerIfAny(StringBuilder sb, ClientMatchModel gameModel) {
         if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.SUSPENDED) {
-            sb.append("\n*** MATCH SUSPENDED ***\n");
-            sb.append("Waiting for players to reconnect...\n");
+            sb.append(Printer.error("*** MATCH SUSPENDED ***")).append('\n');
+            sb.append(Printer.waitingTurn("Waiting for players to reconnect...")).append('\n');
         }
-    }
-
-    private static void appendResourcesAndState(StringBuilder sb, ClientMatchModel gameModel) {
-        sb.append("Resources: food=").append(gameModel.getFood())
-                .append(", prestige=").append(gameModel.getPrestige()).append('\n');
-        if (gameModel.getAssignedColor() != null) {
-            sb.append("Your color: ").append(gameModel.getAssignedColor()).append('\n');
-        }
-        sb.append("State: ").append(gameModel.getInteractionState().name()).append('\n');
     }
 
     /**
-     * When I'm in WAITING and the server has told us whose turn it is,
-     * surface the active player's nickname so the screen doesn't just
-     * say "WAITING" with no context.
+     * Footer at the bottom of every game render. Shows identity, color,
+     * resources and collected-cards count. Reused by {@code show me}.
      */
-    private static void appendWaitingFor(StringBuilder sb, ClientMatchModel gameModel) {
-        String currentActor = gameModel.getCurrentActor();
-        String myNickname = gameModel.getNickname();
-        if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.WAITING
-                && currentActor != null
-                && !currentActor.equals(myNickname)) {
-            sb.append("Waiting for: ").append(currentActor).append("'s turn\n");
+    public static void appendPlayerFooter(StringBuilder sb, ClientMatchModel gameModel) {
+        sb.append(Printer.separator(72)).append('\n');
+        appendPlayerFooterRaw(sb, gameModel);
+    }
+
+    /** Bare footer line — no separator above. */
+    public static void appendPlayerFooterRaw(StringBuilder sb, ClientMatchModel gameModel) {
+        String me = gameModel.getNickname();
+        PlayerState ps = gameModel.getPlayerState(me);
+        int collected = (ps == null) ? 0 : ps.getCollectedCards().size();
+        String colorTag = gameModel.getAssignedColor() == null
+                ? ""
+                : " [" + Printer.playerColor(gameModel.getAssignedColor()) + "]";
+        sb.append("You — ").append(Printer.emph(me)).append(colorTag)
+                .append("  │  food=").append(Printer.value(gameModel.getFood()))
+                .append("  prestige=").append(Printer.value(gameModel.getPrestige()))
+                .append("  │  cards: ").append(Printer.value(collected))
+                .append('\n');
+    }
+
+    /**
+     * Translates {@link ClientMatchModel.InteractionState} into a dynamic
+     * English prompt. TURN_ACTION / EXTRA_TURN_ACTION read the
+     * remaining-pick counters so the message updates after every pick.
+     */
+    private static void appendInstruction(StringBuilder sb, ClientMatchModel gameModel) {
+        switch (gameModel.getInteractionState()) {
+            case CHOOSING_COLOR -> {
+                if (gameModel.getAssignedColor() != null) {
+                    sb.append(Printer.waitingTurn("⏳ Waiting for other players to pick their colors…")).append('\n');
+                    return;
+                }
+                List<String> available = new ArrayList<>();
+                for (String c : List.of("RED", "BLUE", "BLACK", "YELLOW", "WHITE")) {
+                    if (!gameModel.getAssignedColors().contains(c)) available.add(Printer.playerColor(c));
+                }
+                sb.append(Printer.myTurn("▶ Pick your color.")).append(" Available: ")
+                        .append(String.join(", ", available)).append('\n');
+                sb.append("  ").append(Printer.hint("(hint: type 'color <name>', e.g. 'color RED')")).append('\n');
+            }
+            case PLACE_TOTEM -> {
+                sb.append(Printer.myTurn("▶ Place your totem.")).append(" Pick a free tile from the offer track above.\n");
+                sb.append("  ").append(Printer.hint("(hint: type 'place <letterOrder>', e.g. 'place 1')")).append('\n');
+            }
+            case TURN_ACTION -> {
+                int up = gameModel.getRemainingUpperPicks();
+                int lo = gameModel.getRemainingLowerPicks();
+                if (up == 0 && lo == 0) {
+                    sb.append(Printer.myTurn("▶ Your turn.")).append(" No picks left. ")
+                            .append(Printer.waitingTurn("Type 'end' to pass the turn.")).append('\n');
+                } else {
+                    sb.append(Printer.myTurn("▶ Your turn.")).append(" You can still pick ")
+                            .append(Printer.value(up)).append(" from upper, ")
+                            .append(Printer.value(lo)).append(" from lower.\n");
+                    sb.append("  Type 'pick <upper|lower> <pos>' to pick, or 'end' when done.\n");
+                    sb.append("  ").append(Printer.hint("(hint: 'show upper' or 'show lower' lists the cards available right now)")).append('\n');
+                }
+            }
+            case EXTRA_TURN_ACTION -> {
+                int up = gameModel.getRemainingUpperPicks();
+                sb.append(Printer.myTurn("▶ Extra turn.")).append(" You can pick ")
+                        .append(Printer.value(up)).append(" from upper, or type 'skip'.\n");
+                sb.append("  ").append(Printer.hint("(hint: 'show upper' lists the cards you can buy now)")).append('\n');
+            }
+            case WAITING -> {
+                String currentActor = gameModel.getCurrentActor();
+                if (currentActor != null && !currentActor.equals(gameModel.getNickname())) {
+                    String color = colorOf(gameModel, currentActor);
+                    String colorTag = (color == null) ? "" : " (" + Printer.playerColor(color) + ")";
+                    sb.append(Printer.waitingTurn("⏳ Waiting for ")).append(Printer.emph(currentActor))
+                            .append(colorTag).append(Printer.waitingTurn(" to play.")).append('\n');
+                    sb.append("  ").append(Printer.hint("(hint: use 'show me' or 'show <nickname>' to inspect collections)")).append('\n');
+                }
+            }
+            case SUSPENDED -> {} // banner already shown by appendSuspendedBannerIfAny
+            case GAME_ENDED -> sb.append(Printer.banner("🏁 Game over."))
+                    .append(" See final scores and leaderboard above.\n");
         }
+    }
+
+    /** Looks up a player's color via the turn order. */
+    private static String colorOf(ClientMatchModel gameModel, String nickname) {
+        for (TurnOrderEntryView entry : gameModel.getTurnOrder()) {
+            if (entry.nickname().equals(nickname)) return entry.color();
+        }
+        return null;
     }
 
     private static void appendDisconnectedPlayers(StringBuilder sb, ClientMatchModel gameModel) {
         Set<String> disconnected = gameModel.getDisconnectedPlayers();
         if (!disconnected.isEmpty()) {
-            sb.append("Disconnected: ").append(String.join(", ", disconnected)).append('\n');
+            sb.append(Printer.error("Disconnected: "))
+                    .append(String.join(", ", disconnected)).append('\n');
         }
     }
 
     /** Always visible — cheap and the player wants to see whose turn it is at all times. */
     private void appendTurnOrder(StringBuilder sb, ClientMatchModel gameModel) {
         if (gameModel.getTurnOrder().isEmpty()) return;
-        sb.append("Turn order:\n");
+        sb.append(Printer.label("Turn order:")).append('\n');
         String myNickname = gameModel.getNickname();
+        String currentActor = gameModel.getCurrentActor();
         int playerCount = gameModel.getTurnOrder().size();
         for (TurnOrderEntryView entry : gameModel.getTurnOrder()) {
-            String marker = entry.nickname().equals(myNickname) ? " ← you" : "";
-            sb.append(String.format("  %d. %-20s [%s]  food=%d | slot effect: %s%s%n",
-                    entry.position(), entry.nickname(), entry.color(),
+            boolean isMe = entry.nickname().equals(myNickname);
+            boolean isCurrent = entry.nickname().equals(currentActor);
+            String prefix = isCurrent ? Printer.myTurn("► ") : "  ";
+            String row = String.format("%d. %-20s [%s]  food=%d | slot: %s%s",
+                    entry.position(), entry.nickname(),
+                    Printer.playerColor(entry.color()),
                     entry.food(),
                     formatTurnOrderSlotEffect(playerCount, entry.position()),
-                    marker));
+                    isMe ? "  ← you" : "");
+            sb.append(prefix).append(isCurrent ? Printer.myTurn(row) : row).append('\n');
         }
     }
 
@@ -299,22 +375,24 @@ public class CliClientView implements ClientView {
      */
     private void appendOfferTiles(StringBuilder sb, ClientMatchModel gameModel) {
         if (gameModel.getAvailableOfferTiles().isEmpty()) return;
-        sb.append("Offer track tiles:\n");
-        boolean forPlacement =
-                gameModel.getInteractionState() == ClientMatchModel.InteractionState.PLACE_TOTEM;
+        sb.append(Printer.label("Offer track tiles:")).append('\n');
+        String myColor = gameModel.getAssignedColor();
         for (OfferTileView t : gameModel.getAvailableOfferTiles().stream()
                 .sorted(Comparator.comparingInt(OfferTileView::letterOrder))
                 .toList()) {
             String label = t.letterLabel() == null ? String.valueOf(t.letterOrder()) : t.letterLabel();
-            String status = t.free()
-                    ? "free"
-                    : "occupied by " + (t.occupiedByColor() == null ? "?" : t.occupiedByColor());
+            String status;
+            if (t.free()) {
+                status = Printer.available("free");
+            } else if (t.occupiedByColor() == null) {
+                status = "occupied by ?";
+            } else if (t.occupiedByColor().equalsIgnoreCase(myColor)) {
+                status = "occupied by you (" + Printer.playerColor(t.occupiedByColor()) + ")";
+            } else {
+                status = "occupied by " + Printer.playerColor(t.occupiedByColor());
+            }
             sb.append(String.format("  [%d] %s — %s | action: %s%n",
                     t.letterOrder(), label, status, formatOfferTileAction(t)));
-        }
-        if (forPlacement) {
-            sb.append("Type \"place <letterOrder>\" with a free tile's number "
-                    + "(or \"show tiles\" to refresh this list).\n");
         }
     }
 
@@ -420,12 +498,12 @@ public class CliClientView implements ClientView {
 
     @Override
     public void onError(String message) {
-        out.println("[ERROR] " + message);
+        out.println(Printer.error("[ERROR] " + message));
     }
 
     @Override
     public void onInfo(String message) {
-        out.println("[INFO] " + message);
+        out.println(Printer.label("[INFO] ") + message);
     }
 
     public String readLine(String prompt) {

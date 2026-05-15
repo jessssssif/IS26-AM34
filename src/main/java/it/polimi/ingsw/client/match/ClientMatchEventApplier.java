@@ -2,6 +2,7 @@ package it.polimi.ingsw.client.match;
 
 import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.shared.match.VirtualView;
+import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
 import it.polimi.ingsw.shared.match.view.HuntResultView;
@@ -231,14 +232,12 @@ public class ClientMatchEventApplier implements VirtualView {
     }
 
     @Override
-    public void notifyPickableUpdated(List<CardView> upperPickable, List<CardView> lowerPickable) {
+    public void notifyPickableUpdated(int remainingUpper, int remainingLower,
+                                      List<CardView> upperPickable, List<CardView> lowerPickable) {
         model.setPickableCards(upperPickable, lowerPickable);
-        // If the player still has building purchases available but no
-        // mandatory characters left, the server has not auto-ended the
-        // turn. Suggest "end" so they can skip optional buys.
-        // (When all mandatory picks are consumed, the server auto-ends
-        // anyway and TURN_ACTION transitions to WAITING — no hint
-        // needed.)
+        model.setRemainingPicks(remainingUpper, remainingLower);
+        // No mandatory characters left, only optional buildings remain: suggest "end".
+        // (When all mandatory picks are consumed, the server auto-ends; no hint needed.)
         if (model.getInteractionState() == ClientMatchModel.InteractionState.TURN_ACTION
                 && upperPickable.isEmpty() && lowerPickable.isEmpty()) {
             info.onInfo("No more picks available. Type \"end\" to pass the turn.");
@@ -488,6 +487,10 @@ public class ClientMatchEventApplier implements VirtualView {
     }
 
     private boolean isForMe(String recipientNickname) {
-        return recipientNickname == null || model.getNickname().equals(recipientNickname);
+        // Normalise on receive too — defence in depth. model.getNickname()
+        // is stored normalised by the constructor / setter.
+        if (recipientNickname == null) return true;
+        return model.getNickname().equals(
+                IdentityNormalizer.normalizeOptionalNickname(recipientNickname));
     }
 }

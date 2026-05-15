@@ -47,25 +47,24 @@ public class ClientEventRouter {
     public void dispatchEvent(NetworkEvent event) {
         if (event == null) return;
         Map<String, Object> payload = event.payload() == null ? Map.of() : event.payload();
-        String recipient = event.recipientNickname();
+        String recipientNickname = event.recipientNickname();
         String eventType = event.eventType() == null
                 ? ""
                 : event.eventType().trim().toUpperCase(Locale.ROOT);
 
+        //TODO è ok?
         try {
-            // First handler that recognises the event wins. The order
-            // follows the most-frequent-first heuristic for read clarity
-            // (lobby chatter early, match flow in the middle, lifecycle
-            // last). Unknown event types fall through and are ignored.
-            if (dispatchLobbyEvent(eventType, recipient, payload, event.roomId())) return;
-            if (dispatchMatchFlowEvent(eventType, recipient, payload)) return;
-            if (dispatchBoardChangeEvent(eventType, recipient, payload)) return;
-            if (dispatchPlayerStateEvent(eventType, recipient, payload)) return;
+            // First handler that recognises the event wins.
+            // Unknown event types fall through and are ignored.
+            if (dispatchLobbyEvent(eventType, recipientNickname, payload, event.roomId())) return;
+            if (dispatchMatchFlowEvent(eventType, recipientNickname, payload)) return;
+            if (dispatchBoardChangeEvent(eventType, recipientNickname, payload)) return;
+            if (dispatchPlayerStateEvent(eventType, recipientNickname, payload)) return;
             dispatchLifecycleEvent(eventType, payload);
         } catch (IllegalArgumentException ex) {
             // Wrap any decoding failure into a single user-visible
             // error. This is error reporting, not type dispatch.
-            virtualViewAdapter.showError(recipient,
+            virtualViewAdapter.showError(recipientNickname,
                     "Malformed event '" + eventType + "': " + ex.getMessage());
         }
     }
@@ -190,6 +189,8 @@ public class ClientEventRouter {
             case "LOWER_REFILLED" -> virtualViewAdapter.notifyLowerRefilled(
                     intValue(payload, "count"));
             case "PICKABLE_UPDATED" -> virtualViewAdapter.notifyPickableUpdated(
+                    intValue(payload, "remainingUpper"),
+                    intValue(payload, "remainingLower"),
                     recordList(payload, "upper", CardView.class),
                     recordList(payload, "lower", CardView.class));
             case "BOARD_ROWS_UPDATED" -> virtualViewAdapter.notifyBoardRowsUpdated(

@@ -230,11 +230,11 @@ public class CliCommandRouter {
 
     private void printMe() {
         info.onInfo("=== Your stats ===");
-        info.onInfo("nickname: " + gameModel.getNickname());
-        info.onInfo("color:    "
-                + (gameModel.getAssignedColor() == null ? "(not chosen)" : gameModel.getAssignedColor()));
-        info.onInfo("food:     " + gameModel.getFood());
-        info.onInfo("prestige: " + gameModel.getPrestige());
+        StringBuilder footer = new StringBuilder();
+        CliClientView.appendPlayerFooterRaw(footer, gameModel);
+        for (String line : footer.toString().split("\n")) {
+            if (!line.isEmpty()) info.onInfo(line);
+        }
         PlayerState mine = gameModel.getPlayerState(gameModel.getNickname());
         List<CardView> myCards = mine == null ? List.of() : mine.getCollectedCards();
         if (myCards.isEmpty()) {
@@ -323,11 +323,13 @@ public class CliCommandRouter {
             String key = card == null ? "" : card.name() + "|" + card.kind();
             boolean isPickable = remaining.getOrDefault(key, 0) > 0;
             if (isPickable) remaining.merge(key, -1, Integer::sum);
-            String marker = isPickable ? "" : "  [not pickable]";
+            String marker = isPickable
+                    ? "  " + Printer.available("(pickable)")
+                    : "  " + Printer.label("(not pickable)");
             info.onInfo("  " + i++ + ". " + CliClientView.formatCard(card) + marker);
         }
         if (!pickable.isEmpty()) {
-            info.onInfo("To pick: \"pick " + label.toLowerCase(Locale.ROOT) + " <position>\".");
+            info.onInfo(Printer.hint("To pick: \"pick " + label.toLowerCase(Locale.ROOT) + " <position>\"."));
         }
     }
 
@@ -337,19 +339,27 @@ public class CliCommandRouter {
             return;
         }
         info.onInfo("Offer track tiles:");
+        String myColor = gameModel.getAssignedColor();
         for (OfferTileView t : tiles.stream()
                 .sorted(Comparator.comparingInt(OfferTileView::letterOrder))
                 .toList()) {
             String label = t.letterLabel() == null ? String.valueOf(t.letterOrder()) : t.letterLabel();
-            String status = t.free()
-                    ? "free"
-                    : "occupied by " + (t.occupiedByColor() == null ? "?" : t.occupiedByColor());
+            String status;
+            if (t.free()) {
+                status = Printer.available("free");
+            } else if (t.occupiedByColor() == null) {
+                status = "occupied by ?";
+            } else if (t.occupiedByColor().equalsIgnoreCase(myColor)) {
+                status = "occupied by you (" + Printer.playerColor(t.occupiedByColor()) + ")";
+            } else {
+                status = "occupied by " + Printer.playerColor(t.occupiedByColor());
+            }
             info.onInfo(String.format(
                     "  [%d] %s — %s | action: %s",
                     t.letterOrder(), label, status,
                     CliClientView.formatOfferTileAction(t)));
         }
-        info.onInfo("To place: \"place <letterOrder>\" with a free tile's number.");
+        info.onInfo(Printer.hint("To place: \"place <letterOrder>\" with a free tile's number."));
     }
 
     // ── Allow-list ─────────────────────────────────────────────────────────

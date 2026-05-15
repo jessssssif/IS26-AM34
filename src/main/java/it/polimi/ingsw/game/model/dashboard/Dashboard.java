@@ -477,7 +477,8 @@ public class Dashboard {
         }
 
         for (DashBoardListener l : listeners) {
-            l.onRefreshPickableCard(player, upperPickable, lowerPickable);
+            l.onRefreshPickableCard(player, remainingUpperPicks, remainingLowerPicks,
+                    upperPickable, lowerPickable);
         }
     }
 

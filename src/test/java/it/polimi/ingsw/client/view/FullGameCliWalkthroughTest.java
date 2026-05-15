@@ -163,13 +163,15 @@ class FullGameCliWalkthroughTest {
         view.renderGame(model);
         view.flushPendingRender();
         String screen = out.toString();
+        // The view colours numeric values via ANSI escapes — strip before substring matching.
+        String clean = screen.replaceAll("\u001B\\[[;\\d]*m", "");
 
-        assertFalse(screen.isBlank(),
+        assertFalse(clean.isBlank(),
                 "Round " + round + ": CLI must not be blank — got empty screen");
-        assertTrue(screen.contains("food=" + model.getFood()),
+        assertTrue(clean.contains("food=" + model.getFood()),
                 "Round " + round + ": CLI must reflect current food=" + model.getFood()
                         + " — got:\n" + screen);
-        assertTrue(screen.contains("prestige=" + model.getPrestige()),
+        assertTrue(clean.contains("prestige=" + model.getPrestige()),
                 "Round " + round + ": CLI must reflect current prestige=" + model.getPrestige()
                         + " — got:\n" + screen);
     }

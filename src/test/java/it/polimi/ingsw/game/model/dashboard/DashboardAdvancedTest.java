@@ -49,7 +49,8 @@ public class DashboardAdvancedTest {
             public void onLowerRowRefilled(List<Card> newCards) {}
 
             @Override
-            public void onRefreshPickableCard(Player player, List<Card> upperCards, List<Card> lowerCards) {}
+            public void onRefreshPickableCard(Player player, int remainingUpperPicks, int remainingLowerPicks,
+                                              List<Card> upperCards, List<Card> lowerCards) {}
 
             @Override
             public void onHuntResolved(Map<Player, Integer> foodGained, Map<Player, Integer> prestigeGained) {}

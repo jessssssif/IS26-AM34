@@ -173,7 +173,7 @@ public class GameStateControllerTest {
         controller.onLowerRowDiscarded(list);
         controller.onUpperRowRefilled(list);
         controller.onLowerRowRefilled(list);
-        controller.onRefreshPickableCard(players.get(0), list, list);
+        controller.onRefreshPickableCard(players.get(0), 1, 1, list, list);
 
         // Each bulk row mutation (move/discard/refill x2) now also
         // broadcasts a BOARD_ROWS_UPDATED snapshot so clients can

@@ -120,31 +120,30 @@ public class RmiServerTransport extends UnicastRemoteObject
 
     @Override
     public void registerClient(String nickname, RemoteClientCallback callback) throws RemoteException {
-        // ConnectionId must be unique per registration. Two RMI clients
-        // logging in with the same nickname (across different rooms)
-        // each get their own connection id via the nano-time suffix.
-        ConnectionId id = new ConnectionId("rmi-" + nickname + "-" + System.nanoTime());
+        // Normalise once: rmiConnections, heartbeatManager and connectionRegistry
+        // all key on the same canonical form.
+        String norm = IdentityNormalizer.normalizeNickname(nickname);
+        // Unique id per registration — nano-time suffix lets two clients share a nickname.
+        ConnectionId id = new ConnectionId("rmi-" + norm + "-" + System.nanoTime());
         ClientEventSink sink = event -> {
             try {
                 callback.onServerEvent(event);
             } catch (RemoteException ex) {
-                System.err.println("[RMI] Push failed for " + nickname + ": " + ex.getMessage());
-                doUnregister(nickname);
+                System.err.println("[RMI] Push failed for " + norm + ": " + ex.getMessage());
+                doUnregister(norm);
             }
         };
-        rmiConnections.put(nickname, callback);
-        registerClient(id, nickname, sink, TransportType.RMI);
-        heartbeatManager.onClientRegister(nickname);
+        rmiConnections.put(norm, callback);
+        registerClient(id, norm, sink, TransportType.RMI);
+        heartbeatManager.onClientRegister(norm);
 
-        // FA4: notify that connection is ready and provide zombie info if any
-        String norm = IdentityNormalizer.normalizeNickname(nickname);
         RoomId zombie = connectionRegistry.getZombieRoomFor(norm).orElse(null);
         lobbyView.notifyConnectionReady(norm, zombie);
     }
 
     @Override
     public void unregisterClient(String nickname) throws RemoteException {
-        doUnregister(nickname);
+        doUnregister(IdentityNormalizer.normalizeNickname(nickname));
     }
 
     @Override
@@ -175,17 +174,15 @@ public class RmiServerTransport extends UnicastRemoteObject
 
     @Override
     public void heartbeatPong(String nickname) throws RemoteException {
-        heartbeatManager.recordPong(nickname);
+        heartbeatManager.recordPong(IdentityNormalizer.normalizeNickname(nickname));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────
 
     private void doUnregister(String nickname) {
-        // Remove the nickname only once.
         if (rmiConnections.remove(nickname) == null) return;
-        // With the multi-valued registry, more than one ConnectionId can
-        // share a nickname. Per-connection: propagate disconnect to the
-        // lobby/match BEFORE removing the registry entry, then unregister.
+        // Multi-valued registry: propagate disconnect for every connection id
+        // sharing this nickname, then unregister.
         connectionRegistry.getConnectionIds(nickname).forEach(id -> {
             lifecycle.onConnectionLost(id);
             connectionRegistry.unregister(id);
@@ -194,11 +191,8 @@ public class RmiServerTransport extends UnicastRemoteObject
     }
 
     /**
-     * Picks the {@link ConnectionId} the RMI surface should attribute the
-     * incoming request to. Since the RMI method has no transport-level
-     * connection identifier, we resolve through the registry by nickname:
-     * any of the open connections is fine, as the dispatcher uses the id
-     * only to address responses (e.g. ROOM_LIST) and for room binding.
+     * Picks a {@link ConnectionId} for the incoming RMI request — the
+     * surface has no transport-level id, so we resolve by nickname.
      */
     private ConnectionId pickConnection(String nickname) throws RemoteException {
         return connectionRegistry.getConnectionIds(nickname).stream().findFirst()

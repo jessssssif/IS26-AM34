@@ -198,7 +198,7 @@ class CliClientViewTest {
         view.flushPendingRender();
         String text = output.toString();
 
-        assertTrue(text.contains("slot effect: +1 food"));
-        assertTrue(text.contains("slot effect: last: pay 1 food or lose 2 PP"));
+        assertTrue(text.contains("slot: +1 food"));
+        assertTrue(text.contains("slot: last: pay 1 food or lose 2 PP"));
     }
 }

@@ -70,23 +70,27 @@ class DashboardCoreFlowTest {
         // ── Caso 1: picks = 2 upper, 1 lower ──
         dashboard.refreshPickableCards(p, 2, 1);
 
-        verify(listener).onRefreshPickableCard(any(Player.class), argThat(list -> list.containsAll(List.of(upper1, upper2)) && list.size() == 2),
+        verify(listener).onRefreshPickableCard(any(Player.class), eq(2), eq(1),
+                argThat(list -> list.containsAll(List.of(upper1, upper2)) && list.size() == 2),
                 argThat(list -> list.contains(lower1) && list.size() == 1));
 
         // ── Caso 2: picks = 0 → nessuna carta pickable ──
         dashboard.refreshPickableCards(p, 0, 0);
-        verify(listener, atLeastOnce()).onRefreshPickableCard(any(Player.class), eq(List.of()), eq(List.of()));
+        verify(listener, atLeastOnce()).onRefreshPickableCard(any(Player.class), eq(0), eq(0),
+                eq(List.of()), eq(List.of()));
 
         // ── Caso 3: overload con OfferCard ──
         OfferCard offer = new OfferCard(Color.BLUE, 0, 1, 1, 2); // upper=2, lower=1
         dashboard.refreshPickableCards(p, offer);
 
-        verify(listener, atLeastOnce()).onRefreshPickableCard(any(Player.class), argThat(list -> list.containsAll(List.of(upper1, upper2)) && list.size() == 2),
+        verify(listener, atLeastOnce()).onRefreshPickableCard(any(Player.class), eq(2), eq(1),
+                argThat(list -> list.containsAll(List.of(upper1, upper2)) && list.size() == 2),
                 argThat(list -> list.contains(lower1) && list.size() == 1));
 
         // ── Caso 4: OfferCard null → non deve lanciare eccezioni ──
         assertDoesNotThrow(() -> dashboard.refreshPickableCards(p, null));
-        verify(listener, atLeastOnce()).onRefreshPickableCard(any(Player.class), eq(List.of()), eq(List.of()));
+        verify(listener, atLeastOnce()).onRefreshPickableCard(any(Player.class), eq(0), eq(0),
+                eq(List.of()), eq(List.of()));
     }
 
 

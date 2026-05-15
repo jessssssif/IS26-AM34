@@ -78,17 +78,18 @@ public class RmiClientTransport extends UnicastRemoteObject
 
     @Override
     public synchronized void connect(String host, int port, String nickname) {
-        // evita doppie connessioni
         if (connected.get()) return;
         try {
             Registry registry = LocateRegistry.getRegistry(host, port);
             this.server = (RemoteServerApi) registry.lookup("MesosServer");
-            this.nickname = nickname;
-            server.registerClient(nickname, this);
-            // reset heartbeat al momento della connessione
+            // Normalise at the boundary: every nickname leaving the client
+            // over RMI matches the canonical form the server uses internally.
+            String norm = IdentityNormalizer.normalizeNickname(nickname);
+            this.nickname = norm;
+            server.registerClient(norm, this);
             lastPingReceived.set(System.currentTimeMillis());
             connected.set(true);
-            System.out.println("[RMI Client] Connected to " + host + ":" + port + " as " + nickname);
+            System.out.println("[RMI Client] Connected to " + host + ":" + port + " as " + norm);
         } catch (Exception e) {
             throw new IllegalStateException("RMI connect failed", e);
         }

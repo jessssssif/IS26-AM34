@@ -177,11 +177,11 @@ class CliEndToEndScreenTest {
         render(m);
         String s = out.toString();
 
-        // Default render is intentionally lean — it shows state + commands;
+        // Default render is intentionally lean — it shows the prompt + commands;
         // cards are inspected on demand with the "show upper|lower" command,
         // which must be present in the command line.
         assertTextContains(s,
-                "TURN_ACTION",
+                "Your turn",
                 "pick",
                 "show");
     }
@@ -353,16 +353,25 @@ class CliEndToEndScreenTest {
         return new CardView(name, kind, "I", 0, 0, Map.of());
     }
 
+    /** ANSI escape sequences are removed before matching — the view colors
+     *  numeric values like {@code food=3} via escape codes, which would
+     *  otherwise break naive substring matches like "food=3". */
+    private static String stripAnsi(String s) {
+        return s.replaceAll("\u001B\\[[;\\d]*m", "");
+    }
+
     private static void assertTextContains(String haystack, String... needles) {
+        String clean = stripAnsi(haystack);
         for (String n : needles) {
-            assertTrue(haystack.contains(n),
+            assertTrue(clean.contains(n),
                     "Expected screen to contain «" + n + "» but it was:\n" + haystack);
         }
     }
 
     private static void assertTextLacks(String haystack, String... forbidden) {
+        String clean = stripAnsi(haystack);
         for (String n : forbidden) {
-            assertFalse(haystack.contains(n),
+            assertFalse(clean.contains(n),
                     "Expected screen to NOT contain «" + n + "» but it was:\n" + haystack);
         }
     }
