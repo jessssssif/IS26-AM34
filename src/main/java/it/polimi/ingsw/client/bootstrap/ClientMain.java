@@ -163,15 +163,20 @@ public final class ClientMain {
 
         cli.onInfo("Connected as " + nickname + " via " + transport);
 
-        // FA4: brief wait for CONNECTION_READY so a reconnection prompt can fire.
+        ClientLobbyController lobbyController = createLobbyController(serverProxy, lobbyModel);
+
+        // Send the first request so the server binds our nickname and fires
+        // CONNECTION_READY (carrying the zombie room ID if we were mid-game).
+        lobbyController.refreshOpenRooms();
+
+        // Wait for CONNECTION_READY and ROOM_LIST to arrive.
         try {
             Thread.sleep(300);
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
 
-        ClientLobbyController lobbyController = createLobbyController(serverProxy, lobbyModel);
-
+        // FA4: if the server remembers us from a previous session, prompt to reconnect.
         RoomId zombie = lobbyModel.getZombieRoomId();
         if (zombie != null) {
             String choice = cli.readLine("The server remembers you were in room " + zombie.value()
@@ -179,14 +184,6 @@ public final class ClientMain {
             if ("y".equalsIgnoreCase(choice)) {
                 lobbyController.reconnect(zombie);
             }
-        }
-
-        lobbyController.refreshOpenRooms();
-        // Let ROOM_LIST land before the first prompt.
-        try {
-            Thread.sleep(200);
-        } catch (InterruptedException ignored) {
-            Thread.currentThread().interrupt();
         }
 
         try {
