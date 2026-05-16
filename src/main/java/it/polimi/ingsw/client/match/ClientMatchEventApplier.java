@@ -7,6 +7,7 @@ import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
 import it.polimi.ingsw.shared.match.view.HuntResultView;
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
+import it.polimi.ingsw.shared.match.view.PlayerSnapshotView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
@@ -473,6 +474,37 @@ public class ClientMatchEventApplier implements VirtualView {
         }
         model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
         info.onInfo("Turn ended. Waiting for the next action.");
+    }
+
+    public void notifyGameStateSnapshot(
+            List<PlayerSnapshotView> playerSnapshots,
+            List<CardView> upperRow,
+            List<CardView> lowerRow,
+            List<TurnOrderEntryView> turnOrder,
+            List<OfferTileView> offerTiles
+    ) {
+        model.setBoardDisplay(upperRow, lowerRow);
+        model.setTurnOrder(turnOrder);
+        model.setAvailableOfferTiles(offerTiles);
+
+        for (PlayerSnapshotView snap : playerSnapshots) {
+            PlayerState ps = model.ensurePlayerState(snap.nickname());
+            ps.setColor(snap.color());
+            ps.setFood(snap.food());
+            ps.setPrestige(snap.prestige());
+            ps.clearCollectedCards();
+            for (CardView c : snap.characters()) ps.addCollectedCard(c);
+            for (CardView c : snap.buildings())  ps.addCollectedCard(c);
+
+            if (model.getNickname().equals(snap.nickname())) {
+                model.setFood(snap.food());
+                model.setPrestige(snap.prestige());
+                model.setAssignedColor(snap.color());
+            }
+        }
+
+        model.notifyPlayerStateChanged();
+        info.onInfo("Game state restored. You are back in the match.");
     }
 
     public void notifyLeaderboard(int playerCount, List<LeaderboardEntryView> entries,

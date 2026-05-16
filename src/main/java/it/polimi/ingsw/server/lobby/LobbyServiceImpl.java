@@ -210,6 +210,11 @@ public boolean reconnect(String nickname, RoomId roomId) {
             lifecycleHandler.onPlayerReconnected(normalised, roomId);
         }
 
+        // Send a full game-state snapshot so the reconnecting client can
+        // rebuild its model without having missed every past event.
+        roomDirectory.getController(roomId)
+                .ifPresent(ctrl -> ctrl.sendReconnectSnapshot(normalised));
+
         System.out.println("[LobbyServiceImpl] Player " + normalised + " reconnected to room " + roomId.value());
         return true;
     }

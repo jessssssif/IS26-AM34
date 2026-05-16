@@ -11,6 +11,7 @@ import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
 import it.polimi.ingsw.shared.match.view.HuntResultView;
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
+import it.polimi.ingsw.shared.match.view.PlayerSnapshotView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
@@ -162,6 +163,12 @@ public class ClientEventRouter {
             case "TURN_ENDED" -> virtualViewAdapter.notifyTurnEnded(recipient);
             case "GAME_ENDED" -> virtualViewAdapter.notifyGameEnded(
                     recordList(payload, "scores", EndGameScoreView.class));
+            case "GAME_STATE_SNAPSHOT" -> virtualViewAdapter.notifyGameStateSnapshot(
+                    recordList(payload, "players",   PlayerSnapshotView.class),
+                    recordList(payload, "upperRow",  CardView.class),
+                    recordList(payload, "lowerRow",  CardView.class),
+                    recordList(payload, "turnOrder", TurnOrderEntryView.class),
+                    recordList(payload, "offerTiles", OfferTileView.class));
             default -> { return false; }
         }
         return true;

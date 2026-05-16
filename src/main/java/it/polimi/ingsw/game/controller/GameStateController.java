@@ -182,6 +182,67 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     /**
+     * Sends a full game-state snapshot to the reconnecting player only.
+     * The event is targeted (no scope=ROOM) so it reaches exactly that
+     * connection without re-adding cards to already-connected clients.
+     */
+    public void sendReconnectSnapshot(String nickname) {
+        List<it.polimi.ingsw.shared.match.view.PlayerSnapshotView> snapshots = new ArrayList<>();
+        for (Player p : players) {
+            List<CardView> chars = new ArrayList<>();
+            for (it.polimi.ingsw.game.model.cards.CharacterCard c : p.getCharacterDeque())
+                chars.add(CardViewBuilder.fromCard(c));
+            List<CardView> buildings = new ArrayList<>();
+            for (it.polimi.ingsw.game.model.cards.BuildingCard b : p.getBuildingDeque())
+                buildings.add(CardViewBuilder.fromCard(b));
+            snapshots.add(new it.polimi.ingsw.shared.match.view.PlayerSnapshotView(
+                    p.getNickname(),
+                    p.getColor() == null ? null : p.getColor().name(),
+                    p.getFood(),
+                    p.getPrestige(),
+                    chars,
+                    buildings));
+        }
+
+        List<CardView> upper = new ArrayList<>();
+        for (Card c : dashboard.getUpperRowTotal()) upper.add(CardViewBuilder.fromCard(c));
+        List<CardView> lower = new ArrayList<>();
+        for (Card c : dashboard.getLowerRowTotal()) lower.add(CardViewBuilder.fromCard(c));
+
+        List<it.polimi.ingsw.shared.match.view.TurnOrderEntryView> turnOrder = new ArrayList<>();
+        List<Player> ordered = dashboard.getPlayersInTurnOrder(players);
+        for (int i = 0; i < ordered.size(); i++) {
+            Player p = ordered.get(i);
+            turnOrder.add(new it.polimi.ingsw.shared.match.view.TurnOrderEntryView(
+                    i + 1, p.getNickname(),
+                    p.getColor() == null ? null : p.getColor().name(),
+                    p.getFood()));
+        }
+
+        List<it.polimi.ingsw.shared.match.view.OfferTileView> tiles = new ArrayList<>();
+        for (it.polimi.ingsw.game.model.dashboard.OfferCard oc
+                : dashboard.getOfferTrace().getOfferCards()) {
+            String label = (oc.getLetterOrder() >= 0 && oc.getLetterOrder() <= 25)
+                    ? String.valueOf((char) ('A' + oc.getLetterOrder()))
+                    : String.valueOf(oc.getLetterOrder());
+            String occupiedColor = oc.getColor() == null ? null : oc.getColor().name();
+            tiles.add(new it.polimi.ingsw.shared.match.view.OfferTileView(
+                    oc.getLetterOrder(), label, oc.getColor() == null, occupiedColor,
+                    oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
+        }
+
+        // No scope=ROOM → GameEventAccumulator routes this only to `nickname`.
+        eventHandler.addEvent("event",     "GAME_STATE_SNAPSHOT");
+        eventHandler.addEvent("recipient", nickname);
+        eventHandler.addEvent("players",   snapshots);
+        eventHandler.addEvent("upperRow",  upper);
+        eventHandler.addEvent("lowerRow",  lower);
+        eventHandler.addEvent("turnOrder", turnOrder);
+        eventHandler.addEvent("offerTiles", tiles);
+        eventHandler.sendAllEvents();
+    }
+
+    /**
      * Marks a player as disconnected so the round flow can skip their
      * turns. Also force-ends the turn if it is currently theirs.
      */

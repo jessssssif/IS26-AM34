@@ -36,4 +36,5 @@ public final class PlayerState {
     void setFood(int food) { this.food = food; }
     void setPrestige(int prestige) { this.prestige = prestige; }
     void addCollectedCard(CardView card) { if (card != null) collectedCards.add(card); }
+    void clearCollectedCards() { collectedCards.clear(); }
 }
