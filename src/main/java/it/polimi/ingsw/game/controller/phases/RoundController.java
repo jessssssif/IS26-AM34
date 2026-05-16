@@ -510,6 +510,10 @@ public class RoundController {
         while (actionsResolvedThisRound < actionOrder.size()) {
             Player next = actionOrder.get(actionsResolvedThisRound);
             if (!next.isOnline()) {
+                // Return the totem so the player re-appears on the turn
+                // order tile; without this, getPlayersInTurnOrder() cannot
+                // include them in Phase 1 of the next round and the game stalls.
+                playerTurn.returnTotem(next);
                 eventHandler.addEvent("event",    "TURN_SKIPPED");
                 eventHandler.addEvent("nickname", next.getNickname());
                 eventHandler.addEvent("reason",   "disconnected");
