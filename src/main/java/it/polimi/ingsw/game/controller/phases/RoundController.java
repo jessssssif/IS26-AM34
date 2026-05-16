@@ -510,10 +510,6 @@ public class RoundController {
         while (actionsResolvedThisRound < actionOrder.size()) {
             Player next = actionOrder.get(actionsResolvedThisRound);
             if (!next.isOnline()) {
-                // Return the totem so the player re-appears on the turn
-                // order tile; without this, getPlayersInTurnOrder() cannot
-                // include them in Phase 1 of the next round and the game stalls.
-                playerTurn.returnTotem(next);
                 eventHandler.addEvent("event",    "TURN_SKIPPED");
                 eventHandler.addEvent("nickname", next.getNickname());
                 eventHandler.addEvent("reason",   "disconnected");
@@ -532,10 +528,26 @@ public class RoundController {
             }
             return;
         }
-        // Ran out of players in actionOrder — everyone left was offline.
+        // All players resolved. Return offline players' totems now — after
+        // every online player has already returned theirs — so offline players
+        // fill the last slots on the turn order tile next round.
         if (actionsResolvedThisRound >= players.size()) {
+            returnOfflineTotems();
             refreshTurnOrderDisplay();
             checkExtraTurns();
+        }
+    }
+
+    /**
+     * Returns the totem of every offline player still sitting on an offer tile.
+     * Called after all online players have already returned theirs so that
+     * offline players naturally fill the last positions on the turn order tile.
+     */
+    private void returnOfflineTotems() {
+        for (Player p : players) {
+            if (!p.isOnline() && dashboard.getOfferCardForPlayer(p) != null) {
+                playerTurn.returnTotem(p);
+            }
         }
     }
 
