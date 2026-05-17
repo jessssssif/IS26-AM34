@@ -110,8 +110,7 @@ class CardRowRenderer {
             fallback.setPrefSize(CARD_W, CARD_H);
             fallback.setStyle("-fx-background-color: #2e3030;");
             Label lbl = new Label(card.name().replace("_", " "));
-            lbl.setStyle("-fx-text-fill: #aaaaaa; -fx-font-size: 9;"
-                       + "-fx-wrap-text: true; -fx-text-alignment: center;");
+            lbl.setStyle("-fx-text-fill: #aaaaaa; -fx-font-size: 9;" + "-fx-wrap-text: true; -fx-text-alignment: center;");
             lbl.setWrapText(true);
             lbl.setMaxWidth(CARD_W - 8);
             fallback.getChildren().add(lbl);
