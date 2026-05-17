@@ -3,6 +3,7 @@ package it.polimi.ingsw.client.view;
 import it.polimi.ingsw.client.bootstrap.JavaFXApp;
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientMatchModel;
+import it.polimi.ingsw.client.view.gui.controller.GameNotificationService;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 
@@ -10,6 +11,14 @@ import javafx.scene.control.Alert;
  * JavaFX implementation of {@link ClientView}. Registered as listener
  * on both lobby and match models; {@link #renderLobby}/{@link #renderGame}
  * pick the right scene on model changes.
+ *
+ * <p>Info messages are routed to the in-game notification bar via
+ * {@link GameNotificationService} when the game scene is active. If
+ * no game scene is registered (lobby / room / connection screens) the
+ * messages are silently dropped — they are game-event notifications
+ * that are irrelevant outside the match. Errors always surface: inside
+ * a game they appear in the notification bar (red); outside they fall
+ * back to an Alert so the player never misses critical feedback.
  */
 public class GuiClientView implements ClientView {
 
@@ -69,21 +78,36 @@ public class GuiClientView implements ClientView {
 
     @Override
     public void onError(String message) {
-        Platform.runLater(() -> {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Error");
-            alert.setContentText(message);
-            alert.showAndWait();
-        });
+        // Try in-game notification bar first (red); fall back to Alert when outside the game.
+        boolean posted = tryPost(message, true);
+        if (!posted) {
+            Platform.runLater(() -> {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setTitle("Error");
+                alert.setContentText(message);
+                alert.showAndWait();
+            });
+        }
     }
 
     @Override
     public void onInfo(String message) {
-        Platform.runLater(() -> {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Information");
-            alert.setContentText(message);
-            alert.show();
-        });
+        // Route to in-game notification bar; silently drop when outside the game
+        // (info messages are match-event notifications — irrelevant on other screens).
+        tryPost(message, false);
+    }
+
+    /**
+     * Attempts to post via {@link GameNotificationService}.
+     * @return {@code true} if a handler was registered and the message was delivered.
+     */
+    private boolean tryPost(String message, boolean isError) {
+        // GameNotificationService.post is a no-op when no handler is registered,
+        // so we check the current scene to decide whether to fall back.
+        if (current == SceneCategory.GAME) {
+            GameNotificationService.post(message, isError);
+            return true;
+        }
+        return false;
     }
 }

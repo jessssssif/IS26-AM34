@@ -5,104 +5,169 @@
 <?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-            fx:controller="it.polimi.ingsw.client.view.gui.controller.GameSceneController"
-            style="-fx-background-color: #1a1008;">
+<!--
+  Root is a StackPane so the Mesos loading image can sit behind everything.
+  The BorderPane on top has a transparent background.
+-->
+<StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+           fx:controller="it.polimi.ingsw.client.view.gui.controller.GameSceneController"
+           style="-fx-background-image: url('/images/mesos.loading.jpg');
+                  -fx-background-size: cover;
+                  -fx-background-position: center center;
+                  -fx-background-repeat: no-repeat;">
 
-    <!-- ── Center: scrollable game area ────────────────────────────────── -->
-    <center>
-        <ScrollPane fitToWidth="true"
-                    style="-fx-background: #1a1008; -fx-background-color: transparent; -fx-border-color: transparent;">
-            <content>
-                <VBox spacing="14" alignment="CENTER">
-                    <padding><Insets top="18" right="16" bottom="18" left="16"/></padding>
+    <BorderPane style="-fx-background-color: rgba(10,4,0,0.52);">
 
-                    <!-- Upper Market -->
-                    <Label text="UPPER MARKET"
-                           style="-fx-text-fill: #d4a820; -fx-font-size: 22; -fx-font-weight: bold;"/>
+        <!-- ── Center: scrollable game area ──────────────────────────────── -->
+        <center>
+            <ScrollPane fitToWidth="true"
+                        style="-fx-background: transparent;
+                               -fx-background-color: transparent;
+                               -fx-border-color: transparent;">
+                <content>
+                    <VBox spacing="14" alignment="CENTER">
+                        <padding><Insets top="18" right="16" bottom="18" left="16"/></padding>
 
-                    <ScrollPane hbarPolicy="AS_NEEDED" vbarPolicy="NEVER"
-                                prefHeight="155" fitToHeight="true"
-                                style="-fx-background: transparent; -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0;">
-                        <content>
-                            <HBox fx:id="upperRowBox" spacing="6" style="-fx-padding: 4 0;"/>
-                        </content>
-                    </ScrollPane>
+                        <!-- Upper Market -->
+                        <Label text="UPPER MARKET"
+                               style="-fx-text-fill: #ffd060; -fx-font-size: 22;
+                                      -fx-font-weight: bold;
+                                      -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.8),4,0,0,1);"/>
 
-                    <!-- Offer track: leaderboard image left + gold-bordered tile row -->
-                    <HBox fx:id="offerTrackRow" spacing="12" alignment="CENTER_LEFT">
-                        <HBox spacing="10" alignment="CENTER_LEFT">
-                            <!-- Leaderboard image on the left -->
-                            <ImageView fx:id="boardImageView"
-                                       fitWidth="200" fitHeight="155"
-                                       preserveRatio="true"/>
-                            <!-- Offer tiles in gold-bordered scrollable box -->
+                        <!-- Frosted panel behind upper row -->
+                        <VBox style="-fx-background-color: rgba(180,70,10,0.28);
+                                     -fx-background-radius: 10;
+                                     -fx-padding: 8 8 8 8;">
                             <ScrollPane hbarPolicy="AS_NEEDED" vbarPolicy="NEVER"
-                                        prefHeight="168" fitToHeight="true"
-                                        style="-fx-background: #120600; -fx-background-color: #120600;
-                                               -fx-border-color: #d4a820; -fx-border-width: 2; -fx-padding: 0;">
+                                        prefHeight="155" fitToHeight="true"
+                                        style="-fx-background: transparent;
+                                               -fx-background-color: transparent;
+                                               -fx-border-color: transparent;
+                                               -fx-padding: 0;">
                                 <content>
-                                    <HBox fx:id="offerTilesBox" spacing="6" style="-fx-padding: 8 8;"/>
+                                    <HBox fx:id="upperRowBox" spacing="6"
+                                          style="-fx-padding: 4 0;"/>
                                 </content>
                             </ScrollPane>
+                        </VBox>
+
+                        <!-- Offer track: interactive leaderboard + info tiles -->
+                        <HBox fx:id="offerTrackRow" spacing="10" alignment="CENTER_LEFT"
+                              style="-fx-background-color: rgba(180,70,10,0.28);
+                                     -fx-background-radius: 10;
+                                     -fx-padding: 6 10;">
+                            <HBox spacing="10" alignment="CENTER_LEFT">
+                                <!-- Interactive leaderboard (image + totem overlays) -->
+                                <Pane fx:id="leaderboardPane"/>
+                                <!-- Offer tiles info (read-only) -->
+                                <ScrollPane hbarPolicy="AS_NEEDED" vbarPolicy="NEVER"
+                                            prefHeight="120" fitToHeight="true"
+                                            style="-fx-background: transparent;
+                                                   -fx-background-color: transparent;
+                                                   -fx-border-color: transparent;
+                                                   -fx-padding: 0;">
+                                    <content>
+                                        <HBox fx:id="offerTilesBox" spacing="6"
+                                              style="-fx-padding: 8 8;"/>
+                                    </content>
+                                </ScrollPane>
+                            </HBox>
+                            <!-- Totem color legend injected here by controller -->
                         </HBox>
-                        <!-- Totem color legend injected here by controller -->
-                    </HBox>
 
-                    <!-- Lower Market -->
-                    <Label text="LOWER MARKET"
-                           style="-fx-text-fill: #d4a820; -fx-font-size: 22; -fx-font-weight: bold;"/>
+                        <!-- Lower Market -->
+                        <Label text="LOWER MARKET"
+                               style="-fx-text-fill: #ffd060; -fx-font-size: 22;
+                                      -fx-font-weight: bold;
+                                      -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.8),4,0,0,1);"/>
 
-                    <ScrollPane hbarPolicy="AS_NEEDED" vbarPolicy="NEVER"
-                                prefHeight="155" fitToHeight="true"
-                                style="-fx-background: transparent; -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0;">
-                        <content>
-                            <HBox fx:id="lowerRowBox" spacing="6" style="-fx-padding: 4 0;"/>
-                        </content>
-                    </ScrollPane>
+                        <!-- Frosted panel behind lower row -->
+                        <VBox style="-fx-background-color: rgba(180,70,10,0.28);
+                                     -fx-background-radius: 10;
+                                     -fx-padding: 8 8 8 8;">
+                            <ScrollPane hbarPolicy="AS_NEEDED" vbarPolicy="NEVER"
+                                        prefHeight="155" fitToHeight="true"
+                                        style="-fx-background: transparent;
+                                               -fx-background-color: transparent;
+                                               -fx-border-color: transparent;
+                                               -fx-padding: 0;">
+                                <content>
+                                    <HBox fx:id="lowerRowBox" spacing="6"
+                                          style="-fx-padding: 4 0;"/>
+                                </content>
+                            </ScrollPane>
+                        </VBox>
 
-                    <!-- Action bar -->
-                    <HBox spacing="12" alignment="CENTER_LEFT">
-                        <padding><Insets top="4"/></padding>
-                        <Button fx:id="endTurnButton" text="END TURN" onAction="#handleEndTurn"
-                                style="-fx-background-color: #4a7a2c; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 9 22; -fx-font-size: 13; -fx-cursor: hand;"/>
-                        <Button fx:id="skipExtraButton" text="SKIP EXTRA TURN" onAction="#handleSkipExtra" visible="false"
-                                style="-fx-background-color: #7a5020; -fx-text-fill: white; -fx-padding: 9 22; -fx-font-size: 13; -fx-cursor: hand;"/>
-                        <Button text="Leave" onAction="#handleLeave"
-                                style="-fx-background-color: #7a2020; -fx-text-fill: white; -fx-padding: 9 16; -fx-font-size: 13; -fx-cursor: hand;"/>
-                        <Label fx:id="statusLabel" text=""
-                               style="-fx-text-fill: #ffaa44; -fx-font-size: 13; -fx-font-style: italic;"/>
-                    </HBox>
-                </VBox>
-            </content>
-        </ScrollPane>
-    </center>
+                        <!-- Action bar -->
+                        <HBox spacing="12" alignment="CENTER_LEFT"
+                              style="-fx-background-color: rgba(0,0,0,0.45);
+                                     -fx-background-radius: 6;
+                                     -fx-padding: 8 14;">
+                            <Button fx:id="endTurnButton" text="END TURN"
+                                    onAction="#handleEndTurn"
+                                    style="-fx-background-color: #4a7a2c; -fx-text-fill: white;
+                                           -fx-font-weight: bold; -fx-padding: 9 22;
+                                           -fx-font-size: 13; -fx-cursor: hand;"/>
+                            <Button fx:id="skipExtraButton" text="SKIP EXTRA TURN"
+                                    onAction="#handleSkipExtra" visible="false"
+                                    style="-fx-background-color: #7a5020; -fx-text-fill: white;
+                                           -fx-padding: 9 22; -fx-font-size: 13; -fx-cursor: hand;"/>
+                            <Button text="Leave" onAction="#handleLeave"
+                                    style="-fx-background-color: #7a2020; -fx-text-fill: white;
+                                           -fx-padding: 9 16; -fx-font-size: 13; -fx-cursor: hand;"/>
+                            <Label fx:id="statusLabel" text=""
+                                   style="-fx-text-fill: #ffcc66; -fx-font-size: 13;
+                                          -fx-font-style: italic;"/>
+                        </HBox>
+                    </VBox>
+                </content>
+            </ScrollPane>
+        </center>
 
-    <!-- ── Right panel: era / round info + player panels ───────────────── -->
-    <right>
-        <VBox spacing="8" minWidth="240" maxWidth="260"
-              style="-fx-background-color: #200c02; -fx-padding: 14; -fx-border-color: #5a2e0a; -fx-border-width: 0 0 0 2;">
+        <!-- ── Right panel: era / round info + player panels ─────────────── -->
+        <right>
+            <VBox spacing="8" minWidth="240" maxWidth="260"
+                  style="-fx-background-color: rgba(20,6,0,0.78);
+                         -fx-padding: 14;
+                         -fx-border-color: #6a3a10;
+                         -fx-border-width: 0 0 0 2;">
 
-            <HBox alignment="CENTER_LEFT" spacing="6">
-                <Label text="Era Corrente:" style="-fx-text-fill: #b89040; -fx-font-size: 12;"/>
-                <Label fx:id="eraLabel" text="-"
-                       style="-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14;"/>
-            </HBox>
-            <HBox alignment="CENTER_LEFT" spacing="6">
-                <Label text="Round Corrente:" style="-fx-text-fill: #b89040; -fx-font-size: 12;"/>
-                <Label fx:id="roundCorrenteLabel" text="-"
-                       style="-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14;"/>
-            </HBox>
-            <HBox alignment="CENTER_LEFT" spacing="6">
-                <Label text="Round Rimanenti:" style="-fx-text-fill: #b89040; -fx-font-size: 12;"/>
-                <Label fx:id="roundLabel" text="-"
-                       style="-fx-text-fill: #888888; -fx-font-size: 13;"/>
-            </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="6">
+                    <Label text="Era Corrente:"
+                           style="-fx-text-fill: #c8a050; -fx-font-size: 12;"/>
+                    <Label fx:id="eraLabel" text="-"
+                           style="-fx-text-fill: white; -fx-font-weight: bold;
+                                  -fx-font-size: 14;"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="6">
+                    <Label text="Round Corrente:"
+                           style="-fx-text-fill: #c8a050; -fx-font-size: 12;"/>
+                    <Label fx:id="roundCorrenteLabel" text="-"
+                           style="-fx-text-fill: white; -fx-font-weight: bold;
+                                  -fx-font-size: 14;"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="6">
+                    <Label text="Round Rimanenti:"
+                           style="-fx-text-fill: #c8a050; -fx-font-size: 12;"/>
+                    <Label fx:id="roundLabel" text="-"
+                           style="-fx-text-fill: white; -fx-font-weight: bold;
+                                  -fx-font-size: 14;"/>
+                </HBox>
 
-            <Separator style="-fx-background-color: #5a2e0a;"/>
+                <Separator style="-fx-background-color: #6a3a10;"/>
 
-            <VBox fx:id="playerPanelsBox" spacing="8"/>
-        </VBox>
-    </right>
+                <VBox fx:id="playerPanelsBox" spacing="8"/>
+            </VBox>
+        </right>
 
-</BorderPane>
+        <!-- ── Bottom: in-game notification log ──────────────────────────── -->
+        <bottom>
+            <VBox fx:id="notificationBox"
+                  spacing="2" minHeight="0"
+                  style="-fx-background-color: rgba(0,0,0,0.65);
+                         -fx-padding: 5 14 5 14;"/>
+        </bottom>
+
+    </BorderPane>
+
+</StackPane>
