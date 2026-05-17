@@ -128,11 +128,16 @@ public class GameSceneController implements ModelListener {
         boolean showTrack = !matchModel.getAllPlayerStates().isEmpty();
         offerTrackRow.setVisible(showTrack);
         offerTrackRow.setManaged(showTrack);
+        boolean canPlaceTotem = me != null && me.equalsIgnoreCase(currentActor)
+                && state == ClientMatchModel.InteractionState.PLACE_TOTEM;
         if (showTrack) {
             offerTrackRenderer.renderOfferTrack(
                     offerTrackRow, leaderboardPane, offerTilesBox,
                     matchModel.getAllPlayerStates().size(), tiles,
-                    matchModel.getAllPlayerStates());
+                    matchModel.getAllPlayerStates(),
+                    matchModel.getTurnOrder(),
+                    canPlaceTotem,
+                    this::handlePlaceTotem);
         }
 
         playerPanelRenderer.renderPlayerPanels(playerPanelsBox, me, currentActor);

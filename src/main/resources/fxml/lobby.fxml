@@ -6,6 +6,7 @@
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.Region?>
 
 <VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
       fx:controller="it.polimi.ingsw.client.view.gui.controller.LobbySceneController"
@@ -32,4 +33,7 @@
         <Button text="Back" onAction="#handleBack"
                 style="-fx-background-color: #888888; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 16;"/>
     </HBox>
+
+    <!-- Notification bar (transparent, only visible when messages are present) -->
+    <VBox fx:id="notificationBox" spacing="2" minHeight="0"/>
 </VBox>

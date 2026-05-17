@@ -63,7 +63,7 @@ public class GuiClientView implements ClientView {
             }
         });
     }
-
+    //Metodi ausiliari per il cambio di scena
     private void switchTo(SceneCategory target, Runnable showScene) {
         if (current == target) return;
         SceneCategory previous = current;
@@ -102,12 +102,27 @@ public class GuiClientView implements ClientView {
      * @return {@code true} if a handler was registered and the message was delivered.
      */
     private boolean tryPost(String message, boolean isError) {
-        // GameNotificationService.post is a no-op when no handler is registered,
-        // so we check the current scene to decide whether to fall back.
         if (current == SceneCategory.GAME) {
+            if (isError || isConnectivityMessage(message)) {
+                GameNotificationService.post(message, isError);
+            }
+            return true;
+        }
+        if (current == SceneCategory.LOBBY || current == SceneCategory.ROOM) {
             GameNotificationService.post(message, isError);
             return true;
         }
         return false;
+    }
+
+    /** Messages the player must always see during a match, regardless of GUI verbosity. */
+    private static boolean isConnectivityMessage(String msg) {
+        if (msg == null) return false;
+        String lo = msg.toLowerCase();
+        return lo.contains("disconnected")
+                || lo.contains("reconnected")
+//                || lo.contains("suspended")
+//                || lo.contains("resumed")
+                || lo.contains("terminated");
     }
 }

@@ -59,18 +59,9 @@
                             <HBox spacing="10" alignment="CENTER_LEFT">
                                 <!-- Interactive leaderboard (image + totem overlays) -->
                                 <Pane fx:id="leaderboardPane"/>
-                                <!-- Offer tiles info (read-only) -->
-                                <ScrollPane hbarPolicy="AS_NEEDED" vbarPolicy="NEVER"
-                                            prefHeight="120" fitToHeight="true"
-                                            style="-fx-background: transparent;
-                                                   -fx-background-color: transparent;
-                                                   -fx-border-color: transparent;
-                                                   -fx-padding: 0;">
-                                    <content>
-                                        <HBox fx:id="offerTilesBox" spacing="6"
-                                              style="-fx-padding: 8 8;"/>
-                                    </content>
-                                </ScrollPane>
+                                <!-- Offer tiles info (read-only, no scroll) -->
+                                <HBox fx:id="offerTilesBox" spacing="6"
+                                      style="-fx-padding: 0 4;" alignment="CENTER_LEFT"/>
                             </HBox>
                             <!-- Totem color legend injected here by controller -->
                         </HBox>
@@ -162,10 +153,7 @@
 
         <!-- ── Bottom: in-game notification log ──────────────────────────── -->
         <bottom>
-            <VBox fx:id="notificationBox"
-                  spacing="2" minHeight="0"
-                  style="-fx-background-color: rgba(0,0,0,0.65);
-                         -fx-padding: 5 14 5 14;"/>
+            <VBox fx:id="notificationBox" spacing="2" minHeight="0"/>
         </bottom>
 
     </BorderPane>

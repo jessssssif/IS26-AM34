@@ -2,6 +2,7 @@ package it.polimi.ingsw.client.view.gui.controller;
 
 import it.polimi.ingsw.client.match.PlayerState;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
+import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -13,11 +14,17 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.animation.ScaleTransition;
+import javafx.animation.SequentialTransition;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 
 import java.net.URL;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Renders the offer track area:
@@ -35,22 +42,30 @@ import java.util.List;
  */
 class OfferTrackRenderer {
 
-    private static final double BOARD_DISPLAY_W = 120.0;
+    /**
+     * Shared height for both the leaderboard and the offer tile cards,
+     * so they appear aligned at the same vertical size.
+     */
+    private static final double TRACK_HEIGHT = 118.0;
 
     static final double TILE_W = 70;
-    static final double TILE_H = 103;
+    static final double TILE_H = TRACK_HEIGHT;
+
+   //da cambiare
+    private static final double[][] SLOT_Y_PCT = {
+        /* 2 players */ { 28.0, 60.0 },
+        /* 3 players */ { 20.0, 43.0, 66.0 },
+        /* 4 players */ { 13.0, 32.0, 51.0, 71.0 },
+        /* 5 players */ { 10.0, 26.0, 43.0, 60.0, 77.0 },
+    };
 
     /**
-     * Slot Y-positions as a percentage of the displayed board height, calibrated
-     * from the actual leadboardForXPlayer.png files.
-     * Index = letterOrder (0 = top/best slot, N-1 = bottom/penalty slot).
+     * Tracks which slots have already been animated (key = "letterOrder_color").
+     * Prevents re-animating totems on every model refresh; only newly placed
+     * totems get the pop-in effect. Cleared when a slot is freed so the
+     * animation replays if the same slot is occupied again.
      */
-    private static final double[][] SLOT_Y_PCT = {
-        /* 2 players */ { 35.0, 57.0 },
-        /* 3 players */ { 25.0, 45.0, 65.0 },
-        /* 4 players */ { 18.0, 38.0, 56.0, 77.0 },
-        /* 5 players */ { 15.0, 31.0, 47.0, 63.0, 79.0 },
-    };
+    private final Set<String> animatedSlots = new HashSet<>();
 
     OfferTrackRenderer() {}
 
@@ -59,11 +74,13 @@ class OfferTrackRenderer {
     void renderOfferTrack(HBox offerTrackRow, Pane leaderboardPane,
                           HBox offerTilesBox, int playerCount,
                           List<OfferTileView> tiles,
-                          List<PlayerState> allPlayerStates) {
-        buildInteractiveLeaderboard(leaderboardPane, playerCount, tiles);
-        buildInfoTiles(offerTilesBox, tiles);
+                          List<PlayerState> allPlayerStates,
+                          List<TurnOrderEntryView> turnOrder,
+                          boolean canPlaceTotem,
+                          Consumer<Integer> totemHandler) {
+        buildInteractiveLeaderboard(leaderboardPane, playerCount, tiles, turnOrder, allPlayerStates);
+        buildInfoTiles(offerTilesBox, tiles, canPlaceTotem, totemHandler);
 
-        // Totem legend: always the second child of offerTrackRow
         if (offerTrackRow.getChildren().size() > 1)
             offerTrackRow.getChildren().remove(1);
         offerTrackRow.getChildren().add(buildTotemLegend(allPlayerStates));
@@ -72,12 +89,19 @@ class OfferTrackRenderer {
     // ── Interactive leaderboard ────────────────────────────────────────────────
 
     /**
-     * Populates {@code pane} with the board background image and per-slot
-     * overlays: totem images for occupied slots, clickable buttons for
-     * free slots during a PLACE_TOTEM turn.
+     * Populates {@code pane} with the board background image and totem overlays.
+     * <ul>
+     *   <li>Occupied offer tiles → totem at the corresponding letter-order slot
+     *       (letterOrder 0 = topmost slot = tile A = first to act next round).</li>
+     *   <li>Initial random positions (before anyone has placed on offer tiles) →
+     *       sourced from {@code turnOrder} entries whose position has no occupied
+     *       offer tile yet.</li>
+     * </ul>
      */
     private void buildInteractiveLeaderboard(Pane pane, int numPlayers,
-                                              List<OfferTileView> tiles) {
+                                              List<OfferTileView> tiles,
+                                              List<TurnOrderEntryView> turnOrder,
+                                              List<PlayerState> allPlayerStates) {
         pane.getChildren().clear();
         int n = Math.max(2, Math.min(5, numPlayers));
 
@@ -86,55 +110,143 @@ class OfferTrackRenderer {
         if (boardUrl == null) return;
 
         Image boardImg = new Image(boardUrl.toExternalForm());
-        double displayH = BOARD_DISPLAY_W * boardImg.getHeight() / boardImg.getWidth();
+        // Fix height to TRACK_HEIGHT; derive width from the image aspect ratio
+        double displayH = TRACK_HEIGHT;
+        double displayW = (boardImg.getWidth() > 0)
+                ? TRACK_HEIGHT * boardImg.getWidth() / boardImg.getHeight()
+                : TRACK_HEIGHT * 0.55;   // safe fallback ~55% aspect
 
-        pane.setPrefSize(BOARD_DISPLAY_W, displayH);
-        pane.setMinSize(BOARD_DISPLAY_W, displayH);
-        pane.setMaxSize(BOARD_DISPLAY_W, displayH);
+        pane.setPrefSize(displayW, displayH);
+        pane.setMinSize(displayW, displayH);
+        pane.setMaxSize(displayW, displayH);
 
         ImageView boardIv = new ImageView(boardImg);
-        boardIv.setFitWidth(BOARD_DISPLAY_W);
+        boardIv.setFitWidth(displayW);
         boardIv.setFitHeight(displayH);
         boardIv.setPreserveRatio(false);
         pane.getChildren().add(boardIv);
 
-        double cx = BOARD_DISPLAY_W / 2.0;
+        double cx = displayW / 2.0;
         double[] yPcts = SLOT_Y_PCT[n - 2];
 
-        for (OfferTileView tile : tiles) {
-            int order = tile.letterOrder();
-            if (order < 0 || order >= yPcts.length) continue;
-            double cy = displayH * yPcts[order] / 100.0;
-            addSlotOverlay(pane, tile, cx, cy);
+        // Check how many offer tiles are occupied this round
+        long occupiedCount = tiles.stream().filter(t -> !t.free()).count();
+
+        // Build a color → 0-based slot index map from turnOrder.
+        // TurnOrderEntryView.position() is 1-based (server sends i+1), so subtract 1.
+        java.util.Map<String, Integer> colorSlot = new java.util.HashMap<>();
+        for (TurnOrderEntryView entry : turnOrder) {
+            if (entry.color() != null) {
+                colorSlot.put(entry.color().toLowerCase(), entry.position() - 1);
+            }
+        }
+
+        if (occupiedCount > 0) {
+            // Mid-round: totems placed on offer cards disappear from the leaderboard —
+            // they are already shown on the offer card itself.
+            // Only players who have NOT placed yet remain visible on the leaderboard.
+            java.util.Set<String> placedColors = new java.util.HashSet<>();
+            for (OfferTileView tile : tiles) {
+                if (!tile.free() && tile.occupiedByColor() != null) {
+                    placedColors.add(tile.occupiedByColor().toLowerCase());
+                }
+            }
+            // Clear animation cache for placed colors so they re-animate next round
+            animatedSlots.removeIf(key -> {
+                int sep = key.indexOf('_');
+                String c = sep >= 0 ? key.substring(sep + 1).toLowerCase() : "";
+                return placedColors.contains(c);
+            });
+
+            int fallbackSlot = 0;
+            for (PlayerState ps : allPlayerStates) {
+                if (ps.getColor() == null) continue;
+                String col = ps.getColor().toLowerCase();
+                if (placedColors.contains(col)) continue;   // already on offer card
+                int slot = colorSlot.getOrDefault(col, fallbackSlot);
+                fallbackSlot = slot + 1;
+                if (slot < 0 || slot >= yPcts.length) continue;
+                double cy = displayH * yPcts[slot] / 100.0;
+                addLeaderboardTotem(pane, ps.getColor(), slot, cx, cy);
+            }
+        } else {
+            // Start of round (all tiles free): show every player on the leaderboard.
+            int fallbackSlot = 0;
+            for (PlayerState ps : allPlayerStates) {
+                if (ps.getColor() == null) continue;
+                String col = ps.getColor().toLowerCase();
+                int slot = colorSlot.containsKey(col) ? colorSlot.get(col) : fallbackSlot;
+                fallbackSlot = slot + 1;
+                if (slot < 0 || slot >= yPcts.length) continue;
+                double cy = displayH * yPcts[slot] / 100.0;
+                addLeaderboardTotem(pane, ps.getColor(), slot, cx, cy);
+            }
         }
     }
 
-    /** Adds a totem image centered on (cx, cy) if the slot is occupied. */
-    private void addSlotOverlay(Pane pane, OfferTileView tile, double cx, double cy) {
-        if (tile.free() || tile.occupiedByColor() == null) return;
+    /**
+     * Adds a totem image on the leaderboard at ranking position {@code rankPos}.
+     * Newly placed totems get a brief bounce animation (scale 1.0 → 1.15 → 1.0).
+     */
+    private void addLeaderboardTotem(Pane pane, String color, int rankPos,
+                                     double cx, double cy) {
         URL totemUrl = getClass().getResource(
-                "/images/Totem/totem_" + tile.occupiedByColor().toLowerCase() + ".png");
-        if (totemUrl == null) return;
-        ImageView totemIv = new ImageView(new Image(totemUrl.toExternalForm()));
-        totemIv.setFitHeight(34);
-        totemIv.setPreserveRatio(true);
-        totemIv.setLayoutX(cx - 17);
-        totemIv.setLayoutY(cy - 17);
-        pane.getChildren().add(totemIv);
+                "/images/Totem/totem_" + color.toLowerCase() + ".png");
+
+        javafx.scene.Node totemNode;
+        if (totemUrl != null) {
+            ImageView totemIv = new ImageView(new Image(totemUrl.toExternalForm()));
+            totemIv.setFitHeight(34);
+            totemIv.setPreserveRatio(true);
+            totemIv.setLayoutX(cx - 17);
+            totemIv.setLayoutY(cy - 17);
+            totemNode = totemIv;
+        } else {
+            // Fallback: colored rectangle so the totem is always visible
+            Rectangle rect = new Rectangle(22, 28);
+            try {
+                rect.setFill(Color.web(GameImageLoader.colorHex(color)));
+            } catch (Exception ignored) {
+                rect.setFill(Color.GRAY);
+            }
+            rect.setStroke(Color.WHITE);
+            rect.setStrokeWidth(1.5);
+            rect.setArcWidth(4);
+            rect.setArcHeight(4);
+            rect.setLayoutX(cx - 11);
+            rect.setLayoutY(cy - 14);
+            totemNode = rect;
+        }
+
+        pane.getChildren().add(totemNode);
+
+        // Bounce animation only the first time this position+color combination appears
+        String key = rankPos + "_" + color;
+        if (animatedSlots.add(key)) {
+            ScaleTransition expand = new ScaleTransition(Duration.millis(200), totemNode);
+            expand.setToX(1.15);
+            expand.setToY(1.15);
+            ScaleTransition settle = new ScaleTransition(Duration.millis(100), totemNode);
+            settle.setToX(1.0);
+            settle.setToY(1.0);
+            new SequentialTransition(expand, settle).play();
+        }
     }
 
     // ── Info-only offer tiles ──────────────────────────────────────────────────
 
-    /** Renders the offer tile landscape cards as display-only (not clickable). */
-    private void buildInfoTiles(HBox offerTilesBox, List<OfferTileView> tiles) {
+    /** Renders the offer tile landscape cards. Free tiles are clickable during PLACE_TOTEM. */
+    private void buildInfoTiles(HBox offerTilesBox, List<OfferTileView> tiles,
+                                boolean canPlaceTotem, Consumer<Integer> totemHandler) {
         offerTilesBox.getChildren().clear();
         offerTilesBox.setAlignment(Pos.CENTER_LEFT);
         for (OfferTileView tile : tiles) {
-            offerTilesBox.getChildren().add(buildOfferTile(tile));
+            offerTilesBox.getChildren().add(buildOfferTile(tile, canPlaceTotem, totemHandler));
         }
     }
 
-    private Node buildOfferTile(OfferTileView tile) {
+    private Node buildOfferTile(OfferTileView tile, boolean canPlaceTotem,
+                                 Consumer<Integer> totemHandler) {
         StackPane pane = new StackPane();
         pane.setPrefSize(TILE_W, TILE_H);
         pane.setMaxSize(TILE_W, TILE_H);
@@ -182,15 +294,22 @@ class OfferTrackRenderer {
                 + (tile.free() ? "  [FREE]" : "  [" + tile.occupiedByColor() + "]");
         Tooltip.install(pane, new Tooltip(tt));
 
-        // Visual border by occupancy state
+        // Visual border by occupancy state; free tiles are clickable during PLACE_TOTEM
         if (!tile.free()) {
             pane.setStyle("-fx-border-color: "
                     + GameImageLoader.colorHex(tile.occupiedByColor())
                     + "; -fx-border-width: 2;");
+            pane.setOpacity(0.72);
+        } else if (canPlaceTotem) {
+            pane.setStyle("-fx-border-color: #44ff44; -fx-border-width: 3; -fx-cursor: hand;");
+            pane.setOpacity(1.0);
+            pane.setOnMouseClicked(e -> {
+                if (totemHandler != null) totemHandler.accept(tile.letterOrder());
+            });
         } else {
             pane.setStyle("-fx-border-color: #4a3010; -fx-border-width: 1;");
+            pane.setOpacity(1.0);
         }
-        pane.setOpacity(tile.free() ? 1.0 : 0.72);
 
         return pane;
     }

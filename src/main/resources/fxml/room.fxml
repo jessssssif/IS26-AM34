@@ -33,4 +33,7 @@
         <Button text="Leave" onAction="#handleLeave"
                 style="-fx-background-color: #f44336; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 16;"/>
     </HBox>
+
+    <!-- Notification bar (transparent, only visible when messages are present) -->
+    <VBox fx:id="notificationBox" spacing="2" minHeight="0"/>
 </VBox>

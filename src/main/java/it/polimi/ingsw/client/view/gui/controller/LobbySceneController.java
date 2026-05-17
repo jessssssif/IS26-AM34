@@ -5,13 +5,18 @@ import it.polimi.ingsw.client.lobby.ClientLobbyController;
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.observer.ModelListener;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
+import javafx.animation.FadeTransition;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ChoiceDialog;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
 import java.util.List;
@@ -26,10 +31,15 @@ import java.util.Optional;
  */
 public class LobbySceneController implements ModelListener {
 
+    private static final int    MAX_NOTIFICATIONS    = 4;
+    private static final double NOTIFICATION_LINGER  = 6.0;
+    private static final double NOTIFICATION_FADE    = 0.8;
+
     private ClientLobbyController lobbyController;
     private ClientLobbyModel lobbyModel;
 
     @FXML private ListView<RoomSummaryView> roomList;
+    @FXML private VBox notificationBox;
 
     /** Bootstrap injection. May be called with nulls before the user connects. */
     public void setDependencies(ClientLobbyController controller, ClientLobbyModel model) {
@@ -39,6 +49,8 @@ public class LobbySceneController implements ModelListener {
         }
         this.lobbyModel = model;
         if (model != null) {
+            GameNotificationService.register(
+                    (msg, isError) -> Platform.runLater(() -> addNotification(msg, isError)));
             model.addListener(this);
             refreshUiFromModel();
         }
@@ -137,11 +149,34 @@ public class LobbySceneController implements ModelListener {
 
     @FXML
     private void handleBack() {
+        GameNotificationService.unregister();
         try {
             JavaFXApp.showConnectionScene();
         } catch (Exception e) {
             System.err.println("[GUI] showConnectionScene failed: " + e.getMessage());
         }
+    }
+
+    private void addNotification(String message, boolean isError) {
+        if (notificationBox == null) return;
+        Label lbl = new Label(message);
+        lbl.setWrapText(true);
+        lbl.setMaxWidth(560);
+        lbl.setStyle(isError
+                ? "-fx-text-fill: #ff8888; -fx-font-size: 12;"
+                : "-fx-text-fill: #cccccc; -fx-font-size: 12;");
+        notificationBox.getChildren().add(lbl);
+        while (notificationBox.getChildren().size() > MAX_NOTIFICATIONS)
+            notificationBox.getChildren().remove(0);
+        PauseTransition pause = new PauseTransition(Duration.seconds(NOTIFICATION_LINGER));
+        pause.setOnFinished(e -> {
+            FadeTransition fade = new FadeTransition(Duration.seconds(NOTIFICATION_FADE), lbl);
+            fade.setFromValue(1.0);
+            fade.setToValue(0.0);
+            fade.setOnFinished(f -> notificationBox.getChildren().remove(lbl));
+            fade.play();
+        });
+        pause.play();
     }
 
     private void infoAlert(String msg) {
