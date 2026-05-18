@@ -221,6 +221,7 @@ public class CliClientView implements ClientView {
         sb.append('\n');
         sb.append(Printer.banner(Printer.BANNER_GAME)).append('\n');
         appendSuspendedBannerIfAny(sb, gameModel);
+        appendEventResolutionBlock(sb, gameModel);
         appendDisconnectedPlayers(sb, gameModel);
         appendTurnOrder(sb, gameModel);
         appendOfferTiles(sb, gameModel);
@@ -231,6 +232,70 @@ public class CliClientView implements ClientView {
 
         sb.append(Printer.label("Commands: ")).append(String.join(", ", gameCommands(gameModel))).append('\n');
         sb.append(Printer.label("Global: ")).append("help, quit\n");
+    }
+
+    private static void appendEventResolutionBlock(StringBuilder sb, ClientMatchModel gameModel) {
+        List<ClientMatchModel.EventBlock> blocks = gameModel.getEventOverlayBlocks();
+        if (blocks.isEmpty()) return;
+
+        String border = "=".repeat(60);
+        sb.append(Printer.label(border)).append('\n');
+        sb.append(Printer.banner("  ROUND " + gameModel.getCurrentRound()
+                + " RESULTS  ·  ERA " + gameModel.getCurrentEraName())).append('\n');
+        sb.append(Printer.label(border)).append('\n');
+
+        for (int i = 0; i < blocks.size(); i++) {
+            if (i > 0) sb.append(Printer.label("  ---")).append('\n');
+            ClientMatchModel.EventBlock b = blocks.get(i);
+            sb.append("  ").append(Printer.emph("Event resolved: " + b.title())).append('\n');
+            for (String line : b.lines()) {
+                sb.append("    ").append(colorizeEffectLine(line)).append('\n');
+            }
+        }
+
+        sb.append(Printer.label(border)).append('\n');
+        if (gameModel.getInteractionState()
+                == ClientMatchModel.InteractionState.WAITING_NEXT_ROUND_ACK) {
+            if (!gameModel.isMyAckSent()) {
+                sb.append("  ").append(Printer.hint(
+                        "When you're done reviewing, type 'next' to continue.")).append('\n');
+            } else if (!gameModel.getPendingNextRoundAcks().isEmpty()) {
+                sb.append("  ").append(Printer.waitingTurn(
+                        "Waiting for: " + String.join(", ", gameModel.getPendingNextRoundAcks())))
+                        .append('\n');
+            }
+            sb.append(Printer.label(border)).append('\n');
+        }
+    }
+
+    private static String colorizeEffectLine(String raw) {
+        int arrow = raw.indexOf('→');
+        if (arrow < 0) return raw;
+        String nick = raw.substring(0, arrow).trim();
+        String rest = raw.substring(arrow + 1).trim();
+        StringBuilder out = new StringBuilder();
+        out.append(Printer.emph(nick)).append("  ->  ");
+        for (String part : rest.split(",")) {
+            String p = part.trim();
+            if (out.charAt(out.length() - 1) != ' ') out.append(", ");
+            out.append(colorizeEffectToken(p));
+        }
+        return out.toString();
+    }
+
+    private static String colorizeEffectToken(String token) {
+        int spc = token.indexOf(' ');
+        if (spc < 0) return token;
+        String num = token.substring(0, spc);
+        String unit = token.substring(spc + 1);
+        if (num.length() < 2 || (num.charAt(0) != '+' && num.charAt(0) != '-')) return token;
+        try {
+            int n = Integer.parseInt(num.substring(1));
+            String sign = String.valueOf(num.charAt(0));
+            return sign + Printer.value(n) + " " + unit;
+        } catch (NumberFormatException ex) {
+            return token;
+        }
     }
 
     /** "Lobby shape": every game-side collection empty and state at WAITING. */
@@ -328,6 +393,7 @@ public class CliClientView implements ClientView {
                     sb.append("  ").append(Printer.hint("(hint: use 'show me' or 'show <nickname>' to inspect collections)")).append('\n');
                 }
             }
+            case WAITING_NEXT_ROUND_ACK -> {} // prompt already shown by appendEventResolutionBlock
             case SUSPENDED -> {} // banner already shown by appendSuspendedBannerIfAny
             case GAME_ENDED -> sb.append(Printer.banner(Printer.ICON_GAME_OVER + " Game over."))
                     .append(" See final scores and leaderboard above.\n");
@@ -540,6 +606,8 @@ public class CliClientView implements ClientView {
             case PLACE_TOTEM -> List.of("place <letterOrder>");
             case TURN_ACTION -> List.of("pick <upper|lower> <position>", "end");
             case EXTRA_TURN_ACTION -> List.of("extra-pick <upper|lower> <position>", "skip");
+            case WAITING_NEXT_ROUND_ACK ->
+                    gameModel.isMyAckSent() ? List.of() : List.of("next");
             case GAME_ENDED, WAITING, SUSPENDED -> List.of();
         };
         List<String> all = new ArrayList<>(stateCommands);

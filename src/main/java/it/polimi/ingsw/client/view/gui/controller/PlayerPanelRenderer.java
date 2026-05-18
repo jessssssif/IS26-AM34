@@ -3,21 +3,46 @@ package it.polimi.ingsw.client.view.gui.controller;
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.match.PlayerState;
 import it.polimi.ingsw.shared.match.view.CardView;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
+import javafx.util.Duration;
 
 import java.net.URL;
 import java.util.*;
 
 /**
- * Renders the right-side player panels (name, prestige badge, stats grid).
- * Reads player state directly from the model reference; no network calls.
+ * Renders the right-side player panels. Layout per panel (top → bottom):
+ *  1. Header: totem icon + nickname (compact).
+ *  2. Resources block: food and prestige shown LARGE in a tinted
+ *     sub-panel — these are the two numbers players track most.
+ *  3. Characters cascade: one parent row per type with the total
+ *     count, plus indented detail rows that fill in as the player
+ *     collects cards (inventor icons, hunter meal/total, shaman
+ *     stars, constructor discount, picker discount).
+ *  4. Buildings cascade: one row per owned building, name first
+ *     (BuildingName is the rule reference), cost+PP in dim text.
  */
 class PlayerPanelRenderer {
+
+    // ── Per-character extra (from CardView.extras())
+    //
+    // From the server-side CharacterCard subclasses:
+    //   HUNTER       → "meal" = "true"/"false"
+    //   SHAMAN       → "stars" = int as string
+    //   CONSTRUCTOR  → "discount", "endGamePP"
+    //   INVENTOR     → "icon" = BREAD|BOAT|WEAPON|HOOK|NECKLACE|BOWL|ROPE|DOLL|FLUTE|LEATHER
+    //   PICKER, ARTIST → no extras specific to the type
+    //
+    // Picker discount on Sustentance is 3 per card and stacks
+    // (each Picker reduces the food owed by 3); the per-card value
+    // is not on the wire, so we display the per-card constant.
+    private static final int PICKER_DISCOUNT_EACH = 3;
 
     private final ClientMatchModel model;
 
@@ -30,7 +55,6 @@ class PlayerPanelRenderer {
     void renderPlayerPanels(VBox playerPanelsBox, String me, String currentActor) {
         playerPanelsBox.getChildren().clear();
         List<PlayerState> players = new ArrayList<>(model.getAllPlayerStates());
-        // Show the local player first
         players.sort((a, b) -> {
             if (a.getNickname().equalsIgnoreCase(me)) return -1;
             if (b.getNickname().equalsIgnoreCase(me)) return 1;
@@ -40,7 +64,7 @@ class PlayerPanelRenderer {
             playerPanelsBox.getChildren().add(buildPlayerPanel(ps, me, currentActor));
     }
 
-    // ── Private builders ───────────────────────────────────────────────────────
+    // ── Per-player panel ───────────────────────────────────────────────────────
 
     private Node buildPlayerPanel(PlayerState ps, String me, String currentActor) {
         boolean isSelf  = ps.getNickname().equalsIgnoreCase(me);
@@ -56,103 +80,294 @@ class PlayerPanelRenderer {
                 + "-fx-border-radius: 3;");
 
         panel.getChildren().add(buildHeader(ps, isSelf, offline));
-        panel.getChildren().add(buildStatsGrid(ps));
+        panel.getChildren().add(buildResourcesBlock(ps, isSelf));
+        panel.getChildren().add(buildCharactersSection(ps));
+        panel.getChildren().add(buildBuildingsSection(ps));
         return panel;
     }
+
+    // ── 1. Header (totem + name) ───────────────────────────────────────────────
 
     private HBox buildHeader(PlayerState ps, boolean isSelf, boolean offline) {
         HBox header = new HBox(6);
         header.setAlignment(Pos.CENTER_LEFT);
 
+        ImageView totem = totemImageView(ps.getColor());
+        if (totem != null) header.getChildren().add(totem);
+
         Label nameL = new Label(
                 ps.getNickname() + (isSelf ? " (YOU)" : "") + (offline ? " ⚡" : ""));
         nameL.setStyle("-fx-text-fill: " + (offline ? "#777" : "#ffffff")
-                + "; -fx-font-weight: bold; -fx-font-size: 12;");
+                + "; -fx-font-weight: bold; -fx-font-size: 13;");
         HBox.setHgrow(nameL, Priority.ALWAYS);
-
-        HBox badge = buildPrestigeBadge(ps);
-        header.getChildren().addAll(nameL, badge);
+        header.getChildren().add(nameL);
         return header;
     }
 
-    private HBox buildPrestigeBadge(PlayerState ps) {
-        HBox badge = new HBox(3);
-        badge.setAlignment(Pos.CENTER);
-        badge.setStyle("-fx-background-color: #1a3a7a; -fx-padding: 3 7;"
-                     + "-fx-background-radius: 4;");
+    // ── 2. Resources block (food + prestige, LARGE) ────────────────────────────
 
-        // Totem mini image
-        String color = ps.getColor();
-        if (color != null) {
-            URL totemUrl = getClass().getResource(
-                    "/images/Totem/totem_" + color.toLowerCase() + ".png");
-            if (totemUrl != null) {
-                ImageView totemIv = new ImageView(new Image(totemUrl.toExternalForm()));
-                totemIv.setFitHeight(22);
-                totemIv.setPreserveRatio(true);
-                badge.getChildren().add(totemIv);
-            }
-        }
-
-        ImageView starIv = GameImageLoader.loadIcon("icon_star.png", 13);
-        if (starIv != null) badge.getChildren().add(starIv);
-
-        Label prestL = new Label(String.valueOf(ps.getPrestige()));
-        prestL.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 11;");
-        badge.getChildren().add(prestL);
-        return badge;
+    private HBox buildResourcesBlock(PlayerState ps, boolean isSelf) {
+        HBox box = new HBox(8);
+        box.setAlignment(Pos.CENTER_LEFT);
+        // Self panel uses a lighter tint; other players get the darker
+        // shade so YOU stands out at a glance.
+        String bg = isSelf ? "#5a2a14" : "#1a0a04";
+        box.setStyle("-fx-background-color: " + bg + ";"
+                   + "-fx-padding: 8 10;"
+                   + "-fx-background-radius: 5;"
+                   + "-fx-border-color: #6a3a10; -fx-border-width: 1;"
+                   + "-fx-border-radius: 5;");
+        box.getChildren().add(bigResource("icon_food.png",
+                String.valueOf(ps.getFood()), "#ffd078"));
+        box.getChildren().add(bigResource("icon_prestige.png",
+                String.valueOf(ps.getPrestige()), "#a4c8ff"));
+        return box;
     }
 
-    /** Stats grid: food | 🏹HUNTER | ARTIST / CONSTRUCTOR | SHAMAN | INVENTOR / PICKER */
-    private GridPane buildStatsGrid(PlayerState ps) {
-        Map<String, Integer> cc = countCharacterTypes(ps);
-        GridPane grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(5);
-        addIconStat(grid, "icon_food.png",     ps.getFood(),                      0, 0);
-        addHunterStat(grid, cc.getOrDefault("HUNTER", 0));
-        addIconStat(grid, "icon_artist.png",   cc.getOrDefault("ARTIST",      0), 0, 2);
-        addIconStat(grid, "icon_builder.png",  cc.getOrDefault("CONSTRUCTOR", 0), 1, 0);
-        addIconStat(grid, "icon_shaman.png",   cc.getOrDefault("SHAMAN",      0), 1, 1);
-        addIconStat(grid, "icon_inventor.png", cc.getOrDefault("INVENTOR",    0), 1, 2);
-        addIconStat(grid, "icon_gatherer.png", cc.getOrDefault("PICKER",      0), 2, 0);
-        return grid;
-    }
-
-    private void addIconStat(GridPane grid, String iconFile, int value, int row, int col) {
-        HBox cell = new HBox(3);
+    private HBox bigResource(String iconFile, String value, String valueColor) {
+        HBox cell = new HBox(6);
         cell.setAlignment(Pos.CENTER_LEFT);
-        ImageView iv = GameImageLoader.loadIcon(iconFile, 16);
+        HBox.setHgrow(cell, Priority.ALWAYS);
+        ImageView iv = GameImageLoader.loadIcon(iconFile, 28);
         if (iv != null) cell.getChildren().add(iv);
-        Label val = new Label(String.valueOf(value));
-        val.setStyle("-fx-text-fill: #dddddd; -fx-font-size: 12; -fx-font-weight: bold;");
+        Label val = new Label(value);
+        val.setStyle("-fx-text-fill: " + valueColor
+                   + "; -fx-font-weight: bold; -fx-font-size: 22;");
         cell.getChildren().add(val);
-        grid.add(cell, col, row);
+        return cell;
     }
 
-    /** HUNTER cell uses the 🏹 glyph instead of a PNG icon. Fixed position (0,1). */
-    private void addHunterStat(GridPane grid, int value) {
-        HBox cell = new HBox(3);
-        cell.setAlignment(Pos.CENTER_LEFT);
-        Label sym = new Label("🏹");
-        sym.setStyle("-fx-font-size: 13;");
-        Label val = new Label(String.valueOf(value));
-        val.setStyle("-fx-text-fill: #dddddd; -fx-font-size: 12; -fx-font-weight: bold;");
-        cell.getChildren().addAll(sym, val);
-        grid.add(cell, 1, 0);
-    }
+    // ── 3. Characters cascade ──────────────────────────────────────────────────
 
-    private static Map<String, Integer> countCharacterTypes(PlayerState ps) {
-        Map<String, Integer> counts = new LinkedHashMap<>();
-        for (String t : List.of("HUNTER", "PICKER", "ARTIST", "CONSTRUCTOR", "SHAMAN", "INVENTOR"))
-            counts.put(t, 0);
-        for (CardView c : ps.getCollectedCards()) {
-            if (!"CHARACTER".equalsIgnoreCase(c.kind())) continue;
-            String name = c.name().toUpperCase();
-            for (String t : counts.keySet()) {
-                if (name.startsWith(t)) { counts.merge(t, 1, Integer::sum); break; }
+    private VBox buildCharactersSection(PlayerState ps) {
+        List<CardView> characters = collectByKind(ps, "CHARACTER");
+        VBox section = new VBox(2);
+        section.setPadding(new Insets(2, 0, 0, 0));
+        section.getChildren().add(sectionTitle("Characters (" + characters.size() + ")"));
+
+        // Group by character type, preserving display order even if
+        // the player has zero of that type.
+        Map<String, List<CardView>> byType = new LinkedHashMap<>();
+        for (String t : List.of("HUNTER", "SHAMAN", "INVENTOR",
+                                "CONSTRUCTOR", "ARTIST", "PICKER")) {
+            byType.put(t, new ArrayList<>());
+        }
+        for (CardView c : characters) {
+            String name = c.name() == null ? "" : c.name().toUpperCase(Locale.ROOT);
+            for (String t : byType.keySet()) {
+                if (name.startsWith(t)) { byType.get(t).add(c); break; }
             }
         }
-        return counts;
+
+        for (Map.Entry<String, List<CardView>> e : byType.entrySet()) {
+            section.getChildren().add(buildCharacterCascade(e.getKey(), e.getValue()));
+        }
+        return section;
+    }
+
+    /** Parent row (TYPE x N) plus indented detail rows that grow as the
+     *  player picks more cards of that type. Empty types render only
+     *  the dim parent (no children) so the layout stays compact. */
+    private Node buildCharacterCascade(String type, List<CardView> cards) {
+        VBox group = new VBox(1);
+        group.getChildren().add(buildCharacterHeaderRow(type, cards.size()));
+        if (cards.isEmpty()) return group;
+
+        // Detail children — vary by type. Each detail row is a Label
+        // prefixed with "  - " so it visually nests under the header.
+        for (String detail : characterDetails(type, cards)) {
+            Label l = new Label("    - " + detail);
+            l.setStyle("-fx-text-fill: #b0b0b0; -fx-font-size: 10;");
+            group.getChildren().add(l);
+        }
+        return group;
+    }
+
+    private HBox buildCharacterHeaderRow(String type, int count) {
+        HBox row = new HBox(4);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(1, 0, 1, 4));
+
+        if ("HUNTER".equals(type)) {
+            Label glyph = new Label("🏹");
+            glyph.setStyle("-fx-font-size: 13;");
+            row.getChildren().add(glyph);
+        } else {
+            ImageView icon = GameImageLoader.loadIcon(iconForCharacterType(type), 14);
+            if (icon != null) row.getChildren().add(icon);
+        }
+        Label main = new Label(type + " x" + count);
+        boolean empty = count == 0;
+        main.setStyle("-fx-text-fill: " + (empty ? "#666" : "#e8d8b0")
+                    + "; -fx-font-size: 11; -fx-font-weight: bold;");
+        row.getChildren().add(main);
+        return row;
+    }
+
+    /** Returns the indented detail lines for a given character type.
+     *  Empty list = no children rendered. */
+    private static List<String> characterDetails(String type, List<CardView> cards) {
+        switch (type) {
+            case "HUNTER": {
+                long meal = cards.stream()
+                        .filter(c -> "true".equalsIgnoreCase(extra(c, "meal")))
+                        .count();
+                List<String> out = new ArrayList<>();
+                out.add("with meal symbol: " + meal);
+                out.add("total: " + cards.size());
+                return out;
+            }
+            case "SHAMAN": {
+                int totalStars = cards.stream()
+                        .mapToInt(c -> parseIntOrZero(extra(c, "stars")))
+                        .sum();
+                return List.of("stars granted: " + totalStars);
+            }
+            case "INVENTOR": {
+                // One indented row per distinct icon — fills up as the
+                // player picks more inventors with different icons.
+                Map<String, Long> byIcon = new LinkedHashMap<>();
+                for (CardView c : cards) {
+                    String icon = extra(c, "icon");
+                    if (icon == null || icon.isBlank()) continue;
+                    byIcon.merge(icon.toUpperCase(Locale.ROOT), 1L, Long::sum);
+                }
+                if (byIcon.isEmpty()) return List.of();
+                List<String> out = new ArrayList<>(byIcon.size());
+                for (Map.Entry<String, Long> e : byIcon.entrySet()) {
+                    out.add(e.getKey().toLowerCase(Locale.ROOT)
+                            + (e.getValue() > 1 ? " x" + e.getValue() : ""));
+                }
+                return out;
+            }
+            case "CONSTRUCTOR": {
+                int disc = cards.stream()
+                        .mapToInt(c -> parseIntOrZero(extra(c, "discount"))).sum();
+                int endPP = cards.stream()
+                        .mapToInt(c -> parseIntOrZero(extra(c, "endGamePP"))).sum();
+                List<String> out = new ArrayList<>();
+                if (disc > 0)  out.add("building discount: -" + disc + " food");
+                if (endPP > 0) out.add("end-game PP: +" + endPP);
+                return out;
+            }
+            case "PICKER": {
+                // Discount stacks: each Picker subtracts a flat amount from
+                // food owed during Sustentance.
+                int total = cards.size() * PICKER_DISCOUNT_EACH;
+                return List.of(
+                        "sustentance discount: -" + PICKER_DISCOUNT_EACH + " food each",
+                        "stacked discount: -" + total + " food"
+                );
+            }
+            case "ARTIST":
+            default:
+                return List.of();
+        }
+    }
+
+    // ── 4. Buildings cascade ───────────────────────────────────────────────────
+
+    private VBox buildBuildingsSection(PlayerState ps) {
+        List<CardView> buildings = collectByKind(ps, "BUILDING");
+
+        VBox section = new VBox(2);
+        section.setPadding(new Insets(2, 0, 0, 0));
+        section.getChildren().add(sectionTitle("Buildings (" + buildings.size() + ")"));
+
+        if (buildings.isEmpty()) {
+            Label none = new Label("    (none)");
+            none.setStyle("-fx-text-fill: #666; -fx-font-size: 10; -fx-font-style: italic;");
+            section.getChildren().add(none);
+            return section;
+        }
+
+        for (CardView b : buildings) {
+            section.getChildren().add(buildBuildingRow(b));
+        }
+        return section;
+    }
+
+    private Node buildBuildingRow(CardView b) {
+        HBox row = new HBox(4);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(1, 0, 1, 4));
+
+        Label name = new Label("• " + b.name());
+        name.setStyle("-fx-text-fill: #c8e0b0; -fx-font-size: 11; -fx-font-weight: bold;");
+        row.getChildren().add(name);
+
+        Map<String, String> ex = b.extras() == null ? Map.of() : b.extras();
+        String cost   = ex.get("cost");
+        String basePP = ex.get("basePrestige");
+        StringBuilder badge = new StringBuilder();
+        if (cost != null) badge.append("cost ").append(cost);
+        if (basePP != null) {
+            if (!badge.isEmpty()) badge.append(" / ");
+            badge.append("PP ").append(basePP);
+        }
+        if (!badge.isEmpty()) {
+            Label info = new Label(" (" + badge + ")");
+            info.setStyle("-fx-text-fill: #999; -fx-font-size: 10; -fx-font-style: italic;");
+            row.getChildren().add(info);
+        }
+
+        String effect = ex.get("effect");
+        if (effect != null && !effect.isBlank()) {
+            Tooltip tp = new Tooltip(effect);
+            tp.setShowDelay(Duration.millis(200));
+            Tooltip.install(row, tp);
+        }
+        return row;
+    }
+
+    // ── Shared helpers ─────────────────────────────────────────────────────────
+
+    private Label sectionTitle(String text) {
+        Label l = new Label(text);
+        l.setStyle("-fx-text-fill: #c8a050; -fx-font-size: 11; -fx-font-weight: bold;"
+                 + "-fx-border-color: #6a3a10; -fx-border-width: 1 0 0 0;"
+                 + "-fx-padding: 3 0 2 0;");
+        l.setMaxWidth(Double.MAX_VALUE);
+        return l;
+    }
+
+    private static List<CardView> collectByKind(PlayerState ps, String kind) {
+        List<CardView> out = new ArrayList<>();
+        for (CardView c : ps.getCollectedCards()) {
+            if (kind.equalsIgnoreCase(c.kind())) out.add(c);
+        }
+        return out;
+    }
+
+    private static String extra(CardView c, String key) {
+        if (c == null || c.extras() == null) return null;
+        return c.extras().get(key);
+    }
+
+    private static int parseIntOrZero(String s) {
+        if (s == null) return 0;
+        try { return Integer.parseInt(s.trim()); }
+        catch (NumberFormatException ex) { return 0; }
+    }
+
+    private static String iconForCharacterType(String type) {
+        return switch (type) {
+            case "SHAMAN"      -> "icon_shaman.png";
+            case "INVENTOR"    -> "icon_inventor.png";
+            case "CONSTRUCTOR" -> "icon_builder.png";
+            case "ARTIST"      -> "icon_artist.png";
+            case "PICKER"      -> "icon_gatherer.png";
+            default            -> "icon_star.png";
+        };
+    }
+
+    private ImageView totemImageView(String color) {
+        if (color == null) return null;
+        URL url = getClass().getResource("/images/Totem/totem_" + color.toLowerCase() + ".png");
+        if (url == null) return null;
+        ImageView iv = new ImageView(new Image(url.toExternalForm()));
+        iv.setFitHeight(22);
+        iv.setPreserveRatio(true);
+        return iv;
     }
 }

@@ -119,6 +119,10 @@ class FullGameGuiWalkthroughTest {
                 ctrl.handleTurnEnd(nick);
             }
 
+            for (Player p : players) {
+                ctrl.handleNextRoundAck(p.getNickname());
+            }
+
             // Mirror per-player state into the client model via the same
             // event applier the network transport uses in production.
             Player local = findPlayer(players, me);
@@ -260,5 +264,6 @@ class FullGameGuiWalkthroughTest {
         @Override public void pickExtraCardByPosition(boolean fromUpperRow, int position) { }
         @Override public void endTurn() { }
         @Override public void skipExtraTurn() { }
+        @Override public void sendNextRoundAck() { }
     }
 }

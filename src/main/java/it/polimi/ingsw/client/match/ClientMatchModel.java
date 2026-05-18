@@ -32,6 +32,7 @@ public class ClientMatchModel {
         PLACE_TOTEM,
         TURN_ACTION,
         EXTRA_TURN_ACTION,
+        WAITING_NEXT_ROUND_ACK,
         GAME_ENDED,
         SUSPENDED
     }
@@ -48,6 +49,17 @@ public class ClientMatchModel {
     private int remainingLowerPicks = 0;
     private String currentEraName = "I";
     private int currentRound = 1;
+    // Resolution-phase overlay (HUNT, RITUAL, PAINTINGS, SUSTENTANCE).
+    // Null title = overlay hidden. Lines are pre-formatted, one per row.
+    private final List<EventBlock> eventOverlayBlocks = new ArrayList<>();
+    private List<String> pendingNextRoundAcks = List.of();
+    private boolean myAckSent = false;
+
+    public record EventBlock(String title, List<String> lines) implements java.io.Serializable {
+        public EventBlock {
+            lines = List.copyOf(lines);
+        }
+    }
     private List<CardView> upperDisplay = List.of();
     private List<CardView> lowerDisplay = List.of();
     private List<TurnOrderEntryView> turnOrder = List.of();
@@ -99,6 +111,9 @@ public class ClientMatchModel {
     public int getRemainingLowerPicks() { return remainingLowerPicks; }
     public String getCurrentEraName() { return currentEraName; }
     public int getCurrentRound() { return currentRound; }
+    public List<EventBlock> getEventOverlayBlocks() { return List.copyOf(eventOverlayBlocks); }
+    public List<String> getPendingNextRoundAcks() { return List.copyOf(pendingNextRoundAcks); }
+    public boolean isMyAckSent() { return myAckSent; }
     public List<CardView> getUpperDisplay() { return new ArrayList<>(upperDisplay); }
     public List<CardView> getLowerDisplay() { return new ArrayList<>(lowerDisplay); }
     public List<TurnOrderEntryView> getTurnOrder() { return new ArrayList<>(turnOrder); }
@@ -156,6 +171,28 @@ public class ClientMatchModel {
 
     public void incrementRound() {
         this.currentRound++;
+        fireChanged();
+    }
+
+    public void addEventBlock(String title, List<String> lines) {
+        this.eventOverlayBlocks.add(new EventBlock(title, lines));
+        fireChanged();
+    }
+
+    public void clearEventOverlay() {
+        this.eventOverlayBlocks.clear();
+        this.pendingNextRoundAcks = List.of();
+        this.myAckSent = false;
+        fireChanged();
+    }
+
+    public void setPendingNextRoundAcks(List<String> pending) {
+        this.pendingNextRoundAcks = pending == null ? List.of() : List.copyOf(pending);
+        fireChanged();
+    }
+
+    public void markMyAckSent() {
+        this.myAckSent = true;
         fireChanged();
     }
 

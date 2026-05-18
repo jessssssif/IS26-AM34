@@ -78,6 +78,11 @@ public class DefaultClientMatchController implements ClientMatchController {
         serverProxy.skipExtraTurn(roomId);
     }
 
+    @Override
+    public void sendNextRoundAck() {
+        serverProxy.sendNextRoundAck(roomId);
+    }
+
     /**
      * Client-side pickability check. Throws if the position is out of
      * range, points to an event, or to a card not in the pickable set.

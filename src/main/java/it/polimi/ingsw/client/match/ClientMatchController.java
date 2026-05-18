@@ -20,4 +20,9 @@ public interface ClientMatchController {
     void endTurn();
 
     void skipExtraTurn();
+
+    /** Tells the server this client has read the round-end resolution
+     *  overlay and is ready for the next round. The server holds the
+     *  round until every connected player has acked. */
+    void sendNextRoundAck();
 }

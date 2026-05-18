@@ -191,6 +191,12 @@ public class GameStateControllerCoverageTest {
                 }
             }
 
+            // Simulate every connected client acking the round results
+            // so the server advances to the next round.
+            for (Player p : players) {
+                controller.handleNextRoundAck(p.getNickname());
+            }
+
             roundCount++;
         }
 

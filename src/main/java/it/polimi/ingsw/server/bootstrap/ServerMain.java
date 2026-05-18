@@ -79,6 +79,7 @@ public final class ServerMain {
         // Maps transport disconnect → server reaction (leaveRoom pre-game, mark offline + suspend timer in-game).
         ConnectionLifecycleHandler lifecycle =
                 new ConnectionLifecycleHandler(registry, roomDir, lobbyService);
+        lifecycle.setLobbyView(lobbyView);
         // The lobby service needs to call the handler back on reconnect
         // to cancel the suspend timer (cyclic dependency, resolved via setter).
         lobbyService.setLifecycleHandler(lifecycle);

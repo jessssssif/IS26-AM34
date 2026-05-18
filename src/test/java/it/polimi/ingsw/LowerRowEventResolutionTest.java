@@ -240,6 +240,11 @@ class LowerRowEventResolutionTest {
                     roundsWithEvents++;
                 }
             }
+
+            // Simulate each connected player's ack so the server advances.
+            for (Player p : players) {
+                ctrl.handleNextRoundAck(p.getNickname());
+            }
         }
 
         log("");

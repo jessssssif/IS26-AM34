@@ -52,6 +52,8 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     private final GameStartController gameStartController;
     private final RoundController roundController;
     private final EndGameController endGameController;
+    private final EventStartController eventStartController;
+    private final java.util.Set<String> pendingNextRoundAcks = new java.util.HashSet<>();
 
     // ── Constructors ───────────────────────────────────────────────────────
 
@@ -95,10 +97,11 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
                 players, dashboard, null, dashboardRefresh, eventHandler);
 
         this.roundController = new RoundController(
-                players, dashboard, eventStartCtrl::handle, eventHandler);
+                players, dashboard, this::onAllPicksDone, eventHandler);
 
         // Break circular dependency: EventStartController ↔ RoundController.
         eventStartCtrl.setRoundController(roundController);
+        this.eventStartController = eventStartCtrl;
 
         this.gameStartController = new GameStartController(
                 players, dashboard, this::onGameStarted, eventHandler);
@@ -263,6 +266,12 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         if (p == null) return;
         p.setOnline(false);
         roundController.onPlayerDisconnected(nickname);
+        // Implicit ack: a disconnected player can't click "Next Round".
+        if (pendingNextRoundAcks.remove(nickname) && pendingNextRoundAcks.isEmpty()) {
+            eventStartController.proceedToNextRound();
+        } else if (!pendingNextRoundAcks.isEmpty()) {
+            broadcastPendingAcks();
+        }
     }
 
     /**
@@ -331,6 +340,45 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         // Delegate to the round controller so offline / just-reconnected
         // players are auto-placed instead of being prompted.
         roundController.startPlacementRound();
+    }
+
+    /** Callback from {@link RoundController} when every player has
+     *  finished their picks. Resolves the round-end events, then
+     *  pauses until every connected player sends {@code NEXT_ROUND_ACK}. */
+    private void onAllPicksDone() {
+        // Skip the ack gate when there's nothing to review: no event
+        // cards in the lower row means no resolution overlay would show,
+        // so blocking on a click would just stall the game.
+        if (!dashboard.hasLowerRowEvents()) {
+            eventStartController.proceedToNextRound();
+            return;
+        }
+        eventStartController.resolveAndPause();
+        pendingNextRoundAcks.clear();
+        for (Player p : players) {
+            if (p.isOnline()) pendingNextRoundAcks.add(p.getNickname());
+        }
+        if (pendingNextRoundAcks.isEmpty()) {
+            eventStartController.proceedToNextRound();
+        } else {
+            broadcastPendingAcks();
+        }
+    }
+
+    @Override
+    public void handleNextRoundAck(String nickname) {
+        if (!pendingNextRoundAcks.remove(nickname)) return;
+        if (pendingNextRoundAcks.isEmpty()) {
+            eventStartController.proceedToNextRound();
+        } else {
+            broadcastPendingAcks();
+        }
+    }
+
+    private void broadcastPendingAcks() {
+        eventHandler.addEvent("event", "NEXT_ROUND_ACK_PENDING");
+        eventHandler.addEvent("pending", new java.util.ArrayList<>(pendingNextRoundAcks));
+        eventHandler.sendAllEvents();
     }
 
     /**

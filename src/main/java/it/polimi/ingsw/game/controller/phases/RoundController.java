@@ -213,6 +213,7 @@ public class RoundController {
         }
         eventHandler.addEvent("event", "OFFER_TILES_AVAILABLE");
         eventHandler.addEvent("recipient", recipientNickname);
+        eventHandler.addEvent("scope", "ROOM");
         eventHandler.addEvent("tiles", tiles);
         eventHandler.sendAllEvents();
     }

@@ -83,6 +83,11 @@ public enum Action {
     /** Player declines an optional extra turn. RoomId on envelope. */
     SKIP_EXTRA_TURN(Scope.MATCH, true),
 
+    /** Player has reviewed the round-end overlay and is ready for the
+     *  next round. The server advances only after every connected
+     *  player acks. RoomId on envelope. */
+    NEXT_ROUND_ACK(Scope.MATCH, true),
+
     /**
      * Player attempts to reconnect to an ongoing match. RoomId on envelope.
      */

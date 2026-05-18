@@ -13,6 +13,7 @@ import it.polimi.ingsw.client.view.gui.controller.GameSceneController;
 import it.polimi.ingsw.client.view.gui.controller.LobbySceneController;
 import it.polimi.ingsw.client.view.gui.controller.RoomSceneController;
 import it.polimi.ingsw.client.view.gui.controller.WinnerSceneController;
+import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -79,8 +80,48 @@ public class JavaFXApp extends Application {
     @Override
     public void start(Stage primaryStage) {
         mainStage = primaryStage;
+        primaryStage.setOnCloseRequest(e -> notifyLeaveOnClose());
         showConnectionScene();
         primaryStage.show();
+    }
+
+    /**
+     * Best-effort cleanup when the user closes the window:
+     *  - In lobby/waiting room: send leaveRoom so the host slot is freed
+     *    and the room can be reused or cleaned up.
+     *  - In-game (CHOOSING_COLOR or any active interaction state): do NOT
+     *    send leaveRoom — that would terminate the match for everyone.
+     *    Per the rules, closing the window mid-match must be treated as a
+     *    disconnect: the server's ConnectionLifecycleHandler will detect
+     *    the dead transport (TCP socket close / RMI heartbeat failure)
+     *    and mark the player offline so the others can keep playing.
+     */
+    private static void notifyLeaveOnClose() {
+        if (lobbyController == null || lobbyModel == null) return;
+        RoomId rid = lobbyModel.getCurrentRoom();
+        if (rid == null) return;
+        if (isInMatch()) return;     // leave the transport to die naturally
+        Thread t = new Thread(() -> {
+            try { lobbyController.leaveRoom(rid); }
+            catch (Exception ex) {
+                System.err.println("[GUI] leaveRoom on close failed: " + ex.getMessage());
+            }
+        }, "gui-close-leave");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static boolean isInMatch() {
+        if (gameModel == null) return false;
+        ClientMatchModel.InteractionState s = gameModel.getInteractionState();
+        // Any state other than the pre-game lobby flow means the match is
+        // already running and a forced leave would tear it down for everyone.
+        return s == ClientMatchModel.InteractionState.CHOOSING_COLOR
+            || s == ClientMatchModel.InteractionState.PLACE_TOTEM
+            || s == ClientMatchModel.InteractionState.TURN_ACTION
+            || s == ClientMatchModel.InteractionState.EXTRA_TURN_ACTION
+            || s == ClientMatchModel.InteractionState.WAITING
+            || s == ClientMatchModel.InteractionState.SUSPENDED;
     }
 
     /** Entry point for the JavaFX client. */

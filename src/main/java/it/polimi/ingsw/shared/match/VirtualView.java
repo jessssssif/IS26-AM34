@@ -173,4 +173,11 @@ public interface VirtualView {
     void notifyMatchSuspended();
 
     void notifyMatchResumed();
+
+    /** Round-end resolution phase is starting on the server. */
+    void notifyRoundEventsResolving();
+
+    /** Server is waiting for the listed players to send a
+     *  {@code NEXT_ROUND_ACK} before advancing the round. */
+    void notifyNextRoundAckPending(List<String> pendingNicknames);
 }

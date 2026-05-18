@@ -138,4 +138,10 @@ public class ServerProxyImpl implements ServerProxy {
         transport.sendRoomRequest(roomId, new NetworkRequest(Action.SKIP_EXTRA_TURN.name(), nickname, roomId, Map.of()));
     }
 
+    @Override
+    public void sendNextRoundAck(RoomId roomId) {
+        Objects.requireNonNull(roomId, "roomId");
+        transport.sendRoomRequest(roomId, new NetworkRequest(Action.NEXT_ROUND_ACK.name(), nickname, roomId, Map.of()));
+    }
+
 }

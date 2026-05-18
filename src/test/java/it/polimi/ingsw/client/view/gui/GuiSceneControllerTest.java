@@ -345,6 +345,7 @@ class GuiSceneControllerTest {
         @Override public void pickExtraCardByPosition(boolean fromUpperRow, int position) { }
         @Override public void endTurn() { }
         @Override public void skipExtraTurn() { }
+        @Override public void sendNextRoundAck() { }
     }
 
     private static class FakeLobbyController implements ClientLobbyController {

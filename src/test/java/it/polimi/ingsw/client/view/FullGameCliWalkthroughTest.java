@@ -110,6 +110,11 @@ class FullGameCliWalkthroughTest {
                 ctrl.handleTurnEnd(nick);
             }
 
+            // Round resolution is now gated behind per-player acks.
+            for (Player p : players) {
+                ctrl.handleNextRoundAck(p.getNickname());
+            }
+
             // ── Bridge: mirror the server state into the client model ──
             mirrorPlayerStateToClient(applier, players);
             assertCliRenderIsCoherent(view, out, localModel, round);

@@ -7,6 +7,9 @@ import it.polimi.ingsw.client.view.gui.controller.GameNotificationService;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 /**
  * JavaFX implementation of {@link ClientView}. Registered as listener
  * on both lobby and match models; {@link #renderLobby}/{@link #renderGame}
@@ -21,6 +24,8 @@ import javafx.scene.control.Alert;
  * back to an Alert so the player never misses critical feedback.
  */
 public class GuiClientView implements ClientView {
+
+    private static final Logger LOGGER = Logger.getLogger(GuiClientView.class.getName());
 
     private enum SceneCategory { NONE, LOBBY, ROOM, COLOR_CHOICE, GAME, WINNER }
 
@@ -40,6 +45,7 @@ public class GuiClientView implements ClientView {
                     switchTo(SceneCategory.LOBBY, JavaFXApp::showLobbyScene);
                 }
             } catch (Exception e) {
+                LOGGER.log(Level.WARNING, "Failed to render lobby", e);
                 onError("Failed to render lobby: " + e.getMessage());
             }
         });
@@ -59,6 +65,7 @@ public class GuiClientView implements ClientView {
                             switchTo(SceneCategory.WINNER, JavaFXApp::showWinnerScene);
                 }
             } catch (Exception e) {
+                LOGGER.log(Level.WARNING, "Game transition error", e);
                 onError("Game transition error: " + e.getMessage());
             }
         });

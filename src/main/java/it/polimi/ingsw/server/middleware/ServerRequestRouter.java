@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.function.Consumer;
 
@@ -117,6 +118,13 @@ public class ServerRequestRouter {
             try {
                 dispatch(connectionId, nickname, request);
             } catch (Exception ex) {
+                // Log full stack — message-only logging hides where the failure
+                // came from (caller saw "Cannot invoke ..." with no idea which
+                // call site was responsible).
+                LOGGER.log(Level.WARNING,
+                        "[Dispatch] uncaught exception on " + connectionId.value()
+                                + " (nick=" + nickname + ")",
+                        ex);
                 if (errorSink != null) {
                     errorSink.accept(ex.getMessage() == null ? ex.toString() : ex.getMessage());
                 }
@@ -209,6 +217,7 @@ public class ServerRequestRouter {
                     nickname, requireInt(payload, "position"));
             case END_TURN -> controllerApi.handleTurnEnd(nickname);
             case SKIP_EXTRA_TURN -> controllerApi.handleExtraTurnSkip(nickname);
+            case NEXT_ROUND_ACK -> controllerApi.handleNextRoundAck(nickname);
             case RECONNECT -> {
                 boolean success = lobbyService.reconnect(nickname, request.roomId());
                 if (!success) {

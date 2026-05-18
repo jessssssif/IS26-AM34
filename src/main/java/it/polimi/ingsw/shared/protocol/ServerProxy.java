@@ -99,4 +99,9 @@ public interface ServerProxy {
      * Skips an optional extra turn.
      */
     void skipExtraTurn(RoomId roomId);
+
+    /** Sends the player's "Next Round" acknowledgement after the
+     *  round-end resolution overlay. The server only advances the
+     *  round once every connected player has sent this. */
+    void sendNextRoundAck(RoomId roomId);
 }

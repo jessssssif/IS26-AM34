@@ -119,6 +119,19 @@ public class GameStartController {
             turnOrder.add(entry);
         }
 
+        // Send OFFER_TILES_AVAILABLE + BOARD_ROWS_UPDATED before
+        // GAME_STARTED so that when the GuiClientView reacts to the
+        // state change (WAITING → switch to GAME scene) the model
+        // already has the offer tiles + board cards populated. Race
+        // condition fix: non-actor clients used to see an empty offer
+        // track at first because the GAME_STARTED event triggered the
+        // scene swap before OFFER_TILES_AVAILABLE had updated the model.
+        if (!shuffled.isEmpty()) {
+            Player first = shuffled.get(0);
+            broadcastOfferTilesAvailable(first.getNickname());
+            broadcastRowsSnapshot();
+        }
+
         eventHandler.addEvent("event", "GAME_STARTED");
         eventHandler.addEvent("turnOrder", turnOrder);
         eventHandler.sendAllEvents();
@@ -126,8 +139,6 @@ public class GameStartController {
         // Prompt the first player to place their totem
         if (!shuffled.isEmpty()) {
             Player first = shuffled.get(0);
-            broadcastOfferTilesAvailable(first.getNickname());
-            broadcastRowsSnapshot();
             eventHandler.addEvent("event", "PLACE_YOUR_TOTEM");
             eventHandler.addEvent("recipient", first.getNickname());
             eventHandler.addEvent("scope", "ROOM");
@@ -186,6 +197,7 @@ public class GameStartController {
         }
         eventHandler.addEvent("event", "OFFER_TILES_AVAILABLE");
         eventHandler.addEvent("recipient", recipientNickname);
+        eventHandler.addEvent("scope", "ROOM");
         eventHandler.addEvent("tiles", tiles);
         eventHandler.sendAllEvents();
     }

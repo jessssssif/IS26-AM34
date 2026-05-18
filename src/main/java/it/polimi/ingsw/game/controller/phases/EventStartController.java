@@ -55,27 +55,32 @@ public class EventStartController {
 
     // ── Main action ───────────────────────────────────────────────────────
 
-    /**
-     * Resolves lower-row events, resets the action-phase turn counter,
-     * then hands off to {@link ChangeDashboardController}.
-     *
-     * <p>Final round: skip lower-row resolution because
-     * {@link EndGameController#handle()} resolves upper + lower together
-     * (via {@code Dashboard.resolveFinalRoundEvents}) to honour the
-     * rulebook rule "all visible events at end of round 10, Sustentance last".
-     */
-    public void handle() {
+    /** Emits {@code ROUND_EVENTS_RESOLVING} and the per-event
+     *  {@code *_RESOLVED} broadcasts, then returns without advancing
+     *  the round. The caller waits for client acks before invoking
+     *  {@link #proceedToNextRound()}. */
+    public void resolveAndPause() {
         eventHandler.addEvent("event", "ROUND_EVENTS_RESOLVING");
         eventHandler.sendAllEvents();
 
         if (!dashboard.isDeckEmpty()) {
             dashboard.resolveEvents(players);
         }
+    }
 
+    /** Advances to the next round: resets the round counter, refills
+     *  the board and emits {@code NEW_ROUND_READY}. */
+    public void proceedToNextRound() {
         if (roundController != null) {
             roundController.resetForNewRound();
         }
-
         dashboardRefresh.handle();
+    }
+
+    /** Back-compat shim: resolves and advances in one step, without
+     *  waiting for client acks. */
+    public void handle() {
+        resolveAndPause();
+        proceedToNextRound();
     }
 }

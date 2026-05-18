@@ -249,6 +249,9 @@ public class ClientEventRouter {
                     recordList(payload, "changes", PaintingsChangeView.class));
             case "SUSTENTANCE_RESOLVED" -> virtualViewAdapter.notifySustentanceResolved(
                     recordList(payload, "results", SustentanceResultView.class));
+            case "ROUND_EVENTS_RESOLVING" -> virtualViewAdapter.notifyRoundEventsResolving();
+            case "NEXT_ROUND_ACK_PENDING" -> virtualViewAdapter.notifyNextRoundAckPending(
+                    recordList(payload, "pending", String.class));
             default -> { return false; }
         }
         return true;

@@ -59,6 +59,10 @@ public class ServerControllerRouter implements ServerControllerApi {
         GameStateController c = route(nickname, "END_TURN");
         synchronized (c) { c.handleTurnEnd(nickname); }
     }
+    @Override public void handleNextRoundAck(String nickname) {
+        GameStateController c = route(nickname, "NEXT_ROUND_ACK");
+        synchronized (c) { c.handleNextRoundAck(nickname); }
+    }
 
     private GameStateController route(String nickname, String action) {
         Optional<GameStateController> controller = roomDirectory.getControllerForPlayer(nickname);
