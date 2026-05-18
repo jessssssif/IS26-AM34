@@ -1,5 +1,6 @@
 package it.polimi.ingsw.client.view.cli;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -18,12 +19,34 @@ public final class Printer {
     private static final String FG_GREEN = ESC + "32m";
     private static final String FG_YELLOW = ESC + "33m";
     private static final String FG_BLUE = ESC + "34m";
-    private static final String FG_BRIGHT_BLACK = ESC + "90m";   // grey — BLACK player
+    private static final String FG_BRIGHT_BLACK = ESC + "90m";
     private static final String FG_BRIGHT_RED = ESC + "91m";
     private static final String FG_BRIGHT_GREEN = ESC + "92m";
     private static final String FG_BRIGHT_YELLOW = ESC + "93m";
     private static final String FG_BRIGHT_CYAN = ESC + "96m";
     private static final String FG_BRIGHT_WHITE = ESC + "97m";
+
+    /** Player-colour names in the order shown to the user during color choice. */
+    public static final List<String> PLAYER_COLOR_NAMES =
+            List.of("RED", "BLUE", "BLACK", "YELLOW", "WHITE");
+
+    /** Active-prompt glyph — "▶ Your turn." prefix. */
+    public static final String ICON_PROMPT = "▶";
+    /** Compact current-actor row marker — "► " in the turn-order list. */
+    public static final String ICON_CURRENT = "► ";
+    /** Passive wait glyph — "⏳ Waiting for X". */
+    public static final String ICON_WAITING = "⏳";
+    /** Game-over banner glyph. */
+    public static final String ICON_GAME_OVER = "🏁";
+    /** "You are here" marker in the turn-order list. */
+    public static final String ICON_YOU_MARKER = "← you";
+    /** Vertical bar used as inline separator in the player footer. */
+    public static final String SEP_BAR = "│";
+
+    /** Suspended-match banner. */
+    public static final String BANNER_SUSPENDED = "*** MATCH SUSPENDED ***";
+    /** Game section banner. */
+    public static final String BANNER_GAME = "═══ GAME ═══";
 
     /** Wraps {@code text} with the given ANSI codes and a trailing reset. */
     private static String wrap(String text, String... codes) {
@@ -71,9 +94,7 @@ public final class Printer {
 
     /** Grey horizontal rule of the given width. */
     public static String separator(int width) {
-        StringBuilder sb = new StringBuilder(width);
-        for (int i = 0; i < width; i++) sb.append('─');
-        return wrap(sb.toString(), FG_BRIGHT_BLACK);
+        return wrap("─".repeat(Math.max(0, width)), FG_BRIGHT_BLACK);
     }
 
     /** Bold-no-colour — names in body text. */

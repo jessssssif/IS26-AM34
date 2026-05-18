@@ -162,7 +162,7 @@ class LowerRowEventResolutionTest {
                     continue;
                 }
 
-                pickN(ctrl, dashboard, p, nick, true,  slot.getPicksFromUpper());
+                pickN(ctrl, dashboard, p, nick, true, slot.getPicksFromUpper());
                 pickN(ctrl, dashboard, p, nick, false, slot.getPicksFromLower());
 
                 // If the totem hasn't auto-returned (e.g. picks remained

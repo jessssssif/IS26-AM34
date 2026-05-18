@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class ServerRoomDirectory {
 
-    private final ConcurrentHashMap<RoomId, GameRoomContext>     rooms       = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<RoomId, GameRoomContext>     rooms = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<RoomId, GameStateController> controllers = new ConcurrentHashMap<>();
     private final AtomicLong roomSequence = new AtomicLong(0);
 

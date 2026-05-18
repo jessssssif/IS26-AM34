@@ -4,6 +4,7 @@ import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.match.PlayerState;
 import it.polimi.ingsw.client.view.cli.Printer;
+import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.lobby.RoomPlayerView;
@@ -142,14 +143,15 @@ public class CliClientView implements ClientView {
     private String lastGameSnapshot = "";
 
     /**
-     * Renders are debounced: every server event mutates the model and fires
-     * a re-render, but events arrive in bursts of 2-4 within a few ms (e.g.
-     * TOTEM_PLACED → OFFER_TILES_AVAILABLE → PLACE_YOUR_TOTEM). Without
-     * debounce the player sees an intermediate WAITING render immediately
+     * Renders wait for an idle window: every server event mutates the model
+     * and fires a re-render, but events arrive in bursts of 2-4 within a
+     * few ms (e.g. TOTEM_PLACED → OFFER_TILES_AVAILABLE → PLACE_YOUR_TOTEM).
+     * Without this the player sees an intermediate WAITING render immediately
      * replaced by the final state — visual noise. Coalescing all fires
      * within the window into one render keeps the screen stable.
      */
-    private static final long RENDER_DEBOUNCE_MS = 80;
+    private static final long RENDER_IDLE_MS =
+            ConfigLoader.getLong("cli.render.idle.ms", 80);
     private final ScheduledExecutorService renderScheduler =
             Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "cli-render");
@@ -166,7 +168,7 @@ public class CliClientView implements ClientView {
         }
         pendingRender = renderScheduler.schedule(
                 () -> doRenderGame(gameModel),
-                RENDER_DEBOUNCE_MS, TimeUnit.MILLISECONDS);
+                RENDER_IDLE_MS, TimeUnit.MILLISECONDS);
     }
 
     private synchronized void doRenderGame(ClientMatchModel gameModel) {
@@ -181,12 +183,12 @@ public class CliClientView implements ClientView {
     }
 
     /**
-     * Test hook: forces any pending debounced render to run immediately on
-     * the calling thread. Useful in unit tests that assert on the output
+     * Test hook: forces any pending render to run immediately on the
+     * calling thread. Useful in unit tests that assert on the output
      * stream right after calling {@link #renderGame} — the production
-     * debounce window of {@value #RENDER_DEBOUNCE_MS}ms would otherwise
-     * make the assertion race the scheduler. No-op if no render is
-     * pending. Safe to call from any thread.
+     * idle window (cli.render.idle.ms) would otherwise make the
+     * assertion race the scheduler. No-op if no render is pending.
+     * Safe to call from any thread.
      */
     public synchronized void flushPendingRender() {
         if (pendingRender == null) return;
@@ -217,7 +219,7 @@ public class CliClientView implements ClientView {
         if (isLobbyShape(gameModel)) return;
 
         sb.append('\n');
-        sb.append(Printer.banner("═══ GAME ═══")).append('\n');
+        sb.append(Printer.banner(Printer.BANNER_GAME)).append('\n');
         appendSuspendedBannerIfAny(sb, gameModel);
         appendDisconnectedPlayers(sb, gameModel);
         appendTurnOrder(sb, gameModel);
@@ -243,7 +245,7 @@ public class CliClientView implements ClientView {
 
     private static void appendSuspendedBannerIfAny(StringBuilder sb, ClientMatchModel gameModel) {
         if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.SUSPENDED) {
-            sb.append(Printer.error("*** MATCH SUSPENDED ***")).append('\n');
+            sb.append(Printer.error(Printer.BANNER_SUSPENDED)).append('\n');
             sb.append(Printer.waitingTurn("Waiting for players to reconnect...")).append('\n');
         }
     }
@@ -266,9 +268,9 @@ public class CliClientView implements ClientView {
                 ? ""
                 : " [" + Printer.playerColor(gameModel.getAssignedColor()) + "]";
         sb.append("You — ").append(Printer.emph(me)).append(colorTag)
-                .append("  │  food=").append(Printer.value(gameModel.getFood()))
+                .append("  " + Printer.SEP_BAR + "  food=").append(Printer.value(gameModel.getFood()))
                 .append("  prestige=").append(Printer.value(gameModel.getPrestige()))
-                .append("  │  cards: ").append(Printer.value(collected))
+                .append("  " + Printer.SEP_BAR + "  cards: ").append(Printer.value(collected))
                 .append('\n');
     }
 
@@ -281,29 +283,29 @@ public class CliClientView implements ClientView {
         switch (gameModel.getInteractionState()) {
             case CHOOSING_COLOR -> {
                 if (gameModel.getAssignedColor() != null) {
-                    sb.append(Printer.waitingTurn("⏳ Waiting for other players to pick their colors…")).append('\n');
+                    sb.append(Printer.waitingTurn(Printer.ICON_WAITING + " Waiting for other players to pick their colors…")).append('\n');
                     return;
                 }
                 List<String> available = new ArrayList<>();
-                for (String c : List.of("RED", "BLUE", "BLACK", "YELLOW", "WHITE")) {
+                for (String c : Printer.PLAYER_COLOR_NAMES) {
                     if (!gameModel.getAssignedColors().contains(c)) available.add(Printer.playerColor(c));
                 }
-                sb.append(Printer.myTurn("▶ Pick your color.")).append(" Available: ")
+                sb.append(Printer.myTurn(Printer.ICON_PROMPT + " Pick your color.")).append(" Available: ")
                         .append(String.join(", ", available)).append('\n');
                 sb.append("  ").append(Printer.hint("(hint: type 'color <name>', e.g. 'color RED')")).append('\n');
             }
             case PLACE_TOTEM -> {
-                sb.append(Printer.myTurn("▶ Place your totem.")).append(" Pick a free tile from the offer track above.\n");
+                sb.append(Printer.myTurn(Printer.ICON_PROMPT + " Place your totem.")).append(" Pick a free tile from the offer track above.\n");
                 sb.append("  ").append(Printer.hint("(hint: type 'place <letterOrder>', e.g. 'place 1')")).append('\n');
             }
             case TURN_ACTION -> {
                 int up = gameModel.getRemainingUpperPicks();
                 int lo = gameModel.getRemainingLowerPicks();
                 if (up == 0 && lo == 0) {
-                    sb.append(Printer.myTurn("▶ Your turn.")).append(" No picks left. ")
+                    sb.append(Printer.myTurn(Printer.ICON_PROMPT + " Your turn.")).append(" No picks left. ")
                             .append(Printer.waitingTurn("Type 'end' to pass the turn.")).append('\n');
                 } else {
-                    sb.append(Printer.myTurn("▶ Your turn.")).append(" You can still pick ")
+                    sb.append(Printer.myTurn(Printer.ICON_PROMPT + " Your turn.")).append(" You can still pick ")
                             .append(Printer.value(up)).append(" from upper, ")
                             .append(Printer.value(lo)).append(" from lower.\n");
                     sb.append("  Type 'pick <upper|lower> <pos>' to pick, or 'end' when done.\n");
@@ -312,7 +314,7 @@ public class CliClientView implements ClientView {
             }
             case EXTRA_TURN_ACTION -> {
                 int up = gameModel.getRemainingUpperPicks();
-                sb.append(Printer.myTurn("▶ Extra turn.")).append(" You can pick ")
+                sb.append(Printer.myTurn(Printer.ICON_PROMPT + " Extra turn.")).append(" You can pick ")
                         .append(Printer.value(up)).append(" from upper, or type 'skip'.\n");
                 sb.append("  ").append(Printer.hint("(hint: 'show upper' lists the cards you can buy now)")).append('\n');
             }
@@ -321,13 +323,13 @@ public class CliClientView implements ClientView {
                 if (currentActor != null && !currentActor.equals(gameModel.getNickname())) {
                     String color = colorOf(gameModel, currentActor);
                     String colorTag = (color == null) ? "" : " (" + Printer.playerColor(color) + ")";
-                    sb.append(Printer.waitingTurn("⏳ Waiting for ")).append(Printer.emph(currentActor))
+                    sb.append(Printer.waitingTurn(Printer.ICON_WAITING + " Waiting for ")).append(Printer.emph(currentActor))
                             .append(colorTag).append(Printer.waitingTurn(" to play.")).append('\n');
                     sb.append("  ").append(Printer.hint("(hint: use 'show me' or 'show <nickname>' to inspect collections)")).append('\n');
                 }
             }
             case SUSPENDED -> {} // banner already shown by appendSuspendedBannerIfAny
-            case GAME_ENDED -> sb.append(Printer.banner("🏁 Game over."))
+            case GAME_ENDED -> sb.append(Printer.banner(Printer.ICON_GAME_OVER + " Game over."))
                     .append(" See final scores and leaderboard above.\n");
         }
     }
@@ -358,13 +360,13 @@ public class CliClientView implements ClientView {
         for (TurnOrderEntryView entry : gameModel.getTurnOrder()) {
             boolean isMe = entry.nickname().equals(myNickname);
             boolean isCurrent = entry.nickname().equals(currentActor);
-            String prefix = isCurrent ? Printer.myTurn("► ") : "  ";
+            String prefix = isCurrent ? Printer.myTurn(Printer.ICON_CURRENT) : "  ";
             String row = String.format("%d. %-20s [%s]  food=%d | slot: %s%s",
                     entry.position(), entry.nickname(),
                     Printer.playerColor(entry.color()),
                     entry.food(),
                     formatTurnOrderSlotEffect(playerCount, entry.position()),
-                    isMe ? "  ← you" : "");
+                    isMe ? "  " + Printer.ICON_YOU_MARKER : "");
             sb.append(prefix).append(isCurrent ? Printer.myTurn(row) : row).append('\n');
         }
     }
@@ -542,7 +544,7 @@ public class CliClientView implements ClientView {
         };
         List<String> all = new ArrayList<>(stateCommands);
         all.add("show <upper|lower|tiles|me|<nickname>>");
-        all.add("me  (alias for: show me)");
+        all.add("me(alias for: show me)");
         return all;
     }
 
@@ -552,7 +554,7 @@ public class CliClientView implements ClientView {
         }
         Set<String> taken = gameModel.getAssignedColors();
         List<String> available = new ArrayList<>();
-        for (String c : List.of("RED", "BLUE", "BLACK", "YELLOW", "WHITE")) {
+        for (String c : Printer.PLAYER_COLOR_NAMES) {
             if (!taken.contains(c)) available.add(c);
         }
         if (available.isEmpty()) {

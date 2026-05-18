@@ -9,8 +9,10 @@ import it.polimi.ingsw.server.db.GameResult;
 import it.polimi.ingsw.server.db.ResultRepository;
 import it.polimi.ingsw.server.db.NoOpResultRepository;
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
+import it.polimi.ingsw.shared.protocol.RoomId;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 /**
@@ -18,17 +20,19 @@ import java.util.*;
  * (Sustentance last), adds end-game prestige, picks the winner
  * (tiebreak: food, then shared victory), notifies via
  * {@link DashBoardListener#onGameEnded}, persists to
- * {@link ResultRepository}, broadcasts leaderboard.
+ * {@link ResultRepository}, broadcasts leaderboard, then runs
+ * an optional cleanup callback wired by the launching service.
  */
 public class EndGameController {
 
-    private final List<Player>          players;
-    private final Dashboard             dashboard;
-    private final DashBoardListener     listener;
-    private final EventHandler          eventHandler;
+    private final List<Player> players;
+    private final Dashboard dashboard;
+    private final DashBoardListener listener;
+    private final EventHandler eventHandler;
     private final ResultRepository resultRepository;
 
-    // ── Constructors ──────────────────────────────────────────────────────
+    private RoomId roomId;
+    private Runnable onComplete = () -> {};
 
     /** Convenience constructor without database persistence; wires a default EventHandler. */
     public EndGameController(List<Player> players, Dashboard dashboard,
@@ -46,24 +50,30 @@ public class EndGameController {
     public EndGameController(List<Player> players, Dashboard dashboard,
                              DashBoardListener listener, EventHandler eventHandler,
                              ResultRepository resultRepository) {
-        this.players          = players;
-        this.dashboard        = dashboard;
-        this.listener         = listener;
-        this.eventHandler     = eventHandler;
+        this.players = players;
+        this.dashboard = dashboard;
+        this.listener = listener;
+        this.eventHandler = eventHandler;
         this.resultRepository = resultRepository;
     }
 
-    // ── Main action ───────────────────────────────────────────────────────
+    /** Wires the room id persisted with each {@link GameResult}. */
+    public void setRoomId(RoomId roomId) {
+        this.roomId = roomId;
+    }
+
+    /** Wires the callback run once persistence and broadcasting are done. */
+    public void setOnComplete(Runnable onComplete) {
+        this.onComplete = onComplete != null ? onComplete : () -> {};
+    }
 
     /**
      * Executes the full end-of-game sequence.
      * Called by {@link ChangeDashboardController} when {@code dashboard.isDeckEmpty()}.
      */
     public void handle() {
-        // Step 1: resolve final-round events (upper + lower rows; Sustentance last)
         dashboard.resolveFinalRoundEvents(players);
 
-        // Step 2: collect final scores
         Map<Player, Integer> finalScores = new LinkedHashMap<>();
         for (Player p : players) {
             int endGamePrestige = p.calculateEndGamePrestige();
@@ -71,7 +81,6 @@ public class EndGameController {
             finalScores.put(p, p.getPrestige());
         }
 
-        // Step 3: determine winner(s) — primary: most PP; tiebreaker: most food
         int maxScore = finalScores.values().stream()
                 .mapToInt(Integer::intValue)
                 .max()
@@ -92,41 +101,34 @@ public class EndGameController {
                 .map(Player::getNickname)
                 .toList();
 
-        // Step 4: notify listener (GameStateController.onGameEnded handles per-player events)
         listener.onGameEnded(finalScores);
 
-        // Step 5: broadcast authoritative GAME_ENDED with full score data (including food)
         List<Map<String, Object>> scoreList = new ArrayList<>();
         for (Map.Entry<Player, Integer> e : finalScores.entrySet()) {
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("nickname", e.getKey().getNickname());
             entry.put("prestige", e.getValue());
-            entry.put("food",     e.getKey().getFood());
+            entry.put("food", e.getKey().getFood());
             scoreList.add(entry);
         }
 
-        eventHandler.addEvent("event",   "GAME_ENDED");
+        eventHandler.addEvent("event", "GAME_ENDED");
         eventHandler.addEvent("winners", winners);
-        eventHandler.addEvent("scores",  scoreList);
+        eventHandler.addEvent("scores", scoreList);
         eventHandler.sendAllEvents();
 
-        // Step 6: persist results, compute each player's position, broadcast leaderboard
         LocalDate today = LocalDate.now();
+        String endTime = LocalDateTime.now().toString();
+        String roomIdValue = roomId != null ? roomId.value() : null;
         int playerCount = players.size();
         for (Player p : players) {
             resultRepository.save(new GameResult(
+                    roomIdValue, endTime,
                     p.getNickname(), p.getPrestige(), p.getFood(), today, playerCount));
         }
 
         List<LeaderboardEntryView> ranking = resultRepository.getRanking(playerCount);
         if (!ranking.isEmpty()) {
-            // Look up the rank of the entry we just inserted for each player.
-            // A nickname can appear multiple times in the historic ranking, so
-            // we identify the just-saved row by the unique tuple
-            // (nickname, prestige, food, gameDate). The same tuple matches at
-            // most one freshly inserted row per player. The map is broadcast
-            // as part of LEADERBOARD_RESULT; each client extracts its own
-            // position by nickname.
             String todayStr = today.toString();
             Map<String, Integer> myPositions = new LinkedHashMap<>();
             for (Player p : players) {
@@ -139,11 +141,13 @@ public class EndGameController {
                         .ifPresent(e -> myPositions.put(p.getNickname(), e.rank()));
             }
 
-            eventHandler.addEvent("event",       "LEADERBOARD_RESULT");
+            eventHandler.addEvent("event", "LEADERBOARD_RESULT");
             eventHandler.addEvent("playerCount", playerCount);
-            eventHandler.addEvent("entries",     ranking);
+            eventHandler.addEvent("entries", ranking);
             eventHandler.addEvent("myPositions", myPositions);
             eventHandler.sendAllEvents();
         }
+
+        onComplete.run();
     }
 }

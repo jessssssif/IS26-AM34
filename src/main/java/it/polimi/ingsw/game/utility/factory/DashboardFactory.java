@@ -54,7 +54,7 @@ public class DashboardFactory {
         return new Dashboard(
                 upperRow, lowerRow, offerTrace, leaderboard,
                 tribalDeque, buildingDeque,
-                null,            // listener wired later by GameStateController
+                null,  // listener wired later by GameStateController
                 upperBuildings, lowerBuildings,
                 Era.I
         );
@@ -127,11 +127,11 @@ public class DashboardFactory {
     public static List<OfferCard> buildOfferTrace(int playerCount) {
         List<OfferCard> slots = new ArrayList<>();
         for (int[] def : OFFER_TILE_DEFS) {
-            int letterOrder   = def[0];
-            int minPlayers    = def[1];
+            int letterOrder = def[0];
+            int minPlayers = def[1];
             int picksFromUpper = def[2];
             int picksFromLower = def[3];
-            int foodAction    = def[4];
+            int foodAction = def[4];
 
             if (playerCount >= minPlayers) {
                 slots.add(new OfferCard(null, foodAction, letterOrder, picksFromLower, picksFromUpper));

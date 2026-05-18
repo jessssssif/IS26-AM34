@@ -18,6 +18,9 @@ import java.util.List;
  */
 public class WinnerSceneController {
 
+    private static final String STYLE_LEADERBOARD_ROW =
+            "-fx-text-fill: #dddddd; -fx-font-size: 16;";
+
     @FXML private Label winnerLabel;
     @FXML private VBox leaderboardBox;
 
@@ -37,7 +40,7 @@ public class WinnerSceneController {
         if (!scores.isEmpty()) {
             EndGameScoreView top = scores.get(0);
             winnerLabel.setText("Winner: " + top.nickname()
-                    + "  (prestige=" + top.prestige() + ", food=" + top.food() + ")");
+                    + " (prestige=" + top.prestige() + ", food=" + top.food() + ")");
         }
         leaderboardBox.getChildren().clear();
         int rank = 1;
@@ -45,7 +48,7 @@ public class WinnerSceneController {
             Label row = new Label(rank++ + ".  " + s.nickname()
                     + "   prestige=" + s.prestige()
                     + "   food=" + s.food());
-            row.setStyle("-fx-text-fill: #dddddd; -fx-font-size: 16;");
+            row.setStyle(STYLE_LEADERBOARD_ROW);
             leaderboardBox.getChildren().add(row);
         }
     }

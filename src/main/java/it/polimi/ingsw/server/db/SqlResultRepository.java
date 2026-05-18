@@ -23,8 +23,8 @@ import java.util.Locale;
 public class SqlResultRepository implements ResultRepository {
 
     private static final String INSERT_SQL =
-            "INSERT INTO game_results (nickname, prestige, food, game_date, player_count) " +
-                    "VALUES (?, ?, ?, ?, ?)";
+            "INSERT INTO game_results (room_id, end_time, nickname, prestige, food, game_date, player_count) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
     private static final String RANKING_SQL =
             "SELECT nickname, prestige, food, game_date, " +
@@ -38,8 +38,8 @@ public class SqlResultRepository implements ResultRepository {
     private final String password;
 
     public SqlResultRepository(String url, String user, String password) {
-        this.url      = url;
-        this.user     = user;
+        this.url = url;
+        this.user = user;
         this.password = password;
         bootstrapSchema();
     }
@@ -78,6 +78,8 @@ public class SqlResultRepository implements ResultRepository {
         if (url.startsWith("jdbc:mysql:")) {
             return "CREATE TABLE IF NOT EXISTS game_results ("
                     + "id INT AUTO_INCREMENT PRIMARY KEY, "
+                    + "room_id VARCHAR(64), "
+                    + "end_time VARCHAR(32), "
                     + "nickname VARCHAR(100) NOT NULL, "
                     + "prestige INT NOT NULL, "
                     + "food INT NOT NULL, "
@@ -91,11 +93,13 @@ public class SqlResultRepository implements ResultRepository {
     public synchronized void save(GameResult result) {
         try (Connection conn = DriverManager.getConnection(url, user, password);
              PreparedStatement ps = conn.prepareStatement(INSERT_SQL)) {
-            ps.setString(1, result.nickname());
-            ps.setInt   (2, result.prestige());
-            ps.setInt   (3, result.food());
-            ps.setDate  (4, Date.valueOf(result.gameDate()));
-            ps.setInt   (5, result.playerCount());
+            ps.setString(1, result.roomId());
+            ps.setString(2, result.endTime());
+            ps.setString(3, result.nickname());
+            ps.setInt(4, result.prestige());
+            ps.setInt(5, result.food());
+            ps.setDate(6, Date.valueOf(result.gameDate()));
+            ps.setInt(7, result.playerCount());
             ps.executeUpdate();
         } catch (SQLException ex) {
             System.err.println("[DB] Failed to save result for " + result.nickname() + ": " + ex.getMessage());
@@ -111,11 +115,11 @@ public class SqlResultRepository implements ResultRepository {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     entries.add(new LeaderboardEntryView(
-                            rs.getInt   ("rank"),
+                            rs.getInt("rank"),
                             rs.getString("nickname"),
-                            rs.getInt   ("prestige"),
-                            rs.getInt   ("food"),
-                            rs.getDate  ("game_date").toString()
+                            rs.getInt("prestige"),
+                            rs.getInt("food"),
+                            rs.getDate("game_date").toString()
                     ));
                 }
             }

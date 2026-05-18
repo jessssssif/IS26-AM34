@@ -52,6 +52,8 @@ public final class ClientMain {
     /** Time to wait for an asynchronous LOBBY_ERROR after create/join. */
     private static final long JOIN_ACK_WAIT_MS =
             ConfigLoader.getLong("client.join.ack.ms", 500);
+    private static final long CONNECTION_READY_WAIT_MS =
+            ConfigLoader.getLong("client.connection.ready.wait.ms", 300);
 
     private ClientMain() {}
 
@@ -171,7 +173,7 @@ public final class ClientMain {
 
         // Wait for CONNECTION_READY and ROOM_LIST to arrive.
         try {
-            Thread.sleep(300);
+            Thread.sleep(CONNECTION_READY_WAIT_MS);
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }

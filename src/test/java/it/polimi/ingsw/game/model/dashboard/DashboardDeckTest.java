@@ -72,7 +72,7 @@ class DashboardDeckTest {
     @Test
     void isDeckEmptyFalseWhenCardsPresent() {
         Dashboard d = emptyDashboard();
-        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         assertFalse(d.isDeckEmpty());
     }
 // ── setDecks ────────────────────────────────────────────────────────
@@ -174,7 +174,7 @@ class DashboardDeckTest {
         d.addListener(listener);
 
         for (int i = 0; i < 10; i++)
-            d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+            d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
         d.refillLowerRow(2); // should draw 2+1=3 cards
         assertEquals(3, d.getLowerRow().size());
@@ -194,8 +194,8 @@ class DashboardDeckTest {
         d.addListener(listener);
 
         d.addToDeque(new Hunt(Era.I, CardType.EVENT,EventCardType.HUNT, 1)); // event
-        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
-        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
         d.refillLowerRow(1); // needs 2 cards in lower
         assertEquals(2, d.getLowerRow().size()); // 2 characters in lower
@@ -218,7 +218,7 @@ class DashboardDeckTest {
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
 
-        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.refillLowerRow(5); // needs 6 cards but only 1 available
         assertEquals(1, d.getLowerRow().size());
 
@@ -239,7 +239,7 @@ class DashboardDeckTest {
         d.addListener(listener);
 
         for (int i = 0; i < 10; i++)
-            d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+            d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
         d.refillUpperRow(2); // should draw 2+4=6 cards
         assertEquals(6, d.getUpperRow().size());
@@ -326,9 +326,9 @@ class DashboardDeckTest {
     void refillUpperRowPlacesEventsFirst() {
         Dashboard d = emptyDashboard();
 
-        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         d.addToDeque(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1));
-        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
         d.refillUpperRow(0); // needs 0+4=4 cards — only 3 available
         assertEquals(3, d.getUpperRow().size());
@@ -350,7 +350,7 @@ class DashboardDeckTest {
         d.addListener(listener);
 
 
-        Card card = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
+        Card card = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         d.placeOnUpperRow(card);
 
         Player p = new Player("p", Color.RED);
@@ -374,7 +374,7 @@ class DashboardDeckTest {
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
 
-        Card card = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
+        Card card = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         d.addToDeque(card);
         d.refillLowerRow(0); // draws 1 card
 
@@ -410,18 +410,18 @@ class DashboardDeckTest {
                 new ArrayList<>(), new ArrayList<>(), Era.I
         );
 
-        Player red  = new Player("r", Color.RED);
+        Player red = new Player("r", Color.RED);
         Player blue = new Player("b", Color.BLUE);
         red.setColor(Color.RED);
         blue.setColor(Color.BLUE);
         d.initializeTurnOrderTile(List.of(red, blue));
 
         d.placeTotem(blue, tileB); // blue first (leftmost)
-        d.placeTotem(red,  tileC); // red second
+        d.placeTotem(red, tileC); // red second
 
         List<Player> order = d.getPlayersInOfferOrder(List.of(red, blue));
         assertEquals(blue, order.get(0));
-        assertEquals(red,  order.get(1));
+        assertEquals(red, order.get(1));
     }
 
     /**
@@ -438,7 +438,7 @@ class DashboardDeckTest {
                 null, new ArrayList<>(), new ArrayList<>(), Era.I
         );
 
-        Player red  = new Player("r", Color.RED);
+        Player red = new Player("r", Color.RED);
         Player blue = new Player("b", Color.BLUE);
         red.setColor(Color.RED);
         blue.setColor(Color.BLUE);
@@ -462,8 +462,8 @@ class DashboardDeckTest {
     @Test
     void currentEraBasedOnHighestEraCardInUpperRow() {
         Dashboard d = emptyDashboard();
-        d.placeOnUpperRow(new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
-        d.placeOnUpperRow(new Hunter(Era.II, CardType.CHARACTER,  CharacterType.HUNTER, 2, false));
+        d.placeOnUpperRow(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
+        d.placeOnUpperRow(new Hunter(Era.II, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         assertEquals(Era.II, d.getCurrentEra());
     }
 
@@ -564,7 +564,7 @@ class DashboardDeckTest {
         // Deck: new card (will fill upper)
         Card lowerOld = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         Card upperOld = new Hunter(Era.II, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
-        Card deckNew  = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card deckNew = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
 
         Dashboard d = new Dashboard(
                 new ArrayList<>(List.of(upperOld)),
@@ -582,8 +582,8 @@ class DashboardDeckTest {
         d.refillUpperRow(0); // 0+4=4 target, only 1 card in deck
 
         assertFalse(d.getLowerRow().contains(lowerOld), "Old lower card must be discarded");
-        assertTrue(d.getLowerRow().contains(upperOld),  "Old upper card must now be in lower");
-        assertTrue(d.getUpperRow().contains(deckNew),   "New deck card must fill upper");
+        assertTrue(d.getLowerRow().contains(upperOld), "Old upper card must now be in lower");
+        assertTrue(d.getUpperRow().contains(deckNew), "New deck card must fill upper");
 
         verify(listener, times(1)).onLowerRowDiscarded(anyList());
         verify(listener, times(1)).onUpperRowMovedToLower(anyList());

@@ -180,17 +180,17 @@ public class GameStateControllerTest {
         // refresh their upperDisplay/lowerDisplay. 7 base events + 4
         // snapshots = 11.
         assertEquals(11, eventHandler.events.size());
-        assertEquals("CARD_REMOVED_UPPER",   eventHandler.events.get(0).get("event"));
-        assertEquals("CARD_REMOVED_LOWER",   eventHandler.events.get(1).get("event"));
+        assertEquals("CARD_REMOVED_UPPER", eventHandler.events.get(0).get("event"));
+        assertEquals("CARD_REMOVED_LOWER", eventHandler.events.get(1).get("event"));
         assertEquals("UPPER_MOVED_TO_LOWER", eventHandler.events.get(2).get("event"));
-        assertEquals("BOARD_ROWS_UPDATED",   eventHandler.events.get(3).get("event"));
-        assertEquals("LOWER_DISCARDED",      eventHandler.events.get(4).get("event"));
-        assertEquals("BOARD_ROWS_UPDATED",   eventHandler.events.get(5).get("event"));
-        assertEquals("UPPER_REFILLED",       eventHandler.events.get(6).get("event"));
-        assertEquals("BOARD_ROWS_UPDATED",   eventHandler.events.get(7).get("event"));
-        assertEquals("LOWER_REFILLED",       eventHandler.events.get(8).get("event"));
-        assertEquals("BOARD_ROWS_UPDATED",   eventHandler.events.get(9).get("event"));
-        assertEquals("PICKABLE_UPDATED",     eventHandler.events.get(10).get("event"));
+        assertEquals("BOARD_ROWS_UPDATED", eventHandler.events.get(3).get("event"));
+        assertEquals("LOWER_DISCARDED", eventHandler.events.get(4).get("event"));
+        assertEquals("BOARD_ROWS_UPDATED", eventHandler.events.get(5).get("event"));
+        assertEquals("UPPER_REFILLED", eventHandler.events.get(6).get("event"));
+        assertEquals("BOARD_ROWS_UPDATED", eventHandler.events.get(7).get("event"));
+        assertEquals("LOWER_REFILLED", eventHandler.events.get(8).get("event"));
+        assertEquals("BOARD_ROWS_UPDATED", eventHandler.events.get(9).get("event"));
+        assertEquals("PICKABLE_UPDATED", eventHandler.events.get(10).get("event"));
     }
 
     @Test
@@ -209,10 +209,10 @@ public class GameStateControllerTest {
         // onGameEnded is a no-op on the event bus; the authoritative GAME_ENDED
         // is broadcast by EndGameController.handle() after all scoring is done.
         assertEquals(5, eventHandler.events.size());
-        assertEquals("HUNT_RESOLVED",      eventHandler.events.get(0).get("event"));
-        assertEquals("RITUAL_RESOLVED",    eventHandler.events.get(1).get("event"));
+        assertEquals("HUNT_RESOLVED", eventHandler.events.get(0).get("event"));
+        assertEquals("RITUAL_RESOLVED", eventHandler.events.get(1).get("event"));
         assertEquals("PAINTINGS_RESOLVED", eventHandler.events.get(2).get("event"));
         assertEquals("SUSTENTANCE_RESOLVED", eventHandler.events.get(3).get("event"));
-        assertEquals("NEW_ERA",            eventHandler.events.get(4).get("event"));
+        assertEquals("NEW_ERA", eventHandler.events.get(4).get("event"));
     }
 }

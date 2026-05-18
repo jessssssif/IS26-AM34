@@ -25,6 +25,9 @@ import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
  */
 public class RoomSceneController implements ModelListener {
 
+    private static final String COLOR_READY = "#4CAF50";
+    private static final String COLOR_NOT_READY = "#f44336";
+
     private ClientLobbyController lobbyController;
     private ClientLobbyModel lobbyModel;
 
@@ -58,7 +61,7 @@ public class RoomSceneController implements ModelListener {
                     String role = item.host() ? "[HOST] " : "";
                     String status = item.ready() ? "● READY" : "○ NOT READY";
                     setText(role + item.nickname() + "  " + status);
-                    String textColor = item.ready() ? "#4CAF50" : "#f44336";
+                    String textColor = item.ready() ? COLOR_READY : COLOR_NOT_READY;
                     setStyle("-fx-text-fill: " + textColor + ";");
                 }
             }

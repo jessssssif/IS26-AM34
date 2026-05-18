@@ -120,7 +120,7 @@ class FullGameGuiWalkthroughTest {
             // Mirror local player state into client model — this is the
             // server→client bridge the network transport normally does.
             Player local = findPlayer(players, me);
-            int newFood     = local.getFood();
+            int newFood = local.getFood();
             int newPrestige = local.getPrestige();
             runOnFx(() -> {
                 model.setFood(newFood);
@@ -134,7 +134,7 @@ class FullGameGuiWalkthroughTest {
             runOnFx(() -> { });
 
             // Read the controller's labels and assert they match
-            AtomicReference<String> foodLabelText     = new AtomicReference<>();
+            AtomicReference<String> foodLabelText = new AtomicReference<>();
             AtomicReference<String> prestigeLabelText = new AtomicReference<>();
             runOnFx(() -> {
                 javafx.scene.control.Label foodLabel = (javafx.scene.control.Label)

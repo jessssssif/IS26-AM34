@@ -378,11 +378,11 @@ public class Dashboard {
         // Capture the era-transition shape BEFORE mutating the rows, so
         // GameStateController.onNewEraStarted can broadcast it to the
         // clients. Three lists are surfaced via getters:
-        //   - lastDiscardedBuildings   = what was on the lower row and is
+        //   - lastDiscardedBuildings = what was on the lower row and is
         //                                being thrown away (unbought)
         //   - lastMovedToLowerBuildings = what was on the upper row and
         //                                 just slid down (discount-buy now)
-        //   - newEraBuildings          = revealed on the new upper row
+        //   - newEraBuildings = revealed on the new upper row
         //                                 (already returned by getLowerBuildingCard()
         //                                  via Dashboard.checkAndHandleNewEra)
         lastDiscardedBuildings = new ArrayList<>(lowerBuildingCard);

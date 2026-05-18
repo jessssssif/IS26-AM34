@@ -51,7 +51,7 @@ public class GameEventAccumulator implements EventHandler {
         try {
             String eventType = asString(current.get("event"));
             String recipient = asNullableString(current.get("recipient"));
-            String scope     = asNullableString(current.get("scope"));   // optional: "ROOM" forces broadcast
+            String scope = asNullableString(current.get("scope"));   // optional: "ROOM" forces broadcast
 
             RoomId scopedRoomId = roomId;
             String explicitRoomId = asNullableString(current.get("roomId"));

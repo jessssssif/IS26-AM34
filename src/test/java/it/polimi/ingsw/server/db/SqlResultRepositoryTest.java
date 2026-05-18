@@ -40,6 +40,8 @@ class SqlResultRepositoryTest {
     private static final String MYSQL_DDL =
             "CREATE TABLE IF NOT EXISTS game_results ("
                     + "id INT AUTO_INCREMENT PRIMARY KEY, "
+                    + "room_id VARCHAR(64), "
+                    + "end_time VARCHAR(32), "
                     + "nickname VARCHAR(100) NOT NULL, "
                     + "prestige INT NOT NULL, "
                     + "food INT NOT NULL, "
@@ -95,15 +97,15 @@ class SqlResultRepositoryTest {
     @Test
     void rankingOrdersByPrestigeDescThenFoodDesc() {
         LocalDate d = LocalDate.now();
-        repo.save(new GameResult("low",    10, 99, d, 4));
-        repo.save(new GameResult("middle", 30, 5,  d, 4));
-        repo.save(new GameResult("top",    50, 0,  d, 4));
+        repo.save(new GameResult("low", 10, 99, d, 4));
+        repo.save(new GameResult("middle", 30, 5, d, 4));
+        repo.save(new GameResult("top", 50, 0, d, 4));
 
         List<LeaderboardEntryView> ranking = repo.getRanking(4);
         assertEquals(3, ranking.size());
-        assertEquals("top",    ranking.get(0).nickname());
+        assertEquals("top", ranking.get(0).nickname());
         assertEquals("middle", ranking.get(1).nickname());
-        assertEquals("low",    ranking.get(2).nickname());
+        assertEquals("low", ranking.get(2).nickname());
         assertEquals(1, ranking.get(0).rank());
         assertEquals(2, ranking.get(1).rank());
         assertEquals(3, ranking.get(2).rank());
@@ -141,14 +143,14 @@ class SqlResultRepositoryTest {
     @Test
     void rankingFiltersOutOtherPlayerCounts() {
         LocalDate d = LocalDate.now();
-        repo.save(new GameResult("alice",   80, 0, d, 4));
-        repo.save(new GameResult("bob",     90, 0, d, 4));
+        repo.save(new GameResult("alice", 80, 0, d, 4));
+        repo.save(new GameResult("bob", 90, 0, d, 4));
         repo.save(new GameResult("charlie", 99, 0, d, 5));  // different count
-        repo.save(new GameResult("dave",    50, 0, d, 3));  // different count
+        repo.save(new GameResult("dave", 50, 0, d, 3));  // different count
 
         List<LeaderboardEntryView> ranking4 = repo.getRanking(4);
         assertEquals(2, ranking4.size());
-        assertEquals("bob",   ranking4.get(0).nickname());
+        assertEquals("bob", ranking4.get(0).nickname());
         assertEquals("alice", ranking4.get(1).nickname());
 
         List<LeaderboardEntryView> ranking5 = repo.getRanking(5);

@@ -54,7 +54,7 @@ class DashboardPlacementTest {
                 new ArrayList<>(), new ArrayList<>(), Era.I
         );
 
-        red  = new Player("red",  Color.RED);
+        red = new Player("red", Color.RED);
         blue = new Player("blue", Color.BLUE);
         red.setColor(Color.RED);
         blue.setColor(Color.BLUE);
@@ -169,8 +169,8 @@ class DashboardPlacementTest {
     void discardLowerRowClearsAllCards() {
         DashBoardListener listener = mock(DashBoardListener.class);
         dashboard.addListener(listener);
-        Card c1 = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
-        Card c2 = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
+        Card c1 = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card c2 = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         dashboard.addToDeque(c1);
         dashboard.addToDeque(c2);
         dashboard.refillLowerRow(1); // fills with 2 cards (1 player + 1)
@@ -197,7 +197,7 @@ class DashboardPlacementTest {
     void moveUpperToLowerIfLowerEmpty() {
         DashBoardListener listener = mock(DashBoardListener.class);
         dashboard.addListener(listener);
-        Card c = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
+        Card c = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         dashboard.placeOnUpperRow(c);
 
         dashboard.moveUpperToLower();
@@ -218,8 +218,8 @@ class DashboardPlacementTest {
     void moveUpperToLowerNoopIfLowerFull() {
         DashBoardListener listener = mock(DashBoardListener.class);
         dashboard.addListener(listener);
-        Card upper = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
-        Card lower = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
+        Card upper = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card lower = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         dashboard.placeOnUpperRow(upper);
         dashboard.addToDeque(lower);
         dashboard.refillLowerRow(0); // fill lower with 1 card
@@ -281,7 +281,7 @@ class DashboardPlacementTest {
     @Test
     void turnOrderReflectsLeaderboardSlots() {
         List<Player> order = dashboard.getPlayersInTurnOrder(List.of(red, blue));
-        assertEquals(red,  order.get(0));
+        assertEquals(red, order.get(0));
         assertEquals(blue, order.get(1));
     }
 

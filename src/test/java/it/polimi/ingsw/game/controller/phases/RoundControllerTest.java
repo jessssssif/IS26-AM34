@@ -40,8 +40,8 @@ class RoundControllerTest {
 
     @BeforeEach
     void setUp() {
-        upperCard = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
-        lowerCard = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
+        upperCard = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        lowerCard = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
 
         tileB = new OfferCard(null, 0, 1, 1, 0); // B: 1 lower
         tileC = new OfferCard(null, 0, 2, 0, 1); // C: 1 upper
@@ -60,7 +60,7 @@ class RoundControllerTest {
         );
 
         alice = new Player("alice", Color.RED);
-        bob   = new Player("bob",   Color.BLUE);
+        bob = new Player("bob", Color.BLUE);
         alice.setColor(Color.RED);
         bob.setColor(Color.BLUE);
         dashboard.initializeTurnOrderTile(List.of(alice, bob));
@@ -114,7 +114,7 @@ class RoundControllerTest {
 
     @Test
     void playerCannotExceedUpperPickLimit() {
-        Card extraUpper = new Hunter(Era.I, CardType.CHARACTER,  CharacterType.HUNTER, 2, false);
+        Card extraUpper = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         dashboard.placeOnUpperRow(extraUpper);
 
         ctrl.handleTotemPlacement("alice", tileB); // first in offer order

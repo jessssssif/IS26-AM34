@@ -50,7 +50,7 @@ class EventOrderingTest {
     @Test
     void sameTypeOrderByEraSustentanceLast() {
         TrackingEvent huntII = new TrackingEvent(Era.II, EventCardType.HUNT, 2);
-        TrackingEvent huntI  = new TrackingEvent(Era.I,  EventCardType.HUNT, 1);
+        TrackingEvent huntI = new TrackingEvent(Era.I, EventCardType.HUNT, 1);
         TrackingSustenance sustI = new TrackingSustenance(Era.I, 3);
 
         List<String> order = new ArrayList<>();
@@ -90,7 +90,7 @@ class EventOrderingTest {
     @Test
     void sustentanceStaysLastInFinalRound() {
         TrackingEvent huntII = new TrackingEvent(Era.II, EventCardType.HUNT, 2);
-        TrackingEvent huntI  = new TrackingEvent(Era.I,  EventCardType.HUNT, 1);
+        TrackingEvent huntI = new TrackingEvent(Era.I, EventCardType.HUNT, 1);
         TrackingSustenance sustI = new TrackingSustenance(Era.I, 3);
 
         List<String> order = new ArrayList<>();

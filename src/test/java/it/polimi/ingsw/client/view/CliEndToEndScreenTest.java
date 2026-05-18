@@ -47,7 +47,7 @@ class CliEndToEndScreenTest {
             new ByteArrayInputStream(new byte[0]),
             new PrintStream(out, true));
 
-    /** Calls renderGame and forces the debounced render to flush synchronously. */
+    /** Calls renderGame and forces the pending render to flush synchronously. */
     private void render(ClientMatchModel model) {
         view.renderGame(model);
         view.flushPendingRender();
@@ -64,7 +64,7 @@ class CliEndToEndScreenTest {
                 new RoomSummaryView(new RoomId("r2"), "host2", 4, 2, 2, RoomState.OPEN,
                         List.of(
                                 new RoomPlayerView("host2", true, false),
-                                new RoomPlayerView("ben",   false, false)))));
+                                new RoomPlayerView("ben", false, false)))));
 
         view.renderLobby(lobby);
         String s = out.toString();
@@ -72,9 +72,9 @@ class CliEndToEndScreenTest {
         assertTextContains(s,
                 "LOBBY",
                 "Open rooms",
-                "r1",                       // room id
-                "1/3",                      // connectedPlayers / target
-                "host1",                    // owner
+                "r1",  // room id
+                "1/3",  // connectedPlayers / target
+                "host1",  // owner
                 "r2",
                 "2/4",
                 "host2",
@@ -95,9 +95,9 @@ class CliEndToEndScreenTest {
         assertTextContains(s,
                 "Current room",
                 "r-test",
-                ME,           // I am listed
-                "host",       // host annotation
-                "ready",      // command available
+                ME,  // I am listed
+                "host",  // host annotation
+                "ready",  // command available
                 "leave");
     }
 
@@ -108,7 +108,7 @@ class CliEndToEndScreenTest {
         RoomSummaryView withTwoReady = new RoomSummaryView(
                 new RoomId("r-test"), ME, 3, 2, 2, RoomState.OPEN,
                 List.of(
-                        new RoomPlayerView(ME,    true,  true),
+                        new RoomPlayerView(ME, true, true),
                         new RoomPlayerView("ben", false, true)));
         lobby.onRoomUpdated(withTwoReady);
 
@@ -141,18 +141,18 @@ class CliEndToEndScreenTest {
         m.setInteractionState(InteractionState.PLACE_TOTEM);
         m.setCurrentActor(ME);
         m.setAvailableOfferTiles(List.of(
-                new OfferTileView(1, "A", true,  null,   0, 0, 3),
+                new OfferTileView(1, "A", true, null, 0, 0, 3),
                 new OfferTileView(2, "B", false, "blue", 1, 0, 0),
-                new OfferTileView(3, "C", true,  null,   0, 1, 0)));
+                new OfferTileView(3, "C", true, null, 0, 1, 0)));
 
         render(m);
         String s = out.toString();
 
         assertTextContains(s,
-                "food=3",          // my resources
+                "food=3",  // my resources
                 "prestige=0",
-                "A",                // tile A is shown
-                "C",                // tile C is shown
+                "A",  // tile A is shown
+                "C",  // tile C is shown
                 "place");           // place command exposed
         // B is occupied — should be marked as taken / unavailable
         assertTrue(s.contains("blue") || s.toLowerCase().contains("occupied")
@@ -193,7 +193,7 @@ class CliEndToEndScreenTest {
         m.setCurrentActor("ben");   // not me
         m.setTurnOrder(List.of(
                 new TurnOrderEntryView(1, "ben", "BLUE", 2),
-                new TurnOrderEntryView(2, ME,   "RED",  3)));
+                new TurnOrderEntryView(2, ME, "RED", 3)));
 
         render(m);
         String s = out.toString();
@@ -237,8 +237,8 @@ class CliEndToEndScreenTest {
         m.setInteractionState(InteractionState.TURN_ACTION);
         m.setCurrentActor(ME);
         m.setTurnOrder(List.of(
-                new TurnOrderEntryView(1, ME,     "RED",   5),
-                new TurnOrderEntryView(2, "ben",  "BLUE",  3),
+                new TurnOrderEntryView(1, ME, "RED", 5),
+                new TurnOrderEntryView(2, "ben", "BLUE", 3),
                 new TurnOrderEntryView(3, "cara", "BLACK", 2)));
 
         render(m);
@@ -254,9 +254,9 @@ class CliEndToEndScreenTest {
         ClientMatchModel m = newMatchModel();
         m.setInteractionState(InteractionState.GAME_ENDED);
         m.setFinalScores(List.of(
-                new EndGameScoreView(ME,      45, 5),
-                new EndGameScoreView("ben",   32, 3),
-                new EndGameScoreView("cara",  18, 0)));
+                new EndGameScoreView(ME, 45, 5),
+                new EndGameScoreView("ben", 32, 3),
+                new EndGameScoreView("cara", 18, 0)));
 
         render(m);
         String s = out.toString();
@@ -281,9 +281,9 @@ class CliEndToEndScreenTest {
         ClientMatchModel m = newMatchModel();
         m.setInteractionState(InteractionState.GAME_ENDED);
         m.setLeaderboard(3, List.of(
-                new LeaderboardEntryView(1, "top",   100, 10, "2024-01-01"),
-                new LeaderboardEntryView(2, ME,       60, 5,  "2024-02-15"),
-                new LeaderboardEntryView(3, "tail",   30, 0,  "2023-12-25")), 2);
+                new LeaderboardEntryView(1, "top", 100, 10, "2024-01-01"),
+                new LeaderboardEntryView(2, ME, 60, 5, "2024-02-15"),
+                new LeaderboardEntryView(3, "tail", 30, 0, "2023-12-25")), 2);
 
         render(m);
         String s = out.toString();
@@ -342,7 +342,7 @@ class CliEndToEndScreenTest {
                     new RoomId("r-test"), "host", 3, 2, 2, RoomState.OPEN,
                     List.of(
                             new RoomPlayerView("host", true, true),
-                            new RoomPlayerView(ME,     false, iAmReady)));
+                            new RoomPlayerView(ME, false, iAmReady)));
         }
         lobby.onRoomUpdated(room);
         lobby.setCurrentRoom(room.roomId());

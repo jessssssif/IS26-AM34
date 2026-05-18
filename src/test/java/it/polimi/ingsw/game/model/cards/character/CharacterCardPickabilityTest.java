@@ -87,7 +87,7 @@ class CharacterCardPickabilityTest {
         p.addFood(3);
 
         BuildingCard affordable = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
-        BuildingCard expensive  = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 2);
+        BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 2);
 
         assertTrue(affordable.isPickable(p));
         assertTrue(expensive.isPickable(p));

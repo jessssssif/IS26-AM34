@@ -1,6 +1,7 @@
 package it.polimi.ingsw.server.network;
 
 import it.polimi.ingsw.game.controller.GameStateController;
+import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.server.match.ServerMatchEventBroadcaster;
 import it.polimi.ingsw.shared.lobby.LobbyService;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
@@ -31,7 +32,8 @@ public final class ConnectionLifecycleHandler {
 
     /** Seconds to wait while the match is suspended before declaring
      *  the lone survivor winner by timeout. */
-    private static final long SUSPEND_TIMEOUT_SECONDS = 60;
+    private static final long SUSPEND_TIMEOUT_SECONDS =
+            ConfigLoader.getLong("match.suspend.timeout.seconds", 60);
 
     private final ServerConnectionRegistry connectionRegistry;
     private final ServerRoomDirectory roomDirectory;

@@ -38,7 +38,7 @@ class DashboardFinalRoundEventsTest {
     @Test
     void resolvesEventsOnlyWhenDeckEmpty() {
         AtomicInteger activations = new AtomicInteger();
-        TrackingEvent upperEvent = new TrackingEvent(Era.I,  EventCardType.HUNT,   activations);
+        TrackingEvent upperEvent = new TrackingEvent(Era.I, EventCardType.HUNT, activations);
         TrackingEvent lowerEvent = new TrackingEvent(Era.II, EventCardType.RITUAL, activations);
 
         // Non-empty deck: resolveFinalRoundEvents must do nothing

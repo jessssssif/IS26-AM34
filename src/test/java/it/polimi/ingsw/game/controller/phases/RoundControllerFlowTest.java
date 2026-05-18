@@ -171,7 +171,7 @@ class RoundControllerFlowTest {
                 "handleTurnEnd must not throw even without a totem placed");
 
         // Player state must be completely unaffected
-        assertEquals(0, a.getFood(),     "food must not change");
+        assertEquals(0, a.getFood(), "food must not change");
         assertEquals(0, a.getPrestige(), "prestige must not change");
         assertTrue(a.getCharacterDeque().isEmpty(), "tribe must remain empty");
         assertNull(dashboard.getOfferCardForPlayer(a),

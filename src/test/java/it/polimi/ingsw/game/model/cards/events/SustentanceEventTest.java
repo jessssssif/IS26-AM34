@@ -146,7 +146,7 @@ class SustentanceEventTest {
 
         SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
-        assertEquals(0, p.getFood(),    "All 2 food paid");
+        assertEquals(0, p.getFood(), "All 2 food paid");
         assertEquals(0, p.getPrestige(),"All fed → no PP loss");
     }
 
@@ -161,7 +161,7 @@ class SustentanceEventTest {
 
         SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 
-        assertEquals(5, p.getFood(),    "No food paid when discount covers all characters");
+        assertEquals(5, p.getFood(), "No food paid when discount covers all characters");
         assertEquals(0, p.getPrestige(),"No unfed characters");
     }
 

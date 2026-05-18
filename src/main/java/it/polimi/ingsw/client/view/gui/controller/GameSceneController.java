@@ -32,6 +32,13 @@ import java.util.Set;
  */
 public class GameSceneController implements ModelListener {
 
+    private static final String STYLE_TILE_BASE =
+            "; -fx-text-fill: white; -fx-padding: 12; -fx-border-color: #555; -fx-min-width: 80; -fx-font-weight: bold;";
+    private static final String STYLE_TILE_PICKABLE_BG = "-fx-background-color: #3c5f41";
+    private static final String STYLE_TILE_DISABLED_BG = "-fx-background-color: #3c3f41";
+    private static final String STYLE_OPPONENT_ROW =
+            "-fx-text-fill: #dddddd; -fx-padding: 4;";
+
     private ClientMatchController matchController;
     private ClientMatchModel matchModel;
 
@@ -119,9 +126,8 @@ public class GameSceneController implements ModelListener {
             Button tile = new Button(c.name());
             boolean pickable = pickableNames.contains(c.name());
             tile.setDisable(!pickable || !myTurnInAction.get());
-            tile.setStyle("-fx-background-color: " + (pickable ? "#3c5f41" : "#3c3f41")
-                    + "; -fx-text-fill: white; -fx-padding: 12; "
-                    + "-fx-border-color: #555; -fx-min-width: 80; -fx-font-weight: bold;");
+            tile.setStyle((pickable ? STYLE_TILE_PICKABLE_BG : STYLE_TILE_DISABLED_BG)
+                    + STYLE_TILE_BASE);
             tile.setTooltip(new Tooltip(c.prettyFormat()));
             final int positionForLambda = position;
             tile.setOnAction(e -> handlePick(fromUpper, positionForLambda));
@@ -138,7 +144,7 @@ public class GameSceneController implements ModelListener {
             Label row = new Label(ps.getNickname()
                     + "   food=" + ps.getFood()
                     + "   prestige=" + ps.getPrestige());
-            row.setStyle("-fx-text-fill: #dddddd; -fx-padding: 4;");
+            row.setStyle(STYLE_OPPONENT_ROW);
             opponentsBox.getChildren().add(row);
         }
     }

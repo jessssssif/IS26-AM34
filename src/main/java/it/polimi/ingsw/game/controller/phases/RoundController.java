@@ -66,11 +66,11 @@ public class RoundController {
                            Dashboard dashboard,
                            PhaseCallback onRoundEnded,
                            EventHandler eventHandler) {
-        this.players      = players;
-        this.dashboard    = dashboard;
+        this.players = players;
+        this.dashboard = dashboard;
         this.onRoundEnded = onRoundEnded;
         this.eventHandler = eventHandler;
-        this.playerTurn   = new PlayerController(dashboard);
+        this.playerTurn = new PlayerController(dashboard);
     }
 
     // ── Public entry points ───────────────────────────────────────────────
@@ -81,9 +81,9 @@ public class RoundController {
      */
     public void startExtraTurnAction(Player player) {
         extraTurnPlayer = player;
-        eventHandler.addEvent("event",     "EXTRA_TURN_ACTION");
+        eventHandler.addEvent("event", "EXTRA_TURN_ACTION");
         eventHandler.addEvent("recipient", player.getNickname());
-        eventHandler.addEvent("scope",     "ROOM");
+        eventHandler.addEvent("scope", "ROOM");
         eventHandler.sendAllEvents();
 
         // Refresh: extra turn grants 1 upper pick from the upper row.
@@ -112,9 +112,9 @@ public class RoundController {
             return;
         }
         extraTurnPlayer = null;
-        eventHandler.addEvent("event",     "EXTRA_TURN_SKIPPED");
+        eventHandler.addEvent("event", "EXTRA_TURN_SKIPPED");
         eventHandler.addEvent("recipient", nickname);
-        eventHandler.addEvent("scope",     "ROOM");
+        eventHandler.addEvent("scope", "ROOM");
         eventHandler.sendAllEvents();
         onRoundEnded.execute();
     }
@@ -157,11 +157,11 @@ public class RoundController {
             if (next.isOnline() && !next.isPendingReconnect()) {
                 broadcastOfferTilesAvailable(next.getNickname());
                 broadcastRowsSnapshot();
-                eventHandler.addEvent("event",     "PLACE_YOUR_TOTEM");
+                eventHandler.addEvent("event", "PLACE_YOUR_TOTEM");
                 eventHandler.addEvent("recipient", next.getNickname());
-                eventHandler.addEvent("scope",     "ROOM");
-                eventHandler.addEvent("food",      next.getFood());
-                eventHandler.addEvent("prestige",  next.getPrestige());
+                eventHandler.addEvent("scope", "ROOM");
+                eventHandler.addEvent("food", next.getFood());
+                eventHandler.addEvent("prestige", next.getPrestige());
                 eventHandler.sendAllEvents();
                 return;
             }
@@ -173,9 +173,9 @@ public class RoundController {
             placementsThisRound++;
             String reason = next.isOnline() ? "auto-place after reconnect" : "disconnected";
             next.setPendingReconnect(false);
-            eventHandler.addEvent("event",    "TURN_SKIPPED");
+            eventHandler.addEvent("event", "TURN_SKIPPED");
             eventHandler.addEvent("nickname", next.getNickname());
-            eventHandler.addEvent("reason",   reason);
+            eventHandler.addEvent("reason", reason);
             eventHandler.sendAllEvents();
         }
         if (placementsThisRound >= players.size()) {
@@ -211,9 +211,9 @@ public class RoundController {
                         oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
             }
         }
-        eventHandler.addEvent("event",     "OFFER_TILES_AVAILABLE");
+        eventHandler.addEvent("event", "OFFER_TILES_AVAILABLE");
         eventHandler.addEvent("recipient", recipientNickname);
-        eventHandler.addEvent("tiles",     tiles);
+        eventHandler.addEvent("tiles", tiles);
         eventHandler.sendAllEvents();
     }
 
@@ -303,13 +303,13 @@ public class RoundController {
             // ("CONSTRUCTOR", "HUNT", "WALL"). The {@code cardView}
             // payload carries the full {@link CardView} so the client
             // can render kind / era / per-kind extras inline.
-            eventHandler.addEvent("event",     "CARD_PICKED");
+            eventHandler.addEvent("event", "CARD_PICKED");
             eventHandler.addEvent("recipient", nickname);
-            eventHandler.addEvent("scope",     "ROOM");
-            eventHandler.addEvent("card",      card.getNormalName());
-            eventHandler.addEvent("cardView",  CardViewBuilder.fromCard(card));
-            eventHandler.addEvent("food",      player.getFood());
-            eventHandler.addEvent("prestige",  player.getPrestige());
+            eventHandler.addEvent("scope", "ROOM");
+            eventHandler.addEvent("card", card.getNormalName());
+            eventHandler.addEvent("cardView", CardViewBuilder.fromCard(card));
+            eventHandler.addEvent("food", player.getFood());
+            eventHandler.addEvent("prestige", player.getPrestige());
             eventHandler.sendAllEvents();
 
             // Refresh pickability: a pick was consumed (remaining count changed)
@@ -389,10 +389,10 @@ public class RoundController {
 
         playerTurn.returnTotem(player);
 
-        eventHandler.addEvent("event",     "TURN_ENDED");
+        eventHandler.addEvent("event", "TURN_ENDED");
         eventHandler.addEvent("recipient", nickname);
-        eventHandler.addEvent("scope",     "ROOM");
-        eventHandler.addEvent("food",      player.getFood());
+        eventHandler.addEvent("scope", "ROOM");
+        eventHandler.addEvent("food", player.getFood());
         eventHandler.sendAllEvents();
 
         advanceAction();
@@ -403,11 +403,11 @@ public class RoundController {
      * Called by {@link EventStartController} after event resolution.
      */
     public void resetForNewRound() {
-        placementsThisRound      = 0;
+        placementsThisRound = 0;
         actionsResolvedThisRound = 0;
-        currentPlayerUpperPicks  = 0;
-        currentPlayerLowerPicks  = 0;
-        actionOrder              = List.of();
+        currentPlayerUpperPicks = 0;
+        currentPlayerLowerPicks = 0;
+        actionOrder = List.of();
     }
 
     /**
@@ -439,9 +439,9 @@ public class RoundController {
             if (free != null) {
                 playerTurn.placeTotem(player, free);
                 placementsThisRound++;
-                eventHandler.addEvent("event",    "TURN_SKIPPED");
+                eventHandler.addEvent("event", "TURN_SKIPPED");
                 eventHandler.addEvent("nickname", nickname);
-                eventHandler.addEvent("reason",   "disconnected");
+                eventHandler.addEvent("reason", "disconnected");
                 eventHandler.sendAllEvents();
                 advancePlacement();
             }
@@ -450,9 +450,9 @@ public class RoundController {
         if (!isNotCurrentActionPlayer(player)) {
             // It is currently their action turn — return totem and advance.
             playerTurn.returnTotem(player);
-            eventHandler.addEvent("event",    "TURN_SKIPPED");
+            eventHandler.addEvent("event", "TURN_SKIPPED");
             eventHandler.addEvent("nickname", nickname);
-            eventHandler.addEvent("reason",   "disconnected");
+            eventHandler.addEvent("reason", "disconnected");
             eventHandler.sendAllEvents();
             advanceAction();
         }
@@ -510,9 +510,9 @@ public class RoundController {
         while (actionsResolvedThisRound < actionOrder.size()) {
             Player next = actionOrder.get(actionsResolvedThisRound);
             if (!next.isOnline()) {
-                eventHandler.addEvent("event",    "TURN_SKIPPED");
+                eventHandler.addEvent("event", "TURN_SKIPPED");
                 eventHandler.addEvent("nickname", next.getNickname());
-                eventHandler.addEvent("reason",   "disconnected");
+                eventHandler.addEvent("reason", "disconnected");
                 eventHandler.sendAllEvents();
                 actionsResolvedThisRound++;
                 currentPlayerUpperPicks = 0;
@@ -577,14 +577,14 @@ public class RoundController {
                 ? String.valueOf((char) ('A' + tile.getLetterOrder()))
                 : String.valueOf(tile.getLetterOrder()));
 
-        eventHandler.addEvent("event",      "YOUR_TURN");
-        eventHandler.addEvent("recipient",  player.getNickname());
-        eventHandler.addEvent("scope",     "ROOM");
-        eventHandler.addEvent("food",       player.getFood());
-        eventHandler.addEvent("prestige",   player.getPrestige());
+        eventHandler.addEvent("event", "YOUR_TURN");
+        eventHandler.addEvent("recipient", player.getNickname());
+        eventHandler.addEvent("scope", "ROOM");
+        eventHandler.addEvent("food", player.getFood());
+        eventHandler.addEvent("prestige", player.getPrestige());
         eventHandler.addEvent("picksUpper", picksUpper);
         eventHandler.addEvent("picksLower", picksLower);
-        eventHandler.addEvent("tileLabel",  tileLabel);
+        eventHandler.addEvent("tileLabel", tileLabel);
         eventHandler.sendAllEvents();
 
         // Refresh pickable state at the start of every action turn so the client
@@ -641,9 +641,9 @@ public class RoundController {
 
     private void sendError(String nickname, String message) {
         LOGGER.info(() -> "[RoundController] sendError to " + nickname + ": " + message);
-        eventHandler.addEvent("event",     "ERROR");
+        eventHandler.addEvent("event", "ERROR");
         eventHandler.addEvent("recipient", nickname);
-        eventHandler.addEvent("message",   message);
+        eventHandler.addEvent("message", message);
         eventHandler.sendAllEvents();
     }
 }

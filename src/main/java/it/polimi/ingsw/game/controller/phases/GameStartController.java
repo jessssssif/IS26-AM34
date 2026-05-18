@@ -47,8 +47,8 @@ public class GameStartController {
 
     public GameStartController(List<Player> players, Dashboard dashboard,
                                Runnable onGameStarted, EventHandler eventHandler) {
-        this.players      = players;
-        this.dashboard    = dashboard;
+        this.players = players;
+        this.dashboard = dashboard;
         this.onGameStarted = onGameStarted;
         this.eventHandler = eventHandler;
     }
@@ -63,9 +63,9 @@ public class GameStartController {
      */
     public synchronized void handleColorChoice(String nickname, Color color) {
         if (assignedColors.contains(color)) {
-            eventHandler.addEvent("event",     "ERROR");
+            eventHandler.addEvent("event", "ERROR");
             eventHandler.addEvent("recipient", nickname);
-            eventHandler.addEvent("message",   "Color " + color.name() + " is already taken.");
+            eventHandler.addEvent("message", "Color " + color.name() + " is already taken.");
             eventHandler.sendAllEvents();
             return;
         }
@@ -77,14 +77,14 @@ public class GameStartController {
         assignedColors.add(color);
 
         // Notify the choosing player that their color was accepted
-        eventHandler.addEvent("event",     "COLOR_ASSIGNED");
+        eventHandler.addEvent("event", "COLOR_ASSIGNED");
         eventHandler.addEvent("recipient", nickname);
-        eventHandler.addEvent("color",     color.name());
+        eventHandler.addEvent("color", color.name());
         eventHandler.sendAllEvents();
 
         // Broadcast to all so every client can update the color picker
-        eventHandler.addEvent("event",          "COLOR_TAKEN");
-        eventHandler.addEvent("color",          color.name());
+        eventHandler.addEvent("event", "COLOR_TAKEN");
+        eventHandler.addEvent("color", color.name());
         eventHandler.addEvent("assignedColors", assignedColors.stream()
                 .map(Color::name)
                 .collect(Collectors.toList()));
@@ -114,12 +114,12 @@ public class GameStartController {
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("position", i + 1);
             entry.put("nickname", p.getNickname());
-            entry.put("color",    p.getColor().name());
-            entry.put("food",     p.getFood());
+            entry.put("color", p.getColor().name());
+            entry.put("food", p.getFood());
             turnOrder.add(entry);
         }
 
-        eventHandler.addEvent("event",     "GAME_STARTED");
+        eventHandler.addEvent("event", "GAME_STARTED");
         eventHandler.addEvent("turnOrder", turnOrder);
         eventHandler.sendAllEvents();
 
@@ -128,11 +128,11 @@ public class GameStartController {
             Player first = shuffled.get(0);
             broadcastOfferTilesAvailable(first.getNickname());
             broadcastRowsSnapshot();
-            eventHandler.addEvent("event",     "PLACE_YOUR_TOTEM");
+            eventHandler.addEvent("event", "PLACE_YOUR_TOTEM");
             eventHandler.addEvent("recipient", first.getNickname());
-            eventHandler.addEvent("scope",     "ROOM");
-            eventHandler.addEvent("food",      first.getFood());
-            eventHandler.addEvent("prestige",  first.getPrestige());
+            eventHandler.addEvent("scope", "ROOM");
+            eventHandler.addEvent("food", first.getFood());
+            eventHandler.addEvent("prestige", first.getPrestige());
             eventHandler.sendAllEvents();
         }
 
@@ -184,9 +184,9 @@ public class GameStartController {
                         oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
             }
         }
-        eventHandler.addEvent("event",     "OFFER_TILES_AVAILABLE");
+        eventHandler.addEvent("event", "OFFER_TILES_AVAILABLE");
         eventHandler.addEvent("recipient", recipientNickname);
-        eventHandler.addEvent("tiles",     tiles);
+        eventHandler.addEvent("tiles", tiles);
         eventHandler.sendAllEvents();
     }
 

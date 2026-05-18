@@ -204,7 +204,7 @@ class GuiSceneControllerTest {
         model.setInteractionState(InteractionState.GAME_ENDED);
         model.setFinalScores(List.of(
                 new EndGameScoreView("alice", 80, 5),
-                new EndGameScoreView("ben",   60, 3)));
+                new EndGameScoreView("ben", 60, 3)));
 
         runOnFxThreadAndWait(() -> r.controller.setModel(model));
 

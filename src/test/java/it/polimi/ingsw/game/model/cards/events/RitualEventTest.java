@@ -16,7 +16,7 @@ class RitualEventTest {
     @Test
     void clearWinnerGainsAndClearLoserLoses() {
         Player winner = new Player("w", Color.RED);
-        Player loser  = new Player("l", Color.BLUE);
+        Player loser = new Player("l", Color.BLUE);
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
         loser.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
 
@@ -55,7 +55,7 @@ class RitualEventTest {
     @Test
     void ritualShieldPreventsPrestigeLoss() {
         Player winner = new Player("w", Color.RED);
-        Player loser  = new Player("l", Color.BLUE);
+        Player loser = new Player("l", Color.BLUE);
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
         loser.addBuildingCard(new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0));
 
@@ -68,7 +68,7 @@ class RitualEventTest {
     @Test
     void ritualBoostDoublesForSoleWinnerOnly() {
         Player winner = new Player("w", Color.RED);
-        Player loser  = new Player("l", Color.BLUE);
+        Player loser = new Player("l", Color.BLUE);
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
         winner.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0));
         loser.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
@@ -96,7 +96,7 @@ class RitualEventTest {
     @Test
     void shamanDominanceAddsVirtualStars() {
         Player boosted = new Player("b", Color.RED);
-        Player plain   = new Player("p", Color.BLUE);
+        Player plain = new Player("p", Color.BLUE);
         boosted.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
         boosted.addBuildingCard(new ShamanDominance(Era.I, CardType.BUILDING, BuildingName.SHAMAN_DOMINANCE, 0));
 

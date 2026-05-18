@@ -54,8 +54,8 @@ class HeartbeatAndReconnectionTest {
         Field propertiesField = ConfigLoader.class.getDeclaredField("properties");
         propertiesField.setAccessible(true);
         Properties props = (Properties) propertiesField.get(null);
-        props.setProperty("hb.enabled",   "true");
-        props.setProperty("hb.ping.ms",   "30");
+        props.setProperty("hb.enabled", "true");
+        props.setProperty("hb.ping.ms", "30");
         props.setProperty("hb.timeout.ms", "100");
     }
 

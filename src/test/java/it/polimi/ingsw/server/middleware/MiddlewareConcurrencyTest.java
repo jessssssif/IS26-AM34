@@ -74,7 +74,7 @@ class MiddlewareConcurrencyTest {
         // to the same controller, so they must still serialise.
         runConcurrentlyMixed(20,
                 () -> router.handleColorChoice("alice", Color.RED),
-                () -> router.handleColorChoice("bob",   Color.BLUE));
+                () -> router.handleColorChoice("bob", Color.BLUE));
 
         assertEquals(1, probe.peakConcurrent.get(),
                 "Calls from two players in the SAME room overlapped");
@@ -87,12 +87,12 @@ class MiddlewareConcurrencyTest {
         ProbeGameStateController p1 = newProbe(List.of("alice", "ally"));
         ProbeGameStateController p2 = newProbe(List.of("charlie", "carla"));
         ServerRoomDirectory dir = new ServerRoomDirectory();
-        wireRoom(dir, List.of("alice", "ally"),     p1);
+        wireRoom(dir, List.of("alice", "ally"), p1);
         wireRoom(dir, List.of("charlie", "carla"), p2);
         ServerControllerRouter router = new ServerControllerRouter(dir);
 
         runConcurrentlyMixed(40,
-                () -> router.handleColorChoice("alice",   Color.RED),
+                () -> router.handleColorChoice("alice", Color.RED),
                 () -> router.handleColorChoice("charlie", Color.BLUE));
 
         // Each room's monitor is independent; we expect overlap.
@@ -162,7 +162,7 @@ class MiddlewareConcurrencyTest {
         int threadCount = 20;
         pool = Executors.newFixedThreadPool(threadCount);
         CountDownLatch start = new CountDownLatch(1);
-        CountDownLatch done  = new CountDownLatch(threadCount);
+        CountDownLatch done = new CountDownLatch(threadCount);
         for (int i = 0; i < threadCount; i++) {
             pool.submit(() -> {
                 try { start.await(); r.run(); }
@@ -177,7 +177,7 @@ class MiddlewareConcurrencyTest {
     private void runConcurrentlyMixed(int total, Runnable a, Runnable b) throws InterruptedException {
         pool = Executors.newFixedThreadPool(total);
         CountDownLatch start = new CountDownLatch(1);
-        CountDownLatch done  = new CountDownLatch(total);
+        CountDownLatch done = new CountDownLatch(total);
         for (int i = 0; i < total; i++) {
             Runnable target = (i % 2 == 0) ? a : b;
             pool.submit(() -> {
@@ -224,9 +224,9 @@ class MiddlewareConcurrencyTest {
      * calls them).
      */
     private static class ProbeGameStateController extends GameStateController {
-        final AtomicInteger active        = new AtomicInteger(0);
+        final AtomicInteger active = new AtomicInteger(0);
         final AtomicInteger peakConcurrent = new AtomicInteger(0);
-        final AtomicInteger totalCalls    = new AtomicInteger(0);
+        final AtomicInteger totalCalls = new AtomicInteger(0);
 
         ProbeGameStateController(List<Player> players, Dashboard dashboard) {
             super(players, dashboard);

@@ -69,7 +69,7 @@ class PaintingsEventTest {
     @Test
     void multiplePlayersResolvedIndependently() {
         Player winner = new Player("w", Color.RED);
-        Player loser  = new Player("l", Color.BLUE);
+        Player loser = new Player("l", Color.BLUE);
         winner.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         winner.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
 

@@ -37,11 +37,11 @@ public class EventStartController {
                                 RoundController roundController,
                                 ChangeDashboardController dashboardRefresh,
                                 EventHandler eventHandler) {
-        this.players          = players;
-        this.dashboard        = dashboard;
-        this.roundController  = roundController;
+        this.players = players;
+        this.dashboard = dashboard;
+        this.roundController = roundController;
         this.dashboardRefresh = dashboardRefresh;
-        this.eventHandler     = eventHandler;
+        this.eventHandler = eventHandler;
     }
 
     /**

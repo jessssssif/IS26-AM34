@@ -188,7 +188,7 @@ public class GameRulesIntegrationTest {
         MockEventHandler eh = runFullGame(2);
         Map<String, Object> ended = eh.allOf("GAME_ENDED").get(0);
         assertNotNull(ended.get("winners"), "winners must be present in GAME_ENDED");
-        assertNotNull(ended.get("scores"),  "scores must be present in GAME_ENDED");
+        assertNotNull(ended.get("scores"), "scores must be present in GAME_ENDED");
     }
 
     @Test
@@ -294,7 +294,7 @@ public class GameRulesIntegrationTest {
         Hunt event = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 2);
         event.activateEffect(List.of(p), java.util.List.of());
 
-        assertEquals(2, p.getFood(),     "2 hunters × 1 food each");
+        assertEquals(2, p.getFood(), "2 hunters × 1 food each");
         assertEquals(4, p.getPrestige(), "2 hunters × 2 PP each");
     }
 
@@ -333,7 +333,7 @@ public class GameRulesIntegrationTest {
         Hunt event = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 3);
         event.activateEffect(List.of(p), java.util.List.of());
 
-        assertEquals(0, p.getFood(),     "No food from Hunt with no hunters");
+        assertEquals(0, p.getFood(), "No food from Hunt with no hunters");
         assertEquals(0, p.getPrestige(), "No prestige from Hunt with no hunters");
     }
 
@@ -343,7 +343,7 @@ public class GameRulesIntegrationTest {
     @DisplayName("Ritual: highest star wins PP, lowest star loses PP")
     void ritualWinnerGainsPPLoserLosesPP() {
         Player winner = new Player("winner", Color.RED);
-        Player loser  = new Player("loser",  Color.BLUE);
+        Player loser = new Player("loser", Color.BLUE);
         winner.setColor(Color.RED);
         loser.setColor(Color.BLUE);
         winner.addCharacterCard(shaman(3)); // 3 stars
@@ -359,8 +359,8 @@ public class GameRulesIntegrationTest {
     @Test
     @DisplayName("Ritual: RitualShield protects loser from PP loss")
     void ritualShieldProtectsFromPPLoss() {
-        Player winner    = new Player("winner",    Color.RED);
-        Player shielded  = new Player("shielded",  Color.BLUE);
+        Player winner = new Player("winner", Color.RED);
+        Player shielded = new Player("shielded", Color.BLUE);
         winner.setColor(Color.RED);
         shielded.setColor(Color.BLUE);
         winner.addCharacterCard(shaman(3)); // wins
@@ -396,7 +396,7 @@ public class GameRulesIntegrationTest {
     @Test
     @DisplayName("Ritual: middle player neither gains nor loses (only top and bottom affected)")
     void ritualMiddlePlayerUnaffected() {
-        Player top    = new Player("top",    Color.RED);
+        Player top = new Player("top", Color.RED);
         Player middle = new Player("middle", Color.BLUE);
         Player bottom = new Player("bottom", Color.BLACK);
         top.setColor(Color.RED);
@@ -409,8 +409,8 @@ public class GameRulesIntegrationTest {
         Ritual event = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 3);
         event.activateEffect(List.of(top, middle, bottom), java.util.List.of());
 
-        assertEquals(5,  top.getPrestige(),    "Top gains 5 PP");
-        assertEquals(0,  middle.getPrestige(), "Middle is unaffected");
+        assertEquals(5, top.getPrestige(), "Top gains 5 PP");
+        assertEquals(0, middle.getPrestige(), "Middle is unaffected");
         assertEquals(-3, bottom.getPrestige(), "Bottom loses 3 PP");
     }
 
@@ -716,8 +716,8 @@ public class GameRulesIntegrationTest {
     @Test
     @DisplayName("Sustentance always resolves last among all events (priority > all others)")
     void sustentancePriorityAlwaysHighest() {
-        EventCard hunt      = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);
-        EventCard ritual    = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 3);
+        EventCard hunt = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);
+        EventCard ritual = new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 3);
         EventCard paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 2, 1);
         EventCard sustenance = new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 1);
 
@@ -793,10 +793,10 @@ public class GameRulesIntegrationTest {
     void twoPlayerGameRoundEventsInSequence() {
         MockEventHandler eh = runFullGame(2);
 
-        assertTrue(eh.hasEvent("GAME_STARTED"),     "GAME_STARTED must fire");
+        assertTrue(eh.hasEvent("GAME_STARTED"), "GAME_STARTED must fire");
         assertTrue(eh.hasEvent("ALL_TOTEMS_PLACED"), "ALL_TOTEMS_PLACED must fire every round");
         assertTrue(eh.hasEvent("ROUND_EVENTS_RESOLVING"), "ROUND_EVENTS_RESOLVING must fire");
-        assertTrue(eh.hasEvent("GAME_ENDED"),       "GAME_ENDED must fire to conclude game");
+        assertTrue(eh.hasEvent("GAME_ENDED"), "GAME_ENDED must fire to conclude game");
     }
 
     @Test

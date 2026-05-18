@@ -39,11 +39,11 @@ public class ChangeDashboardController {
                                      Runnable onNewRoundReady,
                                      Runnable onGameOver,
                                      EventHandler eventHandler) {
-        this.players        = players;
-        this.dashboard      = dashboard;
+        this.players = players;
+        this.dashboard = dashboard;
         this.onNewRoundReady = onNewRoundReady;
-        this.onGameOver     = onGameOver;
-        this.eventHandler   = eventHandler;
+        this.onGameOver = onGameOver;
+        this.eventHandler = eventHandler;
     }
 
     // ── Main action ───────────────────────────────────────────────────────

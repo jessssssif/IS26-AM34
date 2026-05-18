@@ -83,11 +83,11 @@ class PickableRefreshTest {
         Dashboard d = dashboardWith(List.of(), List.of(hunter));
         Player p = new Player("p", Color.RED);
 
-        List<Card>[] withPicks    = capture(d, p, 0, 1);
+        List<Card>[] withPicks = capture(d, p, 0, 1);
         List<Card>[] withoutPicks = capture(d, p, 0, 0);
 
-        assertTrue(withPicks[1].contains(hunter),    "Pickable with lower picks left");
-        assertTrue(withoutPicks[1].isEmpty(),         "Not pickable when lower picks exhausted");
+        assertTrue(withPicks[1].contains(hunter), "Pickable with lower picks left");
+        assertTrue(withoutPicks[1].isEmpty(), "Not pickable when lower picks exhausted");
     }
 
     // ── Buildings ─────────────────────────────────────────────────────────────
@@ -118,7 +118,7 @@ class PickableRefreshTest {
 
     @Test
     void buildingUnaffordableAfterFoodSpent() {
-        BuildingCard cheap     = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
+        BuildingCard cheap = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
         BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 4);
         Dashboard d = dashboardWith(List.of(expensive), List.of());
         Player p = new Player("p", Color.RED);
@@ -167,9 +167,9 @@ class PickableRefreshTest {
 
     @Test
     void mixedRowShowsOnlyPickableSubset() {
-        Card hunter    = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
-        Card event     = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);
-        BuildingCard cheap     = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 2);
+        Card hunter = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card event = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);
+        BuildingCard cheap = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 2);
         BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 10);
 
         Dashboard d = dashboardWith(List.of(hunter, event, cheap, expensive), List.of());
@@ -178,9 +178,9 @@ class PickableRefreshTest {
 
         List<Card>[] rows = capture(d, p, 1, 0);
 
-        assertTrue(rows[0].contains(hunter),    "Character: pickable with picks left");
-        assertFalse(rows[0].contains(event),    "Event: never pickable");
-        assertTrue(rows[0].contains(cheap),     "Affordable building: pickable");
+        assertTrue(rows[0].contains(hunter), "Character: pickable with picks left");
+        assertFalse(rows[0].contains(event), "Event: never pickable");
+        assertTrue(rows[0].contains(cheap), "Affordable building: pickable");
         assertFalse(rows[0].contains(expensive),"Too expensive building: not pickable");
     }
 }

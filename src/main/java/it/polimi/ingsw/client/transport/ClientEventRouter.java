@@ -156,7 +156,7 @@ public class ClientEventRouter {
             case "NEW_ERA" -> virtualViewAdapter.notifyNewEra(
                     stringValue(payload, "era"),
                     recordList(payload, "newBuildings", String.class),
-                    recordList(payload, "discarded",    String.class),
+                    recordList(payload, "discarded", String.class),
                     recordList(payload, "movedToLower", String.class));
             case "EXTRA_TURN_ACTION" -> virtualViewAdapter.notifyExtraTurnAction(recipient);
             case "EXTRA_TURN_SKIPPED" -> virtualViewAdapter.notifyExtraTurnSkipped(recipient);
@@ -164,9 +164,9 @@ public class ClientEventRouter {
             case "GAME_ENDED" -> virtualViewAdapter.notifyGameEnded(
                     recordList(payload, "scores", EndGameScoreView.class));
             case "GAME_STATE_SNAPSHOT" -> virtualViewAdapter.notifyGameStateSnapshot(
-                    recordList(payload, "players",   PlayerSnapshotView.class),
-                    recordList(payload, "upperRow",  CardView.class),
-                    recordList(payload, "lowerRow",  CardView.class),
+                    recordList(payload, "players", PlayerSnapshotView.class),
+                    recordList(payload, "upperRow", CardView.class),
+                    recordList(payload, "lowerRow", CardView.class),
                     recordList(payload, "turnOrder", TurnOrderEntryView.class),
                     recordList(payload, "offerTiles", OfferTileView.class));
             default -> { return false; }
@@ -242,7 +242,7 @@ public class ClientEventRouter {
                     recordList(payload, "results", HuntResultView.class));
             case "RITUAL_RESOLVED" -> virtualViewAdapter.notifyRitualResolved(
                     recordList(payload, "winners", String.class),
-                    recordList(payload, "losers",  String.class),
+                    recordList(payload, "losers", String.class),
                     intValue(payload, "gainPrestige"),
                     intValue(payload, "losePrestige"));
             case "PAINTINGS_RESOLVED" -> virtualViewAdapter.notifyPaintingsResolved(

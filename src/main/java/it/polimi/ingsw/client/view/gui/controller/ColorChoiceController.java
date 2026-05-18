@@ -38,11 +38,11 @@ public class ColorChoiceController implements ModelListener {
 
     @FXML
     private void initialize() {
-        buttonByColor.put(Color.RED,    redButton);
-        buttonByColor.put(Color.BLUE,   blueButton);
-        buttonByColor.put(Color.BLACK,  blackButton);
+        buttonByColor.put(Color.RED, redButton);
+        buttonByColor.put(Color.BLUE, blueButton);
+        buttonByColor.put(Color.BLACK, blackButton);
         buttonByColor.put(Color.YELLOW, yellowButton);
-        buttonByColor.put(Color.WHITE,  whiteButton);
+        buttonByColor.put(Color.WHITE, whiteButton);
     }
 
     /** Injection point — call from JavaFXApp.showColorChoiceScene. */

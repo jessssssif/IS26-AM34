@@ -23,7 +23,7 @@ class PlayerCoreRulesTest {
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 3, 1));
 
         BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 4);
-        BuildingCard cheap     = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 2);
+        BuildingCard cheap = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 2);
 
         assertEquals(5, p.getTotalConstructorDiscount());
         assertEquals(0, p.getEffectiveCost(expensive));
@@ -49,7 +49,7 @@ class PlayerCoreRulesTest {
         Player p = new Player("p", Color.RED);
         p.addFood(4);
 
-        BuildingCard first  = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
+        BuildingCard first = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
         BuildingCard second = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 2);
 
         assertTrue(p.canAfford(first));

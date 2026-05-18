@@ -85,7 +85,7 @@ public class DefaultClientMatchController implements ClientMatchController {
      */
     private void validatePickPosition(boolean fromUpperRow, int position) {
         List<CardView> displayed = fromUpperRow ? model.getUpperDisplay() : model.getLowerDisplay();
-        List<CardView> pickable  = fromUpperRow ? model.getUpperPickable() : model.getLowerPickable();
+        List<CardView> pickable = fromUpperRow ? model.getUpperPickable() : model.getLowerPickable();
         String label = fromUpperRow ? "upper" : "lower";
         if (position < 1 || position > displayed.size()) {
             throw new IllegalArgumentException("Invalid position " + position

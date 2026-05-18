@@ -257,6 +257,13 @@ public List<RoomSummaryView> listOpenRooms() {
             // Create, wire and store the controller BEFORE broadcasting.
             GameStateController ctrl =
                     new GameStateController(players, setup.dashboard, eventHandler, resultRepository);
+            ctrl.setRoomId(roomId);
+            ctrl.setOnGameCompletedCallback(() -> {
+                for (String nick : nicks) {
+                    connectionRegistry.clearZombieRoom(nick);
+                }
+                roomDirectory.closeRoom(roomId);
+            });
             roomDirectory.storeController(roomId, ctrl);
 
             // Now safe to tell clients the game is ready.

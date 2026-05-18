@@ -10,9 +10,9 @@ import java.io.Serializable;
  */
 public record OfferTileView(
         int letterOrder,
-        String letterLabel,        // "A", "B", ..., user-friendly label
+        String letterLabel,  // "A", "B", ..., user-friendly label
         boolean free,
-        String occupiedByColor,    // null when free
+        String occupiedByColor,  // null when free
         int picksFromUpper,
         int picksFromLower,
         int foodAction             // food granted directly by the tile (tile A only, today)

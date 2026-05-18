@@ -63,9 +63,9 @@ public class Paintings extends EventCard {
 
     @Override
     protected void addEventExtras(Map<String, String> extras) {
-        extras.put("penaltyThreshold",         String.valueOf(penaltyThreshold));
-        extras.put("prestigeLoss",       String.valueOf(prestigeLoss));
-        extras.put("prestigePerArtist",  String.valueOf(prestigeGain));
+        extras.put("penaltyThreshold", String.valueOf(penaltyThreshold));
+        extras.put("prestigeLoss", String.valueOf(prestigeLoss));
+        extras.put("prestigePerArtist", String.valueOf(prestigeGain));
     }
 
     public int getPenaltyThreshold() {

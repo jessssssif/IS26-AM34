@@ -42,7 +42,7 @@ class EventCardPriorityTest {
 
     @Test
     void sustentanceAlwaysAfterHuntRegardlessOfEra() {
-        Hunt huntEra3   = new Hunt(Era.III, CardType.EVENT, EventCardType.HUNT, 1);
+        Hunt huntEra3 = new Hunt(Era.III, CardType.EVENT, EventCardType.HUNT, 1);
         Sustentance sustEra1 = new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 2);
         assertTrue(sustEra1.getPriority() > huntEra3.getPriority());
     }

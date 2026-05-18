@@ -54,17 +54,12 @@ public class PreparationController {
      * @param eventHandler     handler used to broadcast the preparation result
      */
     public PreparationController(int playerCount, List<String> playerNicknames, EventHandler eventHandler) {
-        this.playerCount  = playerCount;
-        this.cardFactory  = new CardFactory();
+        this.playerCount = playerCount;
+        this.cardFactory = new CardFactory();
         this.eventHandler = eventHandler;
         this.playerNicknames = playerNicknames == null ? List.of() : List.copyOf(playerNicknames);
     }
 
-    /**
-     * Executes the full preparation sequence.
-     *
-     * @return a {@link GameSetup} containing the ready Dashboard and the player list
-     */
     /**
      * Builds all game state without sending any network events.
      * Call {@link #broadcastSetup(GameSetup)} separately after the
@@ -127,15 +122,15 @@ public class PreparationController {
         for (Player p : players) {
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("nickname", p.getNickname());
-            entry.put("food",     p.getFood());
+            entry.put("food", p.getFood());
             playerList.add(entry);
         }
 
-        eventHandler.addEvent("event",       "PREPARATION_COMPLETE");
+        eventHandler.addEvent("event", "PREPARATION_COMPLETE");
         eventHandler.addEvent("playerCount", playerCount);
-        eventHandler.addEvent("players",     playerList);
-        eventHandler.addEvent("upperRow",    dashboard.getUpperRowTotal().size());
-        eventHandler.addEvent("lowerRow",    dashboard.getLowerRowTotal().size());
+        eventHandler.addEvent("players", playerList);
+        eventHandler.addEvent("upperRow", dashboard.getUpperRowTotal().size());
+        eventHandler.addEvent("lowerRow", dashboard.getLowerRowTotal().size());
         eventHandler.sendAllEvents();
 
         // Push the full row snapshot so every client can render the
@@ -182,7 +177,7 @@ public class PreparationController {
 
         public GameSetup(Dashboard dashboard, List<Player> players) {
             this.dashboard = dashboard;
-            this.players   = players;
+            this.players = players;
         }
     }
 }

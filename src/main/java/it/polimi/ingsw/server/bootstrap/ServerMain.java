@@ -25,8 +25,8 @@ import java.util.*;
 /**
  * Server bootstrap. Starts TCP and/or RMI handlers, then blocks.
  * <pre>
- *   --tcp-port N           TCP listen port            (default 12345)
- *   --rmi-port N           RMI registry port          (default 1099)
+ *   --tcp-port N           TCP listen port(default 12345)
+ *   --rmi-port N           RMI registry port(default 1099)
  *   --rmi-host ADDRESS     Override RMI advertised IP (default: auto-detected)
  *   --tcp-only / --rmi-only
  * </pre>

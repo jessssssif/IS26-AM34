@@ -166,7 +166,7 @@ public class GameSimulationTest {
         Recorder rec = playGame(count);
         Map<String, Object> ended = rec.all("GAME_ENDED").get(0);
         assertNotNull(ended.get("winners"), "winners must be present");
-        assertNotNull(ended.get("scores"),  "scores must be present");
+        assertNotNull(ended.get("scores"), "scores must be present");
 
         @SuppressWarnings("unchecked")
         List<String> winners = (List<String>) ended.get("winners");
@@ -198,7 +198,7 @@ public class GameSimulationTest {
         for (Map<String, Object> entry : scores) {
             assertNotNull(entry.get("nickname"), "Each score entry must have a nickname");
             assertNotNull(entry.get("prestige"), "Each score entry must have prestige");
-            assertNotNull(entry.get("food"),     "Each score entry must have food");
+            assertNotNull(entry.get("food"), "Each score entry must have food");
         }
     }
 
@@ -364,7 +364,7 @@ public class GameSimulationTest {
         // Determine who goes first, then have the SECOND player try to go first
         Map<String, Object> prompt = rec.consume("PLACE_YOUR_TOTEM");
         assertNotNull(prompt);
-        String firstNick  = (String) prompt.get("recipient");
+        String firstNick = (String) prompt.get("recipient");
         String secondNick = setup.players.stream()
                 .map(Player::getNickname)
                 .filter(n -> !n.equals(firstNick))
@@ -407,7 +407,7 @@ public class GameSimulationTest {
         // At minimum one full round → count totem-returns
         int totemReturned = rec.count("TOTEM_RETURNED");
         // LAST_POSITION_PENALTY replaces TOTEM_RETURNED for the last slot when no food
-        int lastPenalty   = rec.count("LAST_POSITION_PENALTY");
+        int lastPenalty = rec.count("LAST_POSITION_PENALTY");
         assertTrue(totemReturned + lastPenalty >= count,
                 "Each player must have their totem returned each round");
     }

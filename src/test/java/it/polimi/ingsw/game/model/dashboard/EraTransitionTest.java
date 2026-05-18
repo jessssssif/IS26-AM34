@@ -56,7 +56,7 @@ class EraTransitionTest {
 
     @Test
     void eraIIPromotionMovesBuildingsAndPlacesNew() {
-        BuildingCard eraIBuilding  = building(Era.I);
+        BuildingCard eraIBuilding = building(Era.I);
         BuildingCard eraIIBuilding = building(Era.II);
 
         // Start: Era I building in upper, Era II building queued in deque
@@ -122,7 +122,7 @@ class EraTransitionTest {
 
     @Test
     void eraTransitionDoesNotFireTwiceForSameEra() {
-        BuildingCard eraIBuilding  = building(Era.I);
+        BuildingCard eraIBuilding = building(Era.I);
         BuildingCard eraIIBuilding = building(Era.II);
 
         Dashboard d = dashboardWithBuildings(
@@ -161,14 +161,14 @@ class EraTransitionTest {
 
     @Test
     void eraIIIPromotionDiscardsAndPlacesNew() {
-        BuildingCard eraIBuilding   = building(Era.I);  // Era I building left in lower (unsold)
-        BuildingCard eraIIBuilding  = building(Era.II); // Era II building currently in upper
+        BuildingCard eraIBuilding = building(Era.I);  // Era I building left in lower (unsold)
+        BuildingCard eraIIBuilding = building(Era.II); // Era II building currently in upper
         BuildingCard eraIIIBuilding = building(Era.III);
 
         // State at Era II end: Era I in lower (unsold), Era II in upper, Era III queued
         Dashboard d = dashboardWithBuildings(
                 List.of(eraIIBuilding),  // upper
-                List.of(eraIBuilding),   // lower (unsold Era I)
+                List.of(eraIBuilding),  // lower (unsold Era I)
                 List.of(eraIIIBuilding), // deque
                 Era.II
         );
