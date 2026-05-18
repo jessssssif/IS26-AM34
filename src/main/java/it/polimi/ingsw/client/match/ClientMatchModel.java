@@ -48,6 +48,10 @@ public class ClientMatchModel {
     private int remainingLowerPicks = 0;
     private String currentEraName = "I";
     private int currentRound = 1;
+    // Resolution-phase overlay (HUNT, RITUAL, PAINTINGS, SUSTENTANCE).
+    // Null title = overlay hidden. Lines are pre-formatted, one per row.
+    private String eventOverlayTitle;
+    private List<String> eventOverlayLines = List.of();
     private List<CardView> upperDisplay = List.of();
     private List<CardView> lowerDisplay = List.of();
     private List<TurnOrderEntryView> turnOrder = List.of();
@@ -99,6 +103,8 @@ public class ClientMatchModel {
     public int getRemainingLowerPicks() { return remainingLowerPicks; }
     public String getCurrentEraName() { return currentEraName; }
     public int getCurrentRound() { return currentRound; }
+    public String getEventOverlayTitle() { return eventOverlayTitle; }
+    public List<String> getEventOverlayLines() { return List.copyOf(eventOverlayLines); }
     public List<CardView> getUpperDisplay() { return new ArrayList<>(upperDisplay); }
     public List<CardView> getLowerDisplay() { return new ArrayList<>(lowerDisplay); }
     public List<TurnOrderEntryView> getTurnOrder() { return new ArrayList<>(turnOrder); }
@@ -156,6 +162,18 @@ public class ClientMatchModel {
 
     public void incrementRound() {
         this.currentRound++;
+        fireChanged();
+    }
+
+    public void setEventOverlay(String title, List<String> lines) {
+        this.eventOverlayTitle = title;
+        this.eventOverlayLines = lines == null ? List.of() : List.copyOf(lines);
+        fireChanged();
+    }
+
+    public void clearEventOverlay() {
+        this.eventOverlayTitle = null;
+        this.eventOverlayLines = List.of();
         fireChanged();
     }
 

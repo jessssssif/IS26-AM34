@@ -97,9 +97,6 @@
                                     onAction="#handleSkipExtra" visible="false"
                                     style="-fx-background-color: #7a5020; -fx-text-fill: white;
                                            -fx-padding: 9 22; -fx-font-size: 13; -fx-cursor: hand;"/>
-                            <Button text="Leave" onAction="#handleLeave"
-                                    style="-fx-background-color: #7a2020; -fx-text-fill: white;
-                                           -fx-padding: 9 16; -fx-font-size: 13; -fx-cursor: hand;"/>
                             <Label fx:id="statusLabel"
                                    style="-fx-text-fill: #ffcc66; -fx-font-size: 13;
                                           -fx-font-style: italic;"/>
@@ -150,5 +147,25 @@
         </bottom>
 
     </BorderPane>
+
+    <!-- ── Event resolution overlay ────────────────────────────────────────
+         Anchored to top-center, hidden until the resolution phase emits
+         a result. Sits above the dashboard via StackPane layering;
+         controller toggles managed+visible so it occupies no space when
+         no event is active. -->
+    <VBox fx:id="eventOverlay" visible="false" managed="false"
+          maxWidth="560" StackPane.alignment="TOP_CENTER"
+          spacing="6"
+          style="-fx-background-color: rgba(20,12,4,0.92);
+                 -fx-border-color: #d4a820; -fx-border-width: 2;
+                 -fx-background-radius: 6; -fx-border-radius: 6;
+                 -fx-padding: 12 18; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.7), 14, 0.25, 0, 4);">
+        <StackPane.margin>
+            <Insets top="10"/>
+        </StackPane.margin>
+        <Label fx:id="eventOverlayTitle"
+               style="-fx-text-fill: #ffd060; -fx-font-size: 18; -fx-font-weight: bold;"/>
+        <VBox fx:id="eventOverlayLines" spacing="3"/>
+    </VBox>
 
 </StackPane>

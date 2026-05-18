@@ -121,6 +121,8 @@ public class ClientMatchEventApplier implements VirtualView {
     public void notifyNewRoundReady() {
         model.incrementRound();
         model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
+        // New round starts: hide the resolution overlay from the previous round.
+        model.clearEventOverlay();
         info.onInfo("New round ready.");
     }
 
@@ -368,48 +370,68 @@ public class ClientMatchEventApplier implements VirtualView {
     @Override
     public void notifyHuntResolved(List<HuntResultView> results) {
         if (results == null || results.isEmpty()) return;
+        List<String> lines = new java.util.ArrayList<>();
         info.onInfo("Hunt resolved:");
         for (HuntResultView r : results) {
-            info.onInfo("  " + r.nickname()
-                    + " gained " + r.food() + " food and " + r.prestige() + " prestige.");
+            String line = r.nickname()
+                    + " → +" + r.food() + " food, +" + r.prestige() + " PP";
+            lines.add(line);
+            info.onInfo("  " + line);
         }
+        model.setEventOverlay("Hunt", lines);
         // FOOD_CHANGED/PRESTIGE_CHANGED already applied; here we narrate only.
     }
 
     @Override
     public void notifyRitualResolved(List<String> winners, List<String> losers,
                                      int gainPrestige, int losePrestige) {
+        List<String> lines = new java.util.ArrayList<>();
         info.onInfo("Ritual resolved:");
         if (winners != null && !winners.isEmpty()) {
+            String line = "Winners (+" + gainPrestige + " PP): " + String.join(", ", winners);
+            lines.add(line);
             info.onInfo("  Winners (most stars, +" + gainPrestige + " PP): "
                     + String.join(", ", winners));
         }
         if (losers != null && !losers.isEmpty()) {
+            String line = "Losers (-" + losePrestige + " PP unless shielded): "
+                    + String.join(", ", losers);
+            lines.add(line);
             info.onInfo("  Losers (fewest stars, -" + losePrestige + " PP, unless shielded): "
                     + String.join(", ", losers));
         }
+        model.setEventOverlay("Ritual", lines);
     }
 
     @Override
     public void notifyPaintingsResolved(List<PaintingsChangeView> changes) {
         if (changes == null || changes.isEmpty()) return;
+        List<String> lines = new java.util.ArrayList<>();
         info.onInfo("Paintings resolved:");
         for (PaintingsChangeView c : changes) {
             int d = c.prestigeDelta();
             String sign = d >= 0 ? "+" : "";
+            String line = c.nickname() + " → " + sign + d + " PP";
+            lines.add(line);
             info.onInfo("  " + c.nickname() + ": " + sign + d + " prestige.");
         }
+        model.setEventOverlay("Paintings", lines);
     }
 
     @Override
     public void notifySustentanceResolved(List<SustentanceResultView> results) {
         if (results == null || results.isEmpty()) return;
+        List<String> lines = new java.util.ArrayList<>();
         info.onInfo("Sustentance resolved:");
         for (SustentanceResultView r : results) {
+            String line = r.nickname()
+                    + " → -" + r.foodPaid() + " food, -" + r.prestigeLost() + " PP";
+            lines.add(line);
             info.onInfo("  " + r.nickname()
                     + " paid " + r.foodPaid() + " food, lost "
                     + r.prestigeLost() + " prestige.");
         }
+        model.setEventOverlay("Sustentance", lines);
     }
     @Override
     public void notifyGameEnded(List<EndGameScoreView> scores) {

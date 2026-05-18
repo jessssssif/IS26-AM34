@@ -4,6 +4,7 @@ import it.polimi.ingsw.game.controller.GameStateController;
 import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.server.match.ServerMatchEventBroadcaster;
 import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
@@ -38,6 +39,10 @@ public final class ConnectionLifecycleHandler {
     private final ServerConnectionRegistry connectionRegistry;
     private final ServerRoomDirectory roomDirectory;
     private final LobbyService lobbyService;
+    // Optional: set by the bootstrap to broadcast ROOM_CLOSED after a
+    // room is torn down server-side. Left null in unit tests that don't
+    // care about lobby propagation — every call site null-checks it.
+    private LobbyView lobbyView;
 
     private final ScheduledExecutorService suspendScheduler =
             Executors.newSingleThreadScheduledExecutor(r -> {
@@ -55,6 +60,14 @@ public final class ConnectionLifecycleHandler {
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry, "connectionRegistry");
         this.roomDirectory = Objects.requireNonNull(roomDirectory, "roomDirectory");
         this.lobbyService = Objects.requireNonNull(lobbyService, "lobbyService");
+    }
+
+    /** Bootstrap-time injection: production code wires a real LobbyView
+     *  so ROOM_CLOSED reaches clients after a forced teardown. Tests
+     *  leave it unset — disconnect handling stays correct, the lobby
+     *  broadcast is just skipped. */
+    public void setLobbyView(LobbyView lobbyView) {
+        this.lobbyView = lobbyView;
     }
 
     /**
@@ -90,6 +103,7 @@ public final class ConnectionLifecycleHandler {
                     cancelSuspendTimer(roomId);
                     activeController.get().terminateMatch("All players disconnected.");
                     roomDirectory.closeRoom(roomId);
+                    if (lobbyView != null) lobbyView.notifyRoomClosed(roomId);
                 } else if (activeCount == 1) {
                     virtualView.notifyMatchSuspended();
                     startSuspendTimer(roomId);
@@ -105,6 +119,7 @@ public final class ConnectionLifecycleHandler {
                             new ServerMatchEventBroadcaster(connectionRegistry, roomId);
                     virtualView.notifyMatchTerminated("A player disconnected during setup.");
                     roomDirectory.closeRoom(roomId);
+                    if (lobbyView != null) lobbyView.notifyRoomClosed(roomId);
                 }
             }
         } catch (RuntimeException ex) {
@@ -174,6 +189,7 @@ public final class ConnectionLifecycleHandler {
             ctrl.get().terminateMatch(reason);
         } finally {
             roomDirectory.closeRoom(roomId);
+            if (lobbyView != null) lobbyView.notifyRoomClosed(roomId);
         }
     }
 

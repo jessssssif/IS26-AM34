@@ -1,6 +1,5 @@
 package it.polimi.ingsw.client.view.gui.controller;
 
-import it.polimi.ingsw.client.bootstrap.JavaFXApp;
 import it.polimi.ingsw.client.match.ClientMatchController;
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.observer.ModelListener;
@@ -60,6 +59,13 @@ public class GameSceneController implements ModelListener {
     @FXML private Label      roundLabel;
     @FXML private Label      statusLabel;
 
+    // Event-resolution overlay: shown when the model has a non-null
+    // event title (Hunt / Ritual / Paintings / Sustentance). Hidden
+    // and unmanaged so it claims no space when no event is active.
+    @FXML private VBox       eventOverlay;
+    @FXML private Label      eventOverlayTitle;
+    @FXML private VBox       eventOverlayLines;
+
     private static final int    TOTAL_ROUNDS      = 10;
     private static final int    MAX_NOTIFICATIONS = 5;
     private static final double NOTIFICATION_LINGER_S = 5.0;
@@ -110,7 +116,16 @@ public class GameSceneController implements ModelListener {
         skipExtraButton.setVisible(extra);
         skipExtraButton.setManaged(extra);
 
-        statusLabel.setStyle("-fx-text-fill: #ffaa44; -fx-font-size: 13; -fx-font-style: italic;");
+        boolean myAction = myTurn || extra
+                           || (me != null && me.equalsIgnoreCase(currentActor)
+                               && state == ClientMatchModel.InteractionState.PLACE_TOTEM);
+        // Bright green + bold when it's your turn to act, amber italic otherwise.
+        String __color  = myAction ? "#44ff88" : "#ffaa44";
+        String __weight = myAction ? "bold"   : "normal";
+        String __style  = myAction ? "normal" : "italic";
+        statusLabel.setStyle("-fx-text-fill: " + __color
+                + "; -fx-font-size: 13; -fx-font-weight: " + __weight
+                + "; -fx-font-style: " + __style + ";");
         statusLabel.setText(buildStatusText(state, me, currentActor));
         int currentRound = matchModel.getCurrentRound();
         int remaining    = Math.max(0, TOTAL_ROUNDS - currentRound);
@@ -141,21 +156,62 @@ public class GameSceneController implements ModelListener {
         }
 
         playerPanelRenderer.renderPlayerPanels(playerPanelsBox, me, currentActor);
+        renderEventOverlay();
+    }
+
+    /** Show or hide the resolution-phase overlay based on the model. */
+    private void renderEventOverlay() {
+        String title = matchModel.getEventOverlayTitle();
+        if (title == null) {
+            eventOverlay.setVisible(false);
+            eventOverlay.setManaged(false);
+            return;
+        }
+        eventOverlayTitle.setText("Event: " + title);
+        eventOverlayLines.getChildren().clear();
+        for (String line : matchModel.getEventOverlayLines()) {
+            Label l = new Label(line);
+            l.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 13;");
+            eventOverlayLines.getChildren().add(l);
+        }
+        eventOverlay.setVisible(true);
+        eventOverlay.setManaged(true);
     }
 
     private String buildStatusText(ClientMatchModel.InteractionState state,
                                    String me, String actor) {
         boolean myActor = me != null && me.equalsIgnoreCase(actor);
         return switch (state) {
-            case WAITING           -> "Waiting...";
-            case PLACE_TOTEM       -> actor != null ? actor + " is placing totem..." : "Placing totem...";
-            case TURN_ACTION       -> myActor ? "Your turn — pick a card!"
-                                              : (actor != null ? actor + "'s turn..." : "Waiting...");
-            case EXTRA_TURN_ACTION -> myActor ? "Extra turn — pick a card or skip!"
-                                              : "Waiting for extra turn...";
+            case WAITING           -> actor != null && !myActor
+                    ? "Waiting for " + actor + "..."
+                    : "Waiting...";
+            case PLACE_TOTEM       -> myActor
+                    ? "▶ It's your turn — click on a GREEN tile to place your totem."
+                    : (actor != null ? actor + " is placing totem..." : "Placing totem...");
+            case TURN_ACTION       -> myActor
+                    ? buildTurnActionStatus()
+                    : (actor != null ? "Waiting for " + actor + " to pick..." : "Waiting...");
+            case EXTRA_TURN_ACTION -> myActor
+                    ? "▶ Extra turn — pick another UPPER card (click one), or press SKIP EXTRA TURN."
+                    : "Waiting for extra turn...";
             case SUSPENDED         -> "⚠  Game suspended (player disconnected)";
             default                -> "";
         };
+    }
+
+    /** Builds the "Your turn" status with picks-left info, mirroring the CLI prompt. */
+    private String buildTurnActionStatus() {
+        int up = matchModel.getRemainingUpperPicks();
+        int lo = matchModel.getRemainingLowerPicks();
+        if (up == 0 && lo == 0) {
+            return "▶ Your turn — no picks left. Press END TURN to pass.";
+        }
+        StringBuilder sb = new StringBuilder("▶ Your turn — click a card to pick: ");
+        if (up > 0) sb.append(up).append(" from UPPER");
+        if (up > 0 && lo > 0) sb.append(", ");
+        if (lo > 0) sb.append(lo).append(" from LOWER (building, optional)");
+        sb.append(". Press END TURN when done.");
+        return sb.toString();
     }
 
     // ── Action handlers ────────────────────────────────────────────────────────
@@ -205,14 +261,6 @@ public class GameSceneController implements ModelListener {
                 Platform.runLater(() -> setStatusError("Skip failed: " + ex.getMessage()));
             }
         });
-    }
-
-    @FXML private void handleLeave() {
-        GameNotificationService.unregister();
-        try { JavaFXApp.showLobbyScene(); }
-        catch (Exception e) {
-            System.err.println("[GUI] showLobbyScene failed: " + e.getMessage());
-        }
     }
 
     // ── Notification bar ───────────────────────────────────────────────────────
