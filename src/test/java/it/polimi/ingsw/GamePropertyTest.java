@@ -157,6 +157,9 @@ class GamePropertyTest {
             runPlacementPhase(controller, dashboard, recorder, profile, random);
             runActionPhase(controller, dashboard, players, recorder, profile, random);
             runExtraTurns(controller, dashboard, players, recorder, profile, random);
+            for (Player p : players) {
+                controller.handleNextRoundAck(p.getNickname());
+            }
             roundGuard++;
         }
     }

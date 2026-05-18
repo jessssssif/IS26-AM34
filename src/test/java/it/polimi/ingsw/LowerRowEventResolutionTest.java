@@ -240,6 +240,11 @@ class LowerRowEventResolutionTest {
                     roundsWithEvents++;
                 }
             }
+
+            // Simulate each connected player's ack so the server advances.
+            for (Player p : players) {
+                ctrl.handleNextRoundAck(p.getNickname());
+            }
         }
 
         log("");
@@ -256,8 +261,8 @@ class LowerRowEventResolutionTest {
 
         assertTrue(rec.has("GAME_ENDED"),
                 "Game did not reach GAME_ENDED within " + ROUND_GUARD + " rounds");
-        assertEquals(rec.count("ROUND_EVENTS_RESOLVING"), roundsWithEvents + roundsWithoutEvents,
-                "ROUND_EVENTS_RESOLVING should fire exactly once per completed round");
+        assertEquals(roundsWithEvents, rec.count("ROUND_EVENTS_RESOLVING"),
+                "ROUND_EVENTS_RESOLVING fires only on rounds that actually have lower-row events");
     }
 
     // ── Helpers ────────────────────────────────────────────────────────

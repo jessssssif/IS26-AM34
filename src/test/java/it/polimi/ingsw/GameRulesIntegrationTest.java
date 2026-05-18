@@ -167,6 +167,12 @@ public class GameRulesIntegrationTest {
                                 c -> controller.handleExtraCardPick(nick, c),
                                 () -> controller.handleExtraTurnSkip(nick));
             }
+
+            // Server is now paused on NEXT_ROUND_ACK_PENDING; simulate
+            // every connected client's ack so the round can advance.
+            for (Player p : players) {
+                controller.handleNextRoundAck(p.getNickname());
+            }
         }
         return eh;
     }

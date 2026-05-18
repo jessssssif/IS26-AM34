@@ -109,6 +109,63 @@ class ClientEventRouterTest {
         assertTrue(view.errors.get(0).contains("Malformed event"));
     }
 
+    @Test
+    void roundEventsResolvingAccumulatesBlocksAndPausesUntilAck() {
+        ClientLobbyModel lobbyModel = new ClientLobbyModel("alice");
+        ClientMatchModel gameModel = new ClientMatchModel("alice");
+        CapturingView view = new CapturingView();
+        ClientLobbyEventApplier lobbyAdapter =
+                new ClientLobbyEventApplier(lobbyModel, new ClientMatchModel("alice"), view);
+        ClientMatchEventApplier gameAdapter = new ClientMatchEventApplier(gameModel, view);
+        ClientEventRouter dispatcher = new ClientEventRouter(gameAdapter, lobbyAdapter);
+
+        dispatcher.dispatchEvent(new NetworkEvent("ROUND_EVENTS_RESOLVING", null, null, Map.of()));
+
+        assertEquals(ClientMatchModel.InteractionState.WAITING_NEXT_ROUND_ACK,
+                gameModel.getInteractionState());
+        assertTrue(gameModel.getEventOverlayBlocks().isEmpty());
+
+        dispatcher.dispatchEvent(new NetworkEvent("HUNT_RESOLVED", null, null,
+                Map.of("results", List.of(
+                        Map.of("nickname", "alice", "food", 2, "prestige", 4),
+                        Map.of("nickname", "bob",   "food", 0, "prestige", 0)))));
+        dispatcher.dispatchEvent(new NetworkEvent("SUSTENTANCE_RESOLVED", null, null,
+                Map.of("results", List.of(
+                        Map.of("nickname", "alice", "foodPaid", 3, "prestigeLost", 0),
+                        Map.of("nickname", "bob",   "foodPaid", 2, "prestigeLost", 4)))));
+
+        List<ClientMatchModel.EventBlock> blocks = gameModel.getEventOverlayBlocks();
+        assertEquals(2, blocks.size());
+        assertEquals("Hunt", blocks.get(0).title());
+        assertEquals(1, blocks.get(0).lines().size(), "bob with 0/0 effect must be skipped");
+        assertEquals("alice → +2 food, +4 PP", blocks.get(0).lines().get(0));
+        assertEquals("Sustentance", blocks.get(1).title());
+        assertEquals(2, blocks.get(1).lines().size());
+        assertEquals("alice → -3 food", blocks.get(1).lines().get(0),
+                "no -0 PP token when prestige loss is zero");
+    }
+
+    @Test
+    void nextRoundAckPendingMarksLocalAckWhenRemoved() {
+        ClientLobbyModel lobbyModel = new ClientLobbyModel("alice");
+        ClientMatchModel gameModel = new ClientMatchModel("alice");
+        CapturingView view = new CapturingView();
+        ClientLobbyEventApplier lobbyAdapter =
+                new ClientLobbyEventApplier(lobbyModel, new ClientMatchModel("alice"), view);
+        ClientMatchEventApplier gameAdapter = new ClientMatchEventApplier(gameModel, view);
+        ClientEventRouter dispatcher = new ClientEventRouter(gameAdapter, lobbyAdapter);
+
+        dispatcher.dispatchEvent(new NetworkEvent("NEXT_ROUND_ACK_PENDING", null, null,
+                Map.of("pending", List.of("alice", "bob"))));
+        assertFalse(gameModel.isMyAckSent(), "alice still pending → ack not sent");
+        assertEquals(List.of("alice", "bob"), gameModel.getPendingNextRoundAcks());
+
+        dispatcher.dispatchEvent(new NetworkEvent("NEXT_ROUND_ACK_PENDING", null, null,
+                Map.of("pending", List.of("bob"))));
+        assertTrue(gameModel.isMyAckSent(), "alice removed from pending → ack inferred");
+        assertEquals(List.of("bob"), gameModel.getPendingNextRoundAcks());
+    }
+
     private static final class CapturingView implements ClientView {
         private final ArrayList<String> errors = new ArrayList<>();
 

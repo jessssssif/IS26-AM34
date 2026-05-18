@@ -382,6 +382,17 @@ public class ServerMatchEventBroadcaster implements VirtualView {
         sendToRoom(roomId, event("MATCH_RESUMED", null, payload()));
     }
 
+    @Override
+    public void notifyRoundEventsResolving() {
+        sendToRoom(roomId, event("ROUND_EVENTS_RESOLVING", null, payload()));
+    }
+
+    @Override
+    public void notifyNextRoundAckPending(List<String> pendingNicknames) {
+        sendToRoom(roomId, event("NEXT_ROUND_ACK_PENDING", null,
+                payload("pending", pendingNicknames)));
+    }
+
     private NetworkEvent event(
             String eventType,
             String recipientNickname,

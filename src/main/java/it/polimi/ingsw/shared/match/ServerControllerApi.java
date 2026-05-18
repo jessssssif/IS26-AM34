@@ -24,4 +24,6 @@ public interface ServerControllerApi {
     void handleCardPickByPosition(String nickname, boolean fromUpperRow, int position);
 
     void handleTurnEnd(String nickname);
+
+    void handleNextRoundAck(String nickname);
 }

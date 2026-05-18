@@ -123,6 +123,13 @@ public class GameSimulationTest {
                                 c -> ctrl.handleExtraCardPick(nick, c),
                                 () -> ctrl.handleExtraTurnSkip(nick));
             }
+
+            // Round resolution is now gated behind per-player acks:
+            // every connected player must NEXT_ROUND_ACK before the
+            // server emits NEW_ROUND_READY. Simulate every client.
+            for (Player p : players) {
+                ctrl.handleNextRoundAck(p.getNickname());
+            }
         }
         return rec;
     }
@@ -570,6 +577,9 @@ public class GameSimulationTest {
                 dash.getUpperRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
                         .ifPresentOrElse(c -> ctrl.handleExtraCardPick(nick, c),
                                          () -> ctrl.handleExtraTurnSkip(nick));
+            }
+            for (Player p : players) {
+                ctrl.handleNextRoundAck(p.getNickname());
             }
         }
         assertTrue(rec.saw("GAME_ENDED"), "Game must complete even when preferring lower-row tiles");

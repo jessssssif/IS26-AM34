@@ -11,13 +11,19 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.util.Duration;
 import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
+import it.polimi.ingsw.shared.protocol.RoomId;
 
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +43,9 @@ public class LobbySceneController implements ModelListener {
 
     private ClientLobbyController lobbyController;
     private ClientLobbyModel lobbyModel;
+    // One-shot guard so the reconnect prompt fires only the first time
+    // a zombieRoomId appears in the model after setDependencies.
+    private boolean zombiePromptShown = false;
 
     @FXML private ListView<RoomSummaryView> roomList;
     @FXML private VBox notificationBox;
@@ -48,6 +57,7 @@ public class LobbySceneController implements ModelListener {
             this.lobbyModel.removeListener(this);
         }
         this.lobbyModel = model;
+        zombiePromptShown = false;
         if (model != null) {
             GameNotificationService.register(
                     (msg, isError) -> Platform.runLater(() -> addNotification(msg, isError)));
@@ -83,6 +93,34 @@ public class LobbySceneController implements ModelListener {
         List<RoomSummaryView> rooms = lobbyModel.getOpenRooms();
         ObservableList<RoomSummaryView> items = FXCollections.observableArrayList(rooms);
         roomList.setItems(items);
+        maybePromptReconnect();
+    }
+
+    /** If the server signalled (via CONNECTION_READY) that we were in a
+     *  room before, ask the user whether to reconnect. Fires only once
+     *  per setDependencies cycle to avoid re-prompting on every fireChanged. */
+    private void maybePromptReconnect() {
+        if (zombiePromptShown) return;
+        RoomId zombie = lobbyModel.getZombieRoomId();
+        if (zombie == null) return;
+        zombiePromptShown = true;
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Reconnect");
+        alert.setHeaderText("Previous session detected");
+        alert.setContentText("The server remembers you were in room "
+                + zombie.value() + ". Reconnect?");
+        alert.showAndWait().ifPresent(button -> {
+            if (button == javafx.scene.control.ButtonType.OK) {
+                GuiBackgroundExecutor.submit(() -> {
+                    try {
+                        lobbyController.reconnect(zombie);
+                    } catch (Exception e) {
+                        Platform.runLater(() -> errorAlert("reconnect failed: " + e.getMessage()));
+                    }
+                });
+            }
+        });
     }
 
     @FXML
@@ -103,11 +141,7 @@ public class LobbySceneController implements ModelListener {
 
     @FXML
     private void handleCreateRoom() {
-        ChoiceDialog<Integer> dialog = new ChoiceDialog<>(4, 2, 3, 4, 5);
-        dialog.setTitle("Create New Room");
-        dialog.setHeaderText("Select the max players per room");
-        dialog.setContentText("Number of players:");
-        Optional<Integer> result = dialog.showAndWait();
+        Optional<Integer> result = showCreateRoomDialog();
         result.ifPresent(count -> {
             System.out.println("GUI: create room with " + count + " players");
             if (lobbyController == null) {
@@ -116,13 +150,38 @@ public class LobbySceneController implements ModelListener {
             }
             GuiBackgroundExecutor.submit(() -> {
                 try {
+                    // Fire-and-forget: the actual scene transition is driven
+                    // by the ROOM_CREATED event reaching GuiClientView, which
+                    // populates currentRoom on the model before triggering
+                    // showRoomScene. Calling it directly here used to load
+                    // the room scene with an empty model (currentRoom still
+                    // null), and the subsequent event-driven switchTo was a
+                    // no-op because `current == target` already.
                     lobbyController.createRoom(count);
-                    Platform.runLater(JavaFXApp::showRoomScene);
                 } catch (Exception e) {
                     Platform.runLater(() -> errorAlert("createRoom failed: " + e.getMessage()));
                 }
             });
         });
+    }
+
+    private Optional<Integer> showCreateRoomDialog() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/create_room_dialog.fxml"));
+            Parent root = loader.load();
+            CreateRoomDialogController c = loader.getController();
+            Stage dialog = new Stage();
+            dialog.initModality(Modality.APPLICATION_MODAL);
+            dialog.initOwner(roomList.getScene().getWindow());
+            dialog.initStyle(StageStyle.UNDECORATED);
+            dialog.setScene(new Scene(root));
+            dialog.setResizable(false);
+            dialog.showAndWait();
+            return c.getResult();
+        } catch (Exception e) {
+            System.err.println("[GUI] Failed to load create_room_dialog.fxml: " + e.getMessage());
+            return Optional.empty();
+        }
     }
 
     @FXML
@@ -139,8 +198,12 @@ public class LobbySceneController implements ModelListener {
         }
         GuiBackgroundExecutor.submit(() -> {
             try {
+                // Fire-and-forget: same pattern as createRoom — the scene
+                // transition is driven by the ROOM_JOINED event, which
+                // populates currentRoom on the model. If the server rejects
+                // the join (duplicate nickname, room full, ...), it sends
+                // LOBBY_ERROR instead and we stay in the lobby.
                 lobbyController.joinRoom(selected.roomId());
-                Platform.runLater(JavaFXApp::showRoomScene);
             } catch (Exception e) {
                 Platform.runLater(() -> errorAlert("joinRoom failed: " + e.getMessage()));
             }

@@ -121,7 +121,25 @@ public class ClientMatchEventApplier implements VirtualView {
     public void notifyNewRoundReady() {
         model.incrementRound();
         model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
+        // New round starts: hide the resolution overlay from the previous round.
+        model.clearEventOverlay();
         info.onInfo("New round ready.");
+    }
+
+    @Override
+    public void notifyRoundEventsResolving() {
+        model.clearEventOverlay();
+        model.setInteractionState(ClientMatchModel.InteractionState.WAITING_NEXT_ROUND_ACK);
+    }
+
+    @Override
+    public void notifyNextRoundAckPending(List<String> pendingNicknames) {
+        model.setPendingNextRoundAcks(pendingNicknames);
+        boolean iAmPending =
+                pendingNicknames != null && pendingNicknames.contains(model.getNickname());
+        if (!iAmPending) {
+            model.markMyAckSent();
+        }
     }
 
     @Override
@@ -368,48 +386,72 @@ public class ClientMatchEventApplier implements VirtualView {
     @Override
     public void notifyHuntResolved(List<HuntResultView> results) {
         if (results == null || results.isEmpty()) return;
-        info.onInfo("Hunt resolved:");
+        List<String> lines = new java.util.ArrayList<>();
         for (HuntResultView r : results) {
-            info.onInfo("  " + r.nickname()
-                    + " gained " + r.food() + " food and " + r.prestige() + " prestige.");
+            if (r.food() == 0 && r.prestige() == 0) continue;
+            StringBuilder sb = new StringBuilder(r.nickname()).append(" → ");
+            boolean has = false;
+            if (r.food() != 0) {
+                sb.append(r.food() > 0 ? "+" : "").append(r.food()).append(" food");
+                has = true;
+            }
+            if (r.prestige() != 0) {
+                if (has) sb.append(", ");
+                sb.append(r.prestige() > 0 ? "+" : "").append(r.prestige()).append(" PP");
+            }
+            lines.add(sb.toString());
         }
-        // FOOD_CHANGED/PRESTIGE_CHANGED already applied; here we narrate only.
+        if (lines.isEmpty()) return;
+        model.addEventBlock("Hunt", lines);
     }
 
     @Override
     public void notifyRitualResolved(List<String> winners, List<String> losers,
                                      int gainPrestige, int losePrestige) {
-        info.onInfo("Ritual resolved:");
-        if (winners != null && !winners.isEmpty()) {
-            info.onInfo("  Winners (most stars, +" + gainPrestige + " PP): "
-                    + String.join(", ", winners));
+        List<String> lines = new java.util.ArrayList<>();
+        if (winners != null && gainPrestige != 0) {
+            for (String w : winners) lines.add(w + " → +" + gainPrestige + " PP");
         }
-        if (losers != null && !losers.isEmpty()) {
-            info.onInfo("  Losers (fewest stars, -" + losePrestige + " PP, unless shielded): "
-                    + String.join(", ", losers));
+        if (losers != null && losePrestige != 0) {
+            for (String l : losers) lines.add(l + " → -" + losePrestige + " PP");
         }
+        if (lines.isEmpty()) return;
+        model.addEventBlock("Ritual", lines);
     }
 
     @Override
     public void notifyPaintingsResolved(List<PaintingsChangeView> changes) {
         if (changes == null || changes.isEmpty()) return;
-        info.onInfo("Paintings resolved:");
+        List<String> lines = new java.util.ArrayList<>();
         for (PaintingsChangeView c : changes) {
             int d = c.prestigeDelta();
-            String sign = d >= 0 ? "+" : "";
-            info.onInfo("  " + c.nickname() + ": " + sign + d + " prestige.");
+            if (d == 0) continue;
+            lines.add(c.nickname() + " → " + (d > 0 ? "+" : "") + d + " PP");
         }
+        if (lines.isEmpty()) return;
+        model.addEventBlock("Paintings", lines);
     }
 
     @Override
     public void notifySustentanceResolved(List<SustentanceResultView> results) {
         if (results == null || results.isEmpty()) return;
-        info.onInfo("Sustentance resolved:");
+        List<String> lines = new java.util.ArrayList<>();
         for (SustentanceResultView r : results) {
-            info.onInfo("  " + r.nickname()
-                    + " paid " + r.foodPaid() + " food, lost "
-                    + r.prestigeLost() + " prestige.");
+            if (r.foodPaid() == 0 && r.prestigeLost() == 0) continue;
+            StringBuilder sb = new StringBuilder(r.nickname()).append(" → ");
+            boolean has = false;
+            if (r.foodPaid() != 0) {
+                sb.append("-").append(r.foodPaid()).append(" food");
+                has = true;
+            }
+            if (r.prestigeLost() != 0) {
+                if (has) sb.append(", ");
+                sb.append("-").append(r.prestigeLost()).append(" PP");
+            }
+            lines.add(sb.toString());
         }
+        if (lines.isEmpty()) return;
+        model.addEventBlock("Sustentance", lines);
     }
     @Override
     public void notifyGameEnded(List<EndGameScoreView> scores) {

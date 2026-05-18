@@ -59,7 +59,7 @@ public class WinnerSceneController {
                     + "-fx-effect: dropshadow(gaussian,rgba(0,0,0,0.8),6,0,0,1);");
 
         winnerBox.getChildren().addAll(crown, name, spacer(16));
-        winnerBox.getChildren().addAll(iconStat("icon_star.png", top.prestige(), 26));
+        winnerBox.getChildren().addAll(iconStat("icon_prestige.png", top.prestige(), 26));
         winnerBox.getChildren().add(spacer(10));
         winnerBox.getChildren().addAll(iconStat("icon_food.png", top.food(), 26));
     }
@@ -98,7 +98,7 @@ public class WinnerSceneController {
         HBox.setHgrow(gap, Priority.ALWAYS);
 
         // Prestige with star icon
-        HBox prestBox = iconStatBox("icon_star.png", s.prestige());
+        HBox prestBox = iconStatBox("icon_prestige.png", s.prestige());
 
         // Food with food icon
         HBox foodBox = iconStatBox("icon_food.png", s.food());

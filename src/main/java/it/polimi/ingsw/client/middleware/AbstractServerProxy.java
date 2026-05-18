@@ -133,6 +133,12 @@ public abstract class AbstractServerProxy implements ServerProxy {
         submitRoom(roomId, envelope(Action.SKIP_EXTRA_TURN, roomId, Map.of()));
     }
 
+    @Override
+    public void sendNextRoundAck(RoomId roomId) {
+        Objects.requireNonNull(roomId, "roomId");
+        submitRoom(roomId, envelope(Action.NEXT_ROUND_ACK, roomId, Map.of()));
+    }
+
     // ── Helper ────────────────────────────────────────────────────────
 
     private NetworkRequest envelope(Action action, RoomId roomId, Map<String, Object> payload) {

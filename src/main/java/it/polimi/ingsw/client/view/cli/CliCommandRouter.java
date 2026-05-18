@@ -193,6 +193,10 @@ public class CliCommandRouter {
             }
             case "end" -> gameController.endTurn();
             case "skip" -> gameController.skipExtraTurn();
+            case "next" -> {
+                gameModel.markMyAckSent();
+                gameController.sendNextRoundAck();
+            }
             case "leave" -> {
                 RoomId currentRoom = lobbyModel.getCurrentRoom();
                 if (currentRoom == null) {
@@ -385,6 +389,8 @@ public class CliCommandRouter {
             case PLACE_TOTEM -> Set.of("place");
             case TURN_ACTION -> Set.of("pick", "end");
             case EXTRA_TURN_ACTION -> Set.of("extra-pick", "skip");
+            case WAITING_NEXT_ROUND_ACK ->
+                    gameModel.isMyAckSent() ? Set.of() : Set.of("next");
             case WAITING, GAME_ENDED -> Set.of();
             case SUSPENDED -> Set.of("leave");
         };

@@ -46,11 +46,16 @@ class CardRowRenderer {
 
         //pulisce la fila superiore
         box.getChildren().clear();
+        if (cards == null) return;
+        if (pickable == null) pickable = java.util.Set.of();
 
         //record di (carta posizione iniziale)
         record Slot(CardView card, int pos) {}
         List<Slot> slots = new ArrayList<>();
-        for (int i = 0; i < cards.size(); i++) slots.add(new Slot(cards.get(i), i + 1));
+        for (int i = 0; i < cards.size(); i++) {
+            CardView c = cards.get(i);
+            if (c != null) slots.add(new Slot(c, i + 1));
+        }
 
         // events first
         slots.sort((a, b) -> {
@@ -72,7 +77,8 @@ class CardRowRenderer {
     //ritorna set di tutte le carte prendibili
     static Set<String> pickableNames(List<CardView> list) {
         Set<String> s = new HashSet<>();
-        for (CardView c : list) s.add(c.name());
+        if (list == null) return s;
+        for (CardView c : list) if (c != null) s.add(c.name());
         return s;
     }
 
