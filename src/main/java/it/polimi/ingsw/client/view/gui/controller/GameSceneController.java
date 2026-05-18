@@ -3,74 +3,84 @@ package it.polimi.ingsw.client.view.gui.controller;
 import it.polimi.ingsw.client.bootstrap.JavaFXApp;
 import it.polimi.ingsw.client.match.ClientMatchController;
 import it.polimi.ingsw.client.match.ClientMatchModel;
-import it.polimi.ingsw.client.match.PlayerState;
 import it.polimi.ingsw.client.observer.ModelListener;
-import it.polimi.ingsw.shared.match.view.CardView;
+import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
+import it.polimi.ingsw.shared.match.view.OfferTileView;
+import javafx.animation.FadeTransition;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
-import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
+import javafx.util.Duration;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
- * Controller for the main game scene (FXML-driven).
+ * Controller for the main game scene.
  *
- * <p>Listens on {@link ClientMatchModel} via {@link ModelListener};
- * UI buttons disable themselves through a bound {@link BooleanProperty}
- * mirroring the model state; action handlers off-load network calls to
- * {@link GuiBackgroundExecutor}, never to the JavaFX EDT.
+ * <p>Rendering is fully delegated to four helper classes:
+ * <ul>
+ *   <li>{@link GameImageLoader}     — image/icon resolution (static utility)</li>
+ *   <li>{@link CardRowRenderer}     — upper/lower card rows</li>
+ *   <li>{@link OfferTrackRenderer}  — leaderboard image + offer tiles + totem legend</li>
+ *   <li>{@link PlayerPanelRenderer} — right-side player panels</li>
+ * </ul>
+ * Network calls remain here so the helpers stay free of controller dependencies.
  */
 public class GameSceneController implements ModelListener {
-
-    private static final String STYLE_TILE_BASE =
-            "; -fx-text-fill: white; -fx-padding: 12; -fx-border-color: #555; -fx-min-width: 80; -fx-font-weight: bold;";
-    private static final String STYLE_TILE_PICKABLE_BG = "-fx-background-color: #3c5f41";
-    private static final String STYLE_TILE_DISABLED_BG = "-fx-background-color: #3c3f41";
-    private static final String STYLE_OPPONENT_ROW =
-            "-fx-text-fill: #dddddd; -fx-padding: 4;";
 
     private ClientMatchController matchController;
     private ClientMatchModel matchModel;
 
-    /** True when local player is in TURN_ACTION; endTurnButton is bound to its inverse. */
     private final BooleanProperty myTurnInAction = new SimpleBooleanProperty(false);
+    private final BooleanProperty inExtraTurn    = new SimpleBooleanProperty(false);
 
-    @FXML private Label  playerNameLabel;
-    @FXML private Label  foodLabel;
-    @FXML private Label  prestigeLabel;
-    @FXML private HBox   upperRowBox;
-    @FXML private HBox   lowerRowBox;
-    @FXML private VBox   opponentsBox;
-    @FXML private Button endTurnButton;
+    // Renderer delegates — created in setDependencies once the model is available
+    private CardRowRenderer     cardRowRenderer;
+    private OfferTrackRenderer  offerTrackRenderer;
+    private PlayerPanelRenderer playerPanelRenderer;
 
-    /**
-     * FXMLLoader calls this right after {@code @FXML} fields are
-     * injected. The bindings established here outlive every
-     * model refresh; the controller only needs to update the
-     * driving {@link BooleanProperty} when the model changes.
-     */
+    @FXML private HBox upperRowBox;
+    @FXML private HBox lowerRowBox;
+    @FXML private HBox offerTrackRow;
+    @FXML private Pane leaderboardPane;
+    @FXML private HBox offerTilesBox;
+    @FXML private VBox       playerPanelsBox;
+    @FXML private VBox       notificationBox;
+    @FXML private Button     endTurnButton;
+    @FXML private Button     skipExtraButton;
+    @FXML private Label      eraLabel;
+    @FXML private Label      roundCorrenteLabel;
+    @FXML private Label      roundLabel;
+    @FXML private Label      statusLabel;
+
+    private static final int    TOTAL_ROUNDS      = 10;
+    private static final int    MAX_NOTIFICATIONS = 5;
+    private static final double NOTIFICATION_LINGER_S = 5.0;
+    private static final double NOTIFICATION_FADE_S   = 0.8;
+
     @FXML
     private void initialize() {
         endTurnButton.disableProperty().bind(myTurnInAction.not());
+        skipExtraButton.disableProperty().bind(inExtraTurn.not());
     }
 
     public void setDependencies(ClientMatchController controller, ClientMatchModel model) {
         this.matchController = controller;
-        if (this.matchModel != null) {
-            this.matchModel.removeListener(this);
-        }
+        if (this.matchModel != null) this.matchModel.removeListener(this);
         this.matchModel = model;
         if (model != null) {
+            cardRowRenderer     = new CardRowRenderer(this::handlePick);
+            offerTrackRenderer  = new OfferTrackRenderer();
+            playerPanelRenderer = new PlayerPanelRenderer(model);
+            GameNotificationService.register(
+                    (msg, isError) -> Platform.runLater(() -> addNotification(msg, isError)));
             model.addListener(this);
             refreshUiFromModel();
         }
@@ -81,129 +91,162 @@ public class GameSceneController implements ModelListener {
         Platform.runLater(this::refreshUiFromModel);
     }
 
+    // ── Master refresh ─────────────────────────────────────────────────────────
+
     private void refreshUiFromModel() {
         if (matchModel == null) return;
 
-        // ── Update reactive flags — bindings react automatically ───────────
-        String me = matchModel.getNickname();
+        ClientMatchModel.InteractionState state = matchModel.getInteractionState();
+        String me          = matchModel.getNickname();
         String currentActor = matchModel.getCurrentActor();
-        boolean myTurn = me != null
-                && me.equalsIgnoreCase(currentActor)
-                && matchModel.getInteractionState() == ClientMatchModel.InteractionState.TURN_ACTION;
+
+        boolean myTurn = me != null && me.equalsIgnoreCase(currentActor)
+                         && state == ClientMatchModel.InteractionState.TURN_ACTION;
+        boolean extra  = me != null && me.equalsIgnoreCase(currentActor)
+                         && state == ClientMatchModel.InteractionState.EXTRA_TURN_ACTION;
+
         myTurnInAction.set(myTurn);
+        inExtraTurn.set(extra);
+        skipExtraButton.setVisible(extra);
+        skipExtraButton.setManaged(extra);
 
-        // ── Top bar (plain text, fine to set imperatively) ─────────────────
-        playerNameLabel.setText(me == null ? "-" : me);
-        foodLabel.setText("Food: " + matchModel.getFood());
-        prestigeLabel.setText("Prestige: " + matchModel.getPrestige());
+        statusLabel.setStyle("-fx-text-fill: #ffaa44; -fx-font-size: 13; -fx-font-style: italic;");
+        statusLabel.setText(buildStatusText(state, me, currentActor));
+        int currentRound = matchModel.getCurrentRound();
+        int remaining    = Math.max(0, TOTAL_ROUNDS - currentRound);
+        eraLabel.setText(matchModel.getCurrentEraName());
+        roundCorrenteLabel.setText(String.valueOf(currentRound));
+        roundLabel.setText(String.valueOf(remaining));
 
-        // ── Card rows: render as Button tiles, disabled when not pickable ──
-        Set<String> upperPickableNames = pickableNameSet(matchModel.getUpperPickable());
-        Set<String> lowerPickableNames = pickableNameSet(matchModel.getLowerPickable());
-        renderCardRow(upperRowBox, matchModel.getUpperDisplay(), upperPickableNames, true);
-        renderCardRow(lowerRowBox, matchModel.getLowerDisplay(), lowerPickableNames, false);
+        boolean canPick = myTurn || extra;
+        cardRowRenderer.renderCardRow(upperRowBox, matchModel.getUpperDisplay(),
+                CardRowRenderer.pickableNames(matchModel.getUpperPickable()), true,  canPick);
+        cardRowRenderer.renderCardRow(lowerRowBox, matchModel.getLowerDisplay(),
+                CardRowRenderer.pickableNames(matchModel.getLowerPickable()), false, canPick);
 
-        renderOpponents();
-    }
-
-    private static Set<String> pickableNameSet(List<CardView> pickables) {
-        Set<String> names = new HashSet<>();
-        for (CardView c : pickables) names.add(c.name());
-        return names;
-    }
-
-    /**
-     * Renders one row of cards. Each tile is a {@link Button} whose
-     * {@code disable} state mirrors whether the card is in the
-     * pickable set — only cards the player can actually pick are
-     * clickable. Pickability comes from the server-side filter
-     * already applied to {@link ClientMatchModel#getUpperPickable()}.
-     */
-    private void renderCardRow(HBox box, List<CardView> cards, Set<String> pickableNames, boolean fromUpper) {
-        box.getChildren().clear();
-        int position = 1;
-        for (CardView c : cards) {
-            Button tile = new Button(c.name());
-            boolean pickable = pickableNames.contains(c.name());
-            tile.setDisable(!pickable || !myTurnInAction.get());
-            tile.setStyle((pickable ? STYLE_TILE_PICKABLE_BG : STYLE_TILE_DISABLED_BG)
-                    + STYLE_TILE_BASE);
-            tile.setTooltip(new Tooltip(c.prettyFormat()));
-            final int positionForLambda = position;
-            tile.setOnAction(e -> handlePick(fromUpper, positionForLambda));
-            box.getChildren().add(tile);
-            position++;
+        List<OfferTileView> tiles = matchModel.getAvailableOfferTiles();
+        boolean showTrack = !matchModel.getAllPlayerStates().isEmpty();
+        offerTrackRow.setVisible(showTrack);
+        offerTrackRow.setManaged(showTrack);
+        boolean canPlaceTotem = me != null && me.equalsIgnoreCase(currentActor)
+                && state == ClientMatchModel.InteractionState.PLACE_TOTEM;
+        if (showTrack) {
+            offerTrackRenderer.renderOfferTrack(
+                    offerTrackRow, leaderboardPane, offerTilesBox,
+                    matchModel.getAllPlayerStates().size(), tiles,
+                    matchModel.getAllPlayerStates(),
+                    matchModel.getTurnOrder(),
+                    canPlaceTotem,
+                    this::handlePlaceTotem);
         }
+
+        playerPanelRenderer.renderPlayerPanels(playerPanelsBox, me, currentActor);
     }
 
-    private void renderOpponents() {
-        opponentsBox.getChildren().clear();
-        String me = matchModel.getNickname();
-        for (PlayerState ps : matchModel.getAllPlayerStates()) {
-            if (ps.getNickname().equalsIgnoreCase(me)) continue;
-            Label row = new Label(ps.getNickname()
-                    + "   food=" + ps.getFood()
-                    + "   prestige=" + ps.getPrestige());
-            row.setStyle(STYLE_OPPONENT_ROW);
-            opponentsBox.getChildren().add(row);
-        }
+    private String buildStatusText(ClientMatchModel.InteractionState state,
+                                   String me, String actor) {
+        boolean myActor = me != null && me.equalsIgnoreCase(actor);
+        return switch (state) {
+            case WAITING           -> "Waiting...";
+            case PLACE_TOTEM       -> actor != null ? actor + " is placing totem..." : "Placing totem...";
+            case TURN_ACTION       -> myActor ? "Your turn — pick a card!"
+                                              : (actor != null ? actor + "'s turn..." : "Waiting...");
+            case EXTRA_TURN_ACTION -> myActor ? "Extra turn — pick a card or skip!"
+                                              : "Waiting for extra turn...";
+            case SUSPENDED         -> "⚠  Game suspended (player disconnected)";
+            default                -> "";
+        };
     }
 
-    /**
-     * Submits a pick action to the worker executor. Never blocks
-     * the JavaFX EDT, never throws on the EDT.
-     */
+    // ── Action handlers ────────────────────────────────────────────────────────
+
     private void handlePick(boolean fromUpper, int position) {
-        if (matchController == null) {
-            showNotConnectedAlert("pickCard");
-            return;
-        }
+        if (matchController == null) { setStatusError("Not connected."); return; }
         GuiBackgroundExecutor.submit(() -> {
             try {
-                matchController.pickCardByPosition(fromUpper, position);
+                if (matchModel.getInteractionState()
+                        == ClientMatchModel.InteractionState.EXTRA_TURN_ACTION)
+                    matchController.pickExtraCardByPosition(fromUpper, position);
+                else
+                    matchController.pickCardByPosition(fromUpper, position);
             } catch (Exception ex) {
-                Platform.runLater(() -> showError("Pick failed: " + ex.getMessage()));
+                Platform.runLater(() -> setStatusError("Pick failed: " + ex.getMessage()));
             }
         });
     }
 
-    @FXML
-    private void handleEndTurn() {
-        if (matchController == null) {
-            showNotConnectedAlert("endTurn");
-            return;
-        }
+    private void handlePlaceTotem(int letterOrder) {
+        if (matchController == null) { setStatusError("Not connected."); return; }
         GuiBackgroundExecutor.submit(() -> {
             try {
-                matchController.endTurn();
+                matchController.placeTotem(letterOrder);
             } catch (Exception ex) {
-                Platform.runLater(() -> showError("endTurn failed: " + ex.getMessage()));
+                Platform.runLater(
+                        () -> setStatusError("Totem placement failed: " + ex.getMessage()));
             }
         });
     }
 
-    @FXML
-    private void handleLeave() {
-        try {
-            JavaFXApp.showLobbyScene();
-        } catch (Exception e) {
+    @FXML private void handleEndTurn() {
+        if (matchController == null) { setStatusError("Not connected."); return; }
+        GuiBackgroundExecutor.submit(() -> {
+            try { matchController.endTurn(); }
+            catch (Exception ex) {
+                Platform.runLater(() -> setStatusError("End turn failed: " + ex.getMessage()));
+            }
+        });
+    }
+
+    @FXML private void handleSkipExtra() {
+        if (matchController == null) { setStatusError("Not connected."); return; }
+        GuiBackgroundExecutor.submit(() -> {
+            try { matchController.skipExtraTurn(); }
+            catch (Exception ex) {
+                Platform.runLater(() -> setStatusError("Skip failed: " + ex.getMessage()));
+            }
+        });
+    }
+
+    @FXML private void handleLeave() {
+        GameNotificationService.unregister();
+        try { JavaFXApp.showLobbyScene(); }
+        catch (Exception e) {
             System.err.println("[GUI] showLobbyScene failed: " + e.getMessage());
         }
     }
 
-    private static void showNotConnectedAlert(String action) {
-        Alert a = new Alert(Alert.AlertType.INFORMATION);
-        a.setTitle("Info");
-        a.setHeaderText(null);
-        a.setContentText("Not connected to the server — " + action + " unavailable.");
-        a.showAndWait();
+    // ── Notification bar ───────────────────────────────────────────────────────
+
+    private void addNotification(String message, boolean isError) {
+        if (notificationBox == null) return;
+
+        Label lbl = new Label(message);
+        lbl.setWrapText(true);
+        lbl.setMaxWidth(600);
+        String __c = isError ? "#ff8888" : "#cccccc";
+        lbl.setStyle("-fx-text-fill: " + __c + "; -fx-font-size: 12;");
+
+        notificationBox.getChildren().add(lbl);
+
+        // Keep at most MAX_NOTIFICATIONS entries
+        while (notificationBox.getChildren().size() > MAX_NOTIFICATIONS)
+            notificationBox.getChildren().remove(0);
+
+        // Auto-fade after NOTIFICATION_LINGER_S seconds
+        PauseTransition pause = new PauseTransition(Duration.seconds(NOTIFICATION_LINGER_S));
+        pause.setOnFinished(e -> {
+            FadeTransition fade = new FadeTransition(Duration.seconds(NOTIFICATION_FADE_S), lbl);
+            fade.setFromValue(1.0);
+            fade.setToValue(0.0);
+            fade.setOnFinished(f -> notificationBox.getChildren().remove(lbl));
+            fade.play();
+        });
+        pause.play();
     }
 
-    private static void showError(String message) {
-        Alert a = new Alert(Alert.AlertType.ERROR);
-        a.setTitle("Error");
-        a.setHeaderText(null);
-        a.setContentText(message);
-        a.showAndWait();
+    /** Sets statusLabel text in error styling (red italic). */
+    private void setStatusError(String msg) {
+        statusLabel.setStyle("-fx-text-fill: #ff6666; -fx-font-size: 13; -fx-font-style: italic;");
+        statusLabel.setText(msg);
     }
 }

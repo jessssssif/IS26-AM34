@@ -119,6 +119,7 @@ public class ClientMatchEventApplier implements VirtualView {
 
     @Override
     public void notifyNewRoundReady() {
+        model.incrementRound();
         model.setInteractionState(ClientMatchModel.InteractionState.WAITING);
         info.onInfo("New round ready.");
     }
@@ -346,6 +347,7 @@ public class ClientMatchEventApplier implements VirtualView {
     @Override
     public void notifyNewEra(String eraName, List<String> newBuildings,
                              List<String> discardedBuildings, List<String> movedToLower) {
+        model.setCurrentEraName(eraName);
         info.onInfo("New era started: " + eraName + ".");
         // Era transitions reshuffle the building rows. Tell the player
         // what just happened so they can plan their next picks.

@@ -6,13 +6,14 @@ import it.polimi.ingsw.client.observer.ModelListener;
 import it.polimi.ingsw.game.model.enums.Color;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
-import java.util.EnumMap;
-import java.util.Map;
 import java.util.Set;
 
 
@@ -27,23 +28,8 @@ public class ColorChoiceController implements ModelListener {
     private ClientMatchController matchController;
     private ClientMatchModel matchModel;
 
-    @FXML private Label  statusLabel;
-    @FXML private Button redButton;
-    @FXML private Button blueButton;
-    @FXML private Button blackButton;
-    @FXML private Button yellowButton;
-    @FXML private Button whiteButton;
-
-    private final Map<Color, Button> buttonByColor = new EnumMap<>(Color.class);
-
-    @FXML
-    private void initialize() {
-        buttonByColor.put(Color.RED, redButton);
-        buttonByColor.put(Color.BLUE, blueButton);
-        buttonByColor.put(Color.BLACK, blackButton);
-        buttonByColor.put(Color.YELLOW, yellowButton);
-        buttonByColor.put(Color.WHITE, whiteButton);
-    }
+    @FXML private HBox colorBox;
+    @FXML private Label statusLabel;
 
     /** Injection point — call from JavaFXApp.showColorChoiceScene. */
     public void setDependencies(ClientMatchController controller, ClientMatchModel model) {
@@ -64,15 +50,47 @@ public class ColorChoiceController implements ModelListener {
     }
 
     private void refreshUiFromModel() {
-        if (matchModel == null) return;
-        boolean iAlreadyChose = matchModel.getAssignedColor() != null;
-        Set<String> taken = matchModel.getAssignedColors();
-        for (Map.Entry<Color, Button> e : buttonByColor.entrySet()) {
-            e.getValue().setDisable(iAlreadyChose || taken.contains(e.getKey().name()));
+        if (matchModel == null || colorBox == null) return;
+        String myColor      = matchModel.getAssignedColor();
+        boolean iAlreadyChose = myColor != null;
+        Set<String> taken   = matchModel.getAssignedColors();
+
+        for (Node node : colorBox.getChildren()) {
+            if (!(node instanceof VBox vbox)) continue;
+            Button btn = null;
+            for (Node child : vbox.getChildren()) {
+                if (child instanceof Button b) { btn = b; break; }
+            }
+            if (btn == null) continue;
+
+            String colorName = btn.getText();
+            boolean isMyColor      = colorName.equals(myColor);
+            boolean isTakenByOther = !isMyColor && taken.contains(colorName);
+
+            if (iAlreadyChose) {
+                btn.setDisable(true);
+                vbox.setOpacity(isMyColor ? 1.0 : 0.28);
+                vbox.setScaleX(isMyColor ? 1.18 : 1.0);
+                vbox.setScaleY(isMyColor ? 1.18 : 1.0);
+                vbox.setOnMouseEntered(null);
+                vbox.setOnMouseExited(null);
+            } else {
+                btn.setDisable(isTakenByOther);
+                vbox.setOpacity(isTakenByOther ? 0.28 : 1.0);
+                vbox.setScaleX(1.0);
+                vbox.setScaleY(1.0);
+                if (!isTakenByOther) {
+                    vbox.setOnMouseEntered(e -> { vbox.setScaleX(1.38); vbox.setScaleY(1.38); });
+                    vbox.setOnMouseExited(e  -> { vbox.setScaleX(1.0);  vbox.setScaleY(1.0);  });
+                } else {
+                    vbox.setOnMouseEntered(null);
+                    vbox.setOnMouseExited(null);
+                }
+            }
         }
+
         if (iAlreadyChose && statusLabel != null) {
-            statusLabel.setText("Chosen " + matchModel.getAssignedColor()
-                    + ", waiting for other players...");
+            statusLabel.setText("Chosen " + myColor + ", waiting for other players...");
         }
     }
 
@@ -92,10 +110,14 @@ public class ColorChoiceController implements ModelListener {
             a.showAndWait();
             return;
         }
-        // Optimistic UI: lock the box immediately so the user can't
-        // double-click while the call is in flight. Worker thread does
-        // the actual remote call; on failure we re-enable on the EDT.
-        buttonByColor.values().forEach(b -> b.setDisable(true));
+        // Optimistic UI: disable all buttons immediately. colorBox children
+        // are VBoxes (not Buttons), so we must traverse one level deeper.
+        for (Node node : colorBox.getChildren()) {
+            if (!(node instanceof VBox vbox)) continue;
+            for (Node child : vbox.getChildren()) {
+                if (child instanceof Button btn) btn.setDisable(true);
+            }
+        }
         statusLabel.setText("Chosen " + color + ", waiting for other players...");
         GuiBackgroundExecutor.submit(() -> {
             try {

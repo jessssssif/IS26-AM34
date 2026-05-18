@@ -157,13 +157,12 @@ public class ConnectionSceneController {
                 }
             });
 
-            // Publish the wired components and switch scenes. The
-            // refreshOpenRooms call seeds the lobby with the current
-            // room list before the scene shows up.
-            Platform.runLater(() -> {
-                JavaFXApp.setNetworkComponents(null, lobbyController, gameModel, lobbyModel);
-                JavaFXApp.showLobbyScene();
-            });
+            // Publish the wired components. setNetworkComponents seeds the
+            // initial lobby scene via GuiClientView.renderLobby, so no manual
+            // showLobbyScene call is needed here (calling it here AND via the
+            // model-listener would create two controllers and a listener leak).
+            Platform.runLater(() ->
+                    JavaFXApp.setNetworkComponents(null, lobbyController, gameModel, lobbyModel));
             // Fire-and-forget on the worker — if the server is slow,
             // ROOM_LIST will arrive after the scene is already visible
             // and the Observer pattern will refresh the list.

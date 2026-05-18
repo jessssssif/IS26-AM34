@@ -46,6 +46,8 @@ public class ClientMatchModel {
     // so the view renders dynamic prompts without inferring from list deltas.
     private int remainingUpperPicks = 0;
     private int remainingLowerPicks = 0;
+    private String currentEraName = "I";
+    private int currentRound = 1;
     private List<CardView> upperDisplay = List.of();
     private List<CardView> lowerDisplay = List.of();
     private List<TurnOrderEntryView> turnOrder = List.of();
@@ -95,6 +97,8 @@ public class ClientMatchModel {
     public List<CardView> getLowerPickable() { return new ArrayList<>(lowerPickable); }
     public int getRemainingUpperPicks() { return remainingUpperPicks; }
     public int getRemainingLowerPicks() { return remainingLowerPicks; }
+    public String getCurrentEraName() { return currentEraName; }
+    public int getCurrentRound() { return currentRound; }
     public List<CardView> getUpperDisplay() { return new ArrayList<>(upperDisplay); }
     public List<CardView> getLowerDisplay() { return new ArrayList<>(lowerDisplay); }
     public List<TurnOrderEntryView> getTurnOrder() { return new ArrayList<>(turnOrder); }
@@ -141,6 +145,17 @@ public class ClientMatchModel {
     public void setRemainingPicks(int remainingUpper, int remainingLower) {
         this.remainingUpperPicks = Math.max(0, remainingUpper);
         this.remainingLowerPicks = Math.max(0, remainingLower);
+        fireChanged();
+    }
+
+    public void setCurrentEraName(String eraName) {
+        this.currentEraName = (eraName != null && !eraName.isBlank()) ? eraName : "-";
+        this.currentRound = 1;
+        fireChanged();
+    }
+
+    public void incrementRound() {
+        this.currentRound++;
         fireChanged();
     }
 
@@ -246,6 +261,8 @@ public class ClientMatchModel {
         this.lowerPickable = List.of();
         this.remainingUpperPicks = 0;
         this.remainingLowerPicks = 0;
+        this.currentEraName = "I";
+        this.currentRound = 1;
         this.upperDisplay = List.of();
         this.lowerDisplay = List.of();
         this.turnOrder = List.of();

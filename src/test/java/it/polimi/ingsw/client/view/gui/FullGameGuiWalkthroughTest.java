@@ -1,8 +1,9 @@
 package it.polimi.ingsw.client.view.gui;
 
 import it.polimi.ingsw.client.match.ClientMatchController;
+import it.polimi.ingsw.client.match.ClientMatchEventApplier;
+import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.match.ClientMatchModel;
-import it.polimi.ingsw.client.match.ClientMatchModel.InteractionState;
 import it.polimi.ingsw.client.view.gui.controller.GameSceneController;
 import it.polimi.ingsw.client.view.gui.controller.WinnerSceneController;
 import it.polimi.ingsw.game.controller.GameStateController;
@@ -80,10 +81,11 @@ class FullGameGuiWalkthroughTest {
             ctrl.handleColorChoice(players.get(i).getNickname(), COLORS[i]);
         }
 
-        // ── Client side: GameScene + model ─────────────────────────────
+        // ── Client side: GameScene + model + event applier ─────────────
         Loaded<GameSceneController> game = load("/fxml/game.fxml");
         ClientMatchModel model = new ClientMatchModel(me);
         model.setAssignedColor(COLORS[0].name());
+        ClientMatchEventApplier applier = new ClientMatchEventApplier(model, new InfoListener() { public void onInfo(String m) {} public void onError(String m) {} });
         runOnFx(() -> game.controller.setDependencies(new NoopMatchController(), model));
 
         // ── Drive the game ─────────────────────────────────────────────
@@ -117,14 +119,18 @@ class FullGameGuiWalkthroughTest {
                 ctrl.handleTurnEnd(nick);
             }
 
-            // Mirror local player state into client model — this is the
-            // server→client bridge the network transport normally does.
+            // Mirror per-player state into the client model via the same
+            // event applier the network transport uses in production.
             Player local = findPlayer(players, me);
             int newFood = local.getFood();
             int newPrestige = local.getPrestige();
             runOnFx(() -> {
                 model.setFood(newFood);
                 model.setPrestige(newPrestige);
+                for (Player p : players) {
+                    applier.notifyFoodChanged(p.getNickname(), p.getFood());
+                    applier.notifyPrestigeChanged(p.getNickname(), p.getPrestige());
+                }
             });
 
             // Drain JavaFX's runLater queue: the model listeners enqueue
@@ -133,23 +139,21 @@ class FullGameGuiWalkthroughTest {
             // it forces those queued tasks to complete first (FIFO).
             runOnFx(() -> { });
 
-            // Read the controller's labels and assert they match
-            AtomicReference<String> foodLabelText = new AtomicReference<>();
-            AtomicReference<String> prestigeLabelText = new AtomicReference<>();
+            // Read the controller's player panels and assert they reflect the values
+            AtomicReference<String> panelsText = new AtomicReference<>();
             runOnFx(() -> {
-                javafx.scene.control.Label foodLabel = (javafx.scene.control.Label)
-                        field(game.controller, "foodLabel");
-                javafx.scene.control.Label prestigeLabel = (javafx.scene.control.Label)
-                        field(game.controller, "prestigeLabel");
-                foodLabelText.set(foodLabel.getText());
-                prestigeLabelText.set(prestigeLabel.getText());
+                javafx.scene.layout.VBox panels = (javafx.scene.layout.VBox)
+                        field(game.controller, "playerPanelsBox");
+                panelsText.set(GuiSceneControllerTest.collectText(panels));
             });
-            assertTrue(foodLabelText.get().contains(String.valueOf(newFood)),
-                    "Round " + round + ": foodLabel must contain " + newFood
-                            + " — got: " + foodLabelText.get());
-            assertTrue(prestigeLabelText.get().contains(String.valueOf(newPrestige)),
-                    "Round " + round + ": prestigeLabel must contain " + newPrestige
-                            + " — got: " + prestigeLabelText.get());
+            assertNotNull(panelsText.get(),
+                    "Round " + round + ": playerPanelsBox should be rendered");
+            assertTrue(panelsText.get().contains(String.valueOf(newFood)),
+                    "Round " + round + ": player panels must contain food=" + newFood
+                            + " — got: " + panelsText.get());
+            assertTrue(panelsText.get().contains(String.valueOf(newPrestige)),
+                    "Round " + round + ": player panels must contain prestige=" + newPrestige
+                            + " — got: " + panelsText.get());
 
             observedRounds++;
         }
@@ -163,8 +167,7 @@ class FullGameGuiWalkthroughTest {
                 .map(p -> new EndGameScoreView(p.getNickname(), p.getPrestige(), p.getFood()))
                 .toList();
         runOnFx(() -> {
-            model.setFinalScores(finalScores);
-            model.setInteractionState(InteractionState.GAME_ENDED);
+            applier.notifyGameEnded(finalScores);
             winner.controller.setModel(model);
         });
 
@@ -175,15 +178,16 @@ class FullGameGuiWalkthroughTest {
                     return byPrestige != 0 ? byPrestige : Integer.compare(b.food(), a.food());
                 })
                 .orElseThrow();
-        AtomicReference<String> winnerLabel = new AtomicReference<>();
+        AtomicReference<String> winnerText = new AtomicReference<>();
         runOnFx(() -> {
-            javafx.scene.control.Label l = (javafx.scene.control.Label)
-                    field(winner.controller, "winnerLabel");
-            winnerLabel.set(l.getText());
+            javafx.scene.layout.HBox box = (javafx.scene.layout.HBox)
+                    field(winner.controller, "winnerBox");
+            winnerText.set(GuiSceneControllerTest.collectText(box));
         });
-        assertTrue(winnerLabel.get().contains(top.nickname()),
-                "Winner label must mention the top scorer '" + top.nickname()
-                        + "', got: " + winnerLabel.get());
+        assertNotNull(winnerText.get(), "winnerBox should have been rendered");
+        assertTrue(winnerText.get().contains(top.nickname()),
+                "Winner banner must mention the top scorer '" + top.nickname()
+                        + "', got: " + winnerText.get());
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────

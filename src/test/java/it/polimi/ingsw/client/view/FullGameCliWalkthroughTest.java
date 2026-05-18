@@ -1,7 +1,8 @@
 package it.polimi.ingsw.client.view;
 
+import it.polimi.ingsw.client.match.ClientMatchEventApplier;
 import it.polimi.ingsw.client.match.ClientMatchModel;
-import it.polimi.ingsw.client.match.ClientMatchModel.InteractionState;
+import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.game.controller.GameStateController;
 import it.polimi.ingsw.game.controller.listener.EventHandler;
 import it.polimi.ingsw.game.controller.phases.PreparationController;
@@ -67,6 +68,13 @@ class FullGameCliWalkthroughTest {
                 new ByteArrayInputStream(new byte[0]), new PrintStream(out, true));
         ClientMatchModel localModel = new ClientMatchModel(me);
         localModel.setAssignedColor(COLORS[0].name());
+        // Same client-side pipeline production uses: server messages reach
+        // the view through the applier, not through direct setter calls.
+        ClientMatchEventApplier applier = new ClientMatchEventApplier(localModel,
+                new InfoListener() {
+                    public void onInfo(String m) {}
+                    public void onError(String m) {}
+                });
 
         int observedRounds = 0;
         // ── Drive the game, snapshot CLI every round ───────────────────
@@ -103,7 +111,7 @@ class FullGameCliWalkthroughTest {
             }
 
             // ── Bridge: mirror the server state into the client model ──
-            mirrorPlayerStateToClient(localModel, players, me);
+            mirrorPlayerStateToClient(applier, players);
             assertCliRenderIsCoherent(view, out, localModel, round);
 
             observedRounds++;
@@ -112,7 +120,7 @@ class FullGameCliWalkthroughTest {
         // ── Final game-over screen ─────────────────────────────────────
         assertTrue(rec.saw("GAME_ENDED"),
                 "Game must end within 15 rounds; ended after " + observedRounds);
-        bridgeFinalScores(localModel, players);
+        bridgeFinalScores(applier, players);
         out.reset();
         view.renderGame(localModel);
         view.flushPendingRender();
@@ -130,30 +138,33 @@ class FullGameCliWalkthroughTest {
 
     // ── Helpers ──────────────────────────────────────────────────────────
 
-    /** Mirrors the relevant fields of the local player onto the client model. */
-    private static void mirrorPlayerStateToClient(ClientMatchModel localModel,
-                                                  List<Player> players, String me) {
-        Player local = findPlayer(players, me);
-        localModel.setFood(local.getFood());
-        localModel.setPrestige(local.getPrestige());
-
+    /**
+     * Pushes the relevant per-player state through the same event applier
+     * the network transport uses in production. notifyFoodChanged /
+     * notifyPrestigeChanged on the local nickname update both the top-level
+     * model snapshot (isForMe) and the per-player state used by the panels.
+     */
+    private static void mirrorPlayerStateToClient(ClientMatchEventApplier applier,
+                                                  List<Player> players) {
+        for (Player p : players) {
+            applier.notifyFoodChanged(p.getNickname(), p.getFood());
+            applier.notifyPrestigeChanged(p.getNickname(), p.getPrestige());
+        }
         List<TurnOrderEntryView> turnOrder = new ArrayList<>();
         for (int i = 0; i < players.size(); i++) {
             Player p = players.get(i);
             String color = p.getColor() != null ? p.getColor().name() : "?";
             turnOrder.add(new TurnOrderEntryView(i + 1, p.getNickname(), color, p.getFood()));
         }
-        localModel.setTurnOrder(turnOrder);
-        localModel.setInteractionState(InteractionState.WAITING);
+        applier.notifyGameStarted(turnOrder);
     }
 
-    private static void bridgeFinalScores(ClientMatchModel localModel, List<Player> players) {
+    private static void bridgeFinalScores(ClientMatchEventApplier applier, List<Player> players) {
         List<EndGameScoreView> scores = players.stream()
                 .map(p -> new EndGameScoreView(p.getNickname(), p.getPrestige(), p.getFood()))
                 .sorted(Comparator.comparingInt(EndGameScoreView::prestige).reversed())
                 .toList();
-        localModel.setFinalScores(scores);
-        localModel.setInteractionState(InteractionState.GAME_ENDED);
+        applier.notifyGameEnded(scores);
     }
 
     /** Asserts the CLI didn't crash and reflects the current state. */

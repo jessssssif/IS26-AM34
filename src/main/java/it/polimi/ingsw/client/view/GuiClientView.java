@@ -3,6 +3,7 @@ package it.polimi.ingsw.client.view;
 import it.polimi.ingsw.client.bootstrap.JavaFXApp;
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientMatchModel;
+import it.polimi.ingsw.client.view.gui.controller.GameNotificationService;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 
@@ -10,6 +11,14 @@ import javafx.scene.control.Alert;
  * JavaFX implementation of {@link ClientView}. Registered as listener
  * on both lobby and match models; {@link #renderLobby}/{@link #renderGame}
  * pick the right scene on model changes.
+ *
+ * <p>Info messages are routed to the in-game notification bar via
+ * {@link GameNotificationService} when the game scene is active. If
+ * no game scene is registered (lobby / room / connection screens) the
+ * messages are silently dropped — they are game-event notifications
+ * that are irrelevant outside the match. Errors always surface: inside
+ * a game they appear in the notification bar (red); outside they fall
+ * back to an Alert so the player never misses critical feedback.
  */
 public class GuiClientView implements ClientView {
 
@@ -22,7 +31,10 @@ public class GuiClientView implements ClientView {
         System.out.println("GUI: PREPARATION OF LOBBY");
         Platform.runLater(() -> {
             try {
-                if (model.getCurrentRoom() != null) {//se è già in una stanza
+                if (model.getCurrentRoom() != null) {
+                    if (current == SceneCategory.COLOR_CHOICE || current == SceneCategory.GAME) {
+                        return;
+                    }
                     switchTo(SceneCategory.ROOM, JavaFXApp::showRoomScene);
                 } else {
                     switchTo(SceneCategory.LOBBY, JavaFXApp::showLobbyScene);
@@ -41,7 +53,7 @@ public class GuiClientView implements ClientView {
                 switch (model.getInteractionState()) {
                     case CHOOSING_COLOR ->
                             switchTo(SceneCategory.COLOR_CHOICE, JavaFXApp::showColorChoiceScene);
-                    case PLACE_TOTEM, TURN_ACTION, EXTRA_TURN_ACTION, WAITING ->
+                    case PLACE_TOTEM, TURN_ACTION, EXTRA_TURN_ACTION, WAITING, SUSPENDED ->
                             switchTo(SceneCategory.GAME, () -> JavaFXApp.showGameScene(model));
                     case GAME_ENDED ->
                             switchTo(SceneCategory.WINNER, JavaFXApp::showWinnerScene);
@@ -51,30 +63,66 @@ public class GuiClientView implements ClientView {
             }
         });
     }
-
+    //Metodi ausiliari per il cambio di scena
     private void switchTo(SceneCategory target, Runnable showScene) {
         if (current == target) return;
+        SceneCategory previous = current;
         current = target;
-        showScene.run();
+        try {
+            showScene.run();
+        } catch (Exception e) {
+            current = previous;
+            throw e;
+        }
     }
 
     @Override
     public void onError(String message) {
-        Platform.runLater(() -> {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Error");
-            alert.setContentText(message);
-            alert.showAndWait();
-        });
+        // Try in-game notification bar first (red); fall back to Alert when outside the game.
+        boolean posted = tryPost(message, true);
+        if (!posted) {
+            Platform.runLater(() -> {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setTitle("Error");
+                alert.setContentText(message);
+                alert.showAndWait();
+            });
+        }
     }
 
     @Override
     public void onInfo(String message) {
-        Platform.runLater(() -> {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Information");
-            alert.setContentText(message);
-            alert.show();
-        });
+        // Route to in-game notification bar; silently drop when outside the game
+        // (info messages are match-event notifications — irrelevant on other screens).
+        tryPost(message, false);
+    }
+
+    /**
+     * Attempts to post via {@link GameNotificationService}.
+     * @return {@code true} if a handler was registered and the message was delivered.
+     */
+    private boolean tryPost(String message, boolean isError) {
+        if (current == SceneCategory.GAME) {
+            if (isError || isConnectivityMessage(message)) {
+                GameNotificationService.post(message, isError);
+            }
+            return true;
+        }
+        if (current == SceneCategory.LOBBY || current == SceneCategory.ROOM) {
+            GameNotificationService.post(message, isError);
+            return true;
+        }
+        return false;
+    }
+
+    /** Messages the player must always see during a match, regardless of GUI verbosity. */
+    private static boolean isConnectivityMessage(String msg) {
+        if (msg == null) return false;
+        String lo = msg.toLowerCase();
+        return lo.contains("disconnected")
+                || lo.contains("reconnected")
+//                || lo.contains("suspended")
+//                || lo.contains("resumed")
+                || lo.contains("terminated");
     }
 }

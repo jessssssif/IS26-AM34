@@ -3,8 +3,10 @@ package it.polimi.ingsw.client.view.gui;
 import it.polimi.ingsw.client.lobby.ClientLobbyController;
 import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientMatchController;
+import it.polimi.ingsw.client.match.ClientMatchEventApplier;
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.match.ClientMatchModel.InteractionState;
+import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.view.gui.controller.ColorChoiceController;
 import it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController;
 import it.polimi.ingsw.client.view.gui.controller.GameSceneController;
@@ -136,8 +138,7 @@ class GuiSceneControllerTest {
     void colorChoiceFxmlLoadsAllHandlers() throws Exception {
         Loaded<ColorChoiceController> r = loadOnFxThread("/fxml/color_choice.fxml");
         assertNotNull(r.controller);
-        assertInjected(r.controller, "statusLabel",
-                "redButton", "blueButton", "blackButton", "yellowButton", "whiteButton");
+        assertInjected(r.controller, "colorBox", "statusLabel");
     }
 
     @Test
@@ -165,31 +166,38 @@ class GuiSceneControllerTest {
     void gameFxmlLoadsAndExposesBoardAndResources() throws Exception {
         Loaded<GameSceneController> r = loadOnFxThread("/fxml/game.fxml");
         assertNotNull(r.controller);
-        assertInjected(r.controller, "playerNameLabel", "foodLabel", "prestigeLabel",
-                "upperRowBox", "lowerRowBox", "opponentsBox");
+        assertInjected(r.controller, "upperRowBox", "lowerRowBox",
+                "playerPanelsBox", "offerTrackRow", "statusLabel");
     }
 
     @Test
     void gameControllerRefreshesOnModelChange() throws Exception {
         Loaded<GameSceneController> r = loadOnFxThread("/fxml/game.fxml");
         ClientMatchModel model = new ClientMatchModel("alice");
-        model.setFood(7);
-        model.setPrestige(12);
+
+        // Drive the model through the same path the network transport uses
+        // in production: events arrive at the ClientMatchEventApplier, which
+        // mutates per-player state and fires onChanged. This is what the
+        // GameSceneController is wired to react to.
+        ClientMatchEventApplier applier = new ClientMatchEventApplier(model, new InfoListener() { public void onInfo(String m) {} public void onError(String m) {} });
+        applier.notifyFoodChanged("alice", 7);
+        applier.notifyPrestigeChanged("alice", 12);
 
         runOnFxThreadAndWait(() -> r.controller.setDependencies(new FakeMatchController(), model));
 
-        // Trigger a mutation that should fire onChanged → refresh
-        model.setFood(99);
+        // Now simulate the server pushing a new food value for the local player.
+        applier.notifyFoodChanged("alice", 99);
         Thread.sleep(100);
 
         AtomicReference<String> shownText = new AtomicReference<>();
         runOnFxThreadAndWait(() -> {
-            javafx.scene.control.Label foodLabel = (javafx.scene.control.Label)
-                    field(r.controller, "foodLabel");
-            shownText.set(foodLabel.getText());
+            javafx.scene.layout.VBox panels = (javafx.scene.layout.VBox)
+                    field(r.controller, "playerPanelsBox");
+            shownText.set(collectText(panels));
         });
+        assertNotNull(shownText.get(), "playerPanelsBox should have been rendered");
         assertTrue(shownText.get().contains("99"),
-                "After model.setFood(99) the UI label should show '99' (got: " + shownText.get() + ")");
+                "After NOTIFY_FOOD_CHANGED(99) the player panel should show '99' (got: " + shownText.get() + ")");
     }
 
     // ── Winner scene ────────────────────────────────────────────────────
@@ -198,7 +206,7 @@ class GuiSceneControllerTest {
     void winnerFxmlLoadsAndDisplaysScoresFromModel() throws Exception {
         Loaded<WinnerSceneController> r = loadOnFxThread("/fxml/winner.fxml");
         assertNotNull(r.controller);
-        assertInjected(r.controller, "winnerLabel", "leaderboardBox");
+        assertInjected(r.controller, "winnerBox", "leaderboardBox");
 
         ClientMatchModel model = new ClientMatchModel("alice");
         model.setInteractionState(InteractionState.GAME_ENDED);
@@ -210,11 +218,12 @@ class GuiSceneControllerTest {
 
         AtomicReference<String> winnerText = new AtomicReference<>();
         runOnFxThreadAndWait(() -> {
-            javafx.scene.control.Label w = (javafx.scene.control.Label) field(r.controller, "winnerLabel");
-            winnerText.set(w.getText());
+            javafx.scene.layout.HBox box = (javafx.scene.layout.HBox) field(r.controller, "winnerBox");
+            winnerText.set(collectText(box));
         });
+        assertNotNull(winnerText.get(), "winnerBox should have been rendered");
         assertTrue(winnerText.get().contains("alice"),
-                "Winner label should mention the top scorer 'alice', was: " + winnerText.get());
+                "Winner banner should mention the top scorer 'alice', was: " + winnerText.get());
     }
 
     @Test
@@ -271,6 +280,26 @@ class GuiSceneControllerTest {
             return f.get(owner);
         } catch (Exception e) {
             throw new AssertionError("Cannot read field '" + name + "' on " + owner.getClass(), e);
+        }
+    }
+
+    /** Recursively concatenates the text content of every Label/Text node under {@code root}. */
+    static String collectText(javafx.scene.Node root) {
+        StringBuilder sb = new StringBuilder();
+        collectTextInto(root, sb);
+        return sb.toString();
+    }
+
+    private static void collectTextInto(javafx.scene.Node node, StringBuilder sb) {
+        if (node instanceof javafx.scene.control.Labeled lbl && lbl.getText() != null) {
+            sb.append(lbl.getText()).append(' ');
+        } else if (node instanceof javafx.scene.text.Text t && t.getText() != null) {
+            sb.append(t.getText()).append(' ');
+        }
+        if (node instanceof javafx.scene.Parent p) {
+            for (javafx.scene.Node child : p.getChildrenUnmodifiable()) {
+                collectTextInto(child, sb);
+            }
         }
     }
 
