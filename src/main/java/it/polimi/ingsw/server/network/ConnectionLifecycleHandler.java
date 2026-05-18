@@ -39,6 +39,9 @@ public final class ConnectionLifecycleHandler {
     private final ServerConnectionRegistry connectionRegistry;
     private final ServerRoomDirectory roomDirectory;
     private final LobbyService lobbyService;
+    // Optional: set by the bootstrap to broadcast ROOM_CLOSED after a
+    // room is torn down server-side. Left null in unit tests that don't
+    // care about lobby propagation — every call site null-checks it.
     private LobbyView lobbyView;
 
     private final ScheduledExecutorService suspendScheduler =
@@ -59,9 +62,10 @@ public final class ConnectionLifecycleHandler {
         this.lobbyService = Objects.requireNonNull(lobbyService, "lobbyService");
     }
 
-    /** Optional injection of a {@link LobbyView} so the handler can
-     *  broadcast {@code ROOM_CLOSED} after a forced teardown. Tests
-     *  may leave it unset. */
+    /** Bootstrap-time injection: production code wires a real LobbyView
+     *  so ROOM_CLOSED reaches clients after a forced teardown. Tests
+     *  leave it unset — disconnect handling stays correct, the lobby
+     *  broadcast is just skipped. */
     public void setLobbyView(LobbyView lobbyView) {
         this.lobbyView = lobbyView;
     }

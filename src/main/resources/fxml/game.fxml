@@ -148,30 +148,24 @@
 
     </BorderPane>
 
-    <!-- Resolution overlay: one block per resolved event, plus
-         "Next Round" button. Sits above the dashboard via StackPane. -->
+    <!-- ── Event resolution overlay ────────────────────────────────────────
+         Anchored to top-center, hidden until the resolution phase emits
+         a result. Sits above the dashboard via StackPane layering;
+         controller toggles managed+visible so it occupies no space when
+         no event is active. -->
     <VBox fx:id="eventOverlay" visible="false" managed="false"
           maxWidth="560" StackPane.alignment="TOP_CENTER"
-          spacing="10"
-          style="-fx-background-color: #5a1a08;
+          spacing="6"
+          style="-fx-background-color: rgba(20,12,4,0.92);
                  -fx-border-color: #d4a820; -fx-border-width: 2;
                  -fx-background-radius: 6; -fx-border-radius: 6;
-                 -fx-padding: 14 22; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.7), 14, 0.25, 0, 4);">
+                 -fx-padding: 12 18; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.7), 14, 0.25, 0, 4);">
         <StackPane.margin>
             <Insets top="10"/>
         </StackPane.margin>
-        <Label text="Round results"
+        <Label fx:id="eventOverlayTitle"
                style="-fx-text-fill: #ffd060; -fx-font-size: 18; -fx-font-weight: bold;"/>
-        <VBox fx:id="eventOverlayBlocks" spacing="10"/>
-        <Separator/>
-        <HBox alignment="CENTER" spacing="14">
-            <Button fx:id="nextRoundButton" text="Next Round" onAction="#handleNextRound"
-                    style="-fx-background-color: #d4a820; -fx-text-fill: #1a1208;
-                           -fx-font-weight: bold; -fx-font-size: 14; -fx-padding: 6 22;
-                           -fx-background-radius: 6;"/>
-            <Label fx:id="waitingForLabel"
-                   style="-fx-text-fill: #d4a820; -fx-font-size: 12; -fx-opacity: 0.85;"/>
-        </HBox>
+        <VBox fx:id="eventOverlayLines" spacing="3"/>
     </VBox>
 
 </StackPane>

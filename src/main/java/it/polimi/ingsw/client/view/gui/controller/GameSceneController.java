@@ -13,7 +13,6 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.Separator;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
@@ -60,10 +59,12 @@ public class GameSceneController implements ModelListener {
     @FXML private Label      roundLabel;
     @FXML private Label      statusLabel;
 
+    // Event-resolution overlay: shown when the model has a non-null
+    // event title (Hunt / Ritual / Paintings / Sustentance). Hidden
+    // and unmanaged so it claims no space when no event is active.
     @FXML private VBox       eventOverlay;
-    @FXML private VBox       eventOverlayBlocks;
-    @FXML private Button     nextRoundButton;
-    @FXML private Label      waitingForLabel;
+    @FXML private Label      eventOverlayTitle;
+    @FXML private VBox       eventOverlayLines;
 
     private static final int    TOTAL_ROUNDS      = 10;
     private static final int    MAX_NOTIFICATIONS = 5;
@@ -158,54 +159,23 @@ public class GameSceneController implements ModelListener {
         renderEventOverlay();
     }
 
+    /** Show or hide the resolution-phase overlay based on the model. */
     private void renderEventOverlay() {
-        List<ClientMatchModel.EventBlock> blocks = matchModel.getEventOverlayBlocks();
-        if (blocks.isEmpty()) {
+        String title = matchModel.getEventOverlayTitle();
+        if (title == null) {
             eventOverlay.setVisible(false);
             eventOverlay.setManaged(false);
             return;
         }
-        eventOverlayBlocks.getChildren().clear();
-        for (int i = 0; i < blocks.size(); i++) {
-            if (i > 0) {
-                Separator sep = new Separator();
-                sep.setStyle("-fx-opacity: 0.35;");
-                eventOverlayBlocks.getChildren().add(sep);
-            }
-            VBox section = new VBox(4);
-            Label header = new Label("Event resolved: " + blocks.get(i).title());
-            header.setStyle("-fx-text-fill: #ffd060; -fx-font-size: 15; -fx-font-weight: bold;");
-            section.getChildren().add(header);
-            for (String line : blocks.get(i).lines()) {
-                Label l = new Label("  " + line);
-                l.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 13;");
-                section.getChildren().add(l);
-            }
-            eventOverlayBlocks.getChildren().add(section);
+        eventOverlayTitle.setText("Event: " + title);
+        eventOverlayLines.getChildren().clear();
+        for (String line : matchModel.getEventOverlayLines()) {
+            Label l = new Label(line);
+            l.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 13;");
+            eventOverlayLines.getChildren().add(l);
         }
-
-        boolean acked = matchModel.isMyAckSent();
-        nextRoundButton.setDisable(acked);
-        List<String> pending = matchModel.getPendingNextRoundAcks();
-        waitingForLabel.setText(pending.isEmpty()
-                ? "" : "Waiting for: " + String.join(", ", pending));
-
         eventOverlay.setVisible(true);
         eventOverlay.setManaged(true);
-    }
-
-    @FXML
-    private void handleNextRound() {
-        if (matchController == null) return;
-        nextRoundButton.setDisable(true);
-        matchModel.markMyAckSent();
-        GuiBackgroundExecutor.submit(() -> {
-            try {
-                matchController.sendNextRoundAck();
-            } catch (Exception e) {
-                Platform.runLater(() -> setStatusError("Failed to send ack: " + e.getMessage()));
-            }
-        });
     }
 
     private String buildStatusText(ClientMatchModel.InteractionState state,
