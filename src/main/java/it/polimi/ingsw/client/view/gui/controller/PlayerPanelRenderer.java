@@ -43,6 +43,9 @@ class PlayerPanelRenderer {
     // (each Picker reduces the food owed by 3); the per-card value
     // is not on the wire, so we display the per-card constant.
     private static final int PICKER_DISCOUNT_EACH = 3;
+    private static final String ARROW_DOWN = "▼";
+    private static final String ARROW_RIGHT = "►";
+
 
     private final ClientMatchModel model;
 
@@ -51,6 +54,79 @@ class PlayerPanelRenderer {
     }
 
     // ── Public API ─────────────────────────────────────────────────────────────
+
+
+    /**
+     * Creates a custom collapsible section composed of:
+     * a clickable header (arrow + optional icon + title)
+     * and a content container that can be expanded or collapsed.
+     * The visibility and managed state of the content wrapper
+     * are synchronized so hidden sections do not occupy layout space.
+     *
+     * @param title section title
+     * @param icon optional icon node
+     * @param content content node to show or hide
+     * @param initiallyExpanded true if initially expanded
+     * @return collapsible section container
+     */
+    private VBox createCollapsibleSection(String title, Node icon, Node content, boolean initiallyExpanded) {
+        VBox section = new VBox(2);
+        section.setPadding(new Insets(2, 0, 2, 0));
+
+
+        // Header (arrow + icon + title)
+        HBox header = new HBox(6);
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setPadding(new Insets(2, 0, 2, 4));
+        header.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
+
+
+        Label arrowLabel = new Label(initiallyExpanded ? ARROW_DOWN : ARROW_RIGHT);
+        arrowLabel.setStyle("-fx-text-fill: #c8a050; -fx-font-size: 10; -fx-font-weight: bold;");
+
+
+        Label titleLabel = new Label(title);
+        titleLabel.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 11; -fx-font-weight: bold;");
+
+
+        // Add icon if present
+        if (icon != null) {
+            header.getChildren().addAll(arrowLabel, icon, titleLabel);
+        } else {
+            header.getChildren().addAll(arrowLabel, titleLabel);
+        }
+
+
+        // The content is wrapped inside a separate VBox so it can be hidden
+        VBox contentWrapper = new VBox(content);
+        contentWrapper.setManaged(initiallyExpanded);
+        contentWrapper.setVisible(initiallyExpanded);
+        contentWrapper.setStyle("-fx-padding: 0 0 0 12;"); // indentazione
+
+
+        // Behavior when clicking the header
+        header.setOnMouseClicked(e -> {
+            boolean isExpanded = contentWrapper.isVisible();
+            arrowLabel.setText(isExpanded ? ARROW_RIGHT : ARROW_DOWN);
+            contentWrapper.setVisible(!isExpanded);
+            contentWrapper.setManaged(!isExpanded);
+        });
+
+
+        section.getChildren().addAll(header, contentWrapper);
+        return section;
+    }
+
+
+    /**
+     * Renders and refreshes all player panels shown in the sidebar.
+     * Players are sorted so the local player is always displayed first.
+     *
+     * @param playerPanelsBox container where panels are inserted
+     * @param me local player nickname
+     * @param currentActor current active player nickname
+     */
+
 
     void renderPlayerPanels(VBox playerPanelsBox, String me, String currentActor) {
         playerPanelsBox.getChildren().clear();
@@ -65,6 +141,15 @@ class PlayerPanelRenderer {
     }
 
     // ── Per-player panel ───────────────────────────────────────────────────────
+
+
+    /**
+     * Builds the complete visual panel for a single player.
+     * - The panel includes: header, resources, characters and buildings sections.
+     * - Visual styling changes depending on whether the player is:
+     * local, active, or disconnected.
+     */
+
 
     private Node buildPlayerPanel(PlayerState ps, String me, String currentActor) {
         boolean isSelf  = ps.getNickname().equalsIgnoreCase(me);
@@ -88,6 +173,15 @@ class PlayerPanelRenderer {
 
     // ── 1. Header (totem + name) ───────────────────────────────────────────────
 
+    /**
+     * Builds the compact header section containing:
+     * player totem icon and nickname.
+     *
+     * @param ps player state
+     * @param isSelf true if local player
+     * @param offline true if disconnected
+     * @return header node
+     */
     private HBox buildHeader(PlayerState ps, boolean isSelf, boolean offline) {
         HBox header = new HBox(6);
         header.setAlignment(Pos.CENTER_LEFT);
@@ -106,6 +200,14 @@ class PlayerPanelRenderer {
 
     // ── 2. Resources block (food + prestige, LARGE) ────────────────────────────
 
+    /**
+     * Builds the highlighted resources area displaying:
+     * food and prestige values.
+     *
+     * @param ps player state
+     * @param isSelf true if local player
+     * @return resources block
+     */
     private HBox buildResourcesBlock(PlayerState ps, boolean isSelf) {
         HBox box = new HBox(8);
         box.setAlignment(Pos.CENTER_LEFT);
@@ -124,6 +226,15 @@ class PlayerPanelRenderer {
         return box;
     }
 
+    /**
+     * Creates a large visual resource cell with icon and numeric value.
+     *
+     * @param iconFile icon file name
+     * @param value displayed numeric value
+     * @param valueColor text color
+     * @return resource node
+     */
+
     private HBox bigResource(String iconFile, String value, String valueColor) {
         HBox cell = new HBox(6);
         cell.setAlignment(Pos.CENTER_LEFT);
@@ -139,70 +250,75 @@ class PlayerPanelRenderer {
 
     // ── 3. Characters cascade ──────────────────────────────────────────────────
 
+    /**
+     * Builds the expandable characters section.
+     * Character cards are grouped by type and each type has a collapsible detail area.
+     *
+     * @param ps player state
+     * @return characters section
+     */
+
     private VBox buildCharactersSection(PlayerState ps) {
         List<CardView> characters = collectByKind(ps, "CHARACTER");
-        VBox section = new VBox(2);
-        section.setPadding(new Insets(2, 0, 0, 0));
+        VBox section = new VBox(4);
+        section.setPadding(new Insets(4, 0, 0, 0));
         section.getChildren().add(sectionTitle("Characters (" + characters.size() + ")"));
 
-        // Group by character type, preserving display order even if
-        // the player has zero of that type.
+
+        // Collect cards grouped by type
         Map<String, List<CardView>> byType = new LinkedHashMap<>();
-        for (String t : List.of("HUNTER", "SHAMAN", "INVENTOR",
-                                "CONSTRUCTOR", "ARTIST", "PICKER")) {
+        for (String t : List.of("HUNTER", "SHAMAN", "INVENTOR", "CONSTRUCTOR", "ARTIST", "PICKER")) {
             byType.put(t, new ArrayList<>());
         }
-        for (CardView c : characters) {
+        for (CardView c : ps.getCollectedCards()) {
+            if (!"CHARACTER".equals(c.kind())) continue;
             String name = c.name() == null ? "" : c.name().toUpperCase(Locale.ROOT);
             for (String t : byType.keySet()) {
-                if (name.startsWith(t)) { byType.get(t).add(c); break; }
+                if (name.startsWith(t)) {
+                    byType.get(t).add(c);
+                    break;
+                }
             }
         }
 
+
         for (Map.Entry<String, List<CardView>> e : byType.entrySet()) {
-            section.getChildren().add(buildCharacterCascade(e.getKey(), e.getValue()));
+            String type = e.getKey();
+            List<CardView> cards = e.getValue();
+            int count = cards.size();
+            String title = type + " x" + count;
+
+
+            // Load the type icon using the original method
+            ImageView icon = GameImageLoader.loadIcon(iconForCharacterType(type), 14);
+
+
+            // Content (details)
+            VBox details = new VBox(2);
+            details.setStyle("-fx-background-color: #2a1508; -fx-padding: 2 0 2 4;");
+            List<String> detailLines = characterDetails(type, cards);
+            if (detailLines.isEmpty()) {
+                Label none = new Label("- (none)");
+                none.setStyle("-fx-text-fill: #888; -fx-font-size: 10; -fx-font-style: italic;");
+                details.getChildren().add(none);
+            } else {
+                for (String line : detailLines) {
+                    Label lbl = new Label("- " + line);
+                    lbl.setStyle("-fx-text-fill: #b0b0b0; -fx-font-size: 10;");
+                    lbl.setWrapText(true);
+                    lbl.setMaxWidth(Double.MAX_VALUE);
+                    lbl.setTooltip(new Tooltip(line));
+                    details.getChildren().add(lbl);
+                }
+            }
+
+
+            VBox collapsible = createCollapsibleSection(title, icon, details, false);
+            section.getChildren().add(collapsible);
         }
         return section;
     }
 
-    /** Parent row (TYPE x N) plus indented detail rows that grow as the
-     *  player picks more cards of that type. Empty types render only
-     *  the dim parent (no children) so the layout stays compact. */
-    private Node buildCharacterCascade(String type, List<CardView> cards) {
-        VBox group = new VBox(1);
-        group.getChildren().add(buildCharacterHeaderRow(type, cards.size()));
-        if (cards.isEmpty()) return group;
-
-        // Detail children — vary by type. Each detail row is a Label
-        // prefixed with "  - " so it visually nests under the header.
-        for (String detail : characterDetails(type, cards)) {
-            Label l = new Label("    - " + detail);
-            l.setStyle("-fx-text-fill: #b0b0b0; -fx-font-size: 10;");
-            group.getChildren().add(l);
-        }
-        return group;
-    }
-
-    private HBox buildCharacterHeaderRow(String type, int count) {
-        HBox row = new HBox(4);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.setPadding(new Insets(1, 0, 1, 4));
-
-        if ("HUNTER".equals(type)) {
-            Label glyph = new Label("🏹");
-            glyph.setStyle("-fx-font-size: 13;");
-            row.getChildren().add(glyph);
-        } else {
-            ImageView icon = GameImageLoader.loadIcon(iconForCharacterType(type), 14);
-            if (icon != null) row.getChildren().add(icon);
-        }
-        Label main = new Label(type + " x" + count);
-        boolean empty = count == 0;
-        main.setStyle("-fx-text-fill: " + (empty ? "#666" : "#e8d8b0")
-                    + "; -fx-font-size: 11; -fx-font-weight: bold;");
-        row.getChildren().add(main);
-        return row;
-    }
 
     /** Returns the indented detail lines for a given character type.
      *  Empty list = no children rendered. */
@@ -266,26 +382,45 @@ class PlayerPanelRenderer {
     }
 
     // ── 4. Buildings cascade ───────────────────────────────────────────────────
+    /**
+     * Builds the expandable buildings section.
+     *
+     * @param ps player state
+     * @return buildings section
+     */
 
     private VBox buildBuildingsSection(PlayerState ps) {
         List<CardView> buildings = collectByKind(ps, "BUILDING");
-
         VBox section = new VBox(2);
-        section.setPadding(new Insets(2, 0, 0, 0));
+        section.setPadding(new Insets(4, 0, 0, 0));
         section.getChildren().add(sectionTitle("Buildings (" + buildings.size() + ")"));
 
+
+        VBox content = new VBox(4);
+        content.setStyle("-fx-background-color: #2a1508; -fx-padding: 2 0 2 4;");
         if (buildings.isEmpty()) {
-            Label none = new Label("    (none)");
-            none.setStyle("-fx-text-fill: #666; -fx-font-size: 10; -fx-font-style: italic;");
-            section.getChildren().add(none);
-            return section;
+            Label none = new Label("- (none)");
+            none.setStyle("-fx-text-fill: #888; -fx-font-size: 10; -fx-font-style: italic;");
+            content.getChildren().add(none);
+        } else {
+            for (CardView b : buildings) {
+                content.getChildren().add(buildBuildingRow(b));
+            }
         }
 
-        for (CardView b : buildings) {
-            section.getChildren().add(buildBuildingRow(b));
-        }
+        VBox collapsible = createCollapsibleSection("Buildings (" + buildings.size() + ")", null, content, false);
+        section.getChildren().add(collapsible);
         return section;
     }
+
+    /**
+     * Builds a single visual row representing a building card.
+     * The row may include:
+     * name, cost, prestige points and tooltip effect.
+     *
+     * @param b building card
+     * @return building row node
+     */
 
     private Node buildBuildingRow(CardView b) {
         HBox row = new HBox(4);
@@ -296,6 +431,7 @@ class PlayerPanelRenderer {
         name.setStyle("-fx-text-fill: #c8e0b0; -fx-font-size: 11; -fx-font-weight: bold;");
         row.getChildren().add(name);
 
+
         Map<String, String> ex = b.extras() == null ? Map.of() : b.extras();
         String cost   = ex.get("cost");
         String basePP = ex.get("basePrestige");
@@ -305,9 +441,12 @@ class PlayerPanelRenderer {
             if (!badge.isEmpty()) badge.append(" / ");
             badge.append("PP ").append(basePP);
         }
+
         if (!badge.isEmpty()) {
             Label info = new Label(" (" + badge + ")");
             info.setStyle("-fx-text-fill: #999; -fx-font-size: 10; -fx-font-style: italic;");
+            info.setWrapText(true);
+            info.setMaxWidth(Double.MAX_VALUE);
             row.getChildren().add(info);
         }
 
@@ -352,6 +491,7 @@ class PlayerPanelRenderer {
 
     private static String iconForCharacterType(String type) {
         return switch (type) {
+            case "HUNTER"      -> "icon_hunter.png";
             case "SHAMAN"      -> "icon_shaman.png";
             case "INVENTOR"    -> "icon_inventor.png";
             case "CONSTRUCTOR" -> "icon_builder.png";
