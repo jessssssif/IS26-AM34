@@ -13,6 +13,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -74,6 +75,7 @@ public class GameSceneController implements ModelListener {
     private void initialize() {
         endTurnButton.disableProperty().bind(myTurnInAction.not());
         skipExtraButton.disableProperty().bind(inExtraTurn.not());
+        Platform.runLater(this::setupScrollPanes);
     }
 
     public void setDependencies(ClientMatchController controller, ClientMatchModel model) {
@@ -157,6 +159,41 @@ public class GameSceneController implements ModelListener {
         playerPanelRenderer.renderPlayerPanels(playerPanelsBox, me, currentActor);
         renderEventOverlay();
     }
+
+
+
+
+
+    /**
+     * Configures a vertical ScrollPane for the player panels container.
+     *
+     * <p>The method wraps {@code playerPanelsBox} inside a {@link ScrollPane}
+     * to allow vertical scrolling when the content exceeds the available height.
+     * The horizontal scrollbar is disabled, while the vertical scrollbar is
+     * shown only when needed.</p>
+     *
+     * <p>If {@code playerPanelsBox} already has a parent container,
+     * it is replaced with the configured ScrollPane while preserving
+     * its original position in the parent's children list.</p>
+     */
+    private void setupScrollPanes() {
+
+        // Vertical scroll for player panels (sidebar)
+        ScrollPane playerScroll = new ScrollPane();
+        playerScroll.setContent(playerPanelsBox);
+        playerScroll.setFitToWidth(true);
+        playerScroll.setPannable(true);
+        playerScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        playerScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        playerScroll.setMaxHeight(500);               // regola in base alla tua UI
+        if (playerPanelsBox.getParent() != null) {
+            Pane parent = (Pane) playerPanelsBox.getParent();
+            int idx = parent.getChildren().indexOf(playerPanelsBox);
+            parent.getChildren().set(idx, playerScroll);
+        }
+    }
+
+
 
     private void renderEventOverlay() {
         List<ClientMatchModel.EventBlock> blocks = matchModel.getEventOverlayBlocks();
