@@ -64,24 +64,22 @@ class PlayerPanelRenderer {
      * are synchronized so hidden sections do not occupy layout space.
      *
      * @param title section title
-     * @param icon optional icon node
      * @param content content node to show or hide
-     * @param initiallyExpanded true if initially expanded
      * @return collapsible section container
      */
-    private VBox createCollapsibleSection(String title, Node icon, Node content, boolean initiallyExpanded) {
+    private VBox createCollapsibleSection(String title, Node content) {
         VBox section = new VBox(2);
         section.setPadding(new Insets(2, 0, 2, 0));
 
 
-        // Header (arrow + icon + title)
+        // Header (arrow + title)
         HBox header = new HBox(6);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(2, 0, 2, 4));
         header.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
 
 
-        Label arrowLabel = new Label(initiallyExpanded ? ARROW_DOWN : ARROW_RIGHT);
+        Label arrowLabel = new Label(ARROW_RIGHT);
         arrowLabel.setStyle("-fx-text-fill: #c8a050; -fx-font-size: 10; -fx-font-weight: bold;");
 
 
@@ -89,19 +87,14 @@ class PlayerPanelRenderer {
         titleLabel.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 11; -fx-font-weight: bold;");
 
 
-        // Add icon if present
-        if (icon != null) {
-            header.getChildren().addAll(arrowLabel, icon, titleLabel);
-        } else {
-            header.getChildren().addAll(arrowLabel, titleLabel);
-        }
+        header.getChildren().addAll(arrowLabel, titleLabel);
 
 
         // The content is wrapped inside a separate VBox so it can be hidden
         VBox contentWrapper = new VBox(content);
-        contentWrapper.setManaged(initiallyExpanded);
-        contentWrapper.setVisible(initiallyExpanded);
-        contentWrapper.setStyle("-fx-padding: 0 0 0 12;"); // indentazione
+        contentWrapper.setManaged(false);
+        contentWrapper.setVisible(false);
+        contentWrapper.setStyle("-fx-padding: 0 0 0 12;");
 
 
         // Behavior when clicking the header
@@ -286,98 +279,94 @@ class PlayerPanelRenderer {
             String type = e.getKey();
             List<CardView> cards = e.getValue();
             int count = cards.size();
-            String title = type + " x" + count;
+            if (count == 0) continue;
 
-
-            // Load the type icon using the original method
             ImageView icon = GameImageLoader.loadIcon(iconForCharacterType(type), 14);
 
-
-            // Content (details)
-            VBox details = new VBox(2);
-            details.setStyle("-fx-background-color: #2a1508; -fx-padding: 2 0 2 4;");
-            List<String> detailLines = characterDetails(type, cards);
-            if (detailLines.isEmpty()) {
-                Label none = new Label("- (none)");
-                none.setStyle("-fx-text-fill: #888; -fx-font-size: 10; -fx-font-style: italic;");
-                details.getChildren().add(none);
-            } else {
-                for (String line : detailLines) {
-                    Label lbl = new Label("- " + line);
-                    lbl.setStyle("-fx-text-fill: #b0b0b0; -fx-font-size: 10;");
-                    lbl.setWrapText(true);
-                    lbl.setMaxWidth(Double.MAX_VALUE);
-                    lbl.setTooltip(new Tooltip(line));
-                    details.getChildren().add(lbl);
+            if ("INVENTOR".equals(type)) {
+                section.getChildren().add(makeCharacterRow(icon, "INVENTOR x" + count));
+                for (String iconLine : inventorIconLines(cards)) {
+                    Label sub = new Label("- " + iconLine);
+                    sub.setStyle("-fx-text-fill: #b0b0b0; -fx-font-size: 10;");
+                    sub.setPadding(new Insets(0, 0, 0, 22));
+                    section.getChildren().add(sub);
                 }
+            } else {
+                String detail = inlineCharacterDetail(type, cards);
+                String text = type + " x" + count + (detail.isEmpty() ? "" : " (" + detail + ")");
+                section.getChildren().add(makeCharacterRow(icon, text));
             }
-
-
-            VBox collapsible = createCollapsibleSection(title, icon, details, false);
-            section.getChildren().add(collapsible);
         }
         return section;
     }
 
+    private static HBox makeCharacterRow(ImageView icon, String text) {
+        HBox row = new HBox(6);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(1, 0, 1, 4));
+        Label lbl = new Label(text);
+        lbl.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11;");
+        lbl.setWrapText(true);
+        lbl.setMaxWidth(Double.MAX_VALUE);
+        lbl.setTooltip(new Tooltip(text));
+        HBox.setHgrow(lbl, Priority.ALWAYS);
+        if (icon != null) row.getChildren().add(icon);
+        row.getChildren().add(lbl);
+        return row;
+    }
 
-    /** Returns the indented detail lines for a given character type.
-     *  Empty list = no children rendered. */
-    private static List<String> characterDetails(String type, List<CardView> cards) {
+    private static List<String> inventorIconLines(List<CardView> cards) {
+        Map<String, Long> byIcon = new LinkedHashMap<>();
+        for (CardView c : cards) {
+            String icon = extra(c, "icon");
+            if (icon == null || icon.isBlank()) continue;
+            byIcon.merge(icon.toLowerCase(Locale.ROOT), 1L, Long::sum);
+        }
+        List<String> out = new ArrayList<>(byIcon.size());
+        for (Map.Entry<String, Long> e : byIcon.entrySet()) {
+            out.add(e.getKey() + (e.getValue() > 1 ? " x" + e.getValue() : ""));
+        }
+        return out;
+    }
+
+
+    /** Returns the inline detail summary for a given character type, or empty string. */
+    private static String inlineCharacterDetail(String type, List<CardView> cards) {
         switch (type) {
             case "HUNTER": {
                 long meal = cards.stream()
                         .filter(c -> "true".equalsIgnoreCase(extra(c, "meal")))
                         .count();
-                List<String> out = new ArrayList<>();
-                out.add("with meal symbol: " + meal);
-                out.add("total: " + cards.size());
-                return out;
+                return meal + " meal";
             }
             case "SHAMAN": {
-                int totalStars = cards.stream()
+                int stars = cards.stream()
                         .mapToInt(c -> parseIntOrZero(extra(c, "stars")))
                         .sum();
-                return List.of("stars granted: " + totalStars);
+                return stars + " stars";
             }
-            case "INVENTOR": {
-                // One indented row per distinct icon — fills up as the
-                // player picks more inventors with different icons.
-                Map<String, Long> byIcon = new LinkedHashMap<>();
-                for (CardView c : cards) {
-                    String icon = extra(c, "icon");
-                    if (icon == null || icon.isBlank()) continue;
-                    byIcon.merge(icon.toUpperCase(Locale.ROOT), 1L, Long::sum);
-                }
-                if (byIcon.isEmpty()) return List.of();
-                List<String> out = new ArrayList<>(byIcon.size());
-                for (Map.Entry<String, Long> e : byIcon.entrySet()) {
-                    out.add(e.getKey().toLowerCase(Locale.ROOT)
-                            + (e.getValue() > 1 ? " x" + e.getValue() : ""));
-                }
-                return out;
-            }
+            case "INVENTOR":
+                return "";
             case "CONSTRUCTOR": {
                 int disc = cards.stream()
                         .mapToInt(c -> parseIntOrZero(extra(c, "discount"))).sum();
                 int endPP = cards.stream()
                         .mapToInt(c -> parseIntOrZero(extra(c, "endGamePP"))).sum();
-                List<String> out = new ArrayList<>();
-                if (disc > 0)  out.add("building discount: -" + disc + " food");
-                if (endPP > 0) out.add("end-game PP: +" + endPP);
-                return out;
+                StringBuilder sb = new StringBuilder();
+                if (disc > 0) sb.append("-").append(disc).append(" food");
+                if (endPP > 0) {
+                    if (!sb.isEmpty()) sb.append(", ");
+                    sb.append("+").append(endPP).append(" PP end");
+                }
+                return sb.toString();
             }
             case "PICKER": {
-                // Discount stacks: each Picker subtracts a flat amount from
-                // food owed during Sustentance.
                 int total = cards.size() * PICKER_DISCOUNT_EACH;
-                return List.of(
-                        "sustentance discount: -" + PICKER_DISCOUNT_EACH + " food each",
-                        "stacked discount: -" + total + " food"
-                );
+                return "-" + total + " food at sustentance";
             }
             case "ARTIST":
             default:
-                return List.of();
+                return "";
         }
     }
 
@@ -408,7 +397,7 @@ class PlayerPanelRenderer {
             }
         }
 
-        VBox collapsible = createCollapsibleSection("Buildings (" + buildings.size() + ")", null, content, false);
+        VBox collapsible = createCollapsibleSection("Buildings (" + buildings.size() + ")", content);
         section.getChildren().add(collapsible);
         return section;
     }
