@@ -168,7 +168,13 @@ public class ClientEventRouter {
                     recordList(payload, "upperRow", CardView.class),
                     recordList(payload, "lowerRow", CardView.class),
                     recordList(payload, "turnOrder", TurnOrderEntryView.class),
-                    recordList(payload, "offerTiles", OfferTileView.class));
+                    recordList(payload, "offerTiles", OfferTileView.class),
+                    optionalValue(payload.get("currentEraName"), String.class),
+                    intValue(payload, "currentRound"),
+                    optionalValue(payload.get("currentActor"), String.class),
+                    booleanValue(payload, "gameEnded"),
+                    recordList(payload, "pendingNextRoundAcks", String.class),
+                    optionalValue(payload.get("interactionState"), String.class));
             default -> { return false; }
         }
         return true;

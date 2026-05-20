@@ -25,10 +25,12 @@ public class WinnerSceneController {
 
     @FXML private HBox winnerBox;
     @FXML private VBox leaderboardBox;
+    private String myNickname;
 
     /** Called from JavaFXApp.showWinnerScene with the match model. */
     public void setModel(ClientMatchModel model) {
         if (model == null) return;
+        myNickname = model.getNickname();
 
         List<EndGameScoreView> scores = model.getFinalScores().stream()
                 .sorted((a, b) -> {
@@ -77,7 +79,12 @@ public class WinnerSceneController {
     private HBox buildRow(int rank, EndGameScoreView s) {
         HBox row = new HBox(14);
         row.setAlignment(Pos.CENTER_LEFT);
-        row.setPadding(new Insets(4, 0, 4, 0));
+        row.setPadding(new Insets(4, 8, 4, 8));
+
+        boolean isMe = s.nickname().equals(myNickname);
+        if (isMe) {
+            row.setStyle("-fx-background-color: rgba(255,215,0,0.12); -fx-background-radius: 6;");
+        }
 
         // Rank medal
         String medal = switch (rank) {
@@ -90,9 +97,9 @@ public class WinnerSceneController {
         rankLbl.setStyle("-fx-font-size: 20; -fx-min-width: 36;");
 
         // Nickname
-        Label nick = new Label(s.nickname());
+        Label nick = new Label(isMe ? s.nickname() + " (you)" : s.nickname());
         nick.setStyle("-fx-text-fill: #ffffff; -fx-font-size: 18; -fx-font-weight: bold;");
-        nick.setMinWidth(120);
+        nick.setMinWidth(140);
 
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);
@@ -112,9 +119,17 @@ public class WinnerSceneController {
     /** Returns [ImageView, Label] nodes for an icon+value pair (inline use). */
     private static java.util.List<javafx.scene.Node> iconStat(String icon, int value, double size) {
         ImageView iv = GameImageLoader.loadIcon(icon, size);
+        if (iv != null) {
+            String tooltip = icon.contains("prestige") ? "Prestige"
+                           : icon.contains("food")     ? "Food"
+                           : null;
+            if (tooltip != null) javafx.scene.control.Tooltip.install(iv, new javafx.scene.control.Tooltip(tooltip));
+        }
         Label lbl = new Label(String.valueOf(value));
         lbl.setStyle("-fx-text-fill: white; -fx-font-size: " + (int)(size * 0.85)
                    + "; -fx-font-weight: bold;");
+        lbl.setMinWidth(size * 2);
+        lbl.setAlignment(Pos.CENTER_RIGHT);
         return iv != null
                 ? java.util.List.of(iv, lbl)
                 : java.util.List.of(lbl);

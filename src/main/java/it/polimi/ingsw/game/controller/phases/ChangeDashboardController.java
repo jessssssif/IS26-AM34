@@ -46,6 +46,9 @@ public class ChangeDashboardController {
         this.eventHandler = eventHandler;
     }
 
+    /** Cumulative round count since the start of the match. */
+    public int getCurrentRound() { return currentRound; }
+
     // ── Main action ───────────────────────────────────────────────────────
 
     /**

@@ -525,7 +525,13 @@ public class ClientMatchEventApplier implements VirtualView {
             List<CardView> upperRow,
             List<CardView> lowerRow,
             List<TurnOrderEntryView> turnOrder,
-            List<OfferTileView> offerTiles
+            List<OfferTileView> offerTiles,
+            String currentEraName,
+            int currentRound,
+            String currentActor,
+            boolean gameEnded,
+            List<String> pendingNextRoundAcks,
+            String interactionState
     ) {
         model.setBoardDisplay(upperRow, lowerRow);
         model.setTurnOrder(turnOrder);
@@ -547,8 +553,31 @@ public class ClientMatchEventApplier implements VirtualView {
             }
         }
 
+        if (currentEraName != null) model.setCurrentEraName(currentEraName);
+        model.setCurrentRound(currentRound);
+        model.setCurrentActor(currentActor);
+        model.setPendingNextRoundAcks(pendingNextRoundAcks);
+
+        ClientMatchModel.InteractionState state =
+                gameEnded ? ClientMatchModel.InteractionState.GAME_ENDED
+                          : parseInteractionState(interactionState);
+        model.setInteractionState(state);
+
+        System.out.println("[reconnect-applied]"
+                + " era=" + currentEraName
+                + " round=" + currentRound
+                + " actor=" + currentActor
+                + " state=" + state
+                + " pendingAcks=" + pendingNextRoundAcks);
+
         model.notifyPlayerStateChanged();
         info.onInfo("Game state restored. You are back in the match.");
+    }
+
+    private static ClientMatchModel.InteractionState parseInteractionState(String name) {
+        if (name == null) return ClientMatchModel.InteractionState.WAITING;
+        try { return ClientMatchModel.InteractionState.valueOf(name); }
+        catch (IllegalArgumentException ex) { return ClientMatchModel.InteractionState.WAITING; }
     }
 
     public void notifyLeaderboard(int playerCount, List<LeaderboardEntryView> entries,

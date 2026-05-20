@@ -57,6 +57,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
      *  round-advancement triggered by post-game disconnects. */
     private boolean gameEnded = false;
     private final EventStartController eventStartController;
+    private final ChangeDashboardController dashboardRefresh;
     private final java.util.Set<String> pendingNextRoundAcks = new java.util.HashSet<>();
 
     // ── Constructors ───────────────────────────────────────────────────────
@@ -91,7 +92,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         this.endGameController = new EndGameController(
                 players, dashboard, this, eventHandler, resultRepository);
 
-        ChangeDashboardController dashboardRefresh = new ChangeDashboardController(
+        this.dashboardRefresh = new ChangeDashboardController(
                 players, dashboard,
                 this::onNewRoundReady,
                 endGameController::handle,
@@ -250,6 +251,16 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
                     oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
         }
 
+        String currentActor = currentActor();
+        String interactionState = currentInteractionState(nickname, currentActor);
+
+        System.out.println("[reconnect] " + nickname
+                + " era=" + dashboard.getCurrentEra().name()
+                + " round=" + dashboardRefresh.getCurrentRound()
+                + " actor=" + currentActor
+                + " state=" + interactionState
+                + " pendingAcks=" + pendingNextRoundAcks);
+
         // No scope=ROOM → GameEventAccumulator routes this only to `nickname`.
         eventHandler.addEvent("event", "GAME_STATE_SNAPSHOT");
         eventHandler.addEvent("recipient", nickname);
@@ -258,7 +269,30 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         eventHandler.addEvent("lowerRow", lower);
         eventHandler.addEvent("turnOrder", turnOrder);
         eventHandler.addEvent("offerTiles", tiles);
+        eventHandler.addEvent("currentEraName", dashboard.getCurrentEra().name());
+        eventHandler.addEvent("currentRound", dashboardRefresh.getCurrentRound());
+        eventHandler.addEvent("currentActor", currentActor);
+        eventHandler.addEvent("gameEnded", gameEnded);
+        eventHandler.addEvent("pendingNextRoundAcks", new ArrayList<>(pendingNextRoundAcks));
+        eventHandler.addEvent("interactionState", interactionState);
         eventHandler.sendAllEvents();
+    }
+
+    private String currentActor() {
+        if (gameEnded || !pendingNextRoundAcks.isEmpty()) return null;
+        List<Player> placement = dashboard.getPlayersInTurnOrder(players);
+        if (!placement.isEmpty()) return placement.get(0).getNickname();
+        List<Player> action = dashboard.getPlayersInOfferOrder(players);
+        if (!action.isEmpty()) return action.get(0).getNickname();
+        return null;
+    }
+
+    private String currentInteractionState(String reconnector, String currentActor) {
+        if (gameEnded) return "GAME_ENDED";
+        if (pendingNextRoundAcks.contains(reconnector)) return "WAITING_NEXT_ROUND_ACK";
+        if (!pendingNextRoundAcks.isEmpty()) return "WAITING";
+        if (currentActor == null || !currentActor.equals(reconnector)) return "WAITING";
+        return dashboard.getPlayersInTurnOrder(players).isEmpty() ? "TURN_ACTION" : "PLACE_TOTEM";
     }
 
     /**
