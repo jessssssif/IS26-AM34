@@ -192,6 +192,31 @@ class DashboardReturnTotemTest {
     }
 
     /**
+     * Ensures that a TotemBonus building card has no effect when the
+     * totem lands on a neutral slot (no food bonus, no penalty).
+     * Closes the 3-case matrix: bonus slot, penalty slot, neutral slot.
+     */
+    @Test
+    void totemBonusBuildingHasNoEffectOnNeutralSlot() {
+        List<PositionCard> lb = new ArrayList<>();
+        lb.add(new PositionCard(0, 0, null));
+        Dashboard d = dashboardWith(lb);
+
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.addListener(listener);
+
+        Player p = new Player("p", Color.RED);
+        p.setColor(Color.RED);
+        p.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 0));
+        d.returnTotem(p);
+
+        assertEquals(0, p.getFood());
+        assertEquals(0, p.getPrestige());
+
+        verify(listener).onTotemReturned(p, 0, 0);
+    }
+
+    /**
      * Ensures that returning a totem removes the player's color from the offer track.
      */
 

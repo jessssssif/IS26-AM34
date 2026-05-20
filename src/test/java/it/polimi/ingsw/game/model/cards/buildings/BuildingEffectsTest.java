@@ -213,6 +213,19 @@ class BuildingEffectsTest {
         assertEquals(3, p.getFood());
     }
 
+    @Test
+    void inventorPairFourSameIconRewardsTwoPairs() {
+        // Every even-numbered Inventor of the same icon completes a new
+        // pair (2nd → 1st pair, 4th → 2nd pair).
+        Player p = new Player("p", Color.RED);
+        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
+
+        for (int i = 0; i < 4; i++) {
+            p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
+        }
+        assertEquals(6, p.getFood()); // two pairs × 3 food
+    }
+
     // ═══════════════════════════════════════════════════════════════════
     // 3. ACQUISITION / TRIBE-CHANGE TRIGGERS — Set6Characters
     // ═══════════════════════════════════════════════════════════════════
@@ -259,6 +272,24 @@ class BuildingEffectsTest {
             p.addCharacterCard(new GenericCharacter(t));
         }
         assertEquals(0, p.getFood());
+    }
+
+    @Test
+    void set6CharsRewardsCompletionOfPartialPreSet() {
+        // Pre-acquisition: 5 distinct types (incomplete set, missing PICKER).
+        // After acquisition we add the missing PICKER — the rule says only
+        // sets ALREADY COMPLETE at acquisition are excluded, so this counts.
+        Player p = new Player("p", Color.RED);
+        for (CharacterType t : new CharacterType[]{
+                CharacterType.HUNTER, CharacterType.SHAMAN, CharacterType.ARTIST,
+                CharacterType.CONSTRUCTOR, CharacterType.INVENTOR}) {
+            p.addCharacterCard(new GenericCharacter(t));
+        }
+        p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5));
+        assertEquals(0, p.getFood()); // pre-existing set is partial, no pre-reward
+
+        p.addCharacterCard(new GenericCharacter(CharacterType.PICKER));
+        assertEquals(5, p.getFood()); // first set completed post-acquisition → reward
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────

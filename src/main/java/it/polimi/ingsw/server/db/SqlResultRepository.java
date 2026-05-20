@@ -5,33 +5,28 @@ import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * JDBC-backed {@link ResultRepository}. Works with any JDBC-4 driver
- * (MySQL, MariaDB, PostgreSQL).
+ * JDBC-backed {@link ResultRepository}. All persistence logic lives
+ * in MySQL stored procedures ({@code sp_save_result},
+ * {@code sp_get_ranking}) defined in {@code src/main/resources/db/schema.sql}.
+ * Java code only opens connections and invokes the procedures via
+ * {@link CallableStatement}; no SQL is hardcoded here.
  *
- * <p>The constructor runs {@code CREATE TABLE IF NOT EXISTS} using the
- * dialect inferred from the URL prefix. Bootstrap failures are logged
- * but do not crash the server: subsequent {@code save()} / {@code getRanking()}
- * surface the same error.
+ * <p>The schema must be installed before the server is started:
+ * {@code mysql -u root -p < schema.sql}.
+ *
+ * <p>Failures are logged and never propagate, so the game keeps
+ * running when the DB is unavailable.
  *
  * <p>Required {@code config.properties} keys: {@code db.enabled},
  * {@code db.url}, {@code db.user}, {@code db.password}.
  */
-@SuppressWarnings({"SqlDialectInspection", "SqlNoDataSourceInspection"})
+@SuppressWarnings("SqlDialectInspection")
 public class SqlResultRepository implements ResultRepository {
 
-    private static final String INSERT_SQL =
-            "INSERT INTO game_results (room_id, end_time, nickname, prestige, food, game_date, player_count) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)";
-
-    private static final String RANKING_SQL =
-            "SELECT nickname, prestige, food, game_date, " +
-                    "RANK() OVER (ORDER BY prestige DESC, food DESC) AS rank " +
-                    "FROM game_results " +
-                    "WHERE player_count = ? " +
-                    "ORDER BY prestige DESC, food DESC";
+    private static final String CALL_SAVE = "{call sp_save_result(?, ?, ?, ?, ?, ?, ?)}";
+    private static final String CALL_RANKING = "{call sp_get_ranking(?)}";
 
     private final String url;
     private final String user;
@@ -41,68 +36,22 @@ public class SqlResultRepository implements ResultRepository {
         this.url = url;
         this.user = user;
         this.password = password;
-        bootstrapSchema();
-    }
-
-    /**
-     * Idempotent table creation. DDL dialect from URL prefix
-     * (mysql/mariadb → AUTO_INCREMENT, postgresql → SERIAL); unknown
-     * prefix logs a warning and skips. Failures are logged, not thrown.
-     */
-    private void bootstrapSchema() {
-        String ddl = ddlFor(url);
-        if (ddl == null) {
-            System.err.println("[DB] Unknown JDBC dialect for URL: " + url
-                    + " — skipping schema bootstrap.");
-            return;
-        }
-        try (Connection conn = DriverManager.getConnection(url, user, password);
-             Statement st = conn.createStatement()) {
-            st.execute(ddl);
-            System.out.println("[DB] Schema bootstrap OK — table game_results ready.");
-        } catch (SQLException ex) {
-            System.err.println("[DB] Schema bootstrap failed: " + ex.getMessage()
-                    + " — game results will not be persisted until this is fixed.");
-        }
-    }
-
-    /**
-     * Returns the dialect-specific {@code CREATE TABLE IF NOT EXISTS}
-     * for the given URL, or {@code null} if the dialect isn't
-     * recognised. Matched on the JDBC URL prefix only — there's no
-     * connection round-trip involved.
-     */
-    private static String ddlFor(String jdbcUrl) {
-        if (jdbcUrl == null) return null;
-        String url = jdbcUrl.toLowerCase(Locale.ROOT);
-        if (url.startsWith("jdbc:mysql:")) {
-            return "CREATE TABLE IF NOT EXISTS game_results ("
-                    + "id INT AUTO_INCREMENT PRIMARY KEY, "
-                    + "room_id VARCHAR(64), "
-                    + "end_time VARCHAR(32), "
-                    + "nickname VARCHAR(100) NOT NULL, "
-                    + "prestige INT NOT NULL, "
-                    + "food INT NOT NULL, "
-                    + "game_date DATE NOT NULL, "
-                    + "player_count INT NOT NULL)";
-        }
-        return null;
     }
 
     @Override
     public synchronized void save(GameResult result) {
         try (Connection conn = DriverManager.getConnection(url, user, password);
-             PreparedStatement ps = conn.prepareStatement(INSERT_SQL)) {
-            ps.setString(1, result.roomId());
-            ps.setString(2, result.endTime());
-            ps.setString(3, result.nickname());
-            ps.setInt(4, result.prestige());
-            ps.setInt(5, result.food());
-            ps.setDate(6, Date.valueOf(result.gameDate()));
-            ps.setInt(7, result.playerCount());
-            ps.executeUpdate();
+             CallableStatement cs = conn.prepareCall(CALL_SAVE)) {
+            cs.setString(1, result.roomId());
+            cs.setString(2, result.endTime());
+            cs.setString(3, result.nickname());
+            cs.setInt(4, result.prestige());
+            cs.setInt(5, result.food());
+            cs.setDate(6, Date.valueOf(result.gameDate()));
+            cs.setInt(7, result.playerCount());
+            cs.executeUpdate();
         } catch (SQLException ex) {
-            System.err.println("[DB] Failed to save result for " + result.nickname() + ": " + ex.getMessage());
+            System.err.println("[DB] sp_save_result failed for " + result.nickname() + ": " + ex.getMessage());
         }
     }
 
@@ -110,12 +59,12 @@ public class SqlResultRepository implements ResultRepository {
     public List<LeaderboardEntryView> getRanking(int playerCount) {
         List<LeaderboardEntryView> entries = new ArrayList<>();
         try (Connection conn = DriverManager.getConnection(url, user, password);
-             PreparedStatement ps = conn.prepareStatement(RANKING_SQL)) {
-            ps.setInt(1, playerCount);
-            try (ResultSet rs = ps.executeQuery()) {
+             CallableStatement cs = conn.prepareCall(CALL_RANKING)) {
+            cs.setInt(1, playerCount);
+            try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
                     entries.add(new LeaderboardEntryView(
-                            rs.getInt("rank"),
+                            rs.getInt("rank_pos"),
                             rs.getString("nickname"),
                             rs.getInt("prestige"),
                             rs.getInt("food"),
@@ -124,7 +73,7 @@ public class SqlResultRepository implements ResultRepository {
                 }
             }
         } catch (SQLException ex) {
-            System.err.println("[DB] Failed to load ranking for " + playerCount + " players: " + ex.getMessage());
+            System.err.println("[DB] sp_get_ranking failed for " + playerCount + " players: " + ex.getMessage());
         }
         return entries;
     }

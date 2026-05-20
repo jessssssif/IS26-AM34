@@ -21,23 +21,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for {@link SqlResultRepository} against an embedded H2
- * database running in MySQL compatibility mode.
+ * database in MySQL compatibility mode.
  *
- * <p>H2 is used instead of a real MySQL server: it speaks the same
- * DDL/DML and the same window-function syntax, so the {@code save()}
- * and {@code getRanking()} code paths exercise exactly what they
- * would in production.
- *
- * <p>The repository's {@code bootstrapSchema()} only recognises
- * {@code jdbc:mysql:} / {@code jdbc:postgresql:} URL prefixes; with
- * an {@code jdbc:h2:} URL it logs a warning and skips. Tests
- * therefore create the {@code game_results} table manually in
- * {@link #setUp()} using the same DDL the repository would issue.
+ * <p>Production uses MySQL stored procedures ({@code sp_save_result},
+ * {@code sp_get_ranking}) defined in
+ * {@code src/main/resources/db/schema.sql}. H2's procedural SQL
+ * syntax is incompatible with MySQL, so {@link #setUp()} creates
+ * H2 ALIASes with the same names pointing to {@link TestProcedures}.
+ * The repository code path ({@link java.sql.CallableStatement})
+ * is exercised identically to production.
  */
-@SuppressWarnings({"SqlDialectInspection", "SqlNoDataSourceInspection"})
+@SuppressWarnings("SqlDialectInspection")
 class SqlResultRepositoryTest {
 
-    private static final String MYSQL_DDL =
+    private static final String TABLE_DDL =
             "CREATE TABLE IF NOT EXISTS game_results ("
                     + "id INT AUTO_INCREMENT PRIMARY KEY, "
                     + "room_id VARCHAR(64), "
@@ -48,17 +45,23 @@ class SqlResultRepositoryTest {
                     + "game_date DATE NOT NULL, "
                     + "player_count INT NOT NULL)";
 
+    private static final String ALIAS_SAVE =
+            "CREATE ALIAS sp_save_result FOR \"it.polimi.ingsw.server.db.TestProcedures.spSaveResult\"";
+
+    private static final String ALIAS_RANKING =
+            "CREATE ALIAS sp_get_ranking FOR \"it.polimi.ingsw.server.db.TestProcedures.spGetRanking\"";
+
     private String jdbcUrl;
     private SqlResultRepository repo;
 
     @BeforeEach
     void setUp() throws SQLException {
-        // Unique in-memory DB per test, kept open with DB_CLOSE_DELAY=-1.
-        // MODE=MySQL gives us AUTO_INCREMENT and MySQL-compatible types.
         jdbcUrl = "jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1;MODE=MySQL";
         try (Connection c = DriverManager.getConnection(jdbcUrl, "sa", "");
              Statement st = c.createStatement()) {
-            st.execute(MYSQL_DDL);
+            st.execute(TABLE_DDL);
+            st.execute(ALIAS_SAVE);
+            st.execute(ALIAS_RANKING);
         }
         repo = new SqlResultRepository(jdbcUrl, "sa", "");
     }
@@ -125,7 +128,6 @@ class SqlResultRepositoryTest {
 
     @Test
     void rankingAssignsEqualRankOnFullTie() {
-        // Equal prestige AND food → SQL RANK() gives them the same rank
         LocalDate d = LocalDate.now();
         repo.save(new GameResult("a", 20, 5, d, 2));
         repo.save(new GameResult("b", 20, 5, d, 2));
@@ -145,8 +147,8 @@ class SqlResultRepositoryTest {
         LocalDate d = LocalDate.now();
         repo.save(new GameResult("alice", 80, 0, d, 4));
         repo.save(new GameResult("bob", 90, 0, d, 4));
-        repo.save(new GameResult("charlie", 99, 0, d, 5));  // different count
-        repo.save(new GameResult("dave", 50, 0, d, 3));  // different count
+        repo.save(new GameResult("charlie", 99, 0, d, 5));
+        repo.save(new GameResult("dave", 50, 0, d, 3));
 
         List<LeaderboardEntryView> ranking4 = repo.getRanking(4);
         assertEquals(2, ranking4.size());
@@ -212,20 +214,10 @@ class SqlResultRepositoryTest {
         assertEquals(threads * perThread, repo.getRanking(4).size());
     }
 
-    // ── Bootstrap dialect routing ────────────────────────────────────────
-
-    @Test
-    void constructorWithUnknownDialectDoesNotThrow() {
-        // jdbc:h2: prefix is not recognised; bootstrap skips with a
-        // warning to stderr but does not propagate.
-        assertDoesNotThrow(() ->
-                new SqlResultRepository("jdbc:h2:mem:unknown_dialect", "sa", ""));
-    }
+    // ── Resilience ───────────────────────────────────────────────────────
 
     @Test
     void ctorWithUnreachableMysqlNoThrow() {
-        // The repo never propagates SQLException from bootstrap — it
-        // logs and lets subsequent save/get surface the error.
         assertDoesNotThrow(() ->
                 new SqlResultRepository(
                         "jdbc:mysql://localhost:1/no_such_db",

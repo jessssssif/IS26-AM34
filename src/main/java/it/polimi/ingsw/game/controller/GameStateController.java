@@ -52,6 +52,10 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     private final GameStartController gameStartController;
     private final RoundController roundController;
     private final EndGameController endGameController;
+
+    /** Latched once {@link #onGameEnded} fires; suppresses further
+     *  round-advancement triggered by post-game disconnects. */
+    private boolean gameEnded = false;
     private final EventStartController eventStartController;
     private final java.util.Set<String> pendingNextRoundAcks = new java.util.HashSet<>();
 
@@ -265,13 +269,26 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         Player p = findByNickname(nickname);
         if (p == null) return;
         p.setOnline(false);
-        roundController.onPlayerDisconnected(nickname);
-        // Implicit ack: a disconnected player can't click "Next Round".
-        if (pendingNextRoundAcks.remove(nickname) && pendingNextRoundAcks.isEmpty()) {
-            eventStartController.proceedToNextRound();
-        } else if (!pendingNextRoundAcks.isEmpty()) {
-            broadcastPendingAcks();
+        // Game already over: EndGameController has persisted scores
+        // and broadcast the leaderboard. Don't auto-advance.
+        if (gameEnded) return;
+        // Post-events review phase: the player owes an explicit
+        // "next" ack but disconnected first. Treat it as an implicit
+        // ack and do NOT call onPlayerDisconnected — its placement/
+        // action auto-skip checks isCurrentPlacementPlayer (first in
+        // turn order), which is also true outside placement and
+        // would mis-fire here, advancing a phantom round.
+        if (pendingNextRoundAcks.remove(nickname)) {
+            if (pendingNextRoundAcks.isEmpty()) {
+                eventStartController.proceedToNextRound();
+            } else {
+                broadcastPendingAcks();
+            }
+            return;
         }
+        // Mid-round (placement or action): auto-skip so the flow
+        // doesn't stall waiting for input that will never arrive.
+        roundController.onPlayerDisconnected(nickname);
     }
 
     /**
@@ -608,6 +625,9 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
 
     @Override public void onGameEnded(Map<Player, Integer> finalScores) {
         // The authoritative GAME_ENDED event (with food + winners) is sent by
-        // EndGameController.handle() after this callback returns. Nothing to do here.
+        // EndGameController.handle() after this callback returns. Latch the
+        // end-of-game flag so a post-game disconnect can't auto-advance the
+        // round flow and trigger a second EndGameController.handle().
+        gameEnded = true;
     }
 }
