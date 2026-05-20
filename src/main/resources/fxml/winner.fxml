@@ -15,7 +15,7 @@
           style="-fx-background-color: rgba(8,3,0,0.60); -fx-padding: 50;">
 
         <!-- Title -->
-        <Label text="GAME OVER"
+        <Label text="GAME ENDED"
                style="-fx-text-fill: #ffd700; -fx-font-size: 52; -fx-font-weight: bold;
                       -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.9),8,0,0,2);"/>
 

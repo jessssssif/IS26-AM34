@@ -192,28 +192,38 @@ public boolean reconnect(String nickname, RoomId roomId) {
             return false;
         }
 
-        // The new ConnectionId was already registered (RECONNECT request);
-        // here we bind any still-unbound one for this nickname to the room.
-        for (ConnectionId cid : connectionRegistry.getConnectionIds(normalised)) {
-            if (connectionRegistry.getRoomOf(cid).isEmpty()) {
-                connectionRegistry.bindRoom(cid, roomId);
+        // Hold the controller lock for the whole reconnect window so no
+        // action handler can fire events between bindRoom and snapshot.
+        GameStateController ctrl = roomDirectory.getController(roomId).orElse(null);
+        if (ctrl == null) {
+            lobbyView.notifyLobbyError(normalised,
+                    "Internal error: match controller missing for room " + roomId.value() + ".");
+            return false;
+        }
+
+        synchronized (ctrl) {
+            // The new ConnectionId was already registered (RECONNECT request);
+            // here we bind any still-unbound one for this nickname to the room.
+            for (ConnectionId cid : connectionRegistry.getConnectionIds(normalised)) {
+                if (connectionRegistry.getRoomOf(cid).isEmpty()) {
+                    connectionRegistry.bindRoom(cid, roomId);
+                }
             }
+
+            connectionRegistry.clearZombieRoom(normalised);
+
+            // Notify everyone in the room and let the lifecycle handler
+            // cancel the suspend timer and mark the player back online.
+            ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
+            virtualView.notifyPlayerReconnected(normalised);
+            if (lifecycleHandler != null) {
+                lifecycleHandler.onPlayerReconnected(normalised, roomId);
+            }
+
+            // Send a full game-state snapshot so the reconnecting client can
+            // rebuild its model without having missed every past event.
+            ctrl.sendReconnectSnapshot(normalised);
         }
-
-        connectionRegistry.clearZombieRoom(normalised);
-
-        // Notify everyone in the room and let the lifecycle handler
-        // cancel the suspend timer and mark the player back online.
-        ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
-        virtualView.notifyPlayerReconnected(normalised);
-        if (lifecycleHandler != null) {
-            lifecycleHandler.onPlayerReconnected(normalised, roomId);
-        }
-
-        // Send a full game-state snapshot so the reconnecting client can
-        // rebuild its model without having missed every past event.
-        roomDirectory.getController(roomId)
-                .ifPresent(ctrl -> ctrl.sendReconnectSnapshot(normalised));
 
         System.out.println("[LobbyServiceImpl] Player " + normalised + " reconnected to room " + roomId.value());
         return true;

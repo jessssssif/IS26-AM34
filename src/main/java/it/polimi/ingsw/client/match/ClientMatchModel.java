@@ -264,6 +264,11 @@ public class ClientMatchModel {
         fireChanged();
     }
 
+    public void setCurrentRound(int currentRound) {
+        this.currentRound = currentRound;
+        fireChanged();
+    }
+
     public void setAssignedColor(String assignedColor) {
         this.assignedColor = assignedColor;
         fireChanged();
