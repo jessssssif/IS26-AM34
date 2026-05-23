@@ -280,11 +280,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
 
     private String currentActor() {
         if (gameEnded || !pendingNextRoundAcks.isEmpty()) return null;
-        List<Player> placement = dashboard.getPlayersInTurnOrder(players);
-        if (!placement.isEmpty()) return placement.get(0).getNickname();
-        List<Player> action = dashboard.getPlayersInOfferOrder(players);
-        if (!action.isEmpty()) return action.get(0).getNickname();
-        return null;
+        return roundController.getCurrentActor();
     }
 
     private String currentInteractionState(String reconnector, String currentActor) {
@@ -336,6 +332,16 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         if (p == null) return;
         p.setOnline(true);
         p.setPendingReconnect(true);
+    }
+
+    /**
+     * Re-sends the pending prompt (PLACE_YOUR_TOTEM or YOUR_TURN) to the
+     * currently active player. Called after MATCH_RESUMED so the waiting
+     * player is never left hanging if they didn't receive their original prompt.
+     */
+    public void resendCurrentPrompt() {
+        if (gameEnded) return;
+        roundController.resendCurrentPrompt();
     }
 
     private Player findByNickname(String nickname) {

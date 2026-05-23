@@ -132,6 +132,9 @@ public class RoundController {
             return;
         }
 
+        // Manual placement counts as the reconnect round's placement; clear
+        // the flag so the player is prompted normally in future rounds.
+        player.setPendingReconnect(false);
         playerTurn.placeTotem(player, chosenOffer);
         placementsThisRound++;
 
@@ -613,6 +616,50 @@ public class RoundController {
         eventHandler.addEvent("event", "TURN_ORDER_REFRESH");
         eventHandler.addEvent("turnOrder", turnOrder);
         eventHandler.sendAllEvents();
+    }
+
+    /**
+     * Returns the nickname of the player who should act right now, or
+     * {@code null} when the round is between phases or fully resolved.
+     * Phase 1 uses the turn-order tile (board state); Phase 2 uses the
+     * tracked {@code actionsResolvedThisRound} index so skipped-offline
+     * players are never returned as the current actor.
+     */
+    public String getCurrentActor() {
+        List<Player> placement = dashboard.getPlayersInTurnOrder(players);
+        if (!placement.isEmpty()) return placement.get(0).getNickname();
+        if (actionsResolvedThisRound < actionOrder.size()) {
+            return actionOrder.get(actionsResolvedThisRound).getNickname();
+        }
+        return null;
+    }
+
+    /**
+     * Re-sends the pending action prompt to whoever is waiting to act.
+     * Called after a match resumes from suspension so the active player
+     * never loses their prompt if they were not the one who disconnected.
+     */
+    public void resendCurrentPrompt() {
+        List<Player> placement = dashboard.getPlayersInTurnOrder(players);
+        if (!placement.isEmpty()) {
+            Player next = placement.get(0);
+            if (next.isOnline() && !next.isPendingReconnect()) {
+                broadcastOfferTilesAvailable(next.getNickname());
+                eventHandler.addEvent("event", "PLACE_YOUR_TOTEM");
+                eventHandler.addEvent("recipient", next.getNickname());
+                eventHandler.addEvent("scope", "ROOM");
+                eventHandler.addEvent("food", next.getFood());
+                eventHandler.addEvent("prestige", next.getPrestige());
+                eventHandler.sendAllEvents();
+            }
+            return;
+        }
+        if (actionsResolvedThisRound < actionOrder.size()) {
+            Player next = actionOrder.get(actionsResolvedThisRound);
+            if (next.isOnline()) {
+                notifyYourTurn(next);
+            }
+        }
     }
 
     private boolean isCurrentPlacementPlayer(Player player) {

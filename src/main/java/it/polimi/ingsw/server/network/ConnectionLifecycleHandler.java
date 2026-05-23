@@ -143,6 +143,9 @@ public final class ConnectionLifecycleHandler {
             ServerMatchEventBroadcaster virtualView =
                     new ServerMatchEventBroadcaster(connectionRegistry, roomId);
             virtualView.notifyMatchResumed();
+            // Re-send the pending prompt so the waiting player is never left
+            // hanging if they missed their original PLACE_YOUR_TOTEM / YOUR_TURN.
+            ctrl.get().resendCurrentPrompt();
         }
     }
 
