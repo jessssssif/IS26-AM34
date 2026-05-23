@@ -37,7 +37,7 @@ public final class Printer {
     /** Passive wait glyph — "⏳ Waiting for X". */
     public static final String ICON_WAITING = "⏳";
     /** Game-over banner glyph. */
-    public static final String ICON_GAME_OVER = "🏁";
+    public static final String ICON_GAME_ENDED = "🏁";
     /** "You are here" marker in the turn-order list. */
     public static final String ICON_YOU_MARKER = "← you";
     /** Vertical bar used as inline separator in the player footer. */

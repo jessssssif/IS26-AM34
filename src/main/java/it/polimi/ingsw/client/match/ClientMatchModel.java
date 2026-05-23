@@ -255,7 +255,7 @@ public class ClientMatchModel {
 
     public void setCurrentEraName(String eraName) {
         this.currentEraName = (eraName != null && !eraName.isBlank()) ? eraName : "-";
-        this.currentRound = 1;
+        //this.currentRound = 1;
         fireChanged();
     }
 

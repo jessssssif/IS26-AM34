@@ -50,7 +50,6 @@ public class ChangeDashboardController {
     public int getCurrentRound() { return currentRound; }
 
     // ── Main action ───────────────────────────────────────────────────────
-
     /**
      * Executes the full board refresh sequence.
      * Called by {@link EventStartController} after event resolution.
@@ -58,9 +57,9 @@ public class ChangeDashboardController {
     public void handle() {
         // Final round: don't discard/move or we'd wipe pending era-X events on upper.
         if (lastRefillDone) {
-            eventHandler.addEvent("event", "GAME_OVER");
-            eventHandler.sendAllEvents();
-            onGameOver.run();
+            //eventHandler.addEvent("event", "GAME_ENDED");
+            //eventHandler.sendAllEvents();
+            //onGameOver.run();
             return;
         }
 
@@ -81,6 +80,14 @@ public class ChangeDashboardController {
 
         // 4. Era check (fires onNewEraStarted listener if a new era is revealed)
         dashboard.checkAndHandleNewEra();
+
+
+        if (dashboard.isDeckEmpty()){
+            lastRefillDone = true;
+            eventHandler.addEvent("isFinalRound", true);
+        }
+
+
 
         // 5. Final-round detection vs new-round. The round where the deck
         //    cannot be refilled IS the last round — it gets played normally

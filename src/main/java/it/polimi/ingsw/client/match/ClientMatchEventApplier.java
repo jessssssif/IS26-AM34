@@ -455,9 +455,13 @@ public class ClientMatchEventApplier implements VirtualView {
     }
     @Override
     public void notifyGameEnded(List<EndGameScoreView> scores) {
-        model.setFinalScores(scores);
-        model.setInteractionState(ClientMatchModel.InteractionState.GAME_ENDED);
-        info.onInfo("Game ended.");
+        if (model.getEventOverlayBlocks().isEmpty()){
+            model.addEventBlock("Game End", List.of ("Final scores calculated"));
+        }
+            model.setFinalScores(scores);
+            model.setInteractionState(ClientMatchModel.InteractionState.GAME_ENDED);
+            info.onInfo("Game ended.");
+
     }
 
     @Override

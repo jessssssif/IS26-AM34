@@ -8,10 +8,7 @@ import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.lobby.RoomPlayerView;
-import it.polimi.ingsw.shared.match.view.CardView;
-import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
-import it.polimi.ingsw.shared.match.view.OfferTileView;
-import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
+import it.polimi.ingsw.shared.match.view.*;
 
 import java.io.InputStream;
 import java.io.PrintStream;
@@ -228,6 +225,32 @@ public class CliClientView implements ClientView {
         appendFinalScores(sb, gameModel);
         appendLeaderboard(sb, gameModel);
         appendInstruction(sb, gameModel);
+
+
+
+        // For final position in a game
+        if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.GAME_ENDED && !gameModel.getFinalScores().isEmpty()) {
+
+            EndGameScoreView winner = gameModel.getFinalScores()
+                    .stream()
+                    .max(
+                            Comparator.comparingInt(EndGameScoreView::prestige)
+                                    .thenComparingInt(EndGameScoreView::food)
+                    )
+                    .orElseThrow();
+
+            sb.append (Printer.banner("\n     WINNER: "))
+                    .append(Printer.emph(winner.nickname()))
+                    .append( " with  ")
+                    .append(Printer.value(winner.prestige()))
+                    .append(" PP ; ")
+                    .append(Printer.value(winner.food()))
+                    .append(" FOOD . \n");
+
+        }
+
+
+
         appendPlayerFooter(sb, gameModel);
 
         sb.append(Printer.label("Commands: ")).append(String.join(", ", gameCommands(gameModel))).append('\n');
@@ -395,7 +418,7 @@ public class CliClientView implements ClientView {
             }
             case WAITING_NEXT_ROUND_ACK -> {} // prompt already shown by appendEventResolutionBlock
             case SUSPENDED -> {} // banner already shown by appendSuspendedBannerIfAny
-            case GAME_ENDED -> sb.append(Printer.banner(Printer.ICON_GAME_OVER + " Game over."))
+            case GAME_ENDED -> sb.append(Printer.banner(Printer.ICON_GAME_ENDED + " Game over."))
                     .append(" See final scores and leaderboard above.\n");
         }
     }

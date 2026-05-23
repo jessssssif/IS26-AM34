@@ -72,7 +72,8 @@ public class EndGameController {
      * Called by {@link ChangeDashboardController} when {@code dashboard.isDeckEmpty()}.
      */
     public void handle() {
-        dashboard.resolveFinalRoundEvents(players);
+
+        // dashboard.resolveFinalRoundEvents(players);
 
         Map<Player, Integer> finalScores = new LinkedHashMap<>();
         for (Player p : players) {

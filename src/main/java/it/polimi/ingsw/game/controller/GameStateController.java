@@ -400,6 +400,26 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         // Skip the ack gate when there's nothing to review: no event
         // cards in the lower row means no resolution overlay would show,
         // so blocking on a click would just stall the game.
+
+        if (dashboard.isDeckEmpty()){
+
+            eventHandler.addEvent("event", "ROUND_EVENTS_RESOLVING");
+            eventHandler.sendAllEvents();
+
+            dashboard.resolveFinalRoundEvents(players);
+            pendingNextRoundAcks.clear();
+            for (Player p : players) {
+                if (p.isOnline())
+                    pendingNextRoundAcks.add(p.getNickname());
+            }
+            if (pendingNextRoundAcks.isEmpty()) {
+                endGameController.handle();
+            }else{
+                broadcastPendingAcks();
+            }
+            return;
+        }
+
         if (!dashboard.hasLowerRowEvents()) {
             eventStartController.proceedToNextRound();
             return;
@@ -420,7 +440,11 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     public void handleNextRoundAck(String nickname) {
         if (!pendingNextRoundAcks.remove(nickname)) return;
         if (pendingNextRoundAcks.isEmpty()) {
-            eventStartController.proceedToNextRound();
+            if (dashboard.isDeckEmpty()) {
+                endGameController.handle();
+            }else{
+                eventStartController.proceedToNextRound();
+            }
         } else {
             broadcastPendingAcks();
         }

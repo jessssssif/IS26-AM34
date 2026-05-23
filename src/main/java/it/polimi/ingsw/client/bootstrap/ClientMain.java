@@ -98,7 +98,7 @@ public final class ClientMain {
         }
 
         if (args.length == 0) {
-            String t = cli.readLine("Protocol (tcp/rmi) : ");
+            String t = cli.readLine("Protocol (tcp/rmi) [tcp]: ");
             if ("rmi".equalsIgnoreCase(t)) {
                 transport = TransportType.RMI;
                 port = ConfigLoader.getInt("rmi.port", 1099);
