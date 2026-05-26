@@ -15,11 +15,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
+import java.awt.*;
 import java.util.List;
 
 /**
@@ -66,6 +68,14 @@ public class GameSceneController implements ModelListener {
     @FXML private Button     nextRoundButton;
     @FXML private Label      waitingForLabel;
 
+    @FXML private Button     summaryButton;
+    @FXML private HBox       summaryOverlay;
+    @FXML private ImageView  summary_rules1;
+    @FXML private ImageView  summary_rules2;
+    @FXML private Button     closeSummaryButton;
+
+
+    private boolean summaryVisible = false;
     private static final int    TOTAL_ROUNDS      = 10;
     private static final int    MAX_NOTIFICATIONS = 5;
     private static final double NOTIFICATION_LINGER_S = 5.0;
@@ -76,6 +86,32 @@ public class GameSceneController implements ModelListener {
         endTurnButton.disableProperty().bind(myTurnInAction.not());
         skipExtraButton.disableProperty().bind(inExtraTurn.not());
         Platform.runLater(this::setupScrollPanes);
+
+    // SUMMARY RULES
+        // Load images for the summary rules
+        try {
+            summary_rules1.setImage(GameImageLoader.loadSummaryImage("/images/summary_rules1.png", 200));
+            summary_rules2.setImage(GameImageLoader.loadSummaryImage("/images/summary_rules2.png", 200));
+        } catch (Exception e) {
+            System.err.println("Errore caricamento immagini: " + e.getMessage());
+        }
+
+        // Hides the overlay at startup
+        summaryOverlay.setVisible(false);
+        summaryOverlay.setManaged(false);
+
+        // Summary button action: closes if open, opens if closed
+        summaryButton.setOnAction(e -> {
+            if (summaryVisible) {
+                closeSummary();
+            } else {
+                openSummary();
+            }
+        });
+
+        // Close button (X) action: closes the overlay
+        closeSummaryButton.setOnAction(e -> closeSummary());
+
     }
 
     public void setDependencies(ClientMatchController controller, ClientMatchModel model) {
@@ -92,6 +128,7 @@ public class GameSceneController implements ModelListener {
             refreshUiFromModel();
         }
     }
+
 
     @Override
     public void onChanged() {
@@ -244,6 +281,31 @@ public class GameSceneController implements ModelListener {
             }
         });
     }
+
+    /** Opens the summary overlay and plays a fade-in animation. */
+    private void openSummary() {
+        summaryVisible = true;
+        summaryOverlay.setVisible(true);
+        summaryOverlay.setManaged(true);
+        FadeTransition ft = new FadeTransition(Duration.millis(200), summaryOverlay);
+        ft.setFromValue(0);
+        ft.setToValue(1);
+        ft.play();
+    }
+
+    /** Closes the summary overlay and plays a fade-out animation.*/
+    private void closeSummary() {
+        summaryVisible = false;
+        FadeTransition ft = new FadeTransition(Duration.millis(150), summaryOverlay);
+        ft.setFromValue(1);
+        ft.setToValue(0);
+        ft.setOnFinished(event -> {
+            summaryOverlay.setVisible(false);
+            summaryOverlay.setManaged(false);
+        });
+        ft.play();
+    }
+
 
     private String buildStatusText(ClientMatchModel.InteractionState state,
                                    String me, String actor) {

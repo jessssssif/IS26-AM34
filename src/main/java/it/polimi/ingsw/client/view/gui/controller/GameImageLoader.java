@@ -150,4 +150,23 @@ class GameImageLoader {
             default       -> "#888888";
         };
     }
+
+
+    /**
+     * Loads an image used in the summary overlay from the specified resource path.
+     * <p>
+     * The image is retrieved using the class loader and converted into a JavaFX
+     * {@link Image} object.
+     *
+     * @param path the relative path of the image resource
+     * @param fitWidth the target width for displaying the image
+     *                 (used externally for layout purposes)
+     * @return the loaded {@link Image}, or {@code null} if the resource cannot be found
+     */
+
+    public static Image loadSummaryImage (String path, double fitWidth){
+        URL url = GameImageLoader.class.getResource(path);
+        if (url == null) return null;new Image(url.toExternalForm());
+        return new Image(url.toExternalForm());
+    }
 }

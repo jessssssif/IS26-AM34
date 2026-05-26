@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.image.ImageView?>
 
 <!--
   Root is a StackPane so the Mesos loading image can sit behind everything.
@@ -105,7 +106,7 @@
             </ScrollPane>
         </center>
 
-        <!-- ── Right panel: era / round info + player panels ─────────────── -->
+        <!-- ── Right panel: era / round info + player panels + summary cards button ─────────────── -->
         <right>
             <VBox spacing="8" minWidth="240" maxWidth="260"
                   style="-fx-background-color: rgba(20,6,0,0.78);
@@ -138,6 +139,11 @@
                 <Separator style="-fx-background-color: #6a3a10;"/>
 
                 <VBox fx:id="playerPanelsBox" spacing="8"/>
+
+                <Button fx:id="summaryButton" text="📋 Summary"
+                        style="-fx-background-color: #ffd966; -fx-text-fill: #3a2a1a;
+                                           -fx-font-weight: bold; -fx-padding: 9 16; -fx-cursor: hand;
+                                           -fx-background-radius: 6; -fx-margin-top: 10"/>
             </VBox>
         </right>
 
@@ -173,5 +179,36 @@
                    style="-fx-text-fill: #d4a820; -fx-font-size: 12; -fx-opacity: 0.85;"/>
         </HBox>
     </VBox>
+
+
+    <!-- Summary overlay: displays summary cards for resolved events.
+            Positioned above the dashboard using StackPane. -->
+    <HBox fx:id="summaryOverlay" visible="false" managed="false" spacing="20" alignment="CENTER"
+          StackPane.alignment="CENTER"
+          style="-fx-padding: 15 25; -fx-background-color: rgba(0,0,0,0.85);
+                 -fx-background-radius: 12; -fx-border-color: #d4a820;
+                 -fx-border-width: 2; -fx-border-radius: 12;">
+
+        <!-- Rules1 summary card -->
+        <VBox spacing="5" alignment="CENTER">
+            <ImageView fx:id="summary_rules1" fitWidth="200" preserveRatio="true"/>
+            <Label text="Rules1" style="-fx-text-fill: #ffd060; -fx-font-size: 12"/>
+        </VBox>
+
+        <!-- Rules2 summary card -->
+        <VBox spacing="5" alignment="CENTER">
+            <ImageView fx:id="summary_rules2" fitWidth="200" preserveRatio="true"/>
+            <Label text="Rules2" style="-fx-text-fill: #ffd060; -fx-font-size: 12"/>
+        </VBox>
+
+        <!-- Overlay close button -->
+        <HBox alignment="CENTER_RIGHT">
+            <Button fx:id="closeSummaryButton" text="✖"
+                    style="-fx-background-color: transparent; -fx-text-fill: #ffd060; -fx-font-weight: bold;
+                    -fx-font-size: 30; -fx-cursor: hand; -fx-padding: 2 8;"
+            />
+        </HBox>
+
+    </HBox>
 
 </StackPane>
