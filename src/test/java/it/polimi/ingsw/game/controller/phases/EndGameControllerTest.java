@@ -5,13 +5,10 @@ import it.polimi.ingsw.game.controller.listener.EventHandler;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.Card;
-import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
-import it.polimi.ingsw.game.model.dashboard.OfferTrace;
-import it.polimi.ingsw.game.model.dashboard.PositionCard;
+import it.polimi.ingsw.game.model.enums.Era;
 
 import it.polimi.ingsw.game.model.enums.Color;
-import it.polimi.ingsw.game.model.enums.Era;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -36,21 +33,8 @@ class EndGameControllerTest {
         a.addFood(2);
         b.addFood(5);
 
-        Dashboard dashboard = new Dashboard(
-                new ArrayList<>(),
-                new ArrayList<>(),
-                new OfferTrace(List.of(new OfferCard(null, 0, 0, 0, 0))),
-                List.of(new PositionCard(0, 0, null), new PositionCard(0, -2, null)),
-                new ArrayList<>(),
-                new ArrayList<>(),
-                null,
-                new ArrayList<>(),
-                new ArrayList<>(),
-                Era.I
-        );
-
         CapturingDashboardListener listener = new CapturingDashboardListener();
-        EndGameController controller = new EndGameController(List.of(a, b), dashboard, listener);
+        EndGameController controller = new EndGameController(List.of(a, b), listener);
 
         controller.handle();
 
@@ -101,18 +85,8 @@ class EndGameControllerTest {
                 buf.clear();
             }
         };
-        new EndGameController(Arrays.asList(players), emptyDashboard(), new NoopListener(), capturingEH).handle();
+        new EndGameController(Arrays.asList(players), new NoopListener(), capturingEH).handle();
         return captured;
-    }
-
-    private Dashboard emptyDashboard() {
-        return new Dashboard(
-                new ArrayList<>(), new ArrayList<>(),
-                new OfferTrace(List.of(new OfferCard(null, 0, 0, 0, 0))),
-                List.of(new PositionCard(0, 0, null), new PositionCard(0, -2, null)),
-                new ArrayList<>(), new ArrayList<>(), null,
-                new ArrayList<>(), new ArrayList<>(), Era.I
-        );
     }
 
     @Test
