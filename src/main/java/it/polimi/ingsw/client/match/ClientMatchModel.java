@@ -318,6 +318,11 @@ public class ClientMatchModel {
         this.currentActor = null;
         this.disconnectedPlayers.clear();
         this.playerStates.clear();
+        this.currentRound = 1;
+        this.currentEraName = "I";
+        this.eventOverlayBlocks.clear();
+        this.pendingNextRoundAcks = List.of();
+        this.myAckSent = false;
         fireChanged();
     }
 

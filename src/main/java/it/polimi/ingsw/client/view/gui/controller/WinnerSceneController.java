@@ -2,12 +2,17 @@ package it.polimi.ingsw.client.view.gui.controller;
 
 import it.polimi.ingsw.client.bootstrap.JavaFXApp;
 import it.polimi.ingsw.client.view.GuiClientView;
+import it.polimi.ingsw.client.lobby.ClientLobbyController;
 import it.polimi.ingsw.client.match.ClientMatchModel;
+import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
+import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -19,13 +24,19 @@ import java.util.List;
 /**
  * Controller for the end-game / winner scene.
  *
- * <p>Displays the winner's name with prestige/food icons, then a frosted
- * leaderboard panel with icon-based rows for every player.
+ * <p>Displays the winner's name with prestige/food icons, the final
+ * scores of the match, and (if available) the all-time leaderboard
+ * for games with the same player count plus the local player's
+ * historic position.
  */
 public class WinnerSceneController {
 
     @FXML private HBox winnerBox;
     @FXML private VBox leaderboardBox;
+    @FXML private Label myPositionLabel;
+    @FXML private Button toggleHistoricButton;
+    @FXML private ScrollPane historicScrollPane;
+    @FXML private VBox historicLeaderboardBox;
     private String myNickname;
 
     /** Called from JavaFXApp.showWinnerScene with the match model. */
@@ -43,6 +54,106 @@ public class WinnerSceneController {
 
         buildWinnerRow(scores);
         buildLeaderboard(scores);
+        buildHistoricSection(model);
+    }
+
+    // ── Historic leaderboard ─────────────────────────────────
+
+    private void buildHistoricSection(ClientMatchModel model) {
+        List<LeaderboardEntryView> entries = model.getLeaderboard();
+        int playerCount = model.getLeaderboardPlayerCount();
+        int myPos = model.getMyLeaderboardPosition();
+
+        if (entries.isEmpty()) {
+            myPositionLabel.setText("");
+            toggleHistoricButton.setVisible(false);
+            toggleHistoricButton.setManaged(false);
+            historicScrollPane.setVisible(false);
+            historicScrollPane.setManaged(false);
+            return;
+        }
+
+        int total = entries.size();
+        if (myPos > 0) {
+            myPositionLabel.setText("Sei #" + myPos + " su " + total
+                    + " partite a " + playerCount + " giocatori.");
+        } else {
+            myPositionLabel.setText("Classifica disponibile per le partite a "
+                    + playerCount + " giocatori.");
+        }
+
+        historicLeaderboardBox.getChildren().clear();
+        historicLeaderboardBox.getChildren().add(buildHistoricHeader());
+        for (LeaderboardEntryView e : entries) {
+            historicLeaderboardBox.getChildren().add(buildHistoricRow(e));
+        }
+
+        toggleHistoricButton.setVisible(true);
+        toggleHistoricButton.setManaged(true);
+        toggleHistoricButton.setText("Mostra classifica completa");
+        historicScrollPane.setVisible(false);
+        historicScrollPane.setManaged(false);
+    }
+
+    @FXML
+    private void handleToggleHistoric() {
+        boolean nowVisible = !historicScrollPane.isVisible();
+        historicScrollPane.setVisible(nowVisible);
+        historicScrollPane.setManaged(nowVisible);
+        toggleHistoricButton.setText(nowVisible
+                ? "Nascondi classifica completa"
+                : "Mostra classifica completa");
+    }
+
+    private HBox buildHistoricHeader() {
+        HBox row = new HBox(14);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(2, 8, 6, 8));
+        Label[] cols = {
+                styledHeader("Rank", 60),
+                styledHeader("Nickname", 180),
+                styledHeader("PP", 60),
+                styledHeader("Food", 60),
+                styledHeader("Date", 100)
+        };
+        for (Label c : cols) row.getChildren().add(c);
+        return row;
+    }
+
+    private HBox buildHistoricRow(LeaderboardEntryView e) {
+        HBox row = new HBox(14);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(3, 8, 3, 8));
+
+        boolean isMe = e.nickname().equals(myNickname);
+        if (isMe) {
+            row.setStyle("-fx-background-color: rgba(255,215,0,0.18); -fx-background-radius: 4;");
+        }
+
+        row.getChildren().addAll(
+                styledCell("#" + e.rank(), 60, isMe),
+                styledCell(isMe ? e.nickname() + " (you)" : e.nickname(), 180, isMe),
+                styledCell(String.valueOf(e.prestige()), 60, isMe),
+                styledCell(String.valueOf(e.food()), 60, isMe),
+                styledCell(e.gameDate(), 100, isMe)
+        );
+        return row;
+    }
+
+    private static Label styledHeader(String text, double width) {
+        Label l = new Label(text);
+        l.setStyle("-fx-text-fill: #ffd060; -fx-font-size: 13; -fx-font-weight: bold;");
+        l.setMinWidth(width);
+        return l;
+    }
+
+    private static Label styledCell(String text, double width, boolean highlight) {
+        Label l = new Label(text);
+        l.setStyle("-fx-text-fill: " + (highlight ? "#fff5d0" : "#e8d8b0")
+                + "; -fx-font-size: 13;"
+                + (highlight ? " -fx-font-weight: bold;" : ""));
+        l.setMinWidth(width);
+        return l;
     }
 
     // ── Winner banner ──────────────────────────────────────────────────────────
@@ -162,6 +273,18 @@ public class WinnerSceneController {
             JavaFXApp.showLobbyScene();
         } catch (Exception e) {
             System.err.println("[GUI] showLobbyScene failed: " + e.getMessage());
+        }
+        // Ask the server for a fresh room list: while we were in-game we
+        // missed every ROOM_CREATED/UPDATED for other rooms.
+        ClientLobbyController lc = JavaFXApp.getLobbyController();
+        if (lc != null) {
+            GuiBackgroundExecutor.submit(() -> {
+                try { lc.refreshOpenRooms(); }
+                catch (Exception ex) {
+                    System.err.println("[GUI] refreshOpenRooms after game failed: "
+                            + ex.getMessage());
+                }
+            });
         }
     }
 }

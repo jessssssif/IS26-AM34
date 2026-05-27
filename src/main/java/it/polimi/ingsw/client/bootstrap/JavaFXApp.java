@@ -64,6 +64,11 @@ public class JavaFXApp extends Application {
         return guiView;
     }
 
+    /** @return the lobby controller. May be null before the user connects. */
+    public static ClientLobbyController getLobbyController() {
+        return lobbyController;
+    }
+
     /**
      * Late-binds the in-match controller once the player has joined a
      * room that has transitioned to IN_GAME. The match controller

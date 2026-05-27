@@ -97,20 +97,9 @@ public class EndGameController {
 
         listener.onGameEnded(finalScores);
 
-        List<Map<String, Object>> scoreList = new ArrayList<>();
-        for (Map.Entry<Player, Integer> e : finalScores.entrySet()) {
-            Map<String, Object> entry = new LinkedHashMap<>();
-            entry.put("nickname", e.getKey().getNickname());
-            entry.put("prestige", e.getValue());
-            entry.put("food", e.getKey().getFood());
-            scoreList.add(entry);
-        }
-
-        eventHandler.addEvent("event", "GAME_ENDED");
-        eventHandler.addEvent("winners", winners);
-        eventHandler.addEvent("scores", scoreList);
-        eventHandler.sendAllEvents();
-
+        // Persist results FIRST, then broadcast LEADERBOARD_RESULT BEFORE
+        // GAME_ENDED: the client switches to WinnerScene on GAME_ENDED, so
+        // the leaderboard must already be in the model by then.
         LocalDate today = LocalDate.now();
         String endTime = LocalDateTime.now().toString();
         String roomIdValue = roomId != null ? roomId.value() : null;
@@ -141,6 +130,20 @@ public class EndGameController {
             eventHandler.addEvent("myPositions", myPositions);
             eventHandler.sendAllEvents();
         }
+
+        List<Map<String, Object>> scoreList = new ArrayList<>();
+        for (Map.Entry<Player, Integer> e : finalScores.entrySet()) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("nickname", e.getKey().getNickname());
+            entry.put("prestige", e.getValue());
+            entry.put("food", e.getKey().getFood());
+            scoreList.add(entry);
+        }
+
+        eventHandler.addEvent("event", "GAME_ENDED");
+        eventHandler.addEvent("winners", winners);
+        eventHandler.addEvent("scores", scoreList);
+        eventHandler.sendAllEvents();
 
         onComplete.run();
     }
