@@ -237,7 +237,10 @@ public class JavaFXApp extends Application {
 
     private static void updateScene(Parent root, String title) {
         if (mainStage.getScene() == null) {
-            mainStage.setScene(new Scene(root, 1024, 768));
+            Scene scene = new Scene(root, 1024, 768);
+            java.net.URL css = JavaFXApp.class.getResource("/css/app.css");
+            if (css != null) scene.getStylesheets().add(css.toExternalForm());
+            mainStage.setScene(scene);
         } else {
             mainStage.getScene().setRoot(root);
         }
