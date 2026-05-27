@@ -254,28 +254,36 @@ public class GameSceneController implements ModelListener {
 
     private void renderEventOverlay() {
         List<ClientMatchModel.EventBlock> blocks = matchModel.getEventOverlayBlocks();
-        if (blocks.isEmpty()) {
+        boolean awaitingAck = matchModel.getInteractionState()
+                == ClientMatchModel.InteractionState.WAITING_NEXT_ROUND_ACK;
+        if (blocks.isEmpty() && !awaitingAck) {
             eventOverlay.setVisible(false);
             eventOverlay.setManaged(false);
             return;
         }
         eventOverlayBlocks.getChildren().clear();
-        for (int i = 0; i < blocks.size(); i++) {
-            if (i > 0) {
-                Separator sep = new Separator();
-                sep.setStyle("-fx-opacity: 0.35;");
-                eventOverlayBlocks.getChildren().add(sep);
+        if (blocks.isEmpty()) {
+            Label placeholder = new Label("Round events resolved without effects");
+            placeholder.setStyle("-fx-text-fill: #ffd060; -fx-font-size: 15; -fx-font-weight: bold;");
+            eventOverlayBlocks.getChildren().add(placeholder);
+        } else {
+            for (int i = 0; i < blocks.size(); i++) {
+                if (i > 0) {
+                    Separator sep = new Separator();
+                    sep.setStyle("-fx-opacity: 0.35;");
+                    eventOverlayBlocks.getChildren().add(sep);
+                }
+                VBox section = new VBox(4);
+                Label header = new Label("Event resolved: " + blocks.get(i).title());
+                header.setStyle("-fx-text-fill: #ffd060; -fx-font-size: 15; -fx-font-weight: bold;");
+                section.getChildren().add(header);
+                for (String line : blocks.get(i).lines()) {
+                    Label l = new Label("  " + line);
+                    l.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 13;");
+                    section.getChildren().add(l);
+                }
+                eventOverlayBlocks.getChildren().add(section);
             }
-            VBox section = new VBox(4);
-            Label header = new Label("Event resolved: " + blocks.get(i).title());
-            header.setStyle("-fx-text-fill: #ffd060; -fx-font-size: 15; -fx-font-weight: bold;");
-            section.getChildren().add(header);
-            for (String line : blocks.get(i).lines()) {
-                Label l = new Label("  " + line);
-                l.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 13;");
-                section.getChildren().add(l);
-            }
-            eventOverlayBlocks.getChildren().add(section);
         }
 
         boolean acked = matchModel.isMyAckSent();

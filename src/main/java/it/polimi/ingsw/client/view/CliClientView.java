@@ -259,7 +259,9 @@ public class CliClientView implements ClientView {
 
     private static void appendEventResolutionBlock(StringBuilder sb, ClientMatchModel gameModel) {
         List<ClientMatchModel.EventBlock> blocks = gameModel.getEventOverlayBlocks();
-        if (blocks.isEmpty()) return;
+        boolean awaitingAck = gameModel.getInteractionState()
+                == ClientMatchModel.InteractionState.WAITING_NEXT_ROUND_ACK;
+        if (blocks.isEmpty() && !awaitingAck) return;
 
         String border = "=".repeat(60);
         sb.append(Printer.label(border)).append('\n');
@@ -267,12 +269,16 @@ public class CliClientView implements ClientView {
                 + " RESULTS  ·  ERA " + gameModel.getCurrentEraName())).append('\n');
         sb.append(Printer.label(border)).append('\n');
 
-        for (int i = 0; i < blocks.size(); i++) {
-            if (i > 0) sb.append(Printer.label("  ---")).append('\n');
-            ClientMatchModel.EventBlock b = blocks.get(i);
-            sb.append("  ").append(Printer.emph("Event resolved: " + b.title())).append('\n');
-            for (String line : b.lines()) {
-                sb.append("    ").append(colorizeEffectLine(line)).append('\n');
+        if (blocks.isEmpty()) {
+            sb.append("  ").append(Printer.emph("Round events resolved without effects.")).append('\n');
+        } else {
+            for (int i = 0; i < blocks.size(); i++) {
+                if (i > 0) sb.append(Printer.label("  ---")).append('\n');
+                ClientMatchModel.EventBlock b = blocks.get(i);
+                sb.append("  ").append(Printer.emph("Event resolved: " + b.title())).append('\n');
+                for (String line : b.lines()) {
+                    sb.append("    ").append(colorizeEffectLine(line)).append('\n');
+                }
             }
         }
 
