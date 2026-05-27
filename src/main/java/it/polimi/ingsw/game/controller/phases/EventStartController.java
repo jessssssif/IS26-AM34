@@ -55,12 +55,12 @@ public class EventStartController {
 
     // ── Main action ───────────────────────────────────────────────────────
 
-    /** Emits {@code ROUND_EVENTS_RESOLVING} and the per-event
+    /** Emits {@code RESOLVING_ROUND_EVENTS} and the per-event
      *  {@code *_RESOLVED} broadcasts, then returns without advancing
      *  the round. The caller waits for client acks before invoking
      *  {@link #proceedToNextRound()}. */
     public void resolveAndPause() {
-        eventHandler.addEvent("event", "ROUND_EVENTS_RESOLVING");
+        eventHandler.addEvent("event", "RESOLVING_ROUND_EVENTS");
         eventHandler.sendAllEvents();
 
         if (!dashboard.isDeckEmpty()) {

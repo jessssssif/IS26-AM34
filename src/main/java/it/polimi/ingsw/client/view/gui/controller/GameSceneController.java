@@ -11,6 +11,7 @@ import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -21,7 +22,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
-import java.awt.*;
 import java.util.List;
 
 /**
@@ -227,6 +227,26 @@ public class GameSceneController implements ModelListener {
             Pane parent = (Pane) playerPanelsBox.getParent();
             int idx = parent.getChildren().indexOf(playerPanelsBox);
             parent.getChildren().set(idx, playerScroll);
+        }
+
+        // Vertical scroll for round-results overlay
+        ScrollPane resultsScroll = new ScrollPane();
+        resultsScroll.setContent(eventOverlayBlocks);
+        resultsScroll.setFitToWidth(true);
+        resultsScroll.setPannable(true);
+        resultsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        resultsScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        resultsScroll.setMaxHeight(380);
+        resultsScroll.setStyle("-fx-background-color:transparent;-fx-background:transparent;");
+        resultsScroll.skinProperty().addListener((obs, oldSkin, newSkin) -> {
+            if (newSkin == null) return;
+            Node vp = resultsScroll.lookup(".viewport");
+            if (vp != null) vp.setStyle("-fx-background-color:transparent;");
+        });
+        if (eventOverlayBlocks.getParent() != null) {
+            Pane parent = (Pane) eventOverlayBlocks.getParent();
+            int idx = parent.getChildren().indexOf(eventOverlayBlocks);
+            parent.getChildren().set(idx, resultsScroll);
         }
     }
 

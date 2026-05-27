@@ -4,7 +4,6 @@ import it.polimi.ingsw.game.controller.listener.DashBoardListener;
 import it.polimi.ingsw.game.controller.listener.EventHandler;
 import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
 import it.polimi.ingsw.game.model.Player;
-import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.server.db.GameResult;
 import it.polimi.ingsw.server.db.ResultRepository;
 import it.polimi.ingsw.server.db.NoOpResultRepository;
@@ -26,7 +25,6 @@ import java.util.*;
 public class EndGameController {
 
     private final List<Player> players;
-    private final Dashboard dashboard;
     private final DashBoardListener listener;
     private final EventHandler eventHandler;
     private final ResultRepository resultRepository;
@@ -35,23 +33,20 @@ public class EndGameController {
     private Runnable onComplete = () -> {};
 
     /** Convenience constructor without database persistence; wires a default EventHandler. */
-    public EndGameController(List<Player> players, Dashboard dashboard,
-                             DashBoardListener listener) {
-        this(players, dashboard, listener, new EventHandlerImpl(), new NoOpResultRepository());
+    public EndGameController(List<Player> players, DashBoardListener listener) {
+        this(players, listener, new EventHandlerImpl(), new NoOpResultRepository());
     }
 
     /** Convenience constructor for runs without database persistence. */
-    public EndGameController(List<Player> players, Dashboard dashboard,
-                             DashBoardListener listener, EventHandler eventHandler) {
-        this(players, dashboard, listener, eventHandler, new NoOpResultRepository());
+    public EndGameController(List<Player> players, DashBoardListener listener,
+                             EventHandler eventHandler) {
+        this(players, listener, eventHandler, new NoOpResultRepository());
     }
 
     /** Full constructor. */
-    public EndGameController(List<Player> players, Dashboard dashboard,
-                             DashBoardListener listener, EventHandler eventHandler,
-                             ResultRepository resultRepository) {
+    public EndGameController(List<Player> players, DashBoardListener listener,
+                             EventHandler eventHandler, ResultRepository resultRepository) {
         this.players = players;
-        this.dashboard = dashboard;
         this.listener = listener;
         this.eventHandler = eventHandler;
         this.resultRepository = resultRepository;
@@ -69,12 +64,10 @@ public class EndGameController {
 
     /**
      * Executes the full end-of-game sequence.
-     * Called by {@link ChangeDashboardController} when {@code dashboard.isDeckEmpty()}.
+     * Called by {@code GameStateController} after the final round's events
+     * have been resolved and every player's NEXT_ROUND ack has arrived.
      */
     public void handle() {
-
-        // dashboard.resolveFinalRoundEvents(players);
-
         Map<Player, Integer> finalScores = new LinkedHashMap<>();
         for (Player p : players) {
             int endGamePrestige = p.calculateEndGamePrestige();

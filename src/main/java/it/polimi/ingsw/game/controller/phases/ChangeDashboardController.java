@@ -10,18 +10,18 @@ import java.util.List;
 /**
  * Dashboard refresh after end-of-round events: discard lower
  * (characters+events), move upper to lower, refill upper, check era
- * transition + deck-empty (→ game over).
+ * transition + deck-empty (latches the final-round flag). End-game
+ * flow is owned by {@link it.polimi.ingsw.game.controller.GameStateController}.
  */
 public class ChangeDashboardController {
 
     private final List<Player> players;
     private final Dashboard dashboard;
     private final Runnable onNewRoundReady;
-    private final Runnable onGameOver;
     private final EventHandler eventHandler;
 
     private int currentRound = 0;
-    /** Latched when the refill empties the deck; next handle() fires GAME_OVER. */
+    /** Latched when the refill empties the deck; next handle() is a no-op. */
     private boolean lastRefillDone = false;
 
     // ── Constructors ──────────────────────────────────────────────────────
@@ -29,20 +29,17 @@ public class ChangeDashboardController {
     /** Convenience constructor that wires a default {@link EventHandlerImpl}. */
     public ChangeDashboardController(List<Player> players,
                                      Dashboard dashboard,
-                                     Runnable onNewRoundReady,
-                                     Runnable onGameOver) {
-        this(players, dashboard, onNewRoundReady, onGameOver, new EventHandlerImpl());
+                                     Runnable onNewRoundReady) {
+        this(players, dashboard, onNewRoundReady, new EventHandlerImpl());
     }
 
     public ChangeDashboardController(List<Player> players,
                                      Dashboard dashboard,
                                      Runnable onNewRoundReady,
-                                     Runnable onGameOver,
                                      EventHandler eventHandler) {
         this.players = players;
         this.dashboard = dashboard;
         this.onNewRoundReady = onNewRoundReady;
-        this.onGameOver = onGameOver;
         this.eventHandler = eventHandler;
     }
 
@@ -56,12 +53,8 @@ public class ChangeDashboardController {
      */
     public void handle() {
         // Final round: don't discard/move or we'd wipe pending era-X events on upper.
-        if (lastRefillDone) {
-            //eventHandler.addEvent("event", "GAME_ENDED");
-            //eventHandler.sendAllEvents();
-            //onGameOver.run();
-            return;
-        }
+        // End-game flow runs from GameStateController; here we just stop.
+        if (lastRefillDone) return;
 
         currentRound++;
 
@@ -80,14 +73,6 @@ public class ChangeDashboardController {
 
         // 4. Era check (fires onNewEraStarted listener if a new era is revealed)
         dashboard.checkAndHandleNewEra();
-
-
-        if (dashboard.isDeckEmpty()){
-            lastRefillDone = true;
-            eventHandler.addEvent("isFinalRound", true);
-        }
-
-
 
         // 5. Final-round detection vs new-round. The round where the deck
         //    cannot be refilled IS the last round — it gets played normally

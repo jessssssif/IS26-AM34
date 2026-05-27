@@ -101,6 +101,10 @@ public class CliCommandRouter {
         if ("quit".equals(command) || "exit".equals(command)) {
             return Result.SHUTDOWN;
         }
+        if ("lobby".equals(command)) {
+            view.renderLobby(lobbyModel);
+            return Result.CONTINUE;
+        }
         if ("help".equals(command)) {
             // Re-render whatever screen is current. The view pulls from
             // the model; nothing to push here.
@@ -391,7 +395,8 @@ public class CliCommandRouter {
             case EXTRA_TURN_ACTION -> Set.of("extra-pick", "skip");
             case WAITING_NEXT_ROUND_ACK ->
                     gameModel.isMyAckSent() ? Set.of() : Set.of("next");
-            case WAITING, GAME_ENDED -> Set.of();
+            case GAME_ENDED -> Set.of("lobby");
+            case WAITING -> Set.of();
             case SUSPENDED -> Set.of("leave");
         };
         Set<String> all = new HashSet<>(stateAllowed);
@@ -401,7 +406,8 @@ public class CliCommandRouter {
     }
 
     private static boolean isGloballyAllowed(String command) {
-        return "help".equals(command) || "quit".equals(command) || "exit".equals(command);
+        return "help".equals(command) || "quit".equals(command)
+                || "exit".equals(command) || "lobby".equals(command);
     }
 
     // ── Parsing helpers ────────────────────────────────────────────────────

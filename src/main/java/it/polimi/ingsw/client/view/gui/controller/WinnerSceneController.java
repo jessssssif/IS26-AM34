@@ -1,6 +1,7 @@
 package it.polimi.ingsw.client.view.gui.controller;
 
 import it.polimi.ingsw.client.bootstrap.JavaFXApp;
+import it.polimi.ingsw.client.view.GuiClientView;
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
 import javafx.fxml.FXML;
@@ -155,6 +156,8 @@ public class WinnerSceneController {
     @FXML
     private void handleBack() {
         GameNotificationService.unregister();
+        GuiClientView view = JavaFXApp.getGuiView();
+        if (view != null) view.onUserReturnedToLobby();
         try {
             JavaFXApp.showLobbyScene();
         } catch (Exception e) {

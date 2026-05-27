@@ -384,7 +384,7 @@ public class ServerMatchEventBroadcaster implements VirtualView {
 
     @Override
     public void notifyRoundEventsResolving() {
-        sendToRoom(roomId, event("ROUND_EVENTS_RESOLVING", null, payload()));
+        sendToRoom(roomId, event("RESOLVING_ROUND_EVENTS", null, payload()));
     }
 
     @Override

@@ -36,6 +36,7 @@ public class GuiClientView implements ClientView {
         System.out.println("GUI: PREPARATION OF LOBBY");
         Platform.runLater(() -> {
             try {
+                if (current == SceneCategory.WINNER) return;
                 if (model.getCurrentRoom() != null) {
                     if (current == SceneCategory.COLOR_CHOICE || current == SceneCategory.GAME) {
                         return;
@@ -56,6 +57,7 @@ public class GuiClientView implements ClientView {
         System.out.println("GUI: PREPARATION OF THE GAMECENTER");
         Platform.runLater(() -> {
             try {
+                if (current == SceneCategory.WINNER) return;
                 switch (model.getInteractionState()) {
                     case CHOOSING_COLOR ->
                             switchTo(SceneCategory.COLOR_CHOICE, JavaFXApp::showColorChoiceScene);
@@ -81,6 +83,13 @@ public class GuiClientView implements ClientView {
             current = previous;
             throw e;
         }
+    }
+
+    /** Called by WinnerSceneController.handleBack to advance from WINNER
+     *  to LOBBY without going through switchTo (the lobby scene is loaded
+     *  directly by the button handler). */
+    public void onUserReturnedToLobby() {
+        current = SceneCategory.LOBBY;
     }
 
     @Override

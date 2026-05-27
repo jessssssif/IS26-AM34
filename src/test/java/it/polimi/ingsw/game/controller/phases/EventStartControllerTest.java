@@ -20,7 +20,6 @@ class EventStartControllerTest {
 
         ChangeDashboardController refresh = new ChangeDashboardController(
                 players, dashboard,
-                refreshCalls::incrementAndGet,
                 refreshCalls::incrementAndGet
         );
 

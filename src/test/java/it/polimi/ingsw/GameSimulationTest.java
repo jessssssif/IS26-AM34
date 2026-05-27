@@ -251,11 +251,11 @@ public class GameSimulationTest {
 
     @ParameterizedTest
     @ValueSource(ints = {2, 3, 4, 5})
-    @DisplayName("Complete game: ROUND_EVENTS_RESOLVING fires at least once")
+    @DisplayName("Complete game: RESOLVING_ROUND_EVENTS fires at least once")
     void roundEventsResolvingFiresAtLeastOnce(int count) {
         Recorder rec = playGame(count);
-        assertTrue(rec.count("ROUND_EVENTS_RESOLVING") >= 1,
-                "ROUND_EVENTS_RESOLVING must fire at least once per game");
+        assertTrue(rec.count("RESOLVING_ROUND_EVENTS") >= 1,
+                "RESOLVING_ROUND_EVENTS must fire at least once per game");
     }
 
     // ── Event-card interaction assertions ─────────────────────────────────────

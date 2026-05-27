@@ -90,12 +90,11 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         for (Player p : players) p.addListener(this);
 
         this.endGameController = new EndGameController(
-                players, dashboard, this, eventHandler, resultRepository);
+                players, this, eventHandler, resultRepository);
 
         this.dashboardRefresh = new ChangeDashboardController(
                 players, dashboard,
                 this::onNewRoundReady,
-                endGameController::handle,
                 eventHandler);
 
         EventStartController eventStartCtrl = new EventStartController(
@@ -408,10 +407,13 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         // so blocking on a click would just stall the game.
 
         if (dashboard.isDeckEmpty()){
-
-            eventHandler.addEvent("event", "ROUND_EVENTS_RESOLVING");
-            eventHandler.sendAllEvents();
-
+            // Per rulebook pag. 7: final round resolves every visible
+            // event, lower AND upper. Emit the overlay only if there
+            // is actually something to resolve.
+            if (dashboard.hasLowerRowEvents() || dashboard.hasUpperRowEvents()) {
+                eventHandler.addEvent("event", "RESOLVING_ROUND_EVENTS");
+                eventHandler.sendAllEvents();
+            }
             dashboard.resolveFinalRoundEvents(players);
             pendingNextRoundAcks.clear();
             for (Player p : players) {

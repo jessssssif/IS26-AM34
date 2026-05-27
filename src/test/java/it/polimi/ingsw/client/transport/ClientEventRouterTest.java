@@ -119,7 +119,7 @@ class ClientEventRouterTest {
         ClientMatchEventApplier gameAdapter = new ClientMatchEventApplier(gameModel, view);
         ClientEventRouter dispatcher = new ClientEventRouter(gameAdapter, lobbyAdapter);
 
-        dispatcher.dispatchEvent(new NetworkEvent("ROUND_EVENTS_RESOLVING", null, null, Map.of()));
+        dispatcher.dispatchEvent(new NetworkEvent("RESOLVING_ROUND_EVENTS", null, null, Map.of()));
 
         assertEquals(ClientMatchModel.InteractionState.WAITING_NEXT_ROUND_ACK,
                 gameModel.getInteractionState());

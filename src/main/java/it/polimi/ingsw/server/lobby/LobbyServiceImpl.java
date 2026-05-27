@@ -273,6 +273,7 @@ public List<RoomSummaryView> listOpenRooms() {
                     connectionRegistry.clearZombieRoom(nick);
                 }
                 roomDirectory.closeRoom(roomId);
+                lobbyView.notifyRoomClosed(roomId);
             });
             roomDirectory.storeController(roomId, ctrl);
 

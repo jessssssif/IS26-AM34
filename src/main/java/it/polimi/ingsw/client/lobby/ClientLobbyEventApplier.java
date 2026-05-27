@@ -53,7 +53,9 @@ public class ClientLobbyEventApplier implements LobbyView {
 
     @Override
     public void notifyRoomClosed(RoomId roomId) {
+        boolean wasMine = Objects.equals(model.getCurrentRoom(), roomId);
         model.onRoomClosed(roomId);
+        if (wasMine) matchModel.resetForLobby();
     }
 
     @Override

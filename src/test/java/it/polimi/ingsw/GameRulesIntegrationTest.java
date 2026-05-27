@@ -677,8 +677,7 @@ public class GameRulesIntegrationTest {
 
         // Invoke EndGameController directly to test tiebreaker logic
         EndGameController endGame =
-                new EndGameController(
-                        players, dash, ctrl, eh);
+                new EndGameController(players, ctrl, eh);
         endGame.handle();
 
         assertTrue(eh.hasEvent("GAME_ENDED"), "GAME_ENDED must fire");
@@ -801,7 +800,7 @@ public class GameRulesIntegrationTest {
 
         assertTrue(eh.hasEvent("GAME_STARTED"), "GAME_STARTED must fire");
         assertTrue(eh.hasEvent("ALL_TOTEMS_PLACED"), "ALL_TOTEMS_PLACED must fire every round");
-        assertTrue(eh.hasEvent("ROUND_EVENTS_RESOLVING"), "ROUND_EVENTS_RESOLVING must fire");
+        assertTrue(eh.hasEvent("RESOLVING_ROUND_EVENTS"), "RESOLVING_ROUND_EVENTS must fire");
         assertTrue(eh.hasEvent("GAME_ENDED"), "GAME_ENDED must fire to conclude game");
     }
 

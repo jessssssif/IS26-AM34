@@ -290,6 +290,10 @@ public class Dashboard {
     public boolean hasLowerRowEvents() {
         return getLowerRow().stream().anyMatch(Card::isEventCard);
     }
+
+    public boolean hasUpperRowEvents() {
+        return getUpperRow().stream().anyMatch(Card::isEventCard);
+    }
     // Extract only event cards from the given row and sort them by priority.
     private List<EventCard> extractEvents(List<Card> row) {
         return row.stream()

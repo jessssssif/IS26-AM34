@@ -631,7 +631,8 @@ public class CliClientView implements ClientView {
             case EXTRA_TURN_ACTION -> List.of("extra-pick <upper|lower> <position>", "skip");
             case WAITING_NEXT_ROUND_ACK ->
                     gameModel.isMyAckSent() ? List.of() : List.of("next");
-            case GAME_ENDED, WAITING, SUSPENDED -> List.of();
+            case GAME_ENDED -> List.of("lobby");
+            case WAITING, SUSPENDED -> List.of();
         };
         List<String> all = new ArrayList<>(stateCommands);
         all.add("show <upper|lower|tiles|me|<nickname>>");
