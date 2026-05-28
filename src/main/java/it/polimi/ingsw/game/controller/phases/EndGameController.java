@@ -97,9 +97,8 @@ public class EndGameController {
 
         listener.onGameEnded(finalScores);
 
-        // Persist results FIRST, then broadcast LEADERBOARD_RESULT BEFORE
-        // GAME_ENDED: the client switches to WinnerScene on GAME_ENDED, so
-        // the leaderboard must already be in the model by then.
+        // LEADERBOARD_RESULT before GAME_ENDED: the client opens the end-game
+        // screen on GAME_ENDED, so the leaderboard must be in the model first.
         LocalDate today = LocalDate.now();
         String endTime = LocalDateTime.now().toString();
         String roomIdValue = roomId != null ? roomId.value() : null;

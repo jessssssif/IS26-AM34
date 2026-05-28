@@ -45,12 +45,11 @@ class CliEndToEndScreenTest {
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final CliClientView view = new CliClientView(
             new ByteArrayInputStream(new byte[0]),
-            new PrintStream(out, true));
+            new PrintStream(out, true), 0);
 
-    /** Calls renderGame and forces the pending render to flush synchronously. */
+    /** Built with no debounce (idle=0), so renderGame prints inline. */
     private void render(ClientMatchModel model) {
         view.renderGame(model);
-        view.flushPendingRender();
     }
 
     // ── Phase 1: pre-room lobby ──────────────────────────────────────────

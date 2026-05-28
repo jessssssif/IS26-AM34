@@ -33,14 +33,21 @@ public class CliClientView implements ClientView {
 
     private final Scanner scanner;
     private final PrintStream out;
+    private final long renderIdleMs;
 
     public CliClientView() {
         this(System.in, System.out);
     }
 
     public CliClientView(InputStream inputStream, PrintStream out) {
+        this(inputStream, out, ConfigLoader.getLong("cli.render.idle.ms", 80));
+    }
+
+    /** {@code renderIdleMs <= 0} renders synchronously (no debounce). */
+    public CliClientView(InputStream inputStream, PrintStream out, long renderIdleMs) {
         this.scanner = new Scanner(Objects.requireNonNull(inputStream));
         this.out = Objects.requireNonNull(out);
+        this.renderIdleMs = renderIdleMs;
     }
 
     // ── Lobby ──────────────────────────────────────────────────────────────
@@ -147,8 +154,6 @@ public class CliClientView implements ClientView {
      * replaced by the final state — visual noise. Coalescing all fires
      * within the window into one render keeps the screen stable.
      */
-    private static final long RENDER_IDLE_MS =
-            ConfigLoader.getLong("cli.render.idle.ms", 80);
     private final ScheduledExecutorService renderScheduler =
             Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "cli-render");
@@ -159,13 +164,16 @@ public class CliClientView implements ClientView {
 
     @Override
     public synchronized void renderGame(ClientMatchModel gameModel) {
-        lastModelForFlush = gameModel;
         if (pendingRender != null) {
             pendingRender.cancel(false);
         }
+        if (renderIdleMs <= 0) {
+            doRenderGame(gameModel);
+            return;
+        }
         pendingRender = renderScheduler.schedule(
                 () -> doRenderGame(gameModel),
-                RENDER_IDLE_MS, TimeUnit.MILLISECONDS);
+                renderIdleMs, TimeUnit.MILLISECONDS);
     }
 
     private synchronized void doRenderGame(ClientMatchModel gameModel) {
@@ -178,30 +186,6 @@ public class CliClientView implements ClientView {
         lastGameSnapshot = snapshot;
         out.print(snapshot);
     }
-
-    /**
-     * Test hook: forces any pending render to run immediately on the
-     * calling thread. Useful in unit tests that assert on the output
-     * stream right after calling {@link #renderGame} — the production
-     * idle window (cli.render.idle.ms) would otherwise make the
-     * assertion race the scheduler. No-op if no render is pending.
-     * Safe to call from any thread.
-     */
-    public synchronized void flushPendingRender() {
-        if (pendingRender == null) return;
-        ScheduledFuture<?> task = pendingRender;
-        pendingRender = null;
-        task.cancel(false);
-        if (lastModelForFlush != null) {
-            doRenderGame(lastModelForFlush);
-        }
-    }
-
-    /**
-     * Cached so {@link #flushPendingRender()} can render synchronously
-     * without needing the caller to re-supply the model.
-     */
-    private ClientMatchModel lastModelForFlush;
 
     /**
      * Builds the default game render. Kept intentionally lean: only the

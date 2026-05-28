@@ -61,10 +61,22 @@ public class GuiClientView implements ClientView {
                 switch (model.getInteractionState()) {
                     case CHOOSING_COLOR ->
                             switchTo(SceneCategory.COLOR_CHOICE, JavaFXApp::showColorChoiceScene);
-                    case PLACE_TOTEM, TURN_ACTION, EXTRA_TURN_ACTION, WAITING, SUSPENDED ->
+                    case PLACE_TOTEM, TURN_ACTION, EXTRA_TURN_ACTION, SUSPENDED ->
                             switchTo(SceneCategory.GAME, () -> JavaFXApp.showGameScene(model));
-                    case GAME_ENDED ->
+                    case WAITING -> {
+                        // Idle/reset state: enter the board only if already in a match
+                        // scene, so a post-game resetForLobby can't pull us back in.
+                        if (inMatchScene()) {
+                            switchTo(SceneCategory.GAME, () -> JavaFXApp.showGameScene(model));
+                        }
+                    }
+                    case GAME_ENDED -> {
+                        // Open the end-game screen only from a game scene, so a
+                        // lingering GAME_ENDED can't drag us back once in lobby.
+                        if (inMatchScene()) {
                             switchTo(SceneCategory.WINNER, JavaFXApp::showWinnerScene);
+                        }
+                    }
                 }
             } catch (Exception e) {
                 LOGGER.log(Level.WARNING, "Game transition error", e);
@@ -83,6 +95,11 @@ public class GuiClientView implements ClientView {
             current = previous;
             throw e;
         }
+    }
+
+    /** True when a match scene (board or color choice) is showing. */
+    private boolean inMatchScene() {
+        return current == SceneCategory.GAME || current == SceneCategory.COLOR_CHOICE;
     }
 
     /** Called by WinnerSceneController.handleBack to advance from WINNER

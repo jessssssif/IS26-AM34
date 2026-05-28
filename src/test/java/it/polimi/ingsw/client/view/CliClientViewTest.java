@@ -30,7 +30,7 @@ class CliClientViewTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         CliClientView view = new CliClientView(
                 new ByteArrayInputStream(new byte[0]),
-                new PrintStream(output)
+                new PrintStream(output), 0
         );
         ClientLobbyModel model = new ClientLobbyModel("alice");
 
@@ -47,7 +47,7 @@ class CliClientViewTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         CliClientView view = new CliClientView(
                 new ByteArrayInputStream(new byte[0]),
-                new PrintStream(output)
+                new PrintStream(output), 0
         );
         ClientLobbyModel model = new ClientLobbyModel("alice");
         RoomSummaryView room = new RoomSummaryView(
@@ -78,7 +78,7 @@ class CliClientViewTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         CliClientView view = new CliClientView(
                 new ByteArrayInputStream(new byte[0]),
-                new PrintStream(output)
+                new PrintStream(output), 0
         );
         ClientMatchModel gameModel = new ClientMatchModel("alice");
         gameModel.setInteractionState(ClientMatchModel.InteractionState.TURN_ACTION);
@@ -89,7 +89,6 @@ class CliClientViewTest {
         gameModel.setPickableCards(List.of(hunter), List.of(shaman));
 
         view.renderGame(gameModel);
-        view.flushPendingRender();
 
         String text = output.toString();
         // The TURN_ACTION command line uses positional pick syntax now.
@@ -107,7 +106,7 @@ class CliClientViewTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         CliClientView view = new CliClientView(
                 new ByteArrayInputStream(new byte[0]),
-                new PrintStream(output)
+                new PrintStream(output), 0
         );
 
         ClientMatchModel gameModel = new ClientMatchModel("alice");
@@ -135,7 +134,6 @@ class CliClientViewTest {
         gameModel.setPickableCards(List.of(dashboardCard), List.of());
 
         view.renderGame(gameModel);
-        view.flushPendingRender();
 
         String text = output.toString();
         // Always-on sections:
@@ -160,7 +158,7 @@ class CliClientViewTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         CliClientView view = new CliClientView(
                 new ByteArrayInputStream(new byte[0]),
-                new PrintStream(output)
+                new PrintStream(output), 0
         );
 
         ClientMatchModel gameModel = new ClientMatchModel("alice");
@@ -171,7 +169,6 @@ class CliClientViewTest {
         ));
 
         view.renderGame(gameModel);
-        view.flushPendingRender();
 
         String text = output.toString();
         assertTrue(text.contains("Offer track tiles:"));
@@ -184,7 +181,7 @@ class CliClientViewTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         CliClientView view = new CliClientView(
                 new ByteArrayInputStream(new byte[0]),
-                new PrintStream(output)
+                new PrintStream(output), 0
         );
 
         ClientMatchModel gameModel = new ClientMatchModel("alice");
@@ -195,7 +192,6 @@ class CliClientViewTest {
         gameModel.setInteractionState(ClientMatchModel.InteractionState.WAITING);
 
         view.renderGame(gameModel);
-        view.flushPendingRender();
         String text = output.toString();
 
         assertTrue(text.contains("slot: +1 food"));

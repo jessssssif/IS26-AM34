@@ -57,7 +57,7 @@ public class WinnerSceneController {
         buildHistoricSection(model);
     }
 
-    // ── Historic leaderboard ─────────────────────────────────
+    // ── Historic leaderboard ────────────────────────────────────────────────────
 
     private void buildHistoricSection(ClientMatchModel model) {
         List<LeaderboardEntryView> entries = model.getLeaderboard();
@@ -65,22 +65,14 @@ public class WinnerSceneController {
         int myPos = model.getMyLeaderboardPosition();
 
         if (entries.isEmpty()) {
-            myPositionLabel.setText("");
-            toggleHistoricButton.setVisible(false);
-            toggleHistoricButton.setManaged(false);
-            historicScrollPane.setVisible(false);
-            historicScrollPane.setManaged(false);
+            setHistoricVisible(false);
             return;
         }
 
         int total = entries.size();
-        if (myPos > 0) {
-            myPositionLabel.setText("Sei #" + myPos + " su " + total
-                    + " partite a " + playerCount + " giocatori.");
-        } else {
-            myPositionLabel.setText("Classifica disponibile per le partite a "
-                    + playerCount + " giocatori.");
-        }
+        myPositionLabel.setText(myPos > 0
+                ? "Sei #" + myPos + " su " + total + " partite a " + playerCount + " giocatori."
+                : "Classifica disponibile per le partite a " + playerCount + " giocatori.");
 
         historicLeaderboardBox.getChildren().clear();
         historicLeaderboardBox.getChildren().add(buildHistoricHeader());
@@ -88,11 +80,17 @@ public class WinnerSceneController {
             historicLeaderboardBox.getChildren().add(buildHistoricRow(e));
         }
 
-        toggleHistoricButton.setVisible(true);
-        toggleHistoricButton.setManaged(true);
+        setHistoricVisible(true);
         toggleHistoricButton.setText("Mostra classifica completa");
         historicScrollPane.setVisible(false);
         historicScrollPane.setManaged(false);
+    }
+
+    private void setHistoricVisible(boolean visible) {
+        myPositionLabel.setVisible(visible);
+        myPositionLabel.setManaged(visible);
+        toggleHistoricButton.setVisible(visible);
+        toggleHistoricButton.setManaged(visible);
     }
 
     @FXML

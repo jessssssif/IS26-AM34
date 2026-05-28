@@ -55,12 +55,20 @@ public class ClientLobbyEventApplier implements LobbyView {
     public void notifyRoomClosed(RoomId roomId) {
         boolean wasMine = Objects.equals(model.getCurrentRoom(), roomId);
         model.onRoomClosed(roomId);
-        if (wasMine) matchModel.resetForLobby();
+        // After a normal GAME_ENDED keep the state for the end-game screen;
+        // reset only on abnormal closes (host quit / disconnect mid-game).
+        if (wasMine
+                && matchModel.getInteractionState() != ClientMatchModel.InteractionState.GAME_ENDED) {
+            matchModel.resetForLobby();
+        }
     }
 
     @Override
     public void notifyRoomJoined(String nickname, RoomId roomId) {
         if (model.getNickname().equals(nickname)) {
+            // Entering a room starts a fresh match: clear any leftover state
+            // from a previous game (reconnect uses a state snapshot, not this).
+            matchModel.resetForLobby();
             model.setCurrentRoom(roomId);
             info.onInfo("Joined room " + roomId.value() + ".");
         } else if (Objects.equals(model.getCurrentRoom(), roomId)) {

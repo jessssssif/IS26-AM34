@@ -65,7 +65,7 @@ class FullGameCliWalkthroughTest {
         // ── Local CLI view + model the player sees ─────────────────────
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         CliClientView view = new CliClientView(
-                new ByteArrayInputStream(new byte[0]), new PrintStream(out, true));
+                new ByteArrayInputStream(new byte[0]), new PrintStream(out, true), 0);
         ClientMatchModel localModel = new ClientMatchModel(me);
         localModel.setAssignedColor(COLORS[0].name());
         // Same client-side pipeline production uses: server messages reach
@@ -128,7 +128,6 @@ class FullGameCliWalkthroughTest {
         bridgeFinalScores(applier, players);
         out.reset();
         view.renderGame(localModel);
-        view.flushPendingRender();
         String endScreen = out.toString();
 
         assertTrue(endScreen.toLowerCase().contains("final")
@@ -177,7 +176,6 @@ class FullGameCliWalkthroughTest {
                                                   ClientMatchModel model, int round) {
         out.reset();
         view.renderGame(model);
-        view.flushPendingRender();
         String screen = out.toString();
         // The view colours numeric values via ANSI escapes — strip before substring matching.
         String clean = screen.replaceAll("\u001B\\[[;\\d]*m", "");
