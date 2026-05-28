@@ -161,6 +161,26 @@ public class ServerConnectionRegistry {
         }
     }
 
+    /**
+     * Releases every connection bound to the given room back to the lobby.
+     * Called when a room is closed so its members stop being bound to a dead
+     * room — otherwise they would no longer match lobby broadcasts (nor even
+     * their own subsequent create/join events).
+     */
+    public void unbindAllFromRoom(RoomId roomId) {
+        if (roomId == null) return;
+        synchronized (this) {
+            Set<ConnectionId> ids = byRoomId.remove(roomId);
+            if (ids == null) return;
+            for (ConnectionId id : ids) {
+                ConnectionEntry entry = byConnectionId.get(id);
+                if (entry != null && roomId.equals(entry.roomId)) {
+                    entry.roomId = null;
+                }
+            }
+        }
+    }
+
     public Optional<String> getNickname(ConnectionId connectionId) {
         synchronized (this) {
             ConnectionEntry entry = byConnectionId.get(connectionId);

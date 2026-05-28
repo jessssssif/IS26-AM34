@@ -8,7 +8,6 @@ import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientMatchController;
 import it.polimi.ingsw.client.match.ClientMatchEventApplier;
 import it.polimi.ingsw.client.match.ClientMatchModel;
-import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.transport.ClientEventRouter;
 import it.polimi.ingsw.client.view.GuiClientView;
 import it.polimi.ingsw.game.utility.ConfigLoader;
@@ -133,12 +132,12 @@ public class ConnectionSceneController {
                 System.setProperty("java.rmi.server.hostname", detectCallbackAddress(host));
             }
 
-            InfoListener infoListener = new GuiClientView();
+            GuiClientView guiView = new GuiClientView();
 
             ClientLobbyModel lobbyModel = ClientMain.createLobbyModel(nickname);
             ClientMatchModel gameModel = ClientMain.createGameModel(nickname);
-            ClientMatchEventApplier gameAdapter = ClientMain.createGameAdapter(gameModel, infoListener);
-            ClientLobbyEventApplier lobbyAdapter = ClientMain.createLobbyAdapter(lobbyModel, gameModel, infoListener);
+            ClientMatchEventApplier gameAdapter = ClientMain.createGameAdapter(gameModel, guiView);
+            ClientLobbyEventApplier lobbyAdapter = ClientMain.createLobbyAdapter(lobbyModel, gameModel, guiView);
             ClientEventRouter dispatcher = ClientMain.createDispatcher(gameAdapter, lobbyAdapter);
 
             ServerProxy serverProxy = ClientMain.createServerProxy(transport);
@@ -197,7 +196,7 @@ public class ConnectionSceneController {
             // showLobbyScene call is needed here (calling it here AND via the
             // model-listener would create two controllers and a listener leak).
             Platform.runLater(() ->
-                    JavaFXApp.setNetworkComponents(null, lobbyController, gameModel, lobbyModel));
+                    JavaFXApp.setNetworkComponents(guiView, null, lobbyController, gameModel, lobbyModel));
             // Fire-and-forget on the worker — if the server is slow,
             // ROOM_LIST will arrive after the scene is already visible
             // and the Observer pattern will refresh the list.

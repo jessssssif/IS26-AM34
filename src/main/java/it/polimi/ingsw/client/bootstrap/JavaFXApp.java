@@ -38,7 +38,8 @@ public class JavaFXApp extends Application {
 
     /** Bootstrap injection: stores controllers/models and registers a GuiClientView Observer. */
     @SuppressWarnings("unused") // public injection seam — called by bootstrap when wiring the GUI to the live backend
-    public static void setNetworkComponents(ClientMatchController mc,
+    public static void setNetworkComponents(GuiClientView view,
+                                            ClientMatchController mc,
                                             ClientLobbyController lc,
                                             ClientMatchModel gm,
                                             ClientLobbyModel lm) {
@@ -47,10 +48,10 @@ public class JavaFXApp extends Application {
         gameModel = gm;
         lobbyModel = lm;
 
-        // Observer wire-up: top-level view reacts to model state.
-        // renderLobby is called once immediately to seed the initial scene so that
-        // subsequent model events find current != NONE and skip the reload.
-        guiView = new GuiClientView();
+        // Same instance used as InfoListener (onError/onInfo) and as model
+        // observer, so its current-scene field stays consistent: errors during
+        // a match route to the in-game bar, not to an Alert.
+        guiView = view;
         if (lm != null) {
             lm.addListener(() -> guiView.renderLobby(lm));
             guiView.renderLobby(lm);

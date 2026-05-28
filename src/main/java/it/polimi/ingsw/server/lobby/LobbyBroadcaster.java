@@ -11,17 +11,15 @@ import java.util.Objects;
 import java.util.HashMap;
 
 /**
- * {@link LobbyView} that pushes events via
- * {@link ServerConnectionRegistry}. Lobby events are scoped to the
- * relevant room plus clients in the global lobby — clients sitting
- * in <em>other</em> rooms (e.g. mid-match) must not see chatter
- * from rooms they are not in.
+ * Server-side {@link LobbyView}: pushes events through the
+ * {@link ServerConnectionRegistry}. Each event reaches the target room and
+ * the global lobby only — never clients sitting in other rooms.
  */
-public class ServerLobbyEventBroadcaster implements LobbyView {
+public class LobbyBroadcaster implements LobbyView {
 
     private final ServerConnectionRegistry registry;
 
-    public ServerLobbyEventBroadcaster(ServerConnectionRegistry registry) {
+    public LobbyBroadcaster(ServerConnectionRegistry registry) {
         this.registry = Objects.requireNonNull(registry, "registry cannot be null");
     }
 
@@ -38,6 +36,8 @@ public class ServerLobbyEventBroadcaster implements LobbyView {
     @Override
     public void notifyRoomClosed(RoomId roomId) {
         broadcastToLobbyAndRoom(roomId, "ROOM_CLOSED", Map.of("roomId", roomId.value()));
+        // Release the (now dead) room's connections back to the lobby.
+        registry.unbindAllFromRoom(roomId);
     }
 
     @Override
@@ -77,11 +77,10 @@ public class ServerLobbyEventBroadcaster implements LobbyView {
 
     @Override
     public void notifyLobbyError(String recipientNickname, String message) {
+        // No recipient = server-side failure logged elsewhere; never broadcast.
         if (recipientNickname != null) {
             unicast(recipientNickname, "LOBBY_ERROR", Map.of("message", message));
         }
-        // Server-side failures with no recipient are logged upstream;
-        // never broadcast errors globally — they would leak into other rooms.
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────
@@ -95,10 +94,7 @@ public class ServerLobbyEventBroadcaster implements LobbyView {
         }
     }
 
-    /**
-     * Pushes the event to clients in the global lobby and to members
-     * of the given room. Clients bound to other rooms are skipped.
-     */
+    /** Pushes to lobby clients and to members of the room; others are skipped. */
     private void broadcastToLobbyAndRoom(RoomId roomId, String type, Map<String, Object> payload) {
         for (ClientEventSink sink : registry.getLobbyAndRoomSinks(roomId)) {
             sink.pushEvent(new NetworkEvent(type, null, null, payload));

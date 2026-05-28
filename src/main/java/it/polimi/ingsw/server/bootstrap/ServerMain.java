@@ -8,7 +8,7 @@ import it.polimi.ingsw.server.transport.tcp.TcpServerTransport;
 import it.polimi.ingsw.server.lobby.LobbyServiceImpl;
 import it.polimi.ingsw.server.network.*;
 import it.polimi.ingsw.server.transport.ServerTransport;
-import it.polimi.ingsw.server.lobby.ServerLobbyEventBroadcaster;
+import it.polimi.ingsw.server.lobby.LobbyBroadcaster;
 import it.polimi.ingsw.server.match.ServerControllerRouter;
 import it.polimi.ingsw.server.middleware.ServerExecutor;
 import it.polimi.ingsw.server.middleware.ServerRequestRouter;
@@ -67,7 +67,7 @@ public final class ServerMain {
 
         ResultRepository resultRepository = createResultRepository(dbUrl, dbUser, dbPass);
 
-        LobbyView lobbyView = new ServerLobbyEventBroadcaster(registry);
+        LobbyView lobbyView = new LobbyBroadcaster(registry);
         LobbyServiceImpl lobbyService = createLobbyService(roomDir, lobbyView, registry, resultRepository);
         ServerControllerApi ctrl = createControllerApi(roomDir);
 

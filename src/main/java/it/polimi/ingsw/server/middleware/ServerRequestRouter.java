@@ -166,18 +166,28 @@ public class ServerRequestRouter {
         Map<String, Object> payload = payloadOf(request);
         switch (action) {
             case CREATE_ROOM -> {
-                int target = requireInt(payload, "targetPlayers");
-                RoomId roomId = lobbyService.createRoom(
-                        new CreateRoomRequest(nickname, target));
-                if (roomId != null) {
-                    connectionRegistry.bindRoom(connectionId, roomId);
+                if (isInLiveRoom(connectionId)) {
+                    pushLobbyError(connectionId, nickname,
+                            "You are already in a room. Leave it before creating another.");
+                } else {
+                    int target = requireInt(payload, "targetPlayers");
+                    RoomId roomId = lobbyService.createRoom(
+                            new CreateRoomRequest(nickname, target));
+                    if (roomId != null) {
+                        connectionRegistry.bindRoom(connectionId, roomId);
+                    }
                 }
             }
             case JOIN_ROOM -> {
-                RoomId roomId = request.roomId();
-                boolean joined = lobbyService.joinRoom(new JoinRoomRequest(nickname, roomId));
-                if (joined) {
-                    connectionRegistry.bindRoom(connectionId, roomId);
+                if (isInLiveRoom(connectionId)) {
+                    pushLobbyError(connectionId, nickname,
+                            "You are already in a room. Leave it before joining another.");
+                } else {
+                    RoomId roomId = request.roomId();
+                    boolean joined = lobbyService.joinRoom(new JoinRoomRequest(nickname, roomId));
+                    if (joined) {
+                        connectionRegistry.bindRoom(connectionId, roomId);
+                    }
                 }
             }
             case LEAVE_ROOM -> {
@@ -243,6 +253,27 @@ public class ServerRequestRouter {
             throw new IllegalArgumentException(
                     "Protocol error: payload field '" + key + "' must be an integer");
         }
+    }
+
+    /**
+     * True if this connection is already bound to a room that is still open.
+     * The binding can outlive the room (a finished match closes the room but
+     * does not unbind), so liveness is re-checked against the open-room list —
+     * otherwise a legitimate create after a game would be wrongly rejected.
+     * Per-connection (not per-nickname): the same nickname on two devices
+     * keeps two bindings and can sit in two rooms.
+     */
+    private boolean isInLiveRoom(ConnectionId connectionId) {
+        RoomId bound = connectionRegistry.getRoomOf(connectionId).orElse(null);
+        if (bound == null) return false;
+        return lobbyService.listOpenRooms().stream()
+                .anyMatch(room -> room.roomId().equals(bound));
+    }
+
+    private void pushLobbyError(ConnectionId connectionId, String nickname, String message) {
+        connectionRegistry.getSink(connectionId).ifPresent(sink ->
+                sink.pushEvent(new NetworkEvent("LOBBY_ERROR", nickname, null,
+                        Map.of("message", message))));
     }
 
     /**
