@@ -8,7 +8,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.util.Duration;
@@ -494,7 +493,7 @@ class PlayerPanelRenderer {
         if (color == null) return null;
         URL url = getClass().getResource("/images/Totem/totem_" + color.toLowerCase() + ".png");
         if (url == null) return null;
-        ImageView iv = new ImageView(new Image(url.toExternalForm()));
+        ImageView iv = new ImageView(GameImageLoader.image(url));
         iv.setFitHeight(22);
         iv.setPreserveRatio(true);
         return iv;

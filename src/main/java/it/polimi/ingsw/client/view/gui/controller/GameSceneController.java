@@ -90,8 +90,8 @@ public class GameSceneController implements ModelListener {
     // SUMMARY RULES
         // Load images for the summary rules
         try {
-            summary_rules1.setImage(GameImageLoader.loadSummaryImage("/images/summary_rules1.png", 200));
-            summary_rules2.setImage(GameImageLoader.loadSummaryImage("/images/summary_rules2.png", 200));
+            summary_rules1.setImage(GameImageLoader.loadSummaryImage("/images/summary_rules1.png"));
+            summary_rules2.setImage(GameImageLoader.loadSummaryImage("/images/summary_rules2.png"));
         } catch (Exception e) {
             System.err.println("Errore caricamento immagini: " + e.getMessage());
         }

@@ -6,6 +6,7 @@ import javafx.scene.image.ImageView;
 
 import java.net.URL;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Static utility for resolving card/icon images from classpath resources.
@@ -14,6 +15,14 @@ import java.util.Map;
 class GameImageLoader {
 
     private GameImageLoader() {}
+
+    // Images are immutable and reused across ImageViews; cache by URL so a
+    // resource is decoded once, not on every refresh.
+    private static final Map<String, Image> CACHE = new ConcurrentHashMap<>();
+
+    static Image image(URL url) {
+        return CACHE.computeIfAbsent(url.toExternalForm(), Image::new);
+    }
 
     //Fornendo i dati di una carta, cerca il file immagine corrispondente nella resources
     static Image loadCardImage(CardView card) {
@@ -27,7 +36,7 @@ class GameImageLoader {
             for (String ext : new String[]{".jpg", ".Jpg", ".JPG"}) {
                 URL url = GameImageLoader.class.getResource(
                         "/images/" + folder + "/" + baseName + suffix + ext);
-                if (url != null) return new Image(url.toExternalForm());
+                if (url != null) return image(url);
             }
         }
         return null;
@@ -123,7 +132,7 @@ class GameImageLoader {
         URL url = GameImageLoader.class.getResource("/images/Character_Icon/" + filename);
         if (url == null) url = GameImageLoader.class.getResource("/images/" + filename);
         if (url == null) return null;
-        ImageView iv = new ImageView(new Image(url.toExternalForm()));
+        ImageView iv = new ImageView(image(url));
         iv.setFitHeight(size);
         iv.setPreserveRatio(true);
         return iv;
@@ -152,21 +161,10 @@ class GameImageLoader {
     }
 
 
-    /**
-     * Loads an image used in the summary overlay from the specified resource path.
-     * <p>
-     * The image is retrieved using the class loader and converted into a JavaFX
-     * {@link Image} object.
-     *
-     * @param path the relative path of the image resource
-     * @param fitWidth the target width for displaying the image
-     *                 (used externally for layout purposes)
-     * @return the loaded {@link Image}, or {@code null} if the resource cannot be found
-     */
-
-    public static Image loadSummaryImage (String path, double fitWidth){
+    /** Loads a summary-overlay image from a classpath path; null if missing. */
+    public static Image loadSummaryImage(String path) {
         URL url = GameImageLoader.class.getResource(path);
-        if (url == null) return null;new Image(url.toExternalForm());
-        return new Image(url.toExternalForm());
+        if (url == null) return null;
+        return image(url);
     }
 }

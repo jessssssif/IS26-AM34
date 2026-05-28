@@ -109,7 +109,7 @@ class OfferTrackRenderer {
                 "/images/LeadBoard/leadboardFor" + n + "Player.png");
         if (boardUrl == null) return;
 
-        Image boardImg = new Image(boardUrl.toExternalForm());
+        Image boardImg = GameImageLoader.image(boardUrl);
         // Fix height to TRACK_HEIGHT; derive width from the image aspect ratio
         double displayH = TRACK_HEIGHT;
         double displayW = (boardImg.getWidth() > 0)
@@ -195,7 +195,7 @@ class OfferTrackRenderer {
 
         javafx.scene.Node totemNode;
         if (totemUrl != null) {
-            ImageView totemIv = new ImageView(new Image(totemUrl.toExternalForm()));
+            ImageView totemIv = new ImageView(GameImageLoader.image(totemUrl));
             totemIv.setFitHeight(34);
             totemIv.setPreserveRatio(true);
             totemIv.setLayoutX(cx - 17);
@@ -254,7 +254,7 @@ class OfferTrackRenderer {
         URL tileUrl = getClass().getResource(
                 "/images/OfferCard/offercard_" + tile.letterLabel() + ".png");
         if (tileUrl != null) {
-            ImageView iv = new ImageView(new Image(tileUrl.toExternalForm()));
+            ImageView iv = new ImageView(GameImageLoader.image(tileUrl));
             iv.setFitWidth(TILE_W);
             iv.setFitHeight(TILE_H);
             iv.setPreserveRatio(false);
@@ -271,7 +271,7 @@ class OfferTrackRenderer {
             URL totemUrl = getClass().getResource(
                     "/images/Totem/totem_" + tile.occupiedByColor().toLowerCase() + ".png");
             if (totemUrl != null) {
-                ImageView totemIv = new ImageView(new Image(totemUrl.toExternalForm()));
+                ImageView totemIv = new ImageView(GameImageLoader.image(totemUrl));
                 totemIv.setFitHeight(38);
                 totemIv.setPreserveRatio(true);
                 StackPane.setAlignment(totemIv, Pos.TOP_CENTER);
@@ -328,7 +328,7 @@ class OfferTrackRenderer {
             URL totemUrl = getClass().getResource(
                     "/images/Totem/totem_" + ps.getColor().toLowerCase() + ".png");
             if (totemUrl != null) {
-                ImageView iv = new ImageView(new Image(totemUrl.toExternalForm()));
+                ImageView iv = new ImageView(GameImageLoader.image(totemUrl));
                 iv.setFitHeight(28);
                 iv.setPreserveRatio(true);
                 row.getChildren().add(iv);
