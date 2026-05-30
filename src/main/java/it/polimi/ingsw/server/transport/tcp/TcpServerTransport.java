@@ -174,9 +174,13 @@ public class TcpServerTransport implements ServerTransport {
         if (registered == null) {
             if (requested == null || requested.isBlank())
                 throw new IllegalArgumentException("Nickname required on first request");
+            String norm = IdentityNormalizer.normalizeNickname(requested);
+            if (!connectionRegistry.getConnectionIds(norm).isEmpty()) {
+                throw new IllegalArgumentException("Nickname already in use: " + requested);
+            }
             connectionRegistry.bindNickname(id, requested);
             // bindNickname normalises internally; read back the canonical form.
-            String norm = connectionRegistry.getNickname(id).orElseThrow();
+            norm = connectionRegistry.getNickname(id).orElseThrow();
 
             // FA4: notify that connection is ready and provide zombie info if any
             RoomId zombie = connectionRegistry.getZombieRoomFor(norm).orElse(null);

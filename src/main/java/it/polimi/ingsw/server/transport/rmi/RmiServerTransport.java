@@ -123,6 +123,9 @@ public class RmiServerTransport extends UnicastRemoteObject
         // Normalise once: rmiConnections, heartbeatManager and connectionRegistry
         // all key on the same canonical form.
         String norm = IdentityNormalizer.normalizeNickname(nickname);
+        if (!connectionRegistry.getConnectionIds(norm).isEmpty()) {
+            throw new RemoteException("Nickname already in use: " + nickname);
+        }
         // Unique id per registration — nano-time suffix lets two clients share a nickname.
         ConnectionId id = new ConnectionId("rmi-" + norm + "-" + System.nanoTime());
         ClientEventSink sink = event -> {
