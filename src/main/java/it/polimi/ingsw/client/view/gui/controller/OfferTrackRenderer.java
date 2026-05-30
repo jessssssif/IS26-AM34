@@ -275,7 +275,7 @@ class OfferTrackRenderer {
                 totemIv.setFitHeight(38);
                 totemIv.setPreserveRatio(true);
                 StackPane.setAlignment(totemIv, Pos.TOP_CENTER);
-                StackPane.setMargin(totemIv, new Insets(14, 0, 0, 0));
+                StackPane.setMargin(totemIv, new Insets(5, 0, 0, 0));
                 pane.getChildren().add(totemIv);
             }
         }
