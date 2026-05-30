@@ -275,11 +275,10 @@ class OfferTrackRenderer {
                 totemIv.setFitHeight(38);
                 totemIv.setPreserveRatio(true);
                 StackPane.setAlignment(totemIv, Pos.TOP_CENTER);
-                StackPane.setMargin(totemIv, new Insets(5, 0, 0, 0));
+                StackPane.setMargin(totemIv, new Insets(3, 0, 0, 0));
                 pane.getChildren().add(totemIv);
             }
         }
-
         // Letter label
         Label letter = new Label(tile.letterLabel());
         letter.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12;"

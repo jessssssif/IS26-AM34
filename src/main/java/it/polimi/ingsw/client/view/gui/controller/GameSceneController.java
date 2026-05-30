@@ -16,10 +16,14 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+
+import java.net.URL;
 import javafx.util.Duration;
 
 import java.util.List;
@@ -261,28 +265,16 @@ public class GameSceneController implements ModelListener {
             eventOverlay.setManaged(false);
             return;
         }
+
+        // Build overlay content
         eventOverlayBlocks.getChildren().clear();
         if (blocks.isEmpty()) {
             Label placeholder = new Label("Round events resolved without effects");
             placeholder.setStyle("-fx-text-fill: #ffd060; -fx-font-size: 15; -fx-font-weight: bold;");
             eventOverlayBlocks.getChildren().add(placeholder);
         } else {
-            for (int i = 0; i < blocks.size(); i++) {
-                if (i > 0) {
-                    Separator sep = new Separator();
-                    sep.setStyle("-fx-opacity: 0.35;");
-                    eventOverlayBlocks.getChildren().add(sep);
-                }
-                VBox section = new VBox(4);
-                Label header = new Label("Event resolved: " + blocks.get(i).title());
-                header.setStyle("-fx-text-fill: #ffd060; -fx-font-size: 15; -fx-font-weight: bold;");
-                section.getChildren().add(header);
-                for (String line : blocks.get(i).lines()) {
-                    Label l = new Label("  " + line);
-                    l.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 13;");
-                    section.getChildren().add(l);
-                }
-                eventOverlayBlocks.getChildren().add(section);
+            for (ClientMatchModel.EventBlock block : blocks) {
+                eventOverlayBlocks.getChildren().add(buildEventCard(block));
             }
         }
 
@@ -294,6 +286,68 @@ public class GameSceneController implements ModelListener {
 
         eventOverlay.setVisible(true);
         eventOverlay.setManaged(true);
+    }
+
+    /**
+     * Three-phase card row transition for new rounds:
+    /** Builds a card-style block for a single resolved event. */
+    private VBox buildEventCard(ClientMatchModel.EventBlock block) {
+        VBox card = new VBox(8);
+        card.setStyle(
+                "-fx-background-color: #3a1005;" +
+                "-fx-border-color: #c4921a;" +
+                "-fx-border-width: 1;" +
+                "-fx-border-radius: 6;" +
+                "-fx-background-radius: 6;" +
+                "-fx-padding: 10 14;");
+
+        // ── Header: event image + title ──────────────────────────────────────
+        HBox header = new HBox(10);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        // Try to load the event card image as a small thumbnail
+        String imageName = GameImageLoader.eventImageName(block.title());
+        ImageView thumb = null;
+        for (String era : List.of("I", "II", "III", "X")) {
+            URL url = getClass().getResource(
+                    "/images/EventCard_Era_" + era + "/" + imageName + ".jpg");
+            if (url != null) {
+                thumb = new ImageView(GameImageLoader.image(url));
+                thumb.setFitHeight(72);
+                thumb.setPreserveRatio(true);
+                thumb.setStyle("-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 4, 0.2, 0, 2);");
+                break;
+            }
+        }
+        if (thumb != null) header.getChildren().add(thumb);
+
+        VBox titleBox = new VBox(2);
+        Label tag = new Label("EVENT RESOLVED");
+        tag.setStyle("-fx-text-fill: #c4921a; -fx-font-size: 9; -fx-font-weight: bold;");
+        Label title = new Label(block.title());
+        title.setStyle("-fx-text-fill: #ffd060; -fx-font-size: 15; -fx-font-weight: bold;");
+        title.setWrapText(true);
+        titleBox.getChildren().addAll(tag, title);
+        header.getChildren().add(titleBox);
+        card.getChildren().add(header);
+
+        // ── Separator ────────────────────────────────────────────────────────
+        Separator sep = new Separator();
+        sep.setStyle("-fx-opacity: 0.3;");
+        card.getChildren().add(sep);
+
+        // ── Lines ────────────────────────────────────────────────────────────
+        VBox linesBox = new VBox(4);
+        linesBox.setPadding(new Insets(0, 0, 0, 4));
+        for (String line : block.lines()) {
+            Label l = new Label("• " + line);
+            l.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 12;");
+            l.setWrapText(true);
+            linesBox.getChildren().add(l);
+        }
+        card.getChildren().add(linesBox);
+
+        return card;
     }
 
     @FXML

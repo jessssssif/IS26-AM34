@@ -166,7 +166,7 @@
         <StackPane.margin>
             <Insets top="10"/>
         </StackPane.margin>
-        <Label text="Round results"
+        <Label text="Event results"
                style="-fx-text-fill: #ffd060; -fx-font-size: 18; -fx-font-weight: bold;"/>
         <VBox fx:id="eventOverlayBlocks" spacing="10"/>
         <Separator/>
