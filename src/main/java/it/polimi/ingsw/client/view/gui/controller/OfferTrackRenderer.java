@@ -51,12 +51,12 @@ class OfferTrackRenderer {
     static final double TILE_W = 70;
     static final double TILE_H = TRACK_HEIGHT;
 
-   //da cambiare
+    //da rivedere ==> posizione di totem su Leadboard
     private static final double[][] SLOT_Y_PCT = {
-        /* 2 players */ { 28.0, 60.0 },
-        /* 3 players */ { 20.0, 43.0, 66.0 },
-        /* 4 players */ { 13.0, 32.0, 51.0, 71.0 },
-        /* 5 players */ { 10.0, 26.0, 43.0, 60.0, 77.0 },
+            /* 2 players */ { 20.0, 40.0 },
+            /* 3 players */ { 20.0, 37.0, 54.0 },
+            /* 4 players */ { 8.0, 27.0, 46.0, 65.0 },
+            /* 5 players */ { 10.0, 26.0, 42.0, 58.0, 74.0 },
     };
 
     /**
@@ -99,9 +99,9 @@ class OfferTrackRenderer {
      * </ul>
      */
     private void buildInteractiveLeaderboard(Pane pane, int numPlayers,
-                                              List<OfferTileView> tiles,
-                                              List<TurnOrderEntryView> turnOrder,
-                                              List<PlayerState> allPlayerStates) {
+                                             List<OfferTileView> tiles,
+                                             List<TurnOrderEntryView> turnOrder,
+                                             List<PlayerState> allPlayerStates) {
         pane.getChildren().clear();
         int n = Math.max(2, Math.min(5, numPlayers));
 
@@ -126,7 +126,7 @@ class OfferTrackRenderer {
         boardIv.setPreserveRatio(false);
         pane.getChildren().add(boardIv);
 
-        double cx = displayW / 2.0;
+        double cx = displayW / 2.0+6;
         double[] yPcts = SLOT_Y_PCT[n - 2];
 
         // Check how many offer tiles are occupied this round
@@ -246,7 +246,7 @@ class OfferTrackRenderer {
     }
 
     private Node buildOfferTile(OfferTileView tile, boolean canPlaceTotem,
-                                 Consumer<Integer> totemHandler) {
+                                Consumer<Integer> totemHandler) {
         StackPane pane = new StackPane();
         pane.setPrefSize(TILE_W, TILE_H);
         pane.setMaxSize(TILE_W, TILE_H);
@@ -320,7 +320,7 @@ class OfferTrackRenderer {
     private Node buildTotemLegend(List<PlayerState> players) {
         VBox legend = new VBox(6);
         legend.setAlignment(Pos.TOP_LEFT);
-        legend.setStyle("-fx-padding: 4 0 0 8;");
+        legend.setStyle("-fx-padding: 4 0 0 50;");
         for (PlayerState ps : players) {
             if (ps.getColor() == null) continue;
             HBox row = new HBox(6);
