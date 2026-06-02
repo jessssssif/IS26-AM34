@@ -132,9 +132,6 @@ public class RoundController {
             return;
         }
 
-        // Manual placement counts as the reconnect round's placement; clear
-        // the flag so the player is prompted normally in future rounds.
-        player.setPendingReconnect(false);
         playerTurn.placeTotem(player, chosenOffer);
         placementsThisRound++;
 
@@ -147,9 +144,8 @@ public class RoundController {
 
     /**
      * Promotes the next placement player, or transitions to Phase 2
-     * if everyone has placed. Offline players and just-reconnected
-     * ones are auto-placed on the first free offer tile (by letter
-     * order) and skipped through.
+     * if everyone has placed. Offline players are auto-placed on the
+     * first free offer tile (by letter order) and skipped through.
      */
     private void advancePlacement() {
         while (placementsThisRound < players.size()) {
@@ -157,7 +153,7 @@ public class RoundController {
             if (order.isEmpty()) break;
             Player next = order.get(0);
 
-            if (next.isOnline() && !next.isPendingReconnect()) {
+            if (next.isOnline()) {
                 broadcastOfferTilesAvailable(next.getNickname());
                 broadcastRowsSnapshot();
                 eventHandler.addEvent("event", "PLACE_YOUR_TOTEM");
@@ -169,16 +165,14 @@ public class RoundController {
                 return;
             }
 
-            // Offline OR just reconnected → auto-place on first free tile.
+            // Offline → auto-place on first free tile.
             OfferCard freeTile = firstFreeOfferCard();
             if (freeTile == null) break;
             playerTurn.placeTotem(next, freeTile);
             placementsThisRound++;
-            String reason = next.isOnline() ? "auto-place after reconnect" : "disconnected";
-            next.setPendingReconnect(false);
             eventHandler.addEvent("event", "TURN_SKIPPED");
             eventHandler.addEvent("nickname", next.getNickname());
-            eventHandler.addEvent("reason", reason);
+            eventHandler.addEvent("reason", "disconnected");
             eventHandler.sendAllEvents();
         }
         if (placementsThisRound >= players.size()) {
@@ -643,7 +637,7 @@ public class RoundController {
         List<Player> placement = dashboard.getPlayersInTurnOrder(players);
         if (!placement.isEmpty()) {
             Player next = placement.get(0);
-            if (next.isOnline() && !next.isPendingReconnect()) {
+            if (next.isOnline()) {
                 broadcastOfferTilesAvailable(next.getNickname());
                 eventHandler.addEvent("event", "PLACE_YOUR_TOTEM");
                 eventHandler.addEvent("recipient", next.getNickname());

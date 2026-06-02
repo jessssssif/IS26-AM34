@@ -56,6 +56,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     /** Latched once {@link #onGameEnded} fires; suppresses further
      *  round-advancement triggered by post-game disconnects. */
     private boolean gameEnded = false;
+    private boolean suspended = false;
     private final EventStartController eventStartController;
     private final ChangeDashboardController dashboardRefresh;
     private final java.util.Set<String> pendingNextRoundAcks = new java.util.HashSet<>();
@@ -119,6 +120,10 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     /** Wires the callback run by the end-game controller once persistence completes. */
     public void setOnGameCompletedCallback(Runnable callback) {
         endGameController.setOnComplete(callback);
+    }
+
+    public void setSuspended(boolean suspended) {
+        this.suspended = suspended;
     }
 
     // ── ServerControllerApi ────────────────────────────────────────────────
@@ -258,6 +263,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
                 + " round=" + dashboardRefresh.getCurrentRound()
                 + " actor=" + currentActor
                 + " state=" + interactionState
+                + " suspended=" + suspended
                 + " pendingAcks=" + pendingNextRoundAcks);
 
         // No scope=ROOM → GameEventAccumulator routes this only to `nickname`.
@@ -284,6 +290,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
 
     private String currentInteractionState(String reconnector, String currentActor) {
         if (gameEnded) return "GAME_ENDED";
+        if (suspended) return "SUSPENDED";
         if (pendingNextRoundAcks.contains(reconnector)) return "WAITING_NEXT_ROUND_ACK";
         if (!pendingNextRoundAcks.isEmpty()) return "WAITING";
         if (currentActor == null || !currentActor.equals(reconnector)) return "WAITING";
@@ -321,16 +328,12 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
     }
 
     /**
-     * Marks a player as reconnected. The placement of the next round
-     * will be done automatically (first free tile in letter order)
-     * via {@link RoundController#startPlacementRound}, after which
-     * the player resumes playing normally.
+     * Marks a player as reconnected.
      */
     public void markReconnected(String nickname) {
         Player p = findByNickname(nickname);
         if (p == null) return;
         p.setOnline(true);
-        p.setPendingReconnect(true);
     }
 
     /**

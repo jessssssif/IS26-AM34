@@ -58,7 +58,7 @@ class RoundControllerDisconnectTest {
         Dashboard d = new Dashboard(
                 u, l,
                 new OfferTrace(List.of(tileA, tileB, tileC)),
-                List.of(new PositionCard(3, 0, null), new PositionCard(0, -2, null)),
+                new ArrayList<>(List.of(new PositionCard(3, 0, null), new PositionCard(0, -2, null))),
                 new ArrayList<>(), new ArrayList<>(), null,
                 new ArrayList<>(), new ArrayList<>(), Era.I
         );
@@ -108,50 +108,44 @@ class RoundControllerDisconnectTest {
     }
 
     @Test
-    void reconnectedPlayerIsAutoPlacedOnceThenPlaysNormally() {
+    void reconnectedPlayerResumesNormalPlay() {
         Dashboard d = dashboardWith(hunter(), hunter());
+        a.setOnline(false); // a is offline for round 1
         RoundController round = new RoundController(List.of(a, b), d, () -> {}, rec);
+        round.startPlacementRound();
 
-        // Round 1: a is offline → drop-handler kicks off auto-placement.
-        a.setOnline(false);
-        round.onPlayerDisconnected("a");
-
+        // Round 1: a is offline → auto-placed
         Map<String, Object> firstSkip = rec.consumeFirst("TURN_SKIPPED");
         assertNotNull(firstSkip, "Round 1: offline player must be skipped.");
         assertEquals("disconnected", firstSkip.get("reason"));
 
-        // a reconnects mid-game → pendingReconnect is set, online is true.
+        rec.clearLog(); // Clear round 1 prompts
+
+        // a reconnects mid-game → online is true.
         a.setOnline(true);
-        a.setPendingReconnect(true);
 
         // Round 2: fresh dashboard + fresh controller; the new round
-        // triggers placement, and a must be auto-placed once.
-        OfferCard tileA2 = new OfferCard(null, 0, 0, 0, 1);
-        OfferCard tileB2 = new OfferCard(null, 0, 1, 1, 0);
-        OfferCard tileC2 = new OfferCard(null, 0, 2, 0, 1);
-        Dashboard d2 = new Dashboard(
-                new ArrayList<>(List.of(hunter())),
-                new ArrayList<>(List.of(hunter())),
-                new OfferTrace(List.of(tileA2, tileB2, tileC2)),
-                List.of(new PositionCard(3, 0, null), new PositionCard(0, -2, null)),
-                new ArrayList<>(), new ArrayList<>(), null,
-                new ArrayList<>(), new ArrayList<>(), Era.I);
+        // triggers placement, and a must be prompted normally.
+        Dashboard d2 = dashboardWith(hunter(), hunter());
         d2.initializeTurnOrderTile(List.of(a, b));
+        assertEquals("a", d2.getPlayersInTurnOrder(List.of(a, b)).get(0).getNickname(),
+                "Player a must be first in turn order for this test.");
         RoundController round2 = new RoundController(List.of(a, b), d2, () -> {}, rec);
         round2.startPlacementRound();
 
-        // a should be auto-placed once, with reason "auto-place after reconnect".
-        Map<String, Object> rcSkip = rec.consumeFirst("TURN_SKIPPED");
-        assertNotNull(rcSkip, "Round 2 after reconnect: a must be auto-placed.");
-        assertEquals("auto-place after reconnect", rcSkip.get("reason"));
-        assertFalse(a.isPendingReconnect(),
-                "pendingReconnect must clear after the auto-placement.");
+        // a should receive a PLACE_YOUR_TOTEM prompt.
+        assertTrue(rec.has("PLACE_YOUR_TOTEM"),
+                "Round 2 after reconnect: a must be prompted for totem placement.");
+        Map<String, Object> prompt = rec.consumeFirst("PLACE_YOUR_TOTEM");
+        assertEquals("a", prompt.get("recipient"));
     }
 
     /** Minimal {@link EventHandler} test recorder. */
     private static final class Recorder implements EventHandler {
         private final List<Map<String, Object>> log = new ArrayList<>();
         private final Map<String, Object> buf = new LinkedHashMap<>();
+
+        public void clearLog() { log.clear(); }
 
         @Override public void addEvent(String key, Object value) { buf.put(key, value); }
 

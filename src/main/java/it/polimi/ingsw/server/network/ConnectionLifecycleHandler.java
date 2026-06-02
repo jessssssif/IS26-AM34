@@ -101,6 +101,7 @@ public final class ConnectionLifecycleHandler {
                     roomDirectory.closeRoom(roomId);
                     if (lobbyView != null) lobbyView.notifyRoomClosed(roomId);
                 } else if (activeCount == 1) {
+                    activeController.get().setSuspended(true);
                     virtualView.notifyMatchSuspended();
                     startSuspendTimer(roomId);
                 }
@@ -136,6 +137,7 @@ public final class ConnectionLifecycleHandler {
         Optional<GameStateController> ctrl = roomDirectory.getController(roomId);
         if (ctrl.isEmpty()) return;
 
+        ctrl.get().setSuspended(false);
         ctrl.get().markReconnected(nickname);
 
         boolean hadSuspendTimer = cancelSuspendTimer(roomId);

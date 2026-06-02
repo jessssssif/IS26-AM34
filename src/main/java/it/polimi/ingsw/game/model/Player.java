@@ -29,9 +29,6 @@ public class Player {
     /** Connection state. Defaults to true; flipped by the controller on
      *  disconnect/reconnect so the round flow can skip offline players. */
     private boolean online = true;
-    /** True for one placement round after a reconnect: the player gets
-     *  auto-placed on the first free offer tile instead of being prompted. */
-    private boolean pendingReconnect = false;
 
     /** Observer notified on every food / prestige / card change. */
     private final List<PlayerListener> listeners = new ArrayList<>();
@@ -47,9 +44,6 @@ public class Player {
 
     public boolean isOnline() { return online; }
     public void setOnline(boolean online) { this.online = online; }
-
-    public boolean isPendingReconnect() { return pendingReconnect; }
-    public void setPendingReconnect(boolean pendingReconnect) { this.pendingReconnect = pendingReconnect; }
 
     // ── Card management ──────────────────────────────────────────────────────
 
