@@ -69,6 +69,7 @@ public class GameSceneController implements ModelListener {
 
     @FXML private VBox       eventOverlay;
     @FXML private VBox       eventOverlayBlocks;
+    @FXML private VBox       suspensionOverlay;
     @FXML private Button     nextRoundButton;
     @FXML private Label      waitingForLabel;
 
@@ -199,6 +200,15 @@ public class GameSceneController implements ModelListener {
 
         playerPanelRenderer.renderPlayerPanels(playerPanelsBox, me, currentActor);
         renderEventOverlay();
+        renderSuspensionOverlay(state);
+    }
+
+    private void renderSuspensionOverlay(ClientMatchModel.InteractionState state) {
+        boolean suspended = state == ClientMatchModel.InteractionState.SUSPENDED;
+        if (suspensionOverlay != null) {
+            suspensionOverlay.setVisible(suspended);
+            suspensionOverlay.setManaged(suspended);
+        }
     }
 
 
@@ -405,7 +415,7 @@ public class GameSceneController implements ModelListener {
             case EXTRA_TURN_ACTION -> myActor
                     ? "▶ Extra turn — pick another UPPER card (click one), or press SKIP EXTRA TURN."
                     : "Waiting for extra turn...";
-            case SUSPENDED         -> "⚠  Game suspended (player disconnected)";
+            case SUSPENDED         -> "⚠  Game suspended: waiting for more players to reconnect...";
             default                -> "";
         };
     }

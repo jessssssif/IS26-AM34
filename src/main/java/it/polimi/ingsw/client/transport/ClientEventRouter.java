@@ -174,7 +174,8 @@ public class ClientEventRouter {
                     optionalValue(payload.get("currentActor"), String.class),
                     booleanValue(payload, "gameEnded"),
                     recordList(payload, "pendingNextRoundAcks", String.class),
-                    optionalValue(payload.get("interactionState"), String.class));
+                    optionalValue(payload.get("interactionState"), String.class),
+                    booleanValue(payload, "suspended"));
             default -> { return false; }
         }
         return true;

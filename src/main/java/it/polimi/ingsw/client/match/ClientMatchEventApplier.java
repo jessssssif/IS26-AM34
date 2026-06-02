@@ -535,7 +535,8 @@ public class ClientMatchEventApplier implements VirtualView {
             String currentActor,
             boolean gameEnded,
             List<String> pendingNextRoundAcks,
-            String interactionState
+            String interactionState,
+            boolean suspended
     ) {
         model.setBoardDisplay(upperRow, lowerRow);
         model.setTurnOrder(turnOrder);
@@ -564,7 +565,8 @@ public class ClientMatchEventApplier implements VirtualView {
 
         ClientMatchModel.InteractionState state =
                 gameEnded ? ClientMatchModel.InteractionState.GAME_ENDED
-                          : parseInteractionState(interactionState);
+                        : (suspended ? ClientMatchModel.InteractionState.SUSPENDED
+                                     : parseInteractionState(interactionState));
         model.setInteractionState(state);
 
         System.out.println("[reconnect-applied]"
@@ -572,6 +574,7 @@ public class ClientMatchEventApplier implements VirtualView {
                 + " round=" + currentRound
                 + " actor=" + currentActor
                 + " state=" + state
+                + " suspended=" + suspended
                 + " pendingAcks=" + pendingNextRoundAcks);
 
         model.notifyPlayerStateChanged();

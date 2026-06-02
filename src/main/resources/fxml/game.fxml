@@ -209,6 +209,22 @@
             />
         </HBox>
 
-    </HBox>
+    </VBox>
 
-</StackPane>
+    <!-- Suspension overlay: shown when only 1 player is connected. -->
+    <VBox fx:id="suspensionOverlay" visible="false" managed="false"
+          maxWidth="450" maxHeight="180" StackPane.alignment="CENTER"
+          alignment="CENTER" spacing="15"
+          style="-fx-background-color: rgba(60, 20, 10, 0.92);
+                 -fx-border-color: #ff6666; -fx-border-width: 2;
+                 -fx-background-radius: 12; -fx-border-radius: 12;
+                 -fx-padding: 30; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.8), 20, 0.4, 0, 8);">
+        <Label text="⚠ MATCH SUSPENDED"
+               style="-fx-text-fill: #ff6666; -fx-font-size: 22; -fx-font-weight: bold;"/>
+        <Label text="Waiting for more players to reconnect..."
+               style="-fx-text-fill: #e8d8b0; -fx-font-size: 15; -fx-font-style: italic;"
+               wrapText="true" textAlignment="CENTER"/>
+    </VBox>
+
+    </StackPane>
+
