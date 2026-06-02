@@ -280,6 +280,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         eventHandler.addEvent("gameEnded", gameEnded);
         eventHandler.addEvent("pendingNextRoundAcks", new ArrayList<>(pendingNextRoundAcks));
         eventHandler.addEvent("interactionState", interactionState);
+        eventHandler.addEvent("suspended", suspended);
         eventHandler.sendAllEvents();
     }
 

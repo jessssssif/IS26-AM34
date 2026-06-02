@@ -171,13 +171,8 @@ public void startRoom(String nickname, RoomId roomId) {
         return;
     }
 
-    room.setInGame();
-    lobbyView.notifyRoomStarted(roomId);
-    lobbyView.notifyRoomUpdated(room.toSummaryView());
-
     launchGame(room);
 }
-
 @Override
 public boolean reconnect(String nickname, RoomId roomId) {
     String normalised = IdentityNormalizer.normalizeNickname(nickname);
@@ -279,6 +274,13 @@ public List<RoomSummaryView> listOpenRooms() {
                 lobbyView.notifyRoomClosed(roomId);
             });
             roomDirectory.storeController(roomId, ctrl);
+
+            // FA4: set the room in-game only AFTER the controller is stored.
+            // This ensures that getControllerForPlayer (which checks isInGame)
+            // never finds a room that doesn't have its controller registered yet.
+            room.setInGame();
+            lobbyView.notifyRoomStarted(roomId);
+            lobbyView.notifyRoomUpdated(room.toSummaryView());
 
             // Now safe to tell clients the game is ready.
             prep.broadcastSetup(setup);
