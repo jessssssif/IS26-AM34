@@ -154,8 +154,8 @@ public class GuiClientView implements ClientView {
         String lo = msg.toLowerCase();
         return lo.contains("disconnected")
                 || lo.contains("reconnected")
-//                || lo.contains("suspended")
-//                || lo.contains("resumed")
+                || lo.contains("suspended")
+                || lo.contains("resumed")
                 || lo.contains("terminated");
     }
 }

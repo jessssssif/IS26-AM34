@@ -478,6 +478,7 @@ public class ClientMatchEventApplier implements VirtualView {
 
     @Override
     public void notifyMatchTerminated(String reason) {
+        model.setMatchTerminationReason(reason);
         model.setInteractionState(ClientMatchModel.InteractionState.GAME_ENDED);
         info.onInfo("Match terminated: " + reason);
     }

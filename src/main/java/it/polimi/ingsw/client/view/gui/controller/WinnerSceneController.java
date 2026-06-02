@@ -33,6 +33,7 @@ public class WinnerSceneController {
 
     @FXML private HBox winnerBox;
     @FXML private VBox leaderboardBox;
+    @FXML private Label terminationReasonLabel;
     @FXML private Label myPositionLabel;
     @FXML private Button toggleHistoricButton;
     @FXML private ScrollPane historicScrollPane;
@@ -43,6 +44,13 @@ public class WinnerSceneController {
     public void setModel(ClientMatchModel model) {
         if (model == null) return;
         myNickname = model.getNickname();
+
+        String reason = model.getMatchTerminationReason();
+        if (reason != null && !reason.isBlank()) {
+            terminationReasonLabel.setText(reason);
+            terminationReasonLabel.setVisible(true);
+            terminationReasonLabel.setManaged(true);
+        }
 
         List<EndGameScoreView> scores = model.getFinalScores().stream()
                 .sorted((a, b) -> {

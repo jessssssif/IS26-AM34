@@ -19,6 +19,9 @@
                style="-fx-text-fill: #ffd700; -fx-font-size: 52; -fx-font-weight: bold;
                       -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.9),8,0,0,2);"/>
 
+        <Label fx:id="terminationReasonLabel" visible="false" managed="false"
+               style="-fx-text-fill: #ffaa44; -fx-font-size: 18; -fx-font-style: italic;"/>
+
         <!-- Winner row: built programmatically by controller -->
         <HBox fx:id="winnerBox" alignment="CENTER" spacing="12"/>
 

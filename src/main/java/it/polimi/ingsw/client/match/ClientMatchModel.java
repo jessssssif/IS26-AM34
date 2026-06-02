@@ -73,6 +73,7 @@ public class ClientMatchModel {
     private final Set<String> assignedColors = new LinkedHashSet<>();
     private String currentActor;
     private final Set<String> disconnectedPlayers = new HashSet<>();
+    private String matchTerminationReason;
 
     private final Map<String, PlayerState> playerStates = new LinkedHashMap<>();
     private final List<ModelListener> listeners = new CopyOnWriteArrayList<>();
@@ -128,6 +129,7 @@ public class ClientMatchModel {
     public String getCurrentActor() { return currentActor; }
     public PlayerState getPlayerState(String nickname) { return playerStates.get(nickname); }
     public Set<String> getDisconnectedPlayers() { return Collections.unmodifiableSet(disconnectedPlayers); }
+    public String getMatchTerminationReason() { return matchTerminationReason; }
 
     @SuppressWarnings("unused") // JavaFX players pane will iterate this
     public List<PlayerState> getAllPlayerStates() {
@@ -284,6 +286,11 @@ public class ClientMatchModel {
         fireChanged();
     }
 
+    public void setMatchTerminationReason(String reason) {
+        this.matchTerminationReason = reason;
+        fireChanged();
+    }
+
     public void addDisconnectedPlayer(String nickname) {
         if (disconnectedPlayers.add(nickname)) {
             fireChanged();
@@ -317,6 +324,7 @@ public class ClientMatchModel {
         this.assignedColors.clear();
         this.currentActor = null;
         this.disconnectedPlayers.clear();
+        this.matchTerminationReason = null;
         this.playerStates.clear();
         this.currentRound = 1;
         this.currentEraName = "I";
