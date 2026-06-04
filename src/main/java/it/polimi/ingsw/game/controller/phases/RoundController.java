@@ -432,6 +432,18 @@ public class RoundController {
         Player player = findByNickname(nickname);
         if (player == null) return;
 
+        // It is currently their extra turn (ExtraTurn building): auto-skip it
+        // so the round ends instead of waiting for a pick that never arrives.
+        if (extraTurnPlayer != null && extraTurnPlayer.getNickname().equals(nickname)) {
+            extraTurnPlayer = null;
+            eventHandler.addEvent("event", "TURN_SKIPPED");
+            eventHandler.addEvent("nickname", nickname);
+            eventHandler.addEvent("reason", "disconnected");
+            eventHandler.sendAllEvents();
+            onRoundEnded.execute();
+            return;
+        }
+
         if (isCurrentPlacementPlayer(player)) {
             OfferCard free = firstFreeOfferCard();
             if (free != null) {
@@ -557,6 +569,9 @@ public class RoundController {
     private void checkExtraTurns() {
         extraTurnPlayer = null;
         for (Player p : players) {
+            // A disconnected player cannot resolve an interactive extra turn,
+            // so never grant one to them — it would stall the round.
+            if (!p.isOnline()) continue;
             p.getBuildingDeque().forEach(b -> b.extraPickCard(p, this::startExtraTurnAction));
         }
         if (extraTurnPlayer == null) {

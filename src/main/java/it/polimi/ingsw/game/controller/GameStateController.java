@@ -309,6 +309,11 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         // Game already over: EndGameController has persisted scores
         // and broadcast the leaderboard. Don't auto-advance.
         if (gameEnded) return;
+        // Match suspended (only one player left connected): the round flow
+        // is paused, not advanced. resendCurrentPrompt restores the correct
+        // current actor on resume, so don't auto-skip/advance here — doing so
+        // would leave the lone player prompted while nominally suspended.
+        if (suspended) return;
         // Post-events review phase: the player owes an explicit
         // "next" ack but disconnected first. Treat it as an implicit
         // ack and do NOT call onPlayerDisconnected — its placement/
