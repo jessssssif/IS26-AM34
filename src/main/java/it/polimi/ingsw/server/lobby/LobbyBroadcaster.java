@@ -49,7 +49,7 @@ public class LobbyBroadcaster implements LobbyView {
     public void notifyConnectionReady(String nickname, RoomId zombieRoomId, boolean previousMatchEnded) {
         Map<String, Object> payload = new HashMap<>();
         if (zombieRoomId != null) payload.put("zombieRoomId", zombieRoomId.value());
-        if (previousMatchEnded) payload.put("matchEnded", true);
+        payload.put("matchEnded", previousMatchEnded);
         unicast(nickname, "CONNECTION_READY", payload);
     }
 
