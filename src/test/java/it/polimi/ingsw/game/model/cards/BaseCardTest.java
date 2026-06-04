@@ -6,7 +6,7 @@ import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
 import org.junit.jupiter.api.Test;
-import it.polimi.ingsw.game.controller.listener.DashBoardListener;
+import it.polimi.ingsw.game.model.listener.DashBoardListener;
 import it.polimi.ingsw.game.model.cards.events.Hunt;
 import it.polimi.ingsw.game.model.cards.events.Paintings;
 import it.polimi.ingsw.game.model.cards.events.Ritual;

@@ -17,14 +17,11 @@ import java.util.Set;
 /**
  * Registry for active connections, nicknames, and room bindings.
  *
- * <p>{@link ConnectionId} is the primary key. Nicknames are
- * per-connection labels and not globally unique: the same nickname can
- * be registered to several connections at once (different rooms /
- * devices). Per-room uniqueness is enforced upstream by
- * {@link GameRoomContext#attachPlayer(String)}.
- *
- * <p>Lookups by nickname must disambiguate by room — see
- * {@link #getSinkInRoom(String, RoomId)}.
+ * <p>{@link ConnectionId} is the primary key. A nickname is globally
+ * unique among active connections: {@link #register} and
+ * {@link #bindNickname} reject a nickname already in use, so the server
+ * guarantees uniqueness when accepting a player. A nickname is freed by
+ * {@link #unregister}, which lets a player reconnect with the same name.
  */
 public class ServerConnectionRegistry {
 
@@ -56,9 +53,9 @@ public class ServerConnectionRegistry {
                 throw new IllegalArgumentException("Connection already registered: " + connectionId.value());
             }
             String normalizedNickname = normalizeOptionalNickname(nickname);
-            // No global "nickname already in use" check: see the class
-            // javadoc — two devices may legitimately register as the
-            // same nickname at the same time.
+            if (normalizedNickname != null && byNickname.containsKey(normalizedNickname)) {
+                throw new IllegalArgumentException("Nickname already in use: " + nickname);
+            }
             ConnectionEntry entry = new ConnectionEntry(connectionId, normalizedNickname, sink, transportType);
             byConnectionId.put(connectionId, entry);
             if (normalizedNickname != null) {
@@ -118,8 +115,9 @@ public class ServerConnectionRegistry {
             if (oldNickname != null && oldNickname.equals(normalizedNickname)) {
                 return; // idempotent: nothing to do
             }
-            // No "nickname already in use" check, mirroring register(): the
-            // multi-map allows multiple connections per nickname.
+            if (byNickname.containsKey(normalizedNickname)) {
+                throw new IllegalArgumentException("Nickname already in use: " + nickname);
+            }
             if (oldNickname != null) {
                 removeFromMultiMap(byNickname, oldNickname, connectionId);
             }

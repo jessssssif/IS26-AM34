@@ -36,9 +36,12 @@ public class ServerProxyImpl implements ServerProxy {
     // ── Lifecycle ─────────────────────────────────────────────────────
 
     @Override
-    public void connect(String host, int port, String nickname) {
-        transport.connect(host, port, nickname);
-        this.nickname = IdentityNormalizer.normalizeNickname(nickname);
+    public boolean connect(String host, int port, String nickname) {
+        boolean accepted = transport.connect(host, port, nickname);
+        if (accepted) {
+            this.nickname = IdentityNormalizer.normalizeNickname(nickname);
+        }
+        return accepted;
     }
 
     @Override

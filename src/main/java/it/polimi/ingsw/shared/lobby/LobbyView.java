@@ -25,7 +25,7 @@ public interface LobbyView {
 
     void notifyRoomStarted(RoomId roomId);
 
-    void notifyConnectionReady(String nickname, RoomId zombieRoomId);
+    void notifyConnectionReady(String nickname, RoomId zombieRoomId, boolean previousMatchEnded);
 
     void notifyLobbyError(String recipientNickname, String message);
 }

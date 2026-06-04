@@ -126,7 +126,7 @@ public class RmiServerTransport extends UnicastRemoteObject
         if (!connectionRegistry.getConnectionIds(norm).isEmpty()) {
             throw new RemoteException("Nickname already in use: " + nickname);
         }
-        // Unique id per registration — nano-time suffix lets two clients share a nickname.
+        // Unique id per registration; the registry guarantees nickname uniqueness.
         ConnectionId id = new ConnectionId("rmi-" + norm + "-" + System.nanoTime());
         ClientEventSink sink = event -> {
             try {
@@ -136,12 +136,22 @@ public class RmiServerTransport extends UnicastRemoteObject
                 doUnregister(norm);
             }
         };
+        try {
+            registerClient(id, norm, sink, TransportType.RMI);
+        } catch (IllegalArgumentException ex) {
+            throw new RemoteException(ex.getMessage());
+        }
         rmiConnections.put(norm, callback);
-        registerClient(id, norm, sink, TransportType.RMI);
         heartbeatManager.onClientRegister(norm);
 
         RoomId zombie = connectionRegistry.getZombieRoomFor(norm).orElse(null);
-        lobbyView.notifyConnectionReady(norm, zombie);
+        boolean previousMatchEnded = false;
+        if (zombie != null && lifecycle.roomNoLongerExists(zombie)) {
+            connectionRegistry.clearZombieRoom(norm);
+            zombie = null;
+            previousMatchEnded = true;
+        }
+        lobbyView.notifyConnectionReady(norm, zombie, previousMatchEnded);
     }
 
     @Override

@@ -9,7 +9,7 @@ import it.polimi.ingsw.shared.protocol.RoomId;
  */
 public interface ClientTransport {
 
-    void connect(String host, int port, String nickname);
+    boolean connect(String host, int port, String nickname);
 
     void disconnect();
 

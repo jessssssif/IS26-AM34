@@ -35,6 +35,14 @@ public class ClientLobbyModel {
      */
     private volatile String lastErrorMessage;
 
+    /**
+     * Set when CONNECTION_READY reports that the previous match has ended
+     * (its room no longer exists). Consumed once by the view to show an
+     * informational message. Volatile: written by the dispatch thread,
+     * read by the view / command loop.
+     */
+    private volatile boolean previousMatchEnded;
+
     private final List<ModelListener> listeners = new CopyOnWriteArrayList<>();
 
     public ClientLobbyModel(String nickname) {
@@ -79,6 +87,17 @@ public class ClientLobbyModel {
     public String consumeLastErrorMessage() {
         String snapshot = lastErrorMessage;
         lastErrorMessage = null;
+        return snapshot;
+    }
+
+    public void markPreviousMatchEnded() {
+        this.previousMatchEnded = true;
+    }
+
+    /** Returns whether the previous match had ended and clears the flag. */
+    public boolean consumePreviousMatchEnded() {
+        boolean snapshot = previousMatchEnded;
+        previousMatchEnded = false;
         return snapshot;
     }
 

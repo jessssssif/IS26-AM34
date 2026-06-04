@@ -1,7 +1,7 @@
 package it.polimi.ingsw.game.model.cards;
 
 import it.polimi.ingsw.game.model.Player;
-import it.polimi.ingsw.game.controller.listener.DashBoardListener;
+import it.polimi.ingsw.game.model.listener.DashBoardListener;
 
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;

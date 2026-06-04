@@ -12,7 +12,7 @@
            fx:controller="it.polimi.ingsw.client.view.gui.controller.ColorChoiceController">
 
     <ImageView fitWidth="1024" fitHeight="768">
-        <image><Image url="@/images/mesos.loading.jpg"/></image>
+        <Image url="@/images/mesos.loading.jpg"/>
     </ImageView>
 
     <VBox alignment="CENTER" spacing="30"
@@ -21,10 +21,10 @@
         <Label text="CHOOSE YOUR TOTEM"
                style="-fx-text-fill: white; -fx-font-size: 36px; -fx-font-weight: bold;"/>
 
-        <HBox fx:id="colorBox" alignment="CENTER" spacing="24">
+        <HBox alignment="CENTER" spacing="24">
 
-            <VBox alignment="CENTER" spacing="8">
-                <Button text="RED" onAction="#handleRed"
+            <VBox fx:id="cellRed" alignment="CENTER" spacing="8">
+                <Button fx:id="btnRed" text="RED" onAction="#handleRed"
                         style="-fx-background-color: transparent; -fx-cursor: hand;">
                     <graphic>
                         <ImageView fitHeight="180" preserveRatio="true">
@@ -35,8 +35,8 @@
                 <Label text="RED" style="-fx-text-fill: #ff4d4d; -fx-font-weight: bold; -fx-font-size: 14;"/>
             </VBox>
 
-            <VBox alignment="CENTER" spacing="8">
-                <Button text="BLUE" onAction="#handleBlue"
+            <VBox fx:id="cellBlue" alignment="CENTER" spacing="8">
+                <Button fx:id="btnBlue" text="BLUE" onAction="#handleBlue"
                         style="-fx-background-color: transparent; -fx-cursor: hand;">
                     <graphic>
                         <ImageView fitHeight="180" preserveRatio="true">
@@ -47,8 +47,8 @@
                 <Label text="BLUE" style="-fx-text-fill: #4d94ff; -fx-font-weight: bold; -fx-font-size: 14;"/>
             </VBox>
 
-            <VBox alignment="CENTER" spacing="8">
-                <Button text="BLACK" onAction="#handleBlack"
+            <VBox fx:id="cellBlack" alignment="CENTER" spacing="8">
+                <Button fx:id="btnBlack" text="BLACK" onAction="#handleBlack"
                         style="-fx-background-color: transparent; -fx-cursor: hand;">
                     <graphic>
                         <ImageView fitHeight="180" preserveRatio="true">
@@ -59,8 +59,8 @@
                 <Label text="BLACK" style="-fx-text-fill: #cccccc; -fx-font-weight: bold; -fx-font-size: 14;"/>
             </VBox>
 
-            <VBox alignment="CENTER" spacing="8">
-                <Button text="YELLOW" onAction="#handleYellow"
+            <VBox fx:id="cellYellow" alignment="CENTER" spacing="8">
+                <Button fx:id="btnYellow" text="YELLOW" onAction="#handleYellow"
                         style="-fx-background-color: transparent; -fx-cursor: hand;">
                     <graphic>
                         <ImageView fitHeight="180" preserveRatio="true">
@@ -71,8 +71,8 @@
                 <Label text="YELLOW" style="-fx-text-fill: #ffff4d; -fx-font-weight: bold; -fx-font-size: 14;"/>
             </VBox>
 
-            <VBox alignment="CENTER" spacing="8">
-                <Button text="WHITE" onAction="#handleWhite"
+            <VBox fx:id="cellWhite" alignment="CENTER" spacing="8">
+                <Button fx:id="btnWhite" text="WHITE" onAction="#handleWhite"
                         style="-fx-background-color: transparent; -fx-cursor: hand;">
                     <graphic>
                         <ImageView fitHeight="180" preserveRatio="true">

@@ -100,7 +100,8 @@ public class ClientEventRouter {
                     roomIdOrFallback(payload, eventRoomId));
             case "CONNECTION_READY" -> lobbyViewAdapter.notifyConnectionReady(
                     recipient,
-                    optionalValue(payload.get("zombieRoomId"), RoomId.class));
+                    optionalValue(payload.get("zombieRoomId"), RoomId.class),
+                    booleanValue(payload, "matchEnded"));
             case "LOBBY_ERROR" -> lobbyViewAdapter.notifyLobbyError(
                     recipient,
                     stringValue(payload, "message"));

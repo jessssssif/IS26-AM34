@@ -102,8 +102,9 @@ public class ClientLobbyEventApplier implements LobbyView {
     }
 
     @Override
-    public void notifyConnectionReady(String nickname, RoomId zombieRoomId) {
+    public void notifyConnectionReady(String nickname, RoomId zombieRoomId, boolean previousMatchEnded) {
         if (!isForMe(nickname)) return;
+        if (previousMatchEnded) model.markPreviousMatchEnded();
         model.setZombieRoomId(zombieRoomId);
     }
 

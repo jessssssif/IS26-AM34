@@ -94,6 +94,15 @@ public class LobbySceneController implements ModelListener {
         ObservableList<RoomSummaryView> items = FXCollections.observableArrayList(rooms);
         roomList.setItems(items);
         maybePromptReconnect();
+        maybeNotifyMatchEnded();
+    }
+
+    /** If the server reported that our previous match has already ended
+     *  (its room no longer exists), inform the player once. */
+    private void maybeNotifyMatchEnded() {
+        if (lobbyModel.consumePreviousMatchEnded()) {
+            infoAlert("Your previous match has ended.");
+        }
     }
 
     /** If the server signalled (via CONNECTION_READY) that we were in a

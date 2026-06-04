@@ -1,6 +1,6 @@
 package it.polimi.ingsw.game.controller.phases;
 
-import it.polimi.ingsw.game.controller.listener.DashBoardListener;
+import it.polimi.ingsw.game.model.listener.DashBoardListener;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.Card;

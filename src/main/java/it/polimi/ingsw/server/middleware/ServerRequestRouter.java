@@ -260,8 +260,7 @@ public class ServerRequestRouter {
      * The binding can outlive the room (a finished match closes the room but
      * does not unbind), so liveness is re-checked against the open-room list —
      * otherwise a legitimate create after a game would be wrongly rejected.
-     * Per-connection (not per-nickname): the same nickname on two devices
-     * keeps two bindings and can sit in two rooms.
+     * Keyed by connection: only this connection's room binding is checked.
      */
     private boolean isInLiveRoom(ConnectionId connectionId) {
         RoomId bound = connectionRegistry.getRoomOf(connectionId).orElse(null);

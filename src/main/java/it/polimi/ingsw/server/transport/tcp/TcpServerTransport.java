@@ -182,9 +182,17 @@ public class TcpServerTransport implements ServerTransport {
             // bindNickname normalises internally; read back the canonical form.
             norm = connectionRegistry.getNickname(id).orElseThrow();
 
-            // FA4: notify that connection is ready and provide zombie info if any
+            // FA4: signal readiness. Offer reconnection only if the previous
+            // room still exists; otherwise the match has ended, so clear the
+            // stale marker and let the player just enter the lobby.
             RoomId zombie = connectionRegistry.getZombieRoomFor(norm).orElse(null);
-            lobbyView.notifyConnectionReady(norm, zombie);
+            boolean previousMatchEnded = false;
+            if (zombie != null && lifecycle.roomNoLongerExists(zombie)) {
+                connectionRegistry.clearZombieRoom(norm);
+                zombie = null;
+                previousMatchEnded = true;
+            }
+            lobbyView.notifyConnectionReady(norm, zombie, previousMatchEnded);
 
             return norm;
         }
@@ -205,9 +213,9 @@ public class TcpServerTransport implements ServerTransport {
 
     /**
      * Pushes an ERROR event back to a specific connection. We address by
-     * {@link ConnectionId}, never by nickname: the same nickname can be in
-     * use by multiple connections (in different rooms) so the nickname is
-     * not a unique addressing key for the lobby flow.
+     * {@link ConnectionId} because a connection may not have a bound
+     * nickname yet (e.g. a malformed first request), so the id is the
+     * only reliable addressing key.
      */
     private void sendErrorTo(ConnectionId id, String message) {
         String msg = (message == null || message.isBlank()) ? "Server error" : message;

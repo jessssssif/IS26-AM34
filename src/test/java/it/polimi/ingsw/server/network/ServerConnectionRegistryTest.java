@@ -29,9 +29,8 @@ class ServerConnectionRegistryTest {
         ConnectionId bobConn = new ConnectionId("c2");
         registry.register(aliceConn, "Alice", sinkA, TransportType.TCP);
         registry.register(bobConn, "Bob", sinkB, TransportType.RMI);
-        // Only Alice is bound to the room. The new API takes a
-        // ConnectionId (the registry is multi-valued, so a nickname
-        // alone is no longer a unique addressing key).
+        // Only Alice is bound to the room. Room binding is keyed by
+        // ConnectionId, the registry's primary key.
         registry.bindRoom(aliceConn, roomId);
 
         assertEquals(1, registry.getRoomSinks(roomId).size());

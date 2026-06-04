@@ -46,9 +46,10 @@ public class LobbyBroadcaster implements LobbyView {
     }
 
     @Override
-    public void notifyConnectionReady(String nickname, RoomId zombieRoomId) {
+    public void notifyConnectionReady(String nickname, RoomId zombieRoomId, boolean previousMatchEnded) {
         Map<String, Object> payload = new HashMap<>();
         if (zombieRoomId != null) payload.put("zombieRoomId", zombieRoomId.value());
+        if (previousMatchEnded) payload.put("matchEnded", true);
         unicast(nickname, "CONNECTION_READY", payload);
     }
 

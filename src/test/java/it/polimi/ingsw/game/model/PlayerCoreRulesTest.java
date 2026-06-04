@@ -1,6 +1,6 @@
 package it.polimi.ingsw.game.model;
 
-import it.polimi.ingsw.game.controller.listener.PlayerListener;
+import it.polimi.ingsw.game.model.listener.PlayerListener;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.cards.buildings.SetEndingPoints;

@@ -209,7 +209,7 @@
             />
         </HBox>
 
-    </VBox>
+    </HBox>
 
     <!-- Suspension overlay: shown when only 1 player is connected. -->
     <VBox fx:id="suspensionOverlay" visible="false" managed="false"

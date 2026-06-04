@@ -1,4 +1,4 @@
-package it.polimi.ingsw.game.controller.listener;
+package it.polimi.ingsw.game.model.listener;
 
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;

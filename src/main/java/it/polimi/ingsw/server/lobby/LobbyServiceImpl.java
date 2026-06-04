@@ -71,7 +71,7 @@ public class LobbyServiceImpl implements LobbyService {
         Objects.requireNonNull(request, "request cannot be null");
         validateTargetPlayers(request.targetPlayers());
 
-        // Same nickname is allowed across rooms; intra-room duplicates rejected by attachPlayer.
+        // Nickname uniqueness among active connections is enforced by the registry at accept time.
         GameRoomContext room = roomDirectory.openRoom(
                 request.ownerNickname(), request.targetPlayers(), MIN_PLAYERS_TO_START);
         lobbyView.notifyRoomCreated(room.toSummaryView());

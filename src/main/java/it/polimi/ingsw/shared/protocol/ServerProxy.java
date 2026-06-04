@@ -11,8 +11,12 @@ public interface ServerProxy {
 
     // ── Connection lifecycle ──────────────────────────────────────────────
 
-    /** Opens the transport and binds the local nickname. */
-    void connect(String host, int port, String nickname);
+    /**
+     * Opens the transport and registers the nickname with the server.
+     * @return {@code true} if the server accepted the nickname,
+     *         {@code false} if it was already in use
+     */
+    boolean connect(String host, int port, String nickname);
 
     /**
      * Closes the underlying transport.

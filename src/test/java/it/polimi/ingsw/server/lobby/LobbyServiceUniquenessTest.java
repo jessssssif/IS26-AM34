@@ -3,7 +3,6 @@ package it.polimi.ingsw.server.lobby;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.server.network.ServerRoomDirectory;
 import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
-import it.polimi.ingsw.shared.lobby.JoinRoomRequest;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
@@ -12,27 +11,21 @@ import it.polimi.ingsw.shared.protocol.TransportType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.contains;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 
 /**
- * Tests the only nickname-uniqueness rule that exists in MESOS:
- * the same canonical nickname cannot appear twice <em>inside the same
- * room</em>. Across different rooms, the same nickname is permitted —
- * this models two devices logged in with the same display name, each
- * playing in its own match.
- * <p>
- * <p>The cross-room "one room per nickname" restriction has been
- * deliberately removed; the tests below pin that down.
+ * Nickname uniqueness: a nickname is unique among active connections, so
+ * the server rejects a second connection using a nickname already in use.
+ * The name is freed when its connection is unregistered, which lets a
+ * disconnected player reconnect under the same nickname.
  */
-// Fields are intentionally instance-level (initialised in @BeforeEach) — this
-// is the standard JUnit + Mockito pattern. The "Field can be converted to a
-// local variable" inspection is suppressed here.
 @SuppressWarnings("FieldCanBeLocal")
 class LobbyServiceUniquenessTest {
 
@@ -56,84 +49,42 @@ class LobbyServiceUniquenessTest {
     }
 
     @Test
-    void sameNicknameAllowsConcurrentRoomCreation() {
-        // Two devices both logged in as "alice". Each opens its own
-        // room — under the current rules this must succeed.
-        ConnectionId aliceFromPc = registerConnection("conn-pc", "Alice");
-        ConnectionId aliceFromMobile = registerConnection("conn-mob", "Alice");
-
-        RoomId pcRoom = lobbyService.createRoom(new CreateRoomRequest("Alice", 3));
-        RoomId mobileRoom = lobbyService.createRoom(new CreateRoomRequest("Alice", 3));
-
-        registry.bindRoom(aliceFromPc, pcRoom);
-        registry.bindRoom(aliceFromMobile, mobileRoom);
-
-        assertNotNull(pcRoom);
-        assertNotNull(mobileRoom);
-        assertNotEquals(pcRoom, mobileRoom, "the two rooms must be distinct");
-        // Neither call must have produced a lobby error.
-        verify(lobbyView, never()).notifyLobbyError(any(), any());
+    void rejectsSecondConnectionWithSameNickname() {
+        registerConnection("conn-pc", "Alice");
+        assertThrows(IllegalArgumentException.class,
+                () -> registerConnection("conn-mob", "Alice"),
+                "A nickname already in use must be rejected when accepting the player");
     }
 
     @Test
-    void sameNicknameCanJoinDifferentRooms() {
-        // Bob hosts two rooms; two Alice connections each join a different room.
-        ConnectionId bobConn = registerConnection("conn-bob", "Bob");
-        ConnectionId aliceLaptop = registerConnection("conn-laptop", "Alice");
-        ConnectionId alicePhone = registerConnection("conn-phone", "Alice");
-
-        RoomId roomA = lobbyService.createRoom(new CreateRoomRequest("Bob", 3));
-        RoomId roomB = lobbyService.createRoom(new CreateRoomRequest("Bob", 3));
-        registry.bindRoom(bobConn, roomA); // bob is hosting roomA
-
-        lobbyService.joinRoom(new JoinRoomRequest("Alice", roomA));
-        registry.bindRoom(aliceLaptop, roomA);
-
-        lobbyService.joinRoom(new JoinRoomRequest("Alice", roomB));
-        registry.bindRoom(alicePhone, roomB);
-
-        verify(lobbyView).notifyRoomJoined("alice", roomA);
-        verify(lobbyView).notifyRoomJoined("alice", roomB);
-        verify(lobbyView, never()).notifyLobbyError(any(), contains("already in room"));
-    }
-
-    @Test
-    void sameNicknameCannotJoinSameRoomTwice() {
-        // The intra-room uniqueness rule still holds: "alice" cannot
-        // appear twice in the SAME room. The first attachPlayer
-        // succeeds (it happens implicitly during createRoom); a second
-        // join with a different connection but the same nickname is
-        // rejected by GameRoomContext, surfaced as a lobby error.
-        ConnectionId firstAlice = registerConnection("conn-1", "Alice");
-        ConnectionId secondAlice = registerConnection("conn-2", "Alice");
-
-        RoomId room = lobbyService.createRoom(new CreateRoomRequest("Alice", 3));
-        registry.bindRoom(firstAlice, room);
-
-        // Second Alice tries to join the same room — should be refused.
-        lobbyService.joinRoom(new JoinRoomRequest("Alice", room));
-
-        verify(lobbyView).notifyLobbyError("alice", "Player already in room: alice");
-        // Only the original Alice is reported as joined (via creation, not join);
-        // no second ROOM_JOINED for the duplicate.
-        verify(lobbyView, never()).notifyRoomJoined("alice", room);
-        // Avoid unused-variable warning on secondAlice.
-        assertNotNull(secondAlice);
-    }
-
-    @Test
-    void registryAllowsMultiConnsSameNickname() {
-        // The registry is multi-valued by design: it must NOT throw on
-        // a second register() call with a nickname already in use.
+    void uniquenessIsCaseInsensitive() {
         registerConnection("conn-1", "Alice");
-        registerConnection("conn-2", "Alice"); // must not throw
+        assertThrows(IllegalArgumentException.class,
+                () -> registerConnection("conn-2", "alice"),
+                "Uniqueness must hold on the canonical, case-insensitive nickname");
+    }
 
-        // Both connections are visible from the registry.
-        var ids = registry.getConnectionIds("Alice");
-        assertNotNull(ids);
-        assertNotEquals(0, ids.size());
-        // (We don't assert the exact size here because earlier tests in
-        // the suite leak nothing: each @BeforeEach creates a fresh
-        // registry, so size is exactly 2 in isolation.)
+    @Test
+    void nicknameIsReusableAfterDisconnect() {
+        ConnectionId first = registerConnection("conn-old", "Alice");
+        registry.unregister(first);
+        ConnectionId second = assertDoesNotThrow(() -> registerConnection("conn-new", "Alice"));
+        assertEquals(Set.of(second), registry.getConnectionIds("Alice"),
+                "After disconnect the name is free and held only by the new connection");
+    }
+
+    @Test
+    void distinctNicknamesCreateDistinctRooms() {
+        ConnectionId bob = registerConnection("conn-bob", "Bob");
+        ConnectionId carol = registerConnection("conn-carol", "Carol");
+
+        RoomId bobRoom = lobbyService.createRoom(new CreateRoomRequest("Bob", 3));
+        RoomId carolRoom = lobbyService.createRoom(new CreateRoomRequest("Carol", 3));
+        registry.bindRoom(bob, bobRoom);
+        registry.bindRoom(carol, carolRoom);
+
+        assertNotNull(bobRoom);
+        assertNotNull(carolRoom);
+        assertNotEquals(bobRoom, carolRoom, "the two rooms must be distinct");
     }
 }

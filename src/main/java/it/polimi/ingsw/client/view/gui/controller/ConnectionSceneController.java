@@ -16,15 +16,12 @@ import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -142,41 +139,19 @@ public class ConnectionSceneController {
 
             ServerProxy serverProxy = ClientMain.createServerProxy(transport);
             serverProxy.setEventSink(dispatcher::dispatchEvent);
-            serverProxy.connect(host, port, nickname);
+            if (!serverProxy.connect(host, port, nickname)) {
+                // Nickname refused by the server: the explicit reason was already
+                // delivered through the standard error channel. Unlock the form so
+                // the user can pick a different nickname and retry.
+                serverProxy.disconnect();
+                Platform.runLater(() -> {
+                    connectButton.setDisable(false);
+                    connectButton.setStyle(STYLE_ENABLED);
+                });
+                return;
+            }
 
             ClientLobbyController lobbyController = ClientMain.createLobbyController(serverProxy, lobbyModel);
-
-            // FA4: if we were mid-game on a previous session the server sends
-            // CONNECTION_READY with a zombieRoomId. Listen for it once and
-            // show a confirmation dialog so the player can rejoin.
-            AtomicBoolean zombieHandled = new AtomicBoolean(false);
-            lobbyModel.addListener(() -> {
-                if (zombieHandled.get()) return;
-                it.polimi.ingsw.shared.protocol.RoomId zombie = lobbyModel.getZombieRoomId();
-                if (zombie == null) return;
-                if (!zombieHandled.compareAndSet(false, true)) return;
-                Platform.runLater(() -> {
-                    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                    alert.setTitle("Reconnect");
-                    alert.setHeaderText("You were disconnected from a game in progress.");
-                    alert.setContentText("Rejoin room " + zombie.value() + "?");
-                    Optional<ButtonType> result = alert.showAndWait();
-                    if (result.isPresent() && result.get() == ButtonType.OK) {
-                        GuiBackgroundExecutor.submit(() -> {
-                            try {
-                                lobbyController.reconnect(zombie);
-                            } catch (Exception ex) {
-                                Platform.runLater(() -> {
-                                    Alert err = new Alert(Alert.AlertType.ERROR);
-                                    err.setTitle("Reconnect failed");
-                                    err.setContentText(ex.getMessage());
-                                    err.showAndWait();
-                                });
-                            }
-                        });
-                    }
-                });
-            });
 
             // matchController needs a RoomId → create when the room goes IN_GAME.
             AtomicBoolean matchControllerCreated = new AtomicBoolean(false);

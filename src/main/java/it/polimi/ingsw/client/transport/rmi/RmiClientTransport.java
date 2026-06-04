@@ -77,25 +77,33 @@ public class RmiClientTransport extends UnicastRemoteObject
     // ── ClientTransport ───────────────────────────────────────────────
 
     @Override
-    public synchronized void connect(String host, int port, String nickname) {
-        if (connected.get()) return;
+    public synchronized boolean connect(String host, int port, String nickname) {
+        if (connected.get()) return true;
+        // Normalise at the boundary: every nickname leaving the client
+        // over RMI matches the canonical form the server uses internally.
+        String norm = IdentityNormalizer.normalizeNickname(nickname);
         try {
             Registry registry = LocateRegistry.getRegistry(host, port);
             this.server = (RemoteServerApi) registry.lookup("MesosServer");
-            // Normalise at the boundary: every nickname leaving the client
-            // over RMI matches the canonical form the server uses internally.
-            String norm = IdentityNormalizer.normalizeNickname(nickname);
-            this.nickname = norm;
-            server.registerClient(norm, this);
-            lastPingReceived.set(System.currentTimeMillis());
-            connected.set(true);
-            System.out.println("[RMI Client] Connected to " + host + ":" + port + " as " + norm);
-        } catch (ConnectException e) {
+        } catch (Exception e) {
             throw new IllegalStateException("Cannot reach RMI server at " + host + ":" + port
                     + " _  make sure the server is running.", e);
-        } catch (Exception e) {
-            throw new IllegalStateException("RMI connect failed", e);
         }
+        this.nickname = norm;
+        try {
+            server.registerClient(norm, this);
+        } catch (RemoteException refused) {
+            // Server refused the nickname (already in use): report it through
+            // the standard error channel and tell the caller it was rejected.
+            this.server = null;
+            this.nickname = null;
+            pushLobbyError(norm, refused.getMessage());
+            return false;
+        }
+        lastPingReceived.set(System.currentTimeMillis());
+        connected.set(true);
+        System.out.println("[RMI Client] Connected to " + host + ":" + port + " as " + norm);
+        return true;
     }
 
     @Override
@@ -161,5 +169,12 @@ public class RmiClientTransport extends UnicastRemoteObject
         ClientEventSink sink = this.eventSink;
         if (sink != null)
             sink.pushEvent(new NetworkEvent("ERROR", nickname, null, Map.of("message", message)));
+    }
+
+    private void pushLobbyError(String recipient, String message) {
+        ClientEventSink sink = this.eventSink;
+        if (sink != null)
+            sink.pushEvent(new NetworkEvent("LOBBY_ERROR", recipient, null,
+                    Map.of("message", message == null ? "Nickname already in use" : message)));
     }
 }

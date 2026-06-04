@@ -6,14 +6,13 @@ import it.polimi.ingsw.client.observer.ModelListener;
 import it.polimi.ingsw.game.model.enums.Color;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
+import java.util.List;
 import java.util.Set;
 
 
@@ -28,8 +27,18 @@ public class ColorChoiceController implements ModelListener {
     private ClientMatchController matchController;
     private ClientMatchModel matchModel;
 
-    @FXML private HBox colorBox;
     @FXML private Label statusLabel;
+    @FXML private VBox cellRed, cellBlue, cellBlack, cellYellow, cellWhite;
+    @FXML private Button btnRed, btnBlue, btnBlack, btnYellow, btnWhite;
+
+    private List<VBox> cells;
+    private List<Button> buttons;
+
+    @FXML
+    private void initialize() {
+        cells   = List.of(cellRed, cellBlue, cellBlack, cellYellow, cellWhite);
+        buttons = List.of(btnRed, btnBlue, btnBlack, btnYellow, btnWhite);
+    }
 
     /** Injection point — call from JavaFXApp.showColorChoiceScene. */
     public void setDependencies(ClientMatchController controller, ClientMatchModel model) {
@@ -50,18 +59,14 @@ public class ColorChoiceController implements ModelListener {
     }
 
     private void refreshUiFromModel() {
-        if (matchModel == null || colorBox == null) return;
+        if (matchModel == null || buttons == null) return;
         String myColor      = matchModel.getAssignedColor();
         boolean iAlreadyChose = myColor != null;
         Set<String> taken   = matchModel.getAssignedColors();
 
-        for (Node node : colorBox.getChildren()) {
-            if (!(node instanceof VBox vbox)) continue;
-            Button btn = null;
-            for (Node child : vbox.getChildren()) {
-                if (child instanceof Button b) { btn = b; break; }
-            }
-            if (btn == null) continue;
+        for (int i = 0; i < buttons.size(); i++) {
+            Button btn = buttons.get(i);
+            VBox vbox  = cells.get(i);
 
             String colorName = btn.getText();
             boolean isMyColor      = colorName.equals(myColor);
@@ -110,14 +115,8 @@ public class ColorChoiceController implements ModelListener {
             a.showAndWait();
             return;
         }
-        // Optimistic UI: disable all buttons immediately. colorBox children
-        // are VBoxes (not Buttons), so we must traverse one level deeper.
-        for (Node node : colorBox.getChildren()) {
-            if (!(node instanceof VBox vbox)) continue;
-            for (Node child : vbox.getChildren()) {
-                if (child instanceof Button btn) btn.setDisable(true);
-            }
-        }
+        // Optimistic UI: disable all colour buttons immediately.
+        for (Button btn : buttons) btn.setDisable(true);
         statusLabel.setText("Chosen " + color + ", waiting for other players...");
         GuiBackgroundExecutor.submit(() -> {
             try {

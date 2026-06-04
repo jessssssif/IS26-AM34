@@ -151,6 +151,14 @@ public final class ConnectionLifecycleHandler {
         }
     }
 
+    /**
+     * Whether the given room no longer exists (its match has ended). Used
+     * at connect time to decide if a returning player can rejoin.
+     */
+    public boolean roomNoLongerExists(RoomId roomId) {
+        return roomId == null || roomDirectory.getRoom(roomId).isEmpty();
+    }
+
     // ── Suspend timer ─────────────────────────────────────────────────────
 
     private void startSuspendTimer(RoomId roomId) {

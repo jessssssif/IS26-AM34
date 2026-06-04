@@ -161,7 +161,14 @@ public final class ClientMain {
 
         // Wire: network → dispatcher → adapters → model → Observer → view.
         serverProxy.setEventSink(dispatcher::dispatchEvent);
-        serverProxy.connect(host, port, nickname);
+        if (!serverProxy.connect(host, port, nickname)) {
+            // Nickname refused by the server: the explicit reason was already
+            // printed through the standard error channel. Prompt for a different
+            // nickname and reconnect (null quits the re-entrant outer loop).
+            serverProxy.disconnect();
+            String retry = cli.readLine("Choose a different nickname (blank to quit): ");
+            return (retry == null || retry.isBlank()) ? null : retry;
+        }
 
         cli.onInfo("Connected as " + nickname + " via " + transport);
 
@@ -176,6 +183,10 @@ public final class ClientMain {
             Thread.sleep(CONNECTION_READY_WAIT_MS);
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
+        }
+
+        if (lobbyModel.consumePreviousMatchEnded()) {
+            cli.onInfo("Your previous match has ended.");
         }
 
         // FA4: if the server remembers us from a previous session, prompt to reconnect.

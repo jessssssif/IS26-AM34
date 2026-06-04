@@ -1,6 +1,6 @@
 package it.polimi.ingsw.game.model.dashboard;
 
-import it.polimi.ingsw.game.controller.listener.DashBoardListener;
+import it.polimi.ingsw.game.model.listener.DashBoardListener;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.buildings.TotemBonus;
 import it.polimi.ingsw.game.model.enums.*;

@@ -5,6 +5,8 @@ import it.polimi.ingsw.client.transport.ClientTransport;
 import it.polimi.ingsw.shared.protocol.NetworkEvent;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
+import it.polimi.ingsw.shared.protocol.Action;
+import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
 
 import java.io.BufferedReader;
@@ -16,6 +18,8 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * TCP implementation of client network handler.
@@ -29,13 +33,19 @@ public class TcpClientTransport implements ClientTransport {
     private Thread readThread;
     private volatile boolean running;
     private volatile ClientEventSink eventSink;
+    private volatile String nickname;
+    private volatile CountDownLatch handshakeLatch;
+    private volatile boolean handshakeAccepted;
+
+    /** Max wait for the server's accept/refuse verdict during connect. */
+    private static final long HANDSHAKE_TIMEOUT_MS = 5_000;
 
     public TcpClientTransport(TcpMessageCodec codec) {
         this.codec = Objects.requireNonNull(codec, "codec cannot be null");
     }
 
     @Override
-    public void connect(String host, int port, String nickname) {
+    public boolean connect(String host, int port, String nickname) {
         if (host == null || host.isBlank()) {
             throw new IllegalArgumentException("host cannot be blank");
         }
@@ -48,12 +58,16 @@ public class TcpClientTransport implements ClientTransport {
         if (running) {
             throw new IllegalStateException("TCP client is already connected");
         }
+        String norm = IdentityNormalizer.normalizeNickname(nickname);
         try {
             this.socket = new Socket(host, port);
             this.input = new BufferedReader(
                     new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)
             );
             this.output = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
+            this.nickname = norm;
+            this.handshakeAccepted = false;
+            this.handshakeLatch = new CountDownLatch(1);
             this.running = true;
             this.readThread = new Thread(this::runReadLoop, "tcp-client-read-loop");
             this.readThread.setDaemon(true);
@@ -66,6 +80,26 @@ public class TcpClientTransport implements ClientTransport {
             disconnect();
             throw new IllegalStateException("Unable to connect TCP client", ex);
         }
+
+        // The first lobby request triggers server-side nickname acceptance;
+        // wait for the CONNECTION_READY / error verdict so connect mirrors RMI.
+        sendRequest(new NetworkRequest(Action.LIST_OPEN_ROOMS.name(), norm, null, Map.of()));
+        try {
+            if (!handshakeLatch.await(HANDSHAKE_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                disconnect();
+                throw new IllegalStateException("No response from TCP server during handshake");
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            disconnect();
+            throw new IllegalStateException("Interrupted during TCP handshake", ex);
+        } finally {
+            handshakeLatch = null;
+        }
+        if (!handshakeAccepted) {
+            disconnect();
+        }
+        return handshakeAccepted;
     }
 
     @Override
@@ -136,6 +170,17 @@ public class TcpClientTransport implements ClientTransport {
     }
 
     public void onServerEvent(NetworkEvent event) {
+        CountDownLatch latch = this.handshakeLatch;
+        if (latch != null && event != null) {
+            if ("CONNECTION_READY".equals(event.eventType())) {
+                handshakeAccepted = true;
+                latch.countDown();
+            } else if ("ERROR".equals(event.eventType())) {
+                handshakeAccepted = false;
+                pushLobbyError(nickname, messageOf(event));
+                latch.countDown();
+            }
+        }
         ClientEventSink sink = this.eventSink;
         if (sink != null) {
             sink.pushEvent(event);
@@ -164,6 +209,20 @@ public class TcpClientTransport implements ClientTransport {
             }
         } finally {
             disconnect();
+        }
+    }
+
+    private static String messageOf(NetworkEvent event) {
+        Map<String, Object> payload = event.payload();
+        Object message = payload == null ? null : payload.get("message");
+        return message == null ? null : message.toString();
+    }
+
+    private void pushLobbyError(String recipient, String message) {
+        ClientEventSink sink = this.eventSink;
+        if (sink != null) {
+            sink.pushEvent(new NetworkEvent("LOBBY_ERROR", recipient, null,
+                    Map.of("message", message == null ? "Nickname already in use" : message)));
         }
     }
 }
