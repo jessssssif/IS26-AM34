@@ -157,86 +157,94 @@ public class LobbyServiceImpl implements LobbyService {
             lobbyView.notifyLobbyError(normalised, ex.getMessage());
         }
     }
-@Override
-public void startRoom(String nickname, RoomId roomId) {
-    String normalised = IdentityNormalizer.normalizeNickname(nickname);
-    GameRoomContext room = findRoomOrNotify(roomId, normalised);
-    if (room == null) return;
-    if (!room.getOwnerNickname().equals(normalised)) {
-        lobbyView.notifyLobbyError(normalised, "Only the host can start the room.");
-        return;
-    }
-    if (!room.canHostStartNow()) {
-        lobbyView.notifyLobbyError(normalised, "Not enough ready players to start.");
-        return;
-    }
-
-    launchGame(room);
-}
-@Override
-public boolean reconnect(String nickname, RoomId roomId) {
-    String normalised = IdentityNormalizer.normalizeNickname(nickname);
-    Optional<RoomId> zombieRoom = connectionRegistry.getZombieRoomFor(normalised);
-
-    if (zombieRoom.isPresent() && zombieRoom.get().equals(roomId)) {
-        // Verify the room still exists in the directory. If everyone left
-        // and the room was destroyed, the zombie marker is stale — clear
-        // it and tell the client so they can fall back to lobby actions.
-        if (roomDirectory.getRoom(roomId).isEmpty()) {
-            connectionRegistry.clearZombieRoom(normalised);
-            lobbyView.notifyLobbyError(normalised,
-                    "Room " + roomId.value() + " no longer exists. "
-                            + "It was destroyed after all players disconnected.");
-            return false;
+    @Override
+    public void startRoom(String nickname, RoomId roomId) {
+        String normalised = IdentityNormalizer.normalizeNickname(nickname);
+        GameRoomContext room = findRoomOrNotify(roomId, normalised);
+        if (room == null) return;
+        if (!room.getOwnerNickname().equals(normalised)) {
+            lobbyView.notifyLobbyError(normalised, "Only the host can start the room.");
+            return;
+        }
+        if (!room.canHostStartNow()) {
+            lobbyView.notifyLobbyError(normalised, "Not enough ready players to start.");
+            return;
         }
 
-        // Hold the controller lock for the whole reconnect window so no
-        // action handler can fire events between bindRoom and snapshot.
-        GameStateController ctrl = roomDirectory.getController(roomId).orElse(null);
-        if (ctrl == null) {
-            lobbyView.notifyLobbyError(normalised,
-                    "Internal error: match controller missing for room " + roomId.value() + ".");
-            return false;
-        }
+        launchGame(room);
+    }
+    @Override
+    public boolean reconnect(String nickname, RoomId roomId) {
+        String normalised = IdentityNormalizer.normalizeNickname(nickname);
+        Optional<RoomId> zombieRoom = connectionRegistry.getZombieRoomFor(normalised);
 
-        synchronized (ctrl) {
-            // The new ConnectionId was already registered (RECONNECT request);
-            // here we bind any still-unbound one for this nickname to the room.
-            for (ConnectionId cid : connectionRegistry.getConnectionIds(normalised)) {
-                if (connectionRegistry.getRoomOf(cid).isEmpty()) {
-                    connectionRegistry.bindRoom(cid, roomId);
+        if (zombieRoom.isPresent() && zombieRoom.get().equals(roomId)) {
+            // Verify the room still exists in the directory. If everyone left
+            // and the room was destroyed, the zombie marker is stale — clear
+            // it and tell the client so they can fall back to lobby actions.
+            if (roomDirectory.getRoom(roomId).isEmpty()) {
+                connectionRegistry.clearZombieRoom(normalised);
+                lobbyView.notifyLobbyError(normalised,
+                        "Room " + roomId.value() + " no longer exists. "
+                                + "It was destroyed after all players disconnected.");
+                return false;
+            }
+
+            // Hold the controller lock for the whole reconnect window so no
+            // action handler can fire events between bindRoom and snapshot.
+            GameStateController ctrl = roomDirectory.getController(roomId).orElse(null);
+            if (ctrl == null) {
+                lobbyView.notifyLobbyError(normalised,
+                        "Internal error: match controller missing for room " + roomId.value() + ".");
+                return false;
+            }
+
+            synchronized (ctrl) {
+                // The new ConnectionId was already registered (RECONNECT request);
+                // here we bind any still-unbound one for this nickname to the room.
+                for (ConnectionId cid : connectionRegistry.getConnectionIds(normalised)) {
+                    if (connectionRegistry.getRoomOf(cid).isEmpty()) {
+                        connectionRegistry.bindRoom(cid, roomId);
+                    }
                 }
+
+                connectionRegistry.clearZombieRoom(normalised);
+
+                // Notify everyone in the room and let the lifecycle handler
+                // cancel the suspend timer and mark the player back online.
+                ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
+                virtualView.notifyPlayerReconnected(normalised);
+                if (lifecycleHandler != null) {
+                    lifecycleHandler.onPlayerReconnected(normalised, roomId);
+                }
+
+                // Re-enter the in-game room on the client's lobby model: the room
+                // is IN_GAME so it is absent from its refreshed open-room list, and
+                // without this its currentRoom stays null and the game view never
+                // activates. Must precede the snapshot so the view is already in
+                // game mode when it arrives.
+                roomDirectory.getRoom(roomId)
+                        .ifPresent(room -> lobbyView.notifyRoomUpdated(room.toSummaryView()));
+
+                // Send a full game-state snapshot so the reconnecting client can
+                // rebuild its model without having missed every past event.
+                ctrl.sendReconnectSnapshot(normalised);
             }
 
-            connectionRegistry.clearZombieRoom(normalised);
-
-            // Notify everyone in the room and let the lifecycle handler
-            // cancel the suspend timer and mark the player back online.
-            ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
-            virtualView.notifyPlayerReconnected(normalised);
-            if (lifecycleHandler != null) {
-                lifecycleHandler.onPlayerReconnected(normalised, roomId);
-            }
-
-            // Send a full game-state snapshot so the reconnecting client can
-            // rebuild its model without having missed every past event.
-            ctrl.sendReconnectSnapshot(normalised);
+            System.out.println("[LobbyServiceImpl] Player " + normalised + " reconnected to room " + roomId.value());
+            return true;
         }
 
-        System.out.println("[LobbyServiceImpl] Player " + normalised + " reconnected to room " + roomId.value());
-        return true;
+        lobbyView.notifyLobbyError(normalised, "No disconnect session found for this room.");
+        return false;
     }
 
-    lobbyView.notifyLobbyError(normalised, "No disconnect session found for this room.");
-    return false;
-}
-
-@Override
-public List<RoomSummaryView> listOpenRooms() {
-    return roomDirectory.getOpenRooms().stream()
-            .map(GameRoomContext::toSummaryView)
-            .toList();
-}
+    @Override
+    public List<RoomSummaryView> listOpenRooms() {
+        return roomDirectory.getOpenRooms().stream()
+                .map(GameRoomContext::toSummaryView)
+                .toList();
+    }
     // ── Game initialisation ────────────────────────────────────────────────
 
     /**
