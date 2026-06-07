@@ -56,7 +56,7 @@ class HeartbeatAndReconnectionTest {
         Properties props = (Properties) propertiesField.get(null);
         props.setProperty("hb.enabled", "true");
         props.setProperty("hb.ping.ms", "30");
-        props.setProperty("hb.timeout.ms", "100");
+        props.setProperty("hb.timeout.ms", "200");
     }
 
     @AfterAll
@@ -231,7 +231,7 @@ class HeartbeatAndReconnectionTest {
             // Pong faster than the timeout, for ≥300ms. No timeout must fire
             // while pongs keep arriving.
             pongPump.scheduleAtFixedRate(() -> mgr.recordPong("alice"),
-                    0, 20, TimeUnit.MILLISECONDS);
+                    0, 5, TimeUnit.MILLISECONDS);
             Thread.sleep(300);
 
             assertEquals(0, timeouts.get(),

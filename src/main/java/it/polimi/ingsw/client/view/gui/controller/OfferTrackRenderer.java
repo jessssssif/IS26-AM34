@@ -158,19 +158,26 @@ class OfferTrackRenderer {
                 return placedColors.contains(c);
             });
 
+            record TotemEntry(String color, int slot, double cy) {}
+            java.util.List<TotemEntry> toRender = new java.util.ArrayList<>();
             int fallbackSlot = 0;
             for (PlayerState ps : allPlayerStates) {
                 if (ps.getColor() == null) continue;
                 String col = ps.getColor().toLowerCase();
-                if (placedColors.contains(col)) continue;   // already on offer card
+                if (placedColors.contains(col)) continue;
                 int slot = colorSlot.getOrDefault(col, fallbackSlot);
                 fallbackSlot = slot + 1;
                 if (slot < 0 || slot >= yPcts.length) continue;
-                double cy = displayH * yPcts[slot] / 100.0;
-                addLeaderboardTotem(pane, ps.getColor(), slot, cx, cy);
+                toRender.add(new TotemEntry(ps.getColor(), slot, displayH * yPcts[slot] / 100.0));
             }
+            // Add bottom slots first so top slots render on top of them
+            toRender.sort((a, b) -> Integer.compare(a.slot(), b.slot()));
+            for (TotemEntry e : toRender)
+                addLeaderboardTotem(pane, e.color(), e.slot(), cx, e.cy());
         } else {
             // Start of round (all tiles free): show every player on the leaderboard.
+            record TotemEntry(String color, int slot, double cy) {}
+            java.util.List<TotemEntry> toRender = new java.util.ArrayList<>();
             int fallbackSlot = 0;
             for (PlayerState ps : allPlayerStates) {
                 if (ps.getColor() == null) continue;
@@ -178,9 +185,12 @@ class OfferTrackRenderer {
                 int slot = colorSlot.getOrDefault(col, fallbackSlot);
                 fallbackSlot = slot + 1;
                 if (slot < 0 || slot >= yPcts.length) continue;
-                double cy = displayH * yPcts[slot] / 100.0;
-                addLeaderboardTotem(pane, ps.getColor(), slot, cx, cy);
+                toRender.add(new TotemEntry(ps.getColor(), slot, displayH * yPcts[slot] / 100.0));
             }
+            // Add bottom slots first so top slots render on top of them
+            toRender.sort((a, b) -> Integer.compare(a.slot(), b.slot()));
+            for (TotemEntry e : toRender)
+                addLeaderboardTotem(pane, e.color(), e.slot(), cx, e.cy());
         }
     }
 

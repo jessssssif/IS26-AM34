@@ -66,6 +66,41 @@ class PlayerPanelRenderer {
      * @param content content node to show or hide
      * @return collapsible section container
      */
+    private VBox createCollapsibleSection(String title, ImageView icon, Node content) {
+        VBox section = new VBox(2);
+        section.setPadding(new Insets(2, 0, 2, 0));
+
+        HBox header = new HBox(6);
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setPadding(new Insets(2, 0, 2, 4));
+        header.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
+
+        Label arrowLabel = new Label(ARROW_RIGHT);
+        arrowLabel.setStyle("-fx-text-fill: #c8a050; -fx-font-size: 10; -fx-font-weight: bold;");
+
+        Label titleLabel = new Label(title);
+        titleLabel.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11;");
+
+        header.getChildren().add(arrowLabel);
+        if (icon != null) header.getChildren().add(icon);
+        header.getChildren().add(titleLabel);
+
+        VBox contentWrapper = new VBox(content);
+        contentWrapper.setManaged(false);
+        contentWrapper.setVisible(false);
+        contentWrapper.setStyle("-fx-padding: 0 0 0 12;");
+
+        header.setOnMouseClicked(e -> {
+            boolean isExpanded = contentWrapper.isVisible();
+            arrowLabel.setText(isExpanded ? ARROW_RIGHT : ARROW_DOWN);
+            contentWrapper.setVisible(!isExpanded);
+            contentWrapper.setManaged(!isExpanded);
+        });
+
+        section.getChildren().addAll(header, contentWrapper);
+        return section;
+    }
+
     private VBox createCollapsibleSection(String title, Node content) {
         VBox section = new VBox(2);
         section.setPadding(new Insets(2, 0, 2, 0));
@@ -283,13 +318,10 @@ class PlayerPanelRenderer {
             ImageView icon = GameImageLoader.loadIcon(iconForCharacterType(type), 14);
 
             if ("INVENTOR".equals(type)) {
-                section.getChildren().add(makeCharacterRow(icon, "INVENTOR x" + count));
-                for (String iconLine : inventorIconLines(cards)) {
-                    Label sub = new Label("- " + iconLine);
-                    sub.setStyle("-fx-text-fill: #b0b0b0; -fx-font-size: 10;");
-                    sub.setPadding(new Insets(0, 0, 0, 22));
-                    section.getChildren().add(sub);
-                }
+                HBox inventorIcons = buildInventorIconRow(cards);
+                Node inventorContent = inventorIcons != null ? inventorIcons : new Label("-");
+                VBox collapsible = createCollapsibleSection("INVENTOR x" + count, icon, inventorContent);
+                section.getChildren().add(collapsible);
             } else {
                 String detail = inlineCharacterDetail(type, cards);
                 String text = type + " x" + count + (detail.isEmpty() ? "" : " (" + detail + ")");
@@ -314,18 +346,55 @@ class PlayerPanelRenderer {
         return row;
     }
 
-    private static List<String> inventorIconLines(List<CardView> cards) {
+    /**
+     * Builds a horizontal row of invention icons for INVENTOR cards.
+     * Each unique invention type is shown as a small image; if owned more than once,
+     * a "x2" label is appended next to the icon.
+     */
+    private HBox buildInventorIconRow(List<CardView> cards) {
         Map<String, Long> byIcon = new LinkedHashMap<>();
         for (CardView c : cards) {
             String icon = extra(c, "icon");
             if (icon == null || icon.isBlank()) continue;
-            byIcon.merge(icon.toLowerCase(Locale.ROOT), 1L, Long::sum);
+            byIcon.merge(icon.toUpperCase(Locale.ROOT), 1L, Long::sum);
         }
-        List<String> out = new ArrayList<>(byIcon.size());
+        if (byIcon.isEmpty()) return null;
+
+        HBox row = new HBox(4);
+        row.setAlignment(Pos.CENTER_LEFT);
         for (Map.Entry<String, Long> e : byIcon.entrySet()) {
-            out.add(e.getKey() + (e.getValue() > 1 ? " x" + e.getValue() : ""));
+            String iconName = e.getKey();   // e.g. "BREAD", "BOAT"
+            long qty = e.getValue();
+
+            // Try to load the image from Inventor_Icon folder
+            URL url = getClass().getResource(
+                    "/images/Inventor_Icon/InventorIcon_" + iconName + ".png");
+
+            HBox cell = new HBox(2);
+            cell.setAlignment(Pos.CENTER_LEFT);
+
+            if (url != null) {
+                ImageView iv = new ImageView(GameImageLoader.image(url));
+                iv.setFitHeight(20);
+                iv.setPreserveRatio(true);
+                Tooltip.install(iv, new Tooltip(iconName.toLowerCase(Locale.ROOT)));
+                cell.getChildren().add(iv);
+            } else {
+                // Fallback: text label
+                Label fallback = new Label(iconName.toLowerCase(Locale.ROOT));
+                fallback.setStyle("-fx-text-fill: #b0b0b0; -fx-font-size: 10;");
+                cell.getChildren().add(fallback);
+            }
+
+            if (qty > 1) {
+                Label countLbl = new Label("x" + qty);
+                countLbl.setStyle("-fx-text-fill: #c8a050; -fx-font-size: 9; -fx-font-weight: bold;");
+                cell.getChildren().add(countLbl);
+            }
+
+            row.getChildren().add(cell);
         }
-        return out;
+        return row;
     }
 
 
