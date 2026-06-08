@@ -171,7 +171,7 @@ public class ConnectionSceneController {
             // showLobbyScene call is needed here (calling it here AND via the
             // model-listener would create two controllers and a listener leak).
             Platform.runLater(() ->
-                    JavaFXApp.setNetworkComponents(guiView, null, lobbyController, gameModel, lobbyModel));
+                    JavaFXApp.setNetworkComponents(guiView, null, lobbyController, gameModel, lobbyModel, serverProxy));
             // Fire-and-forget on the worker — if the server is slow,
             // ROOM_LIST will arrive after the scene is already visible
             // and the Observer pattern will refresh the list.

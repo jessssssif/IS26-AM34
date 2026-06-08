@@ -295,7 +295,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         if (pendingNextRoundAcks.contains(reconnector)) return "WAITING_NEXT_ROUND_ACK";
         if (!pendingNextRoundAcks.isEmpty()) return "WAITING";
         if (currentActor == null || !currentActor.equals(reconnector)) return "WAITING";
-        return dashboard.getPlayersInTurnOrder(players).isEmpty() ? "TURN_ACTION" : "PLACE_TOTEM";
+        return roundController.isActionPhase() ? "TURN_ACTION" : "PLACE_TOTEM";
     }
 
     /**

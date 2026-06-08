@@ -223,7 +223,15 @@ public final class ClientMain {
         ClientMatchController gameController = null;
 
         while (true) {
-            String line = cli.readLine("> ");
+            String line;
+            try {
+                line = cli.readLine("> ");
+            } catch (java.util.NoSuchElementException eof) {
+                // stdin closed (terminal closed / Ctrl+D): exit cleanly so the
+                // finally in connectAndRunSession disconnects and the server is
+                // notified, instead of propagating an uncaught exception.
+                return null;
+            }
 
             // Match controller lifecycle: spawn on IN_GAME, drop on room exit.
             if (lobbyModel.getCurrentRoom() == null) {

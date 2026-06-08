@@ -7,6 +7,7 @@ import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.observer.ModelListener;
 import it.polimi.ingsw.client.view.GuiClientView;
+import it.polimi.ingsw.shared.protocol.ServerProxy;
 import it.polimi.ingsw.client.view.gui.controller.ColorChoiceController;
 import it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController;
 import it.polimi.ingsw.client.view.gui.controller.GameSceneController;
@@ -16,6 +17,7 @@ import it.polimi.ingsw.client.view.gui.controller.WinnerSceneController;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -35,6 +37,8 @@ public class JavaFXApp extends Application {
     private static ClientMatchModel gameModel;
     private static ClientLobbyModel lobbyModel;
     private static GuiClientView guiView;
+    private static GameSceneController gameController;
+    private static ServerProxy serverProxy;
 
     /** Bootstrap injection: stores controllers/models and registers a GuiClientView Observer. */
     @SuppressWarnings("unused") // public injection seam — called by bootstrap when wiring the GUI to the live backend
@@ -42,11 +46,13 @@ public class JavaFXApp extends Application {
                                             ClientMatchController mc,
                                             ClientLobbyController lc,
                                             ClientMatchModel gm,
-                                            ClientLobbyModel lm) {
+                                            ClientLobbyModel lm,
+                                            ServerProxy sp) {
         matchController = mc;
         lobbyController = lc;
         gameModel = gm;
         lobbyModel = lm;
+        serverProxy = sp;
 
         // Same instance used as InfoListener (onError/onInfo) and as model
         // observer, so its current-scene field stays consistent: errors during
@@ -81,6 +87,10 @@ public class JavaFXApp extends Application {
      */
     public static void setMatchController(ClientMatchController mc) {
         matchController = mc;
+        // If the board is already on screen (reconnect opened it before the
+        // network was wired), push the controller into the live scene so its
+        // action handlers stop reporting "Not connected".
+        if (gameController != null) gameController.setMatchController(mc);
     }
 
     @Override
@@ -103,18 +113,29 @@ public class JavaFXApp extends Application {
      *    and mark the player offline so the others can keep playing.
      */
     private static void notifyLeaveOnClose() {
-        if (lobbyController == null || lobbyModel == null) return;
-        RoomId rid = lobbyModel.getCurrentRoom();
-        if (rid == null) return;
-        if (isInMatch()) return;     // leave the transport to die naturally
-        Thread t = new Thread(() -> {
+        RoomId rid = (lobbyModel != null) ? lobbyModel.getCurrentRoom() : null;
+        // Pre-game room: free the slot with an explicit leave. In-match,
+        // closing the window is a reconnectable disconnect, so we must NOT
+        // leaveRoom (that would tear the match down for everyone).
+        if (rid != null && !isInMatch() && lobbyController != null) {
             try { lobbyController.leaveRoom(rid); }
             catch (Exception ex) {
                 System.err.println("[GUI] leaveRoom on close failed: " + ex.getMessage());
             }
-        }, "gui-close-leave");
-        t.setDaemon(true);
-        t.start();
+        }
+        // Tear the transport down so the server is notified at once and the
+        // process can exit. An RMI export keeps non-daemon threads alive, so
+        // closing the window alone leaves the client hung and still connected;
+        // disconnect() is the shared teardown (RMI unregister / TCP close) and
+        // System.exit forces the JVM down regardless of lingering threads.
+        if (serverProxy != null) {
+            try { serverProxy.disconnect(); }
+            catch (Exception ex) {
+                System.err.println("[GUI] disconnect on close failed: " + ex.getMessage());
+            }
+        }
+        Platform.exit();
+        System.exit(0);
     }
 
     private static boolean isInMatch() {
@@ -221,6 +242,7 @@ public class JavaFXApp extends Application {
             FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/game.fxml"));
             Parent root = loader.load();
             GameSceneController c = loader.getController();
+            gameController = c;
             c.setDependencies(matchController, model != null ? model : gameModel);
             updateScene(root, "Mesos - Game");
         } catch (Exception e) {

@@ -12,11 +12,14 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -113,23 +116,34 @@ public class LobbySceneController implements ModelListener {
         RoomId zombie = lobbyModel.getZombieRoomId();
         if (zombie == null) return;
         zombiePromptShown = true;
+        showReconnectBanner(zombie);
+    }
 
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle("Reconnect");
-        alert.setHeaderText("Previous session detected");
-        alert.setContentText("The server remembers you were in room "
-                + zombie.value() + ". Reconnect?");
-        alert.showAndWait().ifPresent(button -> {
-            if (button == javafx.scene.control.ButtonType.OK) {
-                GuiBackgroundExecutor.submit(() -> {
-                    try {
-                        lobbyController.reconnect(zombie);
-                    } catch (Exception e) {
-                        Platform.runLater(() -> errorAlert("reconnect failed: " + e.getMessage()));
-                    }
-                });
-            }
+    /** Inline, non-modal reconnect prompt shown in the notification area:
+     *  a message plus Reconnect/Dismiss buttons, so it never blocks the lobby. */
+    private void showReconnectBanner(RoomId zombie) {
+        if (notificationBox == null) return;
+        Label text = new Label("Previous session in room " + zombie.value() + ".");
+        text.setStyle("-fx-text-fill: #ffffff; -fx-font-size: 13;");
+        Button reconnect = new Button("Reconnect");
+        reconnect.setStyle("-fx-background-color: #007ACC; -fx-text-fill: white;"
+                + " -fx-font-weight: bold; -fx-padding: 6 14;");
+        Button dismiss = new Button("Dismiss");
+        dismiss.setStyle("-fx-background-color: #888888; -fx-text-fill: white; -fx-padding: 6 14;");
+        HBox banner = new HBox(10, text, reconnect, dismiss);
+        banner.setAlignment(Pos.CENTER);
+        reconnect.setOnAction(e -> {
+            notificationBox.getChildren().remove(banner);
+            GuiBackgroundExecutor.submit(() -> {
+                try {
+                    lobbyController.reconnect(zombie);
+                } catch (Exception ex) {
+                    Platform.runLater(() -> addNotification("reconnect failed: " + ex.getMessage(), true));
+                }
+            });
         });
+        dismiss.setOnAction(e -> notificationBox.getChildren().remove(banner));
+        notificationBox.getChildren().add(banner);
     }
 
     @FXML

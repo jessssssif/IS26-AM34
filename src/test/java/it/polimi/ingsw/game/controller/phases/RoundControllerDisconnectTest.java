@@ -108,7 +108,7 @@ class RoundControllerDisconnectTest {
     }
 
     @Test
-    void offlineJoinsNextRound() {
+    void offlineRejoinsNextRound() {
         // Empty rows so action turns auto-end and the round closes via
         // advanceAction's terminal branch — the path that used to forget
         // the offline totem on the offer track.

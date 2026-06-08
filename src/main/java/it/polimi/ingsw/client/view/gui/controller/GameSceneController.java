@@ -119,6 +119,13 @@ public class GameSceneController implements ModelListener {
 
     }
 
+    /** Late-binds the match controller into an already-shown game scene.
+     *  On reconnect the network can be wired after the board is on screen,
+     *  so the controller injected at scene creation may still be null. */
+    public void setMatchController(ClientMatchController controller) {
+        this.matchController = controller;
+    }
+
     public void setDependencies(ClientMatchController controller, ClientMatchModel model) {
         this.matchController = controller;
         if (this.matchModel != null) this.matchModel.removeListener(this);

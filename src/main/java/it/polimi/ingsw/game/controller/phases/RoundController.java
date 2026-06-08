@@ -625,6 +625,15 @@ public class RoundController {
     }
 
     /**
+     * True while the round is in its action phase. Used by callers that must
+     * tell a placement turn from an action turn without relying on turn order
+     * tile occupancy (which is repopulated by returned totems mid-action).
+     */
+    public boolean isActionPhase() {
+        return actionsResolvedThisRound < actionOrder.size();
+    }
+
+    /**
      * Returns the nickname of the player who should act right now, or
      * {@code null} when the round is between phases or fully resolved.
      * Phase 1 uses the turn-order tile (board state); Phase 2 uses the
@@ -632,11 +641,13 @@ public class RoundController {
      * players are never returned as the current actor.
      */
     public String getCurrentActor() {
-        List<Player> placement = dashboard.getPlayersInTurnOrder(players);
-        if (!placement.isEmpty()) return placement.get(0).getNickname();
+        // Action phase has priority: players that already acted are back on
+        // the turn order tile, so an empty actionOrder is what marks placement.
         if (actionsResolvedThisRound < actionOrder.size()) {
             return actionOrder.get(actionsResolvedThisRound).getNickname();
         }
+        List<Player> placement = dashboard.getPlayersInTurnOrder(players);
+        if (!placement.isEmpty()) return placement.get(0).getNickname();
         return null;
     }
 
@@ -646,6 +657,13 @@ public class RoundController {
      * never loses their prompt if they were not the one who disconnected.
      */
     public void resendCurrentPrompt() {
+        if (actionsResolvedThisRound < actionOrder.size()) {
+            Player next = actionOrder.get(actionsResolvedThisRound);
+            if (next.isOnline()) {
+                notifyYourTurn(next);
+            }
+            return;
+        }
         List<Player> placement = dashboard.getPlayersInTurnOrder(players);
         if (!placement.isEmpty()) {
             Player next = placement.get(0);
@@ -657,13 +675,6 @@ public class RoundController {
                 eventHandler.addEvent("food", next.getFood());
                 eventHandler.addEvent("prestige", next.getPrestige());
                 eventHandler.sendAllEvents();
-            }
-            return;
-        }
-        if (actionsResolvedThisRound < actionOrder.size()) {
-            Player next = actionOrder.get(actionsResolvedThisRound);
-            if (next.isOnline()) {
-                notifyYourTurn(next);
             }
         }
     }

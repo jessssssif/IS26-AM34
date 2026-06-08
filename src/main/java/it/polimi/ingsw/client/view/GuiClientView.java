@@ -64,9 +64,11 @@ public class GuiClientView implements ClientView {
                     case PLACE_TOTEM, TURN_ACTION, EXTRA_TURN_ACTION, SUSPENDED ->
                             switchTo(SceneCategory.GAME, () -> JavaFXApp.showGameScene(model));
                     case WAITING -> {
-                        // Idle/reset state: enter the board only if already in a match
-                        // scene, so a post-game resetForLobby can't pull us back in.
-                        if (inMatchScene()) {
+                        // Enter the board when already in a match scene or when a
+                        // live round is in progress (currentActor set) — the latter
+                        // is the reconnect-into-opponent's-turn case. A post-game
+                        // resetForLobby clears currentActor, so it can't pull us back.
+                        if (inMatchScene() || model.getCurrentActor() != null) {
                             switchTo(SceneCategory.GAME, () -> JavaFXApp.showGameScene(model));
                         }
                     }
