@@ -500,14 +500,7 @@ public class RoundController {
         actionsResolvedThisRound++;
         currentPlayerUpperPicks = 0;
         currentPlayerLowerPicks = 0;
-
-        if (actionsResolvedThisRound >= players.size()) {
-            refreshTurnOrderDisplay();
-            // All players resolved — check ExtraTurn buildings before end-of-round events
-            checkExtraTurns();
-        } else {
-            promptNextActionOrSkip();
-        }
+        promptNextActionOrSkip();
     }
 
     /**
@@ -538,14 +531,18 @@ public class RoundController {
             }
             return;
         }
-        // All players resolved. Return offline players' totems now — after
-        // every online player has already returned theirs — so offline players
-        // fill the last slots on the turn order tile next round.
-        if (actionsResolvedThisRound >= players.size()) {
-            returnOfflineTotems();
-            refreshTurnOrderDisplay();
-            checkExtraTurns();
-        }
+        endActionPhase();
+    }
+
+    /**
+     * Closes the action phase: returns every offline player's totem to the
+     * turn order tile (so they get a slot next round), refreshes the display
+     * and checks ExtraTurn buildings before the round ends.
+     */
+    private void endActionPhase() {
+        returnOfflineTotems();
+        refreshTurnOrderDisplay();
+        checkExtraTurns();
     }
 
     /**

@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link RoundController}. They cover the three behaviours required
  * by the spec: skip of subsequent turns of an offline player,
  * auto-placement on the first free offer tile (letter order) and the
- * one-shot auto-place after a reconnect.
+ * rejoin of an offline totem to the turn order tile at round end.
  */
 class RoundControllerDisconnectTest {
 
@@ -108,35 +108,30 @@ class RoundControllerDisconnectTest {
     }
 
     @Test
-    void reconnectedPlayerResumesNormalPlay() {
-        Dashboard d = dashboardWith(hunter(), hunter());
-        a.setOnline(false); // a is offline for round 1
+    void offlineJoinsNextRound() {
+        // Empty rows so action turns auto-end and the round closes via
+        // advanceAction's terminal branch — the path that used to forget
+        // the offline totem on the offer track.
+        Dashboard d = dashboardWith(null, null);
+        a.setOnline(false);
         RoundController round = new RoundController(List.of(a, b), d, () -> {}, rec);
+
+        // Round 1 on the real dashboard: a is auto-placed, b plays and ends.
         round.startPlacementRound();
+        round.handleTotemPlacement("b", tileB);
 
-        // Round 1: a is offline → auto-placed
-        Map<String, Object> firstSkip = rec.consumeFirst("TURN_SKIPPED");
-        assertNotNull(firstSkip, "Round 1: offline player must be skipped.");
-        assertEquals("disconnected", firstSkip.get("reason"));
+        assertTrue(d.getPlayersInTurnOrder(List.of(a, b)).contains(a),
+                "Offline player must rejoin the turn order tile at round end.");
 
-        rec.clearLog(); // Clear round 1 prompts
-
-        // a reconnects mid-game → online is true.
+        // Round 2 on the SAME dashboard: a reconnects and must be prompted.
         a.setOnline(true);
+        rec.clearLog();
+        round.startPlacementRound();
+        round.handleTotemPlacement("b", tileA);
 
-        // Round 2: fresh dashboard + fresh controller; the new round
-        // triggers placement, and a must be prompted normally.
-        Dashboard d2 = dashboardWith(hunter(), hunter());
-        d2.initializeTurnOrderTile(List.of(a, b));
-        assertEquals("a", d2.getPlayersInTurnOrder(List.of(a, b)).get(0).getNickname(),
-                "Player a must be first in turn order for this test.");
-        RoundController round2 = new RoundController(List.of(a, b), d2, () -> {}, rec);
-        round2.startPlacementRound();
-
-        // a should receive a PLACE_YOUR_TOTEM prompt.
-        assertTrue(rec.has("PLACE_YOUR_TOTEM"),
-                "Round 2 after reconnect: a must be prompted for totem placement.");
+        rec.consumeFirst("PLACE_YOUR_TOTEM");
         Map<String, Object> prompt = rec.consumeFirst("PLACE_YOUR_TOTEM");
+        assertNotNull(prompt, "Reconnected player must be prompted in round 2.");
         assertEquals("a", prompt.get("recipient"));
     }
 
