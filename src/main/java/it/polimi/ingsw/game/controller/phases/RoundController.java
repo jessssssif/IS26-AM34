@@ -10,6 +10,8 @@ import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.logging.Logger;
 import it.polimi.ingsw.game.model.dashboard.OfferTrace;
 import it.polimi.ingsw.shared.match.view.CardView;
@@ -46,6 +48,11 @@ public class RoundController {
 
     /** Counts how many players have completed Phase 2 (action + return). */
     private int actionsResolvedThisRound = 0;
+
+    /** Players auto-placed because they were offline when their totem was due.
+     *  They stay skipped for the whole round and return to the last (malus)
+     *  turn-order slot even if they reconnect mid-round. Cleared each round. */
+    private final Set<Player> autoPlacedThisRound = new HashSet<>();
 
     private int currentPlayerUpperPicks = 0;
     private int currentPlayerLowerPicks = 0;
@@ -169,6 +176,7 @@ public class RoundController {
             OfferCard freeTile = firstFreeOfferCard();
             if (freeTile == null) break;
             playerTurn.placeTotem(next, freeTile);
+            autoPlacedThisRound.add(next);
             placementsThisRound++;
             eventHandler.addEvent("event", "TURN_SKIPPED");
             eventHandler.addEvent("nickname", next.getNickname());
@@ -405,6 +413,7 @@ public class RoundController {
         actionsResolvedThisRound = 0;
         currentPlayerUpperPicks = 0;
         currentPlayerLowerPicks = 0;
+        autoPlacedThisRound.clear();
         actionOrder = List.of();
     }
 
@@ -452,6 +461,7 @@ public class RoundController {
             OfferCard free = firstFreeOfferCard();
             if (free != null) {
                 playerTurn.placeTotem(player, free);
+                autoPlacedThisRound.add(player);
                 placementsThisRound++;
                 eventHandler.addEvent("event", "TURN_SKIPPED");
                 eventHandler.addEvent("nickname", nickname);
@@ -517,7 +527,7 @@ public class RoundController {
     private void promptNextActionOrSkip() {
         while (actionsResolvedThisRound < actionOrder.size()) {
             Player next = actionOrder.get(actionsResolvedThisRound);
-            if (!next.isOnline()) {
+            if (isSkippedThisRound(next)) {
                 eventHandler.addEvent("event", "TURN_SKIPPED");
                 eventHandler.addEvent("nickname", next.getNickname());
                 eventHandler.addEvent("reason", "disconnected");
@@ -545,22 +555,34 @@ public class RoundController {
      * and checks ExtraTurn buildings before the round ends.
      */
     private void endActionPhase() {
-        returnOfflineTotems();
+        returnSkippedTotems();
         refreshTurnOrderDisplay();
         checkExtraTurns();
     }
 
     /**
-     * Returns the totem of every offline player still sitting on an offer tile
-     * to the last (malus) slots on the turn order tile, so disconnected players
-     * never keep a good position. Called after all online players returned theirs.
+     * Returns the totem of every player skipped this round (offline, or
+     * auto-placed because offline at placement time) to the last (malus)
+     * slots on the turn order tile, so they never keep a good position —
+     * even if they reconnected mid-round. Called after the online players
+     * have already returned theirs.
      */
-    private void returnOfflineTotems() {
+    private void returnSkippedTotems() {
         for (Player p : players) {
-            if (!p.isOnline() && dashboard.getOfferCardForPlayer(p) != null) {
+            if (isSkippedThisRound(p) && dashboard.getOfferCardForPlayer(p) != null) {
                 playerTurn.returnTotemToLastSlot(p);
             }
         }
+    }
+
+    /**
+     * A player is skipped for the whole round when offline now or auto-placed
+     * because they were offline when their totem was due. The latter keeps a
+     * player who reconnects mid-round out of the current round (they resume
+     * next round) and pins them to the last turn-order slot.
+     */
+    private boolean isSkippedThisRound(Player player) {
+        return !player.isOnline() || autoPlacedThisRound.contains(player);
     }
 
     /**
@@ -571,9 +593,10 @@ public class RoundController {
     private void checkExtraTurns() {
         extraTurnPlayer = null;
         for (Player p : players) {
-            // A disconnected player cannot resolve an interactive extra turn,
-            // so never grant one to them — it would stall the round.
-            if (!p.isOnline()) continue;
+            // A player skipped this round (disconnected, or auto-placed and
+            // possibly reconnected mid-round) cannot resolve an interactive
+            // extra turn, so never grant one — it would stall the round.
+            if (isSkippedThisRound(p)) continue;
             p.getBuildingDeque().forEach(b -> b.extraPickCard(p, this::startExtraTurnAction));
         }
         if (extraTurnPlayer == null) {
