@@ -242,6 +242,16 @@ public class Dashboard {
      * Notifies via onTotemReturned or onLastPositionPenalty.
      */
     public void returnTotem(Player player) {
+        returnTotem(player, false);
+    }
+
+    /**
+     * Returns the player's totem to the turn order tile. When {@code lastSlot}
+     * is true the totem goes to the last free slot (the malus position) instead
+     * of the first, so a disconnected player never keeps a good slot.
+     * Applies the food bonus or last-slot penalty and notifies listeners.
+     */
+    public void returnTotem(Player player, boolean lastSlot) {
         // Remove the player's totem from the offer track
         for (OfferCard card : offerTrace.getOfferCards()) {
             if (card.getColor() == player.getColor()) {
@@ -249,30 +259,40 @@ public class Dashboard {
                 break;
             }
         }
-        int foodBonus;
-        for (int i = 0; i < leaderboard.size(); i++) {
-            PositionCard slot = leaderboard.get(i);
-            if (slot.getColor() == null) {
-                slot.setColor(player.getColor());
-                foodBonus = slot.getFoodBonus();
-                int malus = slot.getMalus();
-                if (malus < 0) {
-                    if (player.getFood() >= 1) {
-                        player.removeFood(1);
-                        for (DashBoardListener l : listeners) l.onTotemReturned(player, i, -1);
-                    } else {
-                        player.removePrestige(-malus); // perde 2 PP
-                        for (DashBoardListener l : listeners) l.onLastPositionPenalty(player);
-                    }
-                } else {
-                    if(foodBonus > 0) {
-                        player.addFood(foodBonus + player.getTotemExtraFoodFromBuildings());
-                    }
-                    for (DashBoardListener l : listeners) l.onTotemReturned(player, i, foodBonus);
-                }
-                break;
+        int i = lastSlot ? lastFreeSlot() : firstFreeSlot();
+        if (i < 0) return;
+        PositionCard slot = leaderboard.get(i);
+        slot.setColor(player.getColor());
+        int foodBonus = slot.getFoodBonus();
+        int malus = slot.getMalus();
+        if (malus < 0) {
+            if (player.getFood() >= 1) {
+                player.removeFood(1);
+                for (DashBoardListener l : listeners) l.onTotemReturned(player, i, -1);
+            } else {
+                player.removePrestige(-malus); // perde 2 PP
+                for (DashBoardListener l : listeners) l.onLastPositionPenalty(player);
             }
+        } else {
+            if (foodBonus > 0) {
+                player.addFood(foodBonus + player.getTotemExtraFoodFromBuildings());
+            }
+            for (DashBoardListener l : listeners) l.onTotemReturned(player, i, foodBonus);
         }
+    }
+
+    private int firstFreeSlot() {
+        for (int i = 0; i < leaderboard.size(); i++) {
+            if (leaderboard.get(i).getColor() == null) return i;
+        }
+        return -1;
+    }
+
+    private int lastFreeSlot() {
+        for (int i = leaderboard.size() - 1; i >= 0; i--) {
+            if (leaderboard.get(i).getColor() == null) return i;
+        }
+        return -1;
     }
 
     // ── Phase 4: End of round ────────────────────────────────────────────────

@@ -196,6 +196,10 @@ public final class ClientMain {
                     + ". Reconnect? (y/n): ");
             if ("y".equalsIgnoreCase(choice)) {
                 lobbyController.reconnect(zombie);
+            } else {
+                // Declining is a voluntary leave: detach from the old room.
+                lobbyController.leaveRoom(zombie);
+                lobbyModel.setZombieRoomId(null);
             }
         }
 

@@ -71,6 +71,10 @@ public class LobbyServiceImpl implements LobbyService {
         Objects.requireNonNull(request, "request cannot be null");
         validateTargetPlayers(request.targetPlayers());
 
+        // Moving on to a new room while still tied to a dropped match is a
+        // voluntary leave of that old room.
+        detachFromZombieRoom(request.ownerNickname(), null);
+
         // Nickname uniqueness among active connections is enforced by the registry at accept time.
         GameRoomContext room = roomDirectory.openRoom(
                 request.ownerNickname(), request.targetPlayers(), MIN_PLAYERS_TO_START);
@@ -92,6 +96,10 @@ public class LobbyServiceImpl implements LobbyService {
 
         // Canonicalise once: registry, room context and broadcasters all key on lower-case.
         String nickname = IdentityNormalizer.normalizeNickname(request.nickname());
+
+        // Joining a different room while still tied to a dropped match is a
+        // voluntary leave of that old room.
+        detachFromZombieRoom(nickname, request.roomId());
 
         GameRoomContext room = findRoomOrNotify(request.roomId(), nickname);
         if (room == null) return false;
@@ -142,6 +150,25 @@ public class LobbyServiceImpl implements LobbyService {
         }
         lobbyView.notifyRoomUpdated(room.toSummaryView());
         return true;
+    }
+
+    /**
+     * If the player still carries a zombie marker for a different room — a match
+     * they dropped from — moving on to another room (or declining the reconnect)
+     * counts as a voluntary leave: detach them from that old room and clear the
+     * marker so they are never tied to two rooms at once. Stale markers (the old
+     * room already gone) are simply cleared.
+     */
+    private void detachFromZombieRoom(String rawNickname, RoomId joining) {
+        String nickname = IdentityNormalizer.normalizeNickname(rawNickname);
+        Optional<RoomId> zombie = connectionRegistry.getZombieRoomFor(nickname);
+        if (zombie.isEmpty() || zombie.get().equals(joining)) return;
+        RoomId old = zombie.get();
+        if (roomDirectory.getRoom(old).isPresent()) {
+            leaveRoom(nickname, old);
+        } else {
+            connectionRegistry.clearZombieRoom(nickname);
+        }
     }
 
     @Override

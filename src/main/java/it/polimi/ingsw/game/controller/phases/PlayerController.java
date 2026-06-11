@@ -74,6 +74,14 @@ public class PlayerController {
         dashboard.returnTotem(player);
     }
 
+    /**
+     * Returns the player's totem to the last (malus) slot on the turn order
+     * tile. Used for disconnected players so they never keep a good slot.
+     */
+    public void returnTotemToLastSlot(Player player) {
+        dashboard.returnTotem(player, true);
+    }
+
     // ── Private helpers ───────────────────────────────────────────────────────
 
     private void validateArguments(Player player, Card card) throws CardPickException {

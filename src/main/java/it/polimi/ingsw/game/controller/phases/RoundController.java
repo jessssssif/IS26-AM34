@@ -444,7 +444,11 @@ public class RoundController {
             return;
         }
 
-        if (isCurrentPlacementPlayer(player)) {
+        // Placement phase only. During the action phase a player who already
+        // acted is back on the turn order tile, so isCurrentPlacementPlayer
+        // would be true and auto-place a second totem; gate on the placement
+        // counter, which is the authoritative phase signal.
+        if (placementsThisRound < players.size() && isCurrentPlacementPlayer(player)) {
             OfferCard free = firstFreeOfferCard();
             if (free != null) {
                 playerTurn.placeTotem(player, free);
@@ -458,8 +462,9 @@ public class RoundController {
             return;
         }
         if (!isNotCurrentActionPlayer(player)) {
-            // It is currently their action turn — return totem and advance.
-            playerTurn.returnTotem(player);
+            // It is currently their action turn — return totem to the last
+            // (malus) slot so the disconnected player does not keep a good one.
+            playerTurn.returnTotemToLastSlot(player);
             eventHandler.addEvent("event", "TURN_SKIPPED");
             eventHandler.addEvent("nickname", nickname);
             eventHandler.addEvent("reason", "disconnected");
@@ -546,14 +551,14 @@ public class RoundController {
     }
 
     /**
-     * Returns the totem of every offline player still sitting on an offer tile.
-     * Called after all online players have already returned theirs so that
-     * offline players naturally fill the last positions on the turn order tile.
+     * Returns the totem of every offline player still sitting on an offer tile
+     * to the last (malus) slots on the turn order tile, so disconnected players
+     * never keep a good position. Called after all online players returned theirs.
      */
     private void returnOfflineTotems() {
         for (Player p : players) {
             if (!p.isOnline() && dashboard.getOfferCardForPlayer(p) != null) {
-                playerTurn.returnTotem(p);
+                playerTurn.returnTotemToLastSlot(p);
             }
         }
     }

@@ -142,7 +142,17 @@ public class LobbySceneController implements ModelListener {
                 }
             });
         });
-        dismiss.setOnAction(e -> notificationBox.getChildren().remove(banner));
+        dismiss.setOnAction(e -> {
+            notificationBox.getChildren().remove(banner);
+            lobbyModel.setZombieRoomId(null);
+            GuiBackgroundExecutor.submit(() -> {
+                try {
+                    lobbyController.leaveRoom(zombie);
+                } catch (Exception ex) {
+                    Platform.runLater(() -> addNotification("leave failed: " + ex.getMessage(), true));
+                }
+            });
+        });
         notificationBox.getChildren().add(banner);
     }
 
