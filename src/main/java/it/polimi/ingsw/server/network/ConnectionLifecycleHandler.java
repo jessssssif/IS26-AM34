@@ -82,6 +82,13 @@ public final class ConnectionLifecycleHandler {
         String nickname = nicknameOpt.get();
         RoomId roomId = roomOpt.get();
 
+        // The player may have already reconnected on a fresh connection
+        // (e.g. after switching transport): if another connection for this
+        // nickname is already bound to the same room, this dying id is a stale
+        // leftover. Skip the disconnect propagation so a reconnected player is
+        // not flipped back offline — the transport still removes the stale entry.
+        if (hasLiveReplacement(connectionId, nickname, roomId)) return;
+
         Optional<GameStateController> activeController = roomDirectory.getController(roomId);
         Optional<GameRoomContext> roomContext = roomDirectory.getRoom(roomId);
 
@@ -157,6 +164,20 @@ public final class ConnectionLifecycleHandler {
      */
     public boolean roomNoLongerExists(RoomId roomId) {
         return roomId == null || roomDirectory.getRoom(roomId).isEmpty();
+    }
+
+    /**
+     * True when {@code nickname} has another connection — different from the
+     * dying {@code connectionId} — already bound to {@code roomId}. That means
+     * the player reconnected before this connection's loss was detected, so the
+     * loss must be ignored to avoid marking a present player offline.
+     */
+    private boolean hasLiveReplacement(ConnectionId connectionId, String nickname, RoomId roomId) {
+        for (ConnectionId id : connectionRegistry.getConnectionIds(nickname)) {
+            if (id.equals(connectionId)) continue;
+            if (connectionRegistry.getRoomOf(id).map(roomId::equals).orElse(false)) return true;
+        }
+        return false;
     }
 
     // ── Suspend timer ─────────────────────────────────────────────────────
