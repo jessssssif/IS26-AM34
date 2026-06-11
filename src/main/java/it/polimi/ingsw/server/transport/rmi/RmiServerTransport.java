@@ -132,8 +132,11 @@ public class RmiServerTransport extends UnicastRemoteObject
             try {
                 callback.onServerEvent(event);
             } catch (RemoteException ex) {
+                // Non-fatal: a single failed push must not tear down the connection,
+                // otherwise an event burst during reconnect can unregister the
+                // just-reconnected client mid-flow. Liveness is owned by the
+                // heartbeat manager, which detects genuinely dead RMI clients.
                 System.err.println("[RMI] Push failed for " + norm + ": " + ex.getMessage());
-                doUnregister(norm);
             }
         };
         try {

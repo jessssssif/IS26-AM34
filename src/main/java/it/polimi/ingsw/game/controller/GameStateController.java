@@ -275,7 +275,7 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         eventHandler.addEvent("turnOrder", turnOrder);
         eventHandler.addEvent("offerTiles", tiles);
         eventHandler.addEvent("currentEraName", dashboard.getCurrentEra().name());
-        eventHandler.addEvent("currentRound", dashboardRefresh.getCurrentRound());
+        eventHandler.addEvent("currentRound", dashboardRefresh.getCurrentRound() + 1);
         eventHandler.addEvent("currentActor", currentActor);
         eventHandler.addEvent("gameEnded", gameEnded);
         eventHandler.addEvent("pendingNextRoundAcks", new ArrayList<>(pendingNextRoundAcks));
