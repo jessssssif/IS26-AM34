@@ -101,6 +101,14 @@ class PlayerPanelRenderer {
         return section;
     }
 
+    /**
+     * Overload of {@link #createCollapsibleSection(String, ImageView, Node)}
+     * without a leading icon, used for the buildings section.
+     *
+     * @param title   section title
+     * @param content content node to show or hide
+     * @return collapsible section container
+     */
     private VBox createCollapsibleSection(String title, Node content) {
         VBox section = new VBox(2);
         section.setPadding(new Insets(2, 0, 2, 0));
@@ -331,6 +339,16 @@ class PlayerPanelRenderer {
         return section;
     }
 
+    /**
+     * Builds a single non-collapsible character-type summary row: an
+     * optional type icon followed by a wrapped label (e.g.
+     * {@code "HUNTER x2 (1 meal)"}), with a tooltip echoing the full text for
+     * truncated displays.
+     *
+     * @param icon the type icon, or {@code null} if not resolved
+     * @param text the summary text to display
+     * @return the assembled row node
+     */
     private static HBox makeCharacterRow(ImageView icon, String text) {
         HBox row = new HBox(6);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -527,6 +545,7 @@ class PlayerPanelRenderer {
         return l;
     }
 
+    /** Returns every card in {@code ps}'s collection whose {@link CardView#kind()} matches {@code kind} (case-insensitive). */
     private static List<CardView> collectByKind(PlayerState ps, String kind) {
         List<CardView> out = new ArrayList<>();
         for (CardView c : ps.getCollectedCards()) {
@@ -535,17 +554,20 @@ class PlayerPanelRenderer {
         return out;
     }
 
+    /** Returns {@code c.extras().get(key)}, or {@code null} if {@code c} or its extras map is {@code null}. */
     private static String extra(CardView c, String key) {
         if (c == null || c.extras() == null) return null;
         return c.extras().get(key);
     }
 
+    /** Parses {@code s} as a trimmed integer, returning 0 on {@code null} or a non-numeric value. */
     private static int parseIntOrZero(String s) {
         if (s == null) return 0;
         try { return Integer.parseInt(s.trim()); }
         catch (NumberFormatException ex) { return 0; }
     }
 
+    /** Maps a character-card type name (e.g. {@code "HUNTER"}) to its icon file name; falls back to a generic star icon. */
     private static String iconForCharacterType(String type) {
         return switch (type) {
             case "HUNTER"      -> "icon_hunter.png";
@@ -558,6 +580,13 @@ class PlayerPanelRenderer {
         };
     }
 
+    /**
+     * Loads the totem image for {@code color} from {@code /images/Totem/}.
+     *
+     * @param color the player's totem colour, or {@code null} if not yet assigned
+     * @return a 22px-high {@link ImageView}, or {@code null} if {@code color}
+     *         is {@code null} or no matching image resource exists
+     */
     private ImageView totemImageView(String color) {
         if (color == null) return null;
         URL url = getClass().getResource("/images/Totem/totem_" + color.toLowerCase() + ".png");

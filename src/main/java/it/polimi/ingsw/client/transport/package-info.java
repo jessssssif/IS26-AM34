@@ -1,0 +1,35 @@
+/**
+ * Low-level client-side network transports: the connection contract and the
+ * inbound event router. This is the client-side mirror of
+ * {@link it.polimi.ingsw.server.transport}.
+ *
+ * <p>{@link it.polimi.ingsw.client.transport.ClientTransport} is the
+ * contract every client transport implements: {@code connect}/
+ * {@code disconnect}, {@code sendLobbyRequest}/{@code sendRoomRequest} for
+ * outbound {@link it.polimi.ingsw.shared.protocol.NetworkRequest}s, and
+ * {@code setEventSink} to register where inbound
+ * {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s should be pushed.
+ * {@link it.polimi.ingsw.client.transport.tcp.TcpClientTransport} (TCP
+ * sockets, line-delimited JSON) and
+ * {@link it.polimi.ingsw.client.transport.rmi.RmiClientTransport} (RMI
+ * bidirectional callbacks) are its two implementations; higher layers never
+ * use this package directly — they go through
+ * {@link it.polimi.ingsw.client.middleware.ServerProxyImpl}, which is where
+ * envelope construction happens.
+ *
+ * <p>{@link it.polimi.ingsw.client.transport.ClientEventRouter} sits on the
+ * receiving side: every {@code NetworkEvent} a transport receives is handed
+ * to {@code dispatchEvent}, which classifies it by {@code eventType} and
+ * routes it to the matching {@code *EventApplier} (lobby or match), which
+ * in turn updates the local model so the view can re-render. Decoding goes
+ * through Jackson's {@code ObjectMapper#convertValue} so the router never
+ * branches on the payload's runtime type — records, maps, and primitives
+ * all coerce uniformly.
+ *
+ * <p>See {@code docs/NETWORK_ARCHITECTURE.md} &sect;4.2 for the full
+ * server&rarr;client event flow this package sits in the middle of.
+ *
+ * @see it.polimi.ingsw.client.middleware
+ * @see it.polimi.ingsw.server.transport
+ */
+package it.polimi.ingsw.client.transport;

@@ -4,46 +4,26 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
-import it.polimi.ingsw.game.controller.listener.EventHandler;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
+import it.polimi.ingsw.testutil.RecordingEventHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class RoundControllerErrorEventsTest {
 
-    private static class MockEventHandler implements EventHandler {
-        public final List<Map<String, Object>> events = new ArrayList<>();
-        private final Map<String, Object> current = new LinkedHashMap<>();
-
-        @Override
-        public void addEvent(String key, Object value) {
-            current.put(key, value);
-        }
-
-        @Override
-        public void sendAllEvents() {
-            if (current.isEmpty()) return;
-            events.add(new LinkedHashMap<>(current));
-            current.clear();
-        }
-    }
-
     private RoundController roundController;
     private Dashboard dashboard;
     private List<Player> players;
-    private MockEventHandler eventHandler;
+    private RecordingEventHandler eventHandler;
 
     @BeforeEach
     public void setup() {
@@ -64,7 +44,7 @@ public class RoundControllerErrorEventsTest {
         dashboard.placeOnUpperRow(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         dashboard.placeOnLowerRow(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
-        eventHandler = new MockEventHandler();
+        eventHandler = new RecordingEventHandler();
         roundController = new RoundController(players, dashboard, () -> {}, eventHandler);
     }
 
@@ -82,13 +62,13 @@ public class RoundControllerErrorEventsTest {
     }
 
     private void assertErrorMessage(String expected) {
-        assertTrue(eventHandler.events.stream().anyMatch(e ->
+        assertTrue(eventHandler.events().stream().anyMatch(e ->
                         "ERROR".equals(e.get("event")) && expected.equals(e.get("message"))),
                 "Expected error message: " + expected);
     }
 
     private void assertErrorContains(String fragment) {
-        assertTrue(eventHandler.events.stream().anyMatch(e -> {
+        assertTrue(eventHandler.events().stream().anyMatch(e -> {
                     Object message = e.get("message");
                     if (!"ERROR".equals(e.get("event"))) return false;
                     try {
@@ -105,7 +85,7 @@ public class RoundControllerErrorEventsTest {
         roundController.handleTotemPlacement("Unknown", null);
         assertErrorMessage("Unknown player.");
 
-        eventHandler.events.clear();
+        eventHandler.reset();
         List<Player> turnOrder = dashboard.getPlayersInTurnOrder(players);
         Player notFirst = turnOrder.get(1);
         roundController.handleTotemPlacement(notFirst.getNickname(), dashboard.getOfferTrace().getOfferCards().get(0));
@@ -120,7 +100,7 @@ public class RoundControllerErrorEventsTest {
 
     @Test
     public void testHandleCardPickNotYourTurn() {
-        eventHandler.events.clear();
+        eventHandler.reset();
         OfferCard lowerOnly = findOfferTile(tile -> tile.getPicksFromUpper() == 0 && tile.getPicksFromLower() > 0);
         OfferCard upperOnly = findOfferTile(tile -> tile.getPicksFromUpper() > 0 && tile != lowerOnly);
         startPhase2(lowerOnly, upperOnly);
@@ -142,7 +122,7 @@ public class RoundControllerErrorEventsTest {
         Player first = actionOrder.get(0);
         OfferCard firstTile = dashboard.getOfferCardForPlayer(first);
 
-        eventHandler.events.clear();
+        eventHandler.reset();
         if (firstTile.getPicksFromUpper() == 0) {
             roundController.handleCardPick(first.getNickname(), dashboard.getUpperRowTotal().get(0), true);
             assertErrorContains("maximum");
@@ -164,7 +144,7 @@ public class RoundControllerErrorEventsTest {
         Player first = actionOrder.get(0);
         OfferCard firstTile = dashboard.getOfferCardForPlayer(first);
 
-        eventHandler.events.clear();
+        eventHandler.reset();
         Card fakeCard = new Hunter(Era.III, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         boolean fromUpper = firstTile.getPicksFromUpper() > 0;
         roundController.handleCardPick(first.getNickname(), fakeCard, fromUpper);
@@ -181,7 +161,7 @@ public class RoundControllerErrorEventsTest {
 
         Player first = dashboard.getPlayersInOfferOrder(players).get(0);
 
-        eventHandler.events.clear();
+        eventHandler.reset();
         // Attempt to end turn without picking characters if available
         roundController.handleTurnEnd(first.getNickname());
         assertErrorContains("must pick all available Character cards");
@@ -192,7 +172,7 @@ public class RoundControllerErrorEventsTest {
         roundController.handleExtraCardPick(players.get(0).getNickname(), null);
         assertErrorMessage("Not your extra turn.");
 
-        eventHandler.events.clear();
+        eventHandler.reset();
         roundController.handleExtraTurnSkip(players.get(0).getNickname());
         assertErrorMessage("Not your extra turn.");
     }
@@ -202,7 +182,7 @@ public class RoundControllerErrorEventsTest {
         roundController.handleTurnEnd("Unknown");
         assertErrorMessage("Unknown player.");
 
-        eventHandler.events.clear();
+        eventHandler.reset();
         roundController.handleTurnEnd(players.get(0).getNickname());
         // It's placement phase, so it's not Phase 2 turn yet
         assertErrorMessage("Not your turn.");

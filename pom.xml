@@ -137,6 +137,20 @@
                 </executions>
             </plugin>
 
+            <!-- Javadoc generation. doclint is relaxed for now because most
+                 existing classes lack full method-level Javadoc (only
+                 class-level docs in many cases); Phase 4 pods J2/J3 will
+                 improve coverage incrementally before final delivery. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>3.6.3</version>
+                <configuration>
+                    <doclint>none</doclint>
+                    <quiet>true</quiet>
+                </configuration>
+            </plugin>
+
             <!-- Uber-jar: shade everything into one runnable jar.
                  Configuration notes:
                  - shadedArtifactAttached=false: the shaded jar REPLACES the

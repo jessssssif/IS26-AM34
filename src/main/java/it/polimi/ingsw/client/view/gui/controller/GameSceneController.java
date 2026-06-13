@@ -86,6 +86,14 @@ public class GameSceneController implements ModelListener {
     private static final double NOTIFICATION_LINGER_S = 5.0;
     private static final double NOTIFICATION_FADE_S   = 0.8;
 
+    /**
+     * FXML lifecycle hook. Binds the End Turn / Skip Extra Turn buttons to
+     * {@link #myTurnInAction}/{@link #inExtraTurn} (enabled only when this
+     * player must act), schedules {@link #setupScrollPanes()} for after the
+     * scene graph is attached, loads the two summary-rules images via
+     * {@link GameImageLoader#loadSummaryImage(String)}, hides the summary
+     * overlay at startup, and wires the summary open/close button handlers.
+     */
     @FXML
     private void initialize() {
         endTurnButton.disableProperty().bind(myTurnInAction.not());
@@ -126,6 +134,20 @@ public class GameSceneController implements ModelListener {
         this.matchController = controller;
     }
 
+    /**
+     * Injection point — call from {@code JavaFXApp.showGameScene}. Swaps the
+     * registered {@link ModelListener} from any previous model to {@code
+     * model}, (re)creates the three renderer delegates
+     * ({@link CardRowRenderer}, {@link OfferTrackRenderer},
+     * {@link PlayerPanelRenderer}) bound to {@code model}, registers this
+     * controller's notification handler with {@link GameNotificationService}
+     * so in-game info/error messages render as banners here, and performs an
+     * immediate {@link #refreshUiFromModel()} so a (re-)entered scene reflects
+     * the current match state right away.
+     *
+     * @param controller used to forward pick/totem/turn commands to the server
+     * @param model      the match model observed for board/turn/event updates
+     */
     public void setDependencies(ClientMatchController controller, ClientMatchModel model) {
         this.matchController = controller;
         if (this.matchModel != null) this.matchModel.removeListener(this);
@@ -142,6 +164,11 @@ public class GameSceneController implements ModelListener {
     }
 
 
+    /**
+     * {@link ModelListener} callback: the match model changed (e.g. a card
+     * pick, totem placement, turn change, or resilience event was applied).
+     * Re-renders on the JavaFX Application Thread via {@code Platform.runLater}.
+     */
     @Override
     public void onChanged() {
         Platform.runLater(this::refreshUiFromModel);
@@ -149,6 +176,34 @@ public class GameSceneController implements ModelListener {
 
     // ── Master refresh ─────────────────────────────────────────────────────────
 
+    /**
+     * Re-renders the entire game scene from {@link ClientMatchModel}'s
+     * current state. No-op if {@link #matchModel} is {@code null} (not yet
+     * connected).
+     *
+     * <p>Computes, from {@link ClientMatchModel#getInteractionState()} and
+     * {@link ClientMatchModel#getCurrentActor()}:
+     * <ul>
+     *   <li>{@code myTurn}/{@code extra} — whether this player must act in
+     *       {@code TURN_ACTION}/{@code EXTRA_TURN_ACTION}, driving
+     *       {@link #myTurnInAction}/{@link #inExtraTurn} (and thus the
+     *       End Turn / Skip Extra Turn button enablement) and the visibility
+     *       of the Skip Extra Turn button;</li>
+     *   <li>{@code canPlaceTotem} — whether this player must act in
+     *       {@code PLACE_TOTEM}, passed to {@link OfferTrackRenderer} so
+     *       offer tiles become clickable.</li>
+     * </ul>
+     *
+     * <p>Updates the status label (colour/style/text via
+     * {@link #buildStatusText}), the era/round labels, then delegates board
+     * rendering to {@link CardRowRenderer} (upper/lower card rows, pickable
+     * only if {@code myTurn || extra}), {@link OfferTrackRenderer} (offer
+     * track + totem placement, shown only once player states are known) and
+     * {@link PlayerPanelRenderer} (right-side player panels). Finally renders
+     * the round-event overlay ({@link #renderEventOverlay()}) and the FA4
+     * suspension overlay ({@link #renderSuspensionOverlay}, see
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1).
+     */
     private void refreshUiFromModel() {
         if (matchModel == null) return;
 
@@ -210,6 +265,16 @@ public class GameSceneController implements ModelListener {
         renderSuspensionOverlay(state);
     }
 
+    /**
+     * Shows or hides {@link #suspensionOverlay} depending on whether
+     * {@code state} is {@link ClientMatchModel.InteractionState#SUSPENDED} —
+     * the FA4 "all but one player disconnected" pause described in
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1, during which the match
+     * is frozen server-side until enough players reconnect. No-op if the
+     * overlay node was not injected by FXML.
+     *
+     * @param state the current {@link ClientMatchModel.InteractionState}
+     */
     private void renderSuspensionOverlay(ClientMatchModel.InteractionState state) {
         boolean suspended = state == ClientMatchModel.InteractionState.SUSPENDED;
         if (suspensionOverlay != null) {
@@ -273,6 +338,24 @@ public class GameSceneController implements ModelListener {
 
 
 
+    /**
+     * Shows or hides the round-end resolution overlay
+     * ({@link #eventOverlay}) and populates it from
+     * {@link ClientMatchModel#getEventOverlayBlocks()}.
+     *
+     * <p>The overlay is shown if there are resolved-event blocks to display,
+     * or if the model is in
+     * {@link ClientMatchModel.InteractionState#WAITING_NEXT_ROUND_ACK}
+     * (waiting for this and other players to acknowledge before the next
+     * round starts); otherwise it is hidden and the method returns early.
+     *
+     * <p>Each block is rendered via {@link #buildEventCard}; if the round
+     * resolved with no effects, a placeholder label is shown instead. The
+     * "Next Round" button ({@link #nextRoundButton}) is disabled once
+     * {@link ClientMatchModel#isMyAckSent()} is {@code true}, and
+     * {@link #waitingForLabel} lists the nicknames still pending
+     * acknowledgement ({@link ClientMatchModel#getPendingNextRoundAcks()}).
+     */
     private void renderEventOverlay() {
         List<ClientMatchModel.EventBlock> blocks = matchModel.getEventOverlayBlocks();
         boolean awaitingAck = matchModel.getInteractionState()
@@ -306,8 +389,16 @@ public class GameSceneController implements ModelListener {
     }
 
     /**
-     * Three-phase card row transition for new rounds:
-    /** Builds a card-style block for a single resolved event. */
+     * Builds a card-style block for a single resolved event: a thumbnail
+     * (resolved by {@code block.title()} via
+     * {@link GameImageLoader#eventImageName(String)}, searched across the
+     * per-era {@code EventCard_Era_*} image folders), a title with an
+     * "EVENT RESOLVED" tag, and one bullet line per entry in
+     * {@code block.lines()} (e.g. per-player effect outcomes).
+     *
+     * @param block the resolved-event data to render
+     * @return a styled {@link VBox} ready to be added to {@link #eventOverlayBlocks}
+     */
     private VBox buildEventCard(ClientMatchModel.EventBlock block) {
         VBox card = new VBox(8);
         card.setStyle(
@@ -367,6 +458,16 @@ public class GameSceneController implements ModelListener {
         return card;
     }
 
+    /**
+     * "Next Round" button: optimistically disables itself and marks this
+     * player's acknowledgement as sent ({@link ClientMatchModel#markMyAckSent()})
+     * so the UI updates immediately, then sends {@code NEXT_ROUND_ACK} to the
+     * server on a background thread via {@link ClientMatchController#sendNextRoundAck()}.
+     * The round actually advances once every connected player has
+     * acknowledged (tracked server-side and reflected in
+     * {@link ClientMatchModel#getPendingNextRoundAcks()}). No-op if
+     * {@link #matchController} is {@code null} (not yet connected).
+     */
     @FXML
     private void handleNextRound() {
         if (matchController == null) return;
@@ -406,6 +507,29 @@ public class GameSceneController implements ModelListener {
     }
 
 
+    /**
+     * Builds the human-readable text for {@link #statusLabel} from the
+     * current {@link ClientMatchModel.InteractionState}, distinguishing
+     * between this player ({@code me.equalsIgnoreCase(actor)}) and others:
+     * <ul>
+     *   <li>{@code WAITING} — generic waiting message, naming {@code actor}
+     *       if it's another player;</li>
+     *   <li>{@code PLACE_TOTEM} — prompts this player to click a highlighted
+     *       tile, or shows who else is placing their totem;</li>
+     *   <li>{@code TURN_ACTION} — delegates to {@link #buildTurnActionStatus()}
+     *       for this player, or names the current actor otherwise;</li>
+     *   <li>{@code EXTRA_TURN_ACTION} — prompts this player for the bonus
+     *       UPPER pick, or a generic waiting message otherwise;</li>
+     *   <li>{@code SUSPENDED} — the FA4 "waiting for reconnects" message
+     *       (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1);</li>
+     *   <li>any other state — empty string.</li>
+     * </ul>
+     *
+     * @param state the current interaction state
+     * @param me    this player's nickname (may be {@code null} before the match starts)
+     * @param actor the nickname of the player whose turn it currently is (may be {@code null})
+     * @return the status text to display
+     */
     private String buildStatusText(ClientMatchModel.InteractionState state,
                                    String me, String actor) {
         boolean myActor = me != null && me.equalsIgnoreCase(actor);
@@ -444,6 +568,20 @@ public class GameSceneController implements ModelListener {
 
     // ── Action handlers ────────────────────────────────────────────────────────
 
+    /**
+     * Click callback passed to {@link CardRowRenderer}: picks the card at
+     * {@code position} in the upper or lower row. Dispatches to
+     * {@link ClientMatchController#pickExtraCardByPosition} if the model is
+     * currently in {@link ClientMatchModel.InteractionState#EXTRA_TURN_ACTION},
+     * otherwise to {@link ClientMatchController#pickCardByPosition}. Runs on
+     * {@link GuiBackgroundExecutor} so the JavaFX Application Thread is not
+     * blocked by the network call; failures are reported via
+     * {@link #setStatusError}. If {@link #matchController} is {@code null}
+     * (not yet connected), reports immediately without dispatching.
+     *
+     * @param fromUpper {@code true} for the upper row, {@code false} for the lower row
+     * @param position  0-based position of the picked card within its row
+     */
     private void handlePick(boolean fromUpper, int position) {
         if (matchController == null) { setStatusError("Not connected."); return; }
         GuiBackgroundExecutor.submit(() -> {
@@ -459,6 +597,18 @@ public class GameSceneController implements ModelListener {
         });
     }
 
+    /**
+     * Click callback passed to {@link OfferTrackRenderer}: places this
+     * player's totem on the offer tile at {@code letterOrder} via
+     * {@link ClientMatchController#placeTotem(int)}, on
+     * {@link GuiBackgroundExecutor}. Failures (including the
+     * {@code IllegalArgumentException} thrown for an invalid/non-pickable
+     * letter order) are reported via {@link #setStatusError}. If
+     * {@link #matchController} is {@code null} (not yet connected), reports
+     * immediately without dispatching.
+     *
+     * @param letterOrder the 0-based offer-track letter order to place the totem on
+     */
     private void handlePlaceTotem(int letterOrder) {
         if (matchController == null) { setStatusError("Not connected."); return; }
         GuiBackgroundExecutor.submit(() -> {
@@ -471,6 +621,13 @@ public class GameSceneController implements ModelListener {
         });
     }
 
+    /**
+     * "End Turn" button: ends this player's turn via
+     * {@link ClientMatchController#endTurn()} on
+     * {@link GuiBackgroundExecutor}; failures reported via
+     * {@link #setStatusError}. Enabled only while {@link #myTurnInAction} is
+     * {@code true} (see {@link #initialize()}'s button binding).
+     */
     @FXML private void handleEndTurn() {
         if (matchController == null) { setStatusError("Not connected."); return; }
         GuiBackgroundExecutor.submit(() -> {
@@ -481,6 +638,14 @@ public class GameSceneController implements ModelListener {
         });
     }
 
+    /**
+     * "Skip Extra Turn" button: declines the bonus UPPER pick via
+     * {@link ClientMatchController#skipExtraTurn()} on
+     * {@link GuiBackgroundExecutor}; failures reported via
+     * {@link #setStatusError}. Visible/enabled only while
+     * {@link #inExtraTurn} is {@code true} (see {@link #initialize()}'s
+     * button binding and {@link #refreshUiFromModel()}).
+     */
     @FXML private void handleSkipExtra() {
         if (matchController == null) { setStatusError("Not connected."); return; }
         GuiBackgroundExecutor.submit(() -> {
@@ -493,6 +658,17 @@ public class GameSceneController implements ModelListener {
 
     // ── Notification bar ───────────────────────────────────────────────────────
 
+    /**
+     * Appends a transient banner to {@link #notificationBox}: styled red for
+     * errors, grey otherwise, capped at {@link #MAX_NOTIFICATIONS} (oldest
+     * dropped first), and auto-fading out after
+     * {@link #NOTIFICATION_LINGER_S}/{@link #NOTIFICATION_FADE_S} seconds.
+     * Used for messages routed via {@link GameNotificationService} while this
+     * scene is active. No-op if {@link #notificationBox} was not injected.
+     *
+     * @param message the text to display
+     * @param isError {@code true} for error styling (red text)
+     */
     private void addNotification(String message, boolean isError) {
         if (notificationBox == null) return;
 

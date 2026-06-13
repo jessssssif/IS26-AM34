@@ -57,12 +57,38 @@ public class TcpClientSession implements ClientEventSink {
 
     // ── Constructors ───────────────────────────────────────────────────────
 
-    /** Minimal constructor for unit tests (no real socket). */
+    /**
+     * Minimal constructor for unit tests (no real socket): {@link #input}
+     * and {@link #output} stay {@code null}, so {@link #startReadLoop()} is
+     * a no-op and {@link #pushEvent} silently drops events.
+     */
     public TcpClientSession(ConnectionId connectionId, TcpMessageCodec codec) {
         this(connectionId, null, codec, null, null);
     }
 
-    /** Full production constructor. */
+    /**
+     * Full production constructor: wraps {@code socket}'s streams in a
+     * UTF-8 {@link BufferedReader}/{@link PrintWriter} pair.
+     *
+     * @param connectionId          id this session is registered under
+     * @param socket                the accepted client socket, or
+     *                              {@code null} for the test constructor
+     * @param codec                 codec used to decode incoming lines
+     *                              (handled by {@code incomingLineConsumer})
+     *                              and encode outgoing {@link NetworkEvent}s
+     * @param incomingLineConsumer  invoked with each non-heartbeat line read
+     *                              from the socket; {@code null} disables
+     *                              {@link #startReadLoop()}
+     * @param closeHook             invoked exactly once when the session
+     *                              closes (read-loop exit or heartbeat
+     *                              timeout) — wired by
+     *                              {@link TcpServerTransport} to call
+     *                              {@code ConnectionLifecycleHandler.onConnectionLost}
+     *                              before unregistering the connection
+     * @throws NullPointerException if {@code connectionId} or {@code codec}
+     *                               is {@code null}
+     * @throws IllegalStateException if {@code socket}'s streams cannot be opened
+     */
     public TcpClientSession(
             ConnectionId connectionId,
             Socket socket,
@@ -85,10 +111,17 @@ public class TcpClientSession implements ClientEventSink {
         }
     }
 
+    /** @return the {@link ConnectionId} this session was registered under */
     @SuppressWarnings("unused") // public API — used for diagnostics/routing
     public ConnectionId getConnectionId() { return connectionId; }
     // ── Read loop ──────────────────────────────────────────────────────────
 
+    /**
+     * Starts the heartbeat (if enabled) and a dedicated daemon thread
+     * running {@link #runLoop()}. No-op if this session was built with the
+     * test constructor (no {@link #input}/{@code incomingLineConsumer}), or
+     * if the read loop was already started.
+     */
     public void startReadLoop() {
         if (input == null || incomingLineConsumer == null || readThread != null) return;
         running = true;
@@ -98,6 +131,23 @@ public class TcpClientSession implements ClientEventSink {
         readThread.start();
     }
 
+    /**
+     * Reads lines from the socket until {@link #running} becomes
+     * {@code false} or the stream is exhausted (client disconnected).
+     *
+     * <p>Lines that look like a heartbeat PONG (containing
+     * {@code "action":"PONG"} or {@code "command":"PONG"}) are intercepted
+     * here — they only update {@link #lastPongTime} and are never passed to
+     * {@code incomingLineConsumer}. All other lines are handed to
+     * {@code incomingLineConsumer}; if that throws, the exception is logged
+     * and turned into an {@code ERROR} event back to the client via
+     * {@link #pushEvent} — the read loop itself keeps running so one bad
+     * request does not kill the connection.
+     *
+     * <p>On exit (normal EOF, {@link IOException}, or {@link #running} flag
+     * cleared), always calls {@link #close()} and {@link #fireCloseHook()},
+     * in that order.
+     */
     private void runLoop() {
         try {
             String line;
@@ -128,6 +178,19 @@ public class TcpClientSession implements ClientEventSink {
 
     // ── Heartbeat ──────────────────────────────────────────────────────────
 
+    /**
+     * Schedules a repeating task on {@link #scheduler}, firing every
+     * {@link #PING_INTERVAL_MS} (default 15s, from {@code hb.ping.ms}).
+     * Each tick either sends a {@code PING} event, or — if no {@code PONG}
+     * has been seen for more than {@link #PONG_TIMEOUT_MS} (default 30s,
+     * from {@code hb.timeout.ms}) — treats the connection as dead: closes
+     * the session and fires the close hook, which propagates to
+     * {@code ConnectionLifecycleHandler.onConnectionLost}.
+     *
+     * <p>If {@link HeartbeatPolicy#isEnabled()} is {@code false} (e.g.
+     * {@code hb.enabled=false}, typically set in tests), this is a no-op —
+     * the session never times out on its own.
+     */
     private void startHeartbeat() {
         if (!HeartbeatPolicy.isEnabled()) {
             System.err.println("[Heartbeat] Disabled for " + connectionId.value()
@@ -160,12 +223,28 @@ public class TcpClientSession implements ClientEventSink {
 
     // ── Lifecycle ──────────────────────────────────────────────────────────
 
+    /**
+     * Runs {@link #closeHook} exactly once, guarded by
+     * {@link #closeHookFired}. Both {@link #runLoop()} (on EOF/error) and
+     * {@link #startHeartbeat()} (on PONG timeout) can reach this; the
+     * {@link AtomicBoolean} guard ensures
+     * {@code ConnectionLifecycleHandler.onConnectionLost} is invoked only
+     * once per session even if both paths fire.
+     */
     private void fireCloseHook() {
         if (closeHook != null && closeHookFired.compareAndSet(false, true)) {
             closeHook.run();
         }
     }
 
+    /**
+     * Stops the session: clears {@link #running} (so {@link #pushEvent} and
+     * the read loop stop), cancels the heartbeat task, shuts down the
+     * heartbeat scheduler, and closes the socket. Idempotent — a second
+     * call is a no-op because {@link #running} is already {@code false}.
+     * Does not itself invoke {@link #closeHook}; callers that need the hook
+     * also call {@link #fireCloseHook()}.
+     */
     public void close() {
         if (!running) return;
         running = false;

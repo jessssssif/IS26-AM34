@@ -48,6 +48,17 @@ public class LobbyServiceImpl implements LobbyService {
         this(roomDirectory, lobbyView, connectionRegistry, new NoOpResultRepository());
     }
 
+    /**
+     * @param roomDirectory      shared directory of room contexts and (once
+     *                           in-game) their controllers
+     * @param lobbyView          push surface for lobby lifecycle notifications
+     * @param connectionRegistry shared connection registry used to resolve
+     *                           zombie rooms and clear stale bindings
+     * @param resultRepository   persistence target passed to each room's
+     *                           {@link GameStateController} on
+     *                           {@link #launchGame}
+     * @throws NullPointerException if any argument is {@code null}
+     */
     public LobbyServiceImpl(
             ServerRoomDirectory roomDirectory,
             LobbyView lobbyView,
@@ -60,12 +71,45 @@ public class LobbyServiceImpl implements LobbyService {
         this.resultRepository = Objects.requireNonNull(resultRepository, "resultRepository cannot be null");
     }
 
+    /**
+     * Wires the {@link ConnectionLifecycleHandler} this service notifies on
+     * a successful {@link #reconnect}, so the handler can cancel a pending
+     * suspend timer for the reconnecting player.
+     *
+     * <p>Set by {@code ServerMain} after construction to resolve a cyclic
+     * dependency: the lifecycle handler needs a reference to this service
+     * (for pre-game disconnects, see
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1) and this service needs
+     * a reference back to the handler. Until this is called,
+     * {@link #reconnect} skips the {@code onPlayerReconnected} callback.
+     *
+     * @param handler the lifecycle handler to notify on reconnect
+     */
     public void setLifecycleHandler(ConnectionLifecycleHandler handler) {
         this.lifecycleHandler = handler;
     }
 
     // ── LobbyService ───────────────────────────────────────────────────────
 
+    /**
+     * Creates a new room owned by {@code request.ownerNickname()}.
+     *
+     * <p>Before opening the room, {@link #detachFromZombieRoom} is invoked:
+     * if the requester still carries a "zombie" marker from a previous,
+     * now-abandoned match, creating a brand-new room is treated as a
+     * voluntary leave of that old room (see &sect;8.1 of the architecture
+     * doc for the disconnect/zombie-room model). On success this sends
+     * {@code ROOM_CREATED} (to the lobby and the new room) and an explicit
+     * {@code ROOM_JOINED} for the creator, so the creator's client switches
+     * to the waiting-room scene without relying on scanning the room
+     * summary for "do I belong to this room".
+     *
+     * @param request creation request; {@code targetPlayers} must be within
+     *                {@code [room.players.min, room.players.max]}
+     * @return the newly-created room's id
+     * @throws NullPointerException     if {@code request} is {@code null}
+     * @throws IllegalArgumentException if {@code targetPlayers} is out of range
+     */
     @Override
     public RoomId createRoom(CreateRoomRequest request) {
         Objects.requireNonNull(request, "request cannot be null");
@@ -90,6 +134,29 @@ public class LobbyServiceImpl implements LobbyService {
         return room.getRoomId();
     }
 
+    /**
+     * Attaches {@code request.nickname()} to the room
+     * {@code request.roomId()}.
+     *
+     * <p>As with {@link #createRoom}, any zombie-room marker for this
+     * nickname is resolved first via {@link #detachFromZombieRoom} (joining
+     * a different room is a voluntary leave of the old one). The nickname
+     * is normalised once up front since the registry, room context, and
+     * broadcasters all key on the lower-case canonical form.
+     *
+     * <p>On success this sends {@code ROOM_JOINED} and {@code ROOM_UPDATED}.
+     * On failure — room not found, or {@link GameRoomContext#attachPlayer}
+     * rejects the attach (room full, room not open, or a duplicate
+     * nickname already in the room — the per-room uniqueness rule from
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2) — a
+     * {@code LOBBY_ERROR} is sent to the requester instead and this returns
+     * {@code false}.
+     *
+     * @param request join request
+     * @return {@code true} if the player was attached; {@code false} if the
+     *         room was not found or the attach was rejected
+     * @throws NullPointerException if {@code request} is {@code null}
+     */
     @Override
     public boolean joinRoom(JoinRoomRequest request) {
         Objects.requireNonNull(request, "request cannot be null");
@@ -114,6 +181,35 @@ public class LobbyServiceImpl implements LobbyService {
         }
     }
 
+    /**
+     * Removes {@code nickname} from {@code roomId}, with different behaviour
+     * depending on whether the room is still in the lobby or already
+     * in-game.
+     *
+     * <p><b>In-game</b> (a {@link GameStateController} exists for this
+     * room): the domain model cannot continue with a missing player, so the
+     * whole match is torn down via
+     * {@link GameStateController#terminateMatch}. Every player still in the
+     * room — including any zombie sessions of players who had already
+     * disconnected — has their zombie-room marker cleared via
+     * {@link ServerConnectionRegistry#clearZombieRoom}, the room is closed,
+     * and {@code ROOM_LEFT} + {@code ROOM_CLOSED} are sent.
+     *
+     * <p><b>Lobby</b> (no controller yet): the player is simply detached via
+     * {@link GameRoomContext#detachPlayer}. If the room becomes empty, or
+     * was already marked not-open for some other reason, the room is
+     * closed ({@code ROOM_CLOSED}); otherwise {@code ROOM_UPDATED} is sent
+     * with the room's new summary. {@link GameRoomContext#detachPlayer}
+     * itself handles host re-promotion when the departing player was the
+     * host (see &sect;8.1 of the architecture doc) — this method does not
+     * duplicate that logic.
+     *
+     * @param nickname player leaving; normalised before use
+     * @param roomId   room to leave
+     * @return {@code true} if the leave was processed (room found and the
+     *         player was a member); {@code false} if the room was not found
+     *         or the player was not a member of it
+     */
     @Override
     public boolean leaveRoom(String nickname, RoomId roomId) {
         String normalised = IdentityNormalizer.normalizeNickname(nickname);
@@ -171,6 +267,20 @@ public class LobbyServiceImpl implements LobbyService {
         }
     }
 
+    /**
+     * Toggles {@code nickname}'s ready flag in {@code roomId}.
+     *
+     * <p>On success sends {@code ROOM_READY_CHANGED} followed by
+     * {@code ROOM_UPDATED}. If the room is not found, or
+     * {@link GameRoomContext#setPlayerReady} rejects the change (e.g.
+     * {@code nickname} is not a member of the room), a
+     * {@code LOBBY_ERROR} is sent instead and this method otherwise returns
+     * normally.
+     *
+     * @param nickname player toggling ready; normalised before use
+     * @param roomId   target room
+     * @param ready    new ready state
+     */
     @Override
     public void markReady(String nickname, RoomId roomId, boolean ready) {
         String normalised = IdentityNormalizer.normalizeNickname(nickname);
@@ -184,6 +294,22 @@ public class LobbyServiceImpl implements LobbyService {
             lobbyView.notifyLobbyError(normalised, ex.getMessage());
         }
     }
+
+    /**
+     * Host-only request to transition {@code roomId} from lobby to in-game.
+     *
+     * <p>Validates, in order: the room exists; {@code nickname} (normalised)
+     * is the room's owner ({@code "Only the host can start the room."} if
+     * not); and {@link GameRoomContext#canHostStartNow()} is satisfied
+     * ({@code "Not enough ready players to start."} if not). Any failed
+     * check sends a {@code LOBBY_ERROR} and returns without starting the
+     * game. If all checks pass, delegates to {@link #launchGame}, which
+     * performs the actual lobby&rarr;in-game transition described in
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.3 and &sect;8 step 3.
+     *
+     * @param nickname requester; normalised before use
+     * @param roomId   room to start
+     */
     @Override
     public void startRoom(String nickname, RoomId roomId) {
         String normalised = IdentityNormalizer.normalizeNickname(nickname);
@@ -200,6 +326,55 @@ public class LobbyServiceImpl implements LobbyService {
 
         launchGame(room);
     }
+
+    /**
+     * Re-attaches a previously-disconnected player to an in-progress match
+     * in {@code roomId}, as part of the FA4 resilience flow (see
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1).
+     *
+     * <p>Succeeds only if {@code nickname} currently carries a zombie-room
+     * marker (set when the player's last connection was lost mid-game) that
+     * points at exactly {@code roomId}. Otherwise sends
+     * {@code "No disconnect session found for this room."} and returns
+     * {@code false}.
+     *
+     * <p>If the marker matches:
+     * <ul>
+     *   <li>If the room no longer exists in the directory (everyone left
+     *       and it was torn down), the stale marker is cleared, a
+     *       {@code LOBBY_ERROR} explaining the match ended is sent, and this
+     *       returns {@code false}.</li>
+     *   <li>Otherwise the whole reconnect sequence runs <b>while holding the
+     *       controller's monitor</b> ({@code synchronized (ctrl)}), so no
+     *       in-flight action handler can emit events to this player between
+     *       re-binding the connection and sending the snapshot:
+     *       <ol>
+     *         <li>any of this nickname's connections not yet bound to a room
+     *             are bound to {@code roomId} via
+     *             {@link ServerConnectionRegistry#bindRoom};</li>
+     *         <li>the zombie marker is cleared;</li>
+     *         <li>{@code PLAYER_RECONNECTED} is broadcast to the room, and
+     *             {@link ConnectionLifecycleHandler#onPlayerReconnected} (if
+     *             a handler was set via {@link #setLifecycleHandler}) cancels
+     *             the pending suspend timer and marks the player online
+     *             again;</li>
+     *         <li>{@code ROOM_UPDATED} is sent so the client's lobby model
+     *             re-enters the in-game room — required because an
+     *             in-progress room is absent from the open-rooms list, so
+     *             without this the client's {@code currentRoom} would stay
+     *             {@code null};</li>
+     *         <li>finally, {@link GameStateController#sendReconnectSnapshot}
+     *             sends a full game-state snapshot so the client can rebuild
+     *             its model without having observed the events it
+     *             missed.</li>
+     *       </ol>
+     *   </li>
+     * </ul>
+     *
+     * @param nickname reconnecting player; normalised before use
+     * @param roomId   room to reconnect to; must match the player's zombie marker
+     * @return {@code true} if the reconnect succeeded; {@code false} otherwise
+     */
     @Override
     public boolean reconnect(String nickname, RoomId roomId) {
         String normalised = IdentityNormalizer.normalizeNickname(nickname);
@@ -266,6 +441,11 @@ public class LobbyServiceImpl implements LobbyService {
         return false;
     }
 
+    /**
+     * @return summaries of every room currently open for joining (lobby
+     *         state, not yet started, not full) — directly the response to
+     *         {@code LIST_OPEN_ROOMS}
+     */
     @Override
     public List<RoomSummaryView> listOpenRooms() {
         return roomDirectory.getOpenRooms().stream()
@@ -275,10 +455,46 @@ public class LobbyServiceImpl implements LobbyService {
     // ── Game initialisation ────────────────────────────────────────────────
 
     /**
-     * Builds the game state and creates the {@link GameStateController} for
-     * the given room.* Player objects are created with the real nicknames from the room so that
-     * {@link GameStateController#handleColorChoice} can match incoming requests
-     * by nickname without any additional lookup.
+     * Performs the lobby&rarr;in-game transition for {@code room}: builds
+     * the game state, creates and wires the {@link GameStateController}, and
+     * stores it in the room directory so subsequent in-game requests can be
+     * routed to it (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;8 step 3).
+     *
+     * <p>Ordering is deliberate and load-bearing:
+     * <ol>
+     *   <li>A {@link ServerMatchEventBroadcaster} and
+     *       {@link GameEventAccumulator} are created first so the
+     *       {@link PreparationController} and {@link GameStateController}
+     *       can be wired to them, but {@link PreparationController#prepareState}
+     *       does <em>not</em> broadcast yet.</li>
+     *   <li>Player objects are built with the real nicknames from the room
+     *       so {@link GameStateController#handleColorChoice} (and other
+     *       handlers) can match incoming requests by nickname with no
+     *       additional lookup.</li>
+     *   <li>The controller is constructed, wired with
+     *       {@code onGameCompletedCallback} (clears every player's zombie
+     *       marker, closes the room, sends {@code ROOM_CLOSED} — the
+     *       teardown step of &sect;8), and stored via
+     *       {@link ServerRoomDirectory#storeController} <em>before</em> the
+     *       room is marked in-game.</li>
+     *   <li>Only after the controller is stored is {@code room.setInGame()}
+     *       called. This ordering matters: a request routed to this room
+     *       while it is marked in-game but before the controller is stored
+     *       would find no controller. {@code setInGame()} first would create
+     *       exactly that window.</li>
+     *   <li>{@code ROOM_STARTED} and {@code ROOM_UPDATED} are sent, and only
+     *       then is {@link PreparationController#broadcastSetup} called —
+     *       clients must not be told the game is ready before the controller
+     *       can answer their first request.</li>
+     * </ol>
+     *
+     * <p>Any exception during setup is caught, logged, and reported via
+     * {@code LOBBY_ERROR} with no recipient (server-side failure) — the room
+     * is left in its pre-launch lobby state.
+     *
+     * @param room the room being started; must be in lobby state with
+     *             {@link GameRoomContext#canHostStartNow()} already verified
+     *             by the caller
      */
     private void launchGame(GameRoomContext room) {
         RoomId roomId = room.getRoomId();
@@ -332,6 +548,11 @@ public class LobbyServiceImpl implements LobbyService {
 
     // ── Helpers ────────────────────────────────────────────────────────────
 
+    /**
+     * @throws IllegalArgumentException if {@code n} is outside
+     *         {@code [room.players.min, room.players.max]} (configured via
+     *         {@code config.properties}, default {@code [2, 5]})
+     */
     private static void validateTargetPlayers(int n) {
         if (n < MIN_TARGET_PLAYERS || n > MAX_TARGET_PLAYERS)
             throw new IllegalArgumentException(
@@ -339,6 +560,17 @@ public class LobbyServiceImpl implements LobbyService {
                             + ", " + MAX_TARGET_PLAYERS + "]");
     }
 
+    /**
+     * Looks up {@code roomId} in the directory, sending a
+     * {@code LOBBY_ERROR} ("Room not found: ...") to
+     * {@code recipientNickname} if it does not exist.
+     *
+     * @param roomId            room to look up
+     * @param recipientNickname who to notify if the room is missing
+     * @return the room context, or {@code null} if not found (after
+     *         notifying the recipient)
+     * @throws NullPointerException if {@code roomId} is {@code null}
+     */
     private GameRoomContext findRoomOrNotify(RoomId roomId, String recipientNickname) {
         Objects.requireNonNull(roomId, "roomId cannot be null");
         GameRoomContext room = roomDirectory.getRoom(roomId).orElse(null);

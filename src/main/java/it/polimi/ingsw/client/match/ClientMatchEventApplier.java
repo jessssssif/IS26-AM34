@@ -27,7 +27,13 @@ import java.util.logging.Logger;
  *
  * <p>Three event flavours: self-only (filtered by recipient nickname),
  * self-or-other (always updates per-nickname {@link PlayerState}), and
- * room-wide (always processed).
+ * room-wide (always processed). See {@link VirtualView} for the
+ * per-event-type contract of each {@code @Override} method below.
+ *
+ * <p>Two additional public methods are not part of {@link VirtualView}:
+ * {@link #notifyGameStateSnapshot} (FA4 reconnect full-state restore, see
+ * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1) and
+ * {@link #notifyLeaderboard} (post-match all-time leaderboard).
  */
 public class ClientMatchEventApplier implements VirtualView {
 
@@ -36,6 +42,11 @@ public class ClientMatchEventApplier implements VirtualView {
     private final ClientMatchModel model;
     private final InfoListener info;
 
+    /**
+     * @param model the match model mutated by incoming events
+     * @param info  receives human-readable info/error lines for the view
+     * @throws NullPointerException if either argument is {@code null}
+     */
     public ClientMatchEventApplier(ClientMatchModel model, InfoListener info) {
         this.model = Objects.requireNonNull(model, "model cannot be null");
         this.info = Objects.requireNonNull(info, "info cannot be null");
@@ -525,6 +536,35 @@ public class ClientMatchEventApplier implements VirtualView {
         info.onInfo("Turn ended. Waiting for the next action.");
     }
 
+    /**
+     * Restores the full match state on reconnect (FA4 resilience flow, see
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1): board rows, turn
+     * order, offer tiles, every player's resources/colour/collected cards
+     * (replacing any stale collections via
+     * {@link PlayerState#clearCollectedCards()}), era/round, current actor,
+     * pending {@code NEXT_ROUND_ACK}s, and the {@link
+     * ClientMatchModel.InteractionState} — derived from {@code gameEnded}/
+     * {@code suspended}/{@code interactionState} via
+     * {@link #parseInteractionState}, with {@code gameEnded} and
+     * {@code suspended} taking precedence over the raw state name.
+     *
+     * <p>If a snapshot entry's nickname matches this client's own, also
+     * updates the "my" food/prestige/colour fields on {@link #model}
+     * directly (not just the per-player {@link PlayerState}).
+     *
+     * @param playerSnapshots     per-player resource/colour/card snapshots
+     * @param upperRow            full upper-row card display
+     * @param lowerRow            full lower-row card display
+     * @param turnOrder           current turn order
+     * @param offerTiles          current offer-tile occupancy
+     * @param currentEraName      current era name, or {@code null} to leave unchanged
+     * @param currentRound        current round number
+     * @param currentActor        nickname of the player whose turn it is, or {@code null}
+     * @param gameEnded           {@code true} if the match has already ended
+     * @param pendingNextRoundAcks nicknames still owing a {@code NEXT_ROUND_ACK}
+     * @param interactionState    raw {@link ClientMatchModel.InteractionState} name from the server
+     * @param suspended           {@code true} if the match is in the FA4 suspended state
+     */
     public void notifyGameStateSnapshot(
             List<PlayerSnapshotView> playerSnapshots,
             List<CardView> upperRow,
@@ -582,12 +622,29 @@ public class ClientMatchEventApplier implements VirtualView {
         info.onInfo("Game state restored. You are back in the match.");
     }
 
+    /**
+     * Parses {@code name} as a {@link ClientMatchModel.InteractionState},
+     * falling back to {@code WAITING} for {@code null} or unrecognised
+     * values — a forward-compatibility guard in case the server sends a
+     * state name this client version doesn't know about.
+     */
     private static ClientMatchModel.InteractionState parseInteractionState(String name) {
         if (name == null) return ClientMatchModel.InteractionState.WAITING;
         try { return ClientMatchModel.InteractionState.valueOf(name); }
         catch (IllegalArgumentException ex) { return ClientMatchModel.InteractionState.WAITING; }
     }
 
+    /**
+     * Stores the post-match all-time leaderboard for {@code playerCount}-player
+     * games and this client's rank within it.
+     *
+     * @param playerCount the player count this leaderboard applies to
+     * @param entries     the leaderboard entries (already ranked)
+     * @param myPositions map from nickname to rank for the just-finished
+     *                    game; this client's entry (if any) becomes
+     *                    {@link ClientMatchModel#getMyLeaderboardPosition()}
+     *                    (0 if absent)
+     */
     public void notifyLeaderboard(int playerCount, List<LeaderboardEntryView> entries,
                                   Map<String, Integer> myPositions) {
         // myPositions: nickname → rank for the just-finished game.
@@ -599,6 +656,11 @@ public class ClientMatchEventApplier implements VirtualView {
         model.setLeaderboard(playerCount, entries, myPosition);
     }
 
+    /**
+     * Returns {@code true} if {@code recipientNickname} (after normalisation)
+     * matches this model's nickname, or if it is {@code null} (room-wide
+     * events have no recipient and are implicitly "for everyone").
+     */
     private boolean isForMe(String recipientNickname) {
         // Normalise on receive too — defence in depth. model.getNickname()
         // is stored normalised by the constructor / setter.

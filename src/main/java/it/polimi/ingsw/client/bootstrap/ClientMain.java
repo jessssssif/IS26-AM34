@@ -57,6 +57,19 @@ public final class ClientMain {
 
     private ClientMain() {}
 
+    /**
+     * CLI/process entry point. Parses launch arguments, resolves the UI mode
+     * (GUI hands off to {@link JavaFXApp}, CLI continues here), prompts for
+     * any missing connection details, and runs the re-entrant session loop
+     * via {@link #connectAndRunSession}.
+     *
+     * <p>This method drives interactive {@code System.in}/{@code System.out}
+     * I/O and (for {@code --gui}) launches the JavaFX toolkit, so it is not
+     * exercised by unit tests; the factory methods below are the
+     * unit-testable seams.
+     *
+     * @param args launch arguments, see the class Javadoc for the accepted flags
+     */
     public static void main(String[] args) {
         // Fail-fast on RMI calls > 10s, otherwise an unreachable host hangs
         // for minutes on the default OS TCP timeout. Set before any RMI class loads.
@@ -135,8 +148,25 @@ public final class ClientMain {
     }
 
     /**
-     * Single session lifecycle: connect, wire Observer, run loop, disconnect.
-     * @return new nickname to retry with, or {@code null} on normal exit.
+     * Single session lifecycle: builds the {@code ServerProxy} for
+     * {@code transport}, creates the lobby/match models and event appliers,
+     * wires the Observer pattern so the CLI view re-renders on model
+     * mutations (per {@code docs/NETWORK_ARCHITECTURE.md} &sect;4.2),
+     * connects to the server, handles the FA4 zombie-room reconnect prompt,
+     * and finally runs {@link #runCommandLoop}.
+     *
+     * <p>If the server refuses the nickname (already in use, see
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2), the user is prompted
+     * for a different one and the returned value signals the outer loop in
+     * {@link #main} to retry. The {@code ServerProxy} is always disconnected
+     * before returning.
+     *
+     * @param cli       CLI view used for prompts and info/error output
+     * @param host      server hostname or IP
+     * @param port      server port (TCP or RMI registry, depending on {@code transport})
+     * @param transport which transport to build the proxy on
+     * @param nickname  the nickname to connect with (already normalised)
+     * @return the new nickname to retry the session with, or {@code null} on normal exit
      */
     private static String connectAndRunSession(
             CliClientView cli, String host, int port,
@@ -284,6 +314,19 @@ public final class ClientMain {
 
     // ── Factory methods (kept package-public so tests can substitute) ──
 
+    /**
+     * Builds the concrete {@link ServerProxy} for {@code transportType}:
+     * a {@link TcpClientTransport} wrapped in {@link ServerProxyImpl} for
+     * {@link TransportType#TCP}, or an {@link RmiClientTransport} for
+     * {@link TransportType#RMI}. Both transports implement
+     * {@link it.polimi.ingsw.client.transport.ClientTransport}, so the
+     * returned proxy behaves identically regardless of which branch built it
+     * (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;9).
+     *
+     * @param transportType which transport to build
+     * @return a {@code ServerProxy} ready to {@code connect()}
+     * @throws IllegalStateException if the RMI transport's stub export fails
+     */
     public static ServerProxy createServerProxy(TransportType transportType) {
         return switch (transportType) {
             case TCP -> new ServerProxyImpl(new TcpClientTransport(new TcpMessageCodec()));
@@ -297,34 +340,66 @@ public final class ClientMain {
         };
     }
 
+    /**
+     * Creates the in-game model for {@code nickname}. Exposed as a factory
+     * so tests can wire a model without going through {@link #main}.
+     */
     public static ClientMatchModel createGameModel(String nickname) {
         return new ClientMatchModel(nickname);
     }
 
+    /**
+     * Creates the lobby model for {@code nickname}. Exposed as a factory
+     * so tests can wire a model without going through {@link #main}.
+     */
     public static ClientLobbyModel createLobbyModel(String nickname) {
         return new ClientLobbyModel(nickname);
     }
 
+    /**
+     * Creates the match-side event applier that translates inbound
+     * {@code NetworkEvent}s into mutations on {@code m} and info/error lines
+     * via {@code info}.
+     */
     public static ClientMatchEventApplier createGameAdapter(ClientMatchModel m, InfoListener info) {
         return new ClientMatchEventApplier(m, info);
     }
 
+    /**
+     * Creates the lobby-side event applier. {@code match} is passed through
+     * so lobby events that affect the in-game state (e.g. a previous match
+     * ending) can update both models consistently.
+     */
     public static ClientLobbyEventApplier createLobbyAdapter(ClientLobbyModel m,
                                                              ClientMatchModel match,
                                                              InfoListener info) {
         return new ClientLobbyEventApplier(m, match, info);
     }
 
+    /**
+     * Creates the {@link ClientEventRouter} that classifies inbound
+     * {@code NetworkEvent}s by {@code eventType} and dispatches to {@code g}
+     * (match events) or {@code l} (lobby events).
+     */
     public static ClientEventRouter createDispatcher(ClientMatchEventApplier g, ClientLobbyEventApplier l) {
         return new ClientEventRouter(g, l);
     }
 
+    /**
+     * Creates the lobby command controller bound to {@code proxy} and
+     * {@code m}.
+     */
     public static ClientLobbyController createLobbyController(
             ServerProxy proxy, ClientLobbyModel m
     ) {
         return new DefaultClientLobbyController(proxy, m);
     }
 
+    /**
+     * Creates the in-game command controller for the match in {@code roomId},
+     * bound to {@code proxy} and {@code m}. Called lazily once the player's
+     * room transitions to {@code IN_GAME} (see {@link #runCommandLoop}).
+     */
     public static ClientMatchController createGameController(
             ServerProxy proxy, ClientMatchModel m, RoomId roomId
     ) {
@@ -333,6 +408,22 @@ public final class ClientMain {
 
     // ── RMI callback hostname autodetection ───────────────────────
 
+    /**
+     * Best-effort detection of this machine's outward-facing IP address, used
+     * to set {@code java.rmi.server.hostname} so the server's callbacks (e.g.
+     * heartbeat PINGs, event pushes) can reach this client when it is behind
+     * NAT or has multiple network interfaces (see the
+     * {@code client.transport.rmi} package Javadoc).
+     *
+     * <p>Strategy: (1) open a UDP socket toward {@code serverHost} and read
+     * the local address the OS would use to route to it; (2) failing that,
+     * walk network interfaces for the first up, non-loopback, non-virtual
+     * IPv4 address; (3) fall back to {@code InetAddress.getLocalHost()}, or
+     * the literal {@code "localhost"} if even that fails.
+     *
+     * @param serverHost the server host the client is connecting to
+     * @return the best-guess local IPv4 address to advertise for RMI callbacks
+     */
     private static String detectCallbackAddress(String serverHost) {
         try (DatagramSocket s = new DatagramSocket()) {
             s.connect(InetAddress.getByName(serverHost), 1);

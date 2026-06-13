@@ -27,7 +27,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * Basic CLI implementation of {@link ClientView}.
+ * Basic CLI implementation of {@link ClientView}: prints a text snapshot of
+ * the lobby/room ({@link #renderLobby}) or match
+ * ({@link #renderGame}/{@link #appendGameRender}) state, and lists the
+ * commands legal in the current state. Styling/colour comes from
+ * {@link Printer}; commands are parsed by
+ * {@code it.polimi.ingsw.client.view.cli.CliCommandRouter}.
  */
 public class CliClientView implements ClientView {
 
@@ -35,15 +40,21 @@ public class CliClientView implements ClientView {
     private final PrintStream out;
     private final long renderIdleMs;
 
+    /** Convenience constructor wiring stdin/stdout. */
     public CliClientView() {
         this(System.in, System.out);
     }
 
+    /** Reads the render-debounce window from {@code cli.render.idle.ms} (default 80ms); see {@link #renderGame}. */
     public CliClientView(InputStream inputStream, PrintStream out) {
         this(inputStream, out, ConfigLoader.getLong("cli.render.idle.ms", 80));
     }
 
-    /** {@code renderIdleMs <= 0} renders synchronously (no debounce). */
+    /**
+     * @param inputStream  source for {@link #readLine}
+     * @param out          destination for all rendered output
+     * @param renderIdleMs debounce window for {@link #renderGame}; {@code <= 0} renders synchronously (no debounce)
+     */
     public CliClientView(InputStream inputStream, PrintStream out, long renderIdleMs) {
         this.scanner = new Scanner(Objects.requireNonNull(inputStream));
         this.out = Objects.requireNonNull(out);
@@ -52,6 +63,15 @@ public class CliClientView implements ClientView {
 
     // ── Lobby ──────────────────────────────────────────────────────────────
 
+    /**
+     * {@link ClientView} callback: prints the lobby/room state — either the
+     * list of open rooms ({@link ClientLobbyModel#getOpenRooms()}) if not in
+     * a room, or the current room's summary and player list — followed by
+     * the commands legal in this state ({@link #lobbyCommands}) and a
+     * context-sensitive hint ({@link #nextStepHint}).
+     *
+     * @param lobbyModel the lobby model to render
+     */
     @Override
     public void renderLobby(ClientLobbyModel lobbyModel) {
         out.println();

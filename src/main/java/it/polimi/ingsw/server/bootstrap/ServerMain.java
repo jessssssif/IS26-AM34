@@ -39,6 +39,30 @@ public final class ServerMain {
 
     private ServerMain() {}
 
+    /**
+     * Parses launch arguments, wires every server-side component together,
+     * starts the requested transport(s), and blocks forever.
+     *
+     * <p>Argument parsing falls back to {@code config.properties} (via
+     * {@link ConfigLoader}) for {@code tcp.port} and {@code rmi.port} when
+     * the corresponding CLI flag is absent. The {@code --db-*} flags are
+     * forwarded to {@link #createResultRepository} to decide between a SQL-
+     * backed and a no-op {@link ResultRepository}.
+     *
+     * <p>Wiring order matters: the connection registry and room directory
+     * are created first since every other component depends on them; the
+     * {@link ServerExecutor}/{@link ServerRequestRouter} pair is the single
+     * shared dispatch path used by both transports (see
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.1); and the
+     * {@link ConnectionLifecycleHandler} is wired back into
+     * {@code lobbyService} via a setter to break the cyclic dependency
+     * between the two (the lobby service needs to cancel a pending suspend
+     * timer on reconnect).
+     *
+     * @param args command-line arguments; see the class-level flag table
+     * @throws Exception if an RMI transport cannot be created/exported or
+     *                    the interactive RMI-address prompt fails to read
+     */
     public static void main(String[] args) throws Exception {
         int tcpPort = ConfigLoader.getInt("tcp.port", 12345);
         int rmiPort = ConfigLoader.getInt("rmi.port", 1099);
@@ -102,18 +126,56 @@ public final class ServerMain {
 
     // ── Factory methods ────────────────────────────────────────────────────
 
+    /**
+     * Creates the shared, process-wide room directory.
+     *
+     * <p>Extracted into a factory method (rather than inlined in
+     * {@link #main}) so tests can construct the same wiring with stubbed
+     * dependencies.
+     *
+     * @return a fresh, empty {@link ServerRoomDirectory}
+     */
     public static ServerRoomDirectory createRoomDirectory() {
         return new ServerRoomDirectory();
     }
 
+    /**
+     * Creates the shared, process-wide connection registry — the single
+     * source of truth for "who is connected and where" (see
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2).
+     *
+     * @return a fresh, empty {@link ServerConnectionRegistry}
+     */
     public static ServerConnectionRegistry createConnectionRegistry() {
         return new ServerConnectionRegistry();
     }
 
     /**
-     * Creates the repository. CLI flags ({@code --db-url}, {@code --db-user},
-     * {@code --db-password}) override {@code config.properties}. If none of
-     * these are provided and {@code db.enabled=false} the no-op is returned.
+     * Selects and constructs the {@link ResultRepository} used to persist
+     * end-game results and serve the leaderboard.
+     *
+     * <p>Decision logic (see {@code server.db} package docs for the two
+     * implementations):
+     * <ul>
+     *   <li>CLI flags ({@code --db-url}, {@code --db-user},
+     *       {@code --db-password}) take precedence over the corresponding
+     *       {@code db.url}/{@code db.user}/{@code db.password} entries in
+     *       {@code config.properties}.</li>
+     *   <li>If {@code db.enabled=false} <em>and</em> {@code dbUrlOverride}
+     *       is {@code null} (no CLI override was given), a
+     *       {@link NoOpResultRepository} is returned: the game runs
+     *       normally but results are silently discarded.</li>
+     *   <li>Otherwise — either {@code db.enabled=true}, or a CLI flag
+     *       forces the database on regardless of the config flag — a
+     *       {@link SqlResultRepository} is constructed against the
+     *       resolved JDBC URL/credentials.</li>
+     * </ul>
+     *
+     * @param dbUrlOverride  {@code --db-url} value, or {@code null} if not given
+     * @param dbUserOverride {@code --db-user} value, or {@code null} if not given
+     * @param dbPassOverride {@code --db-password} value, or {@code null} if not given
+     * @return a {@link SqlResultRepository} if persistence is enabled,
+     *         otherwise a {@link NoOpResultRepository}
      */
     public static ResultRepository createResultRepository(
             String dbUrlOverride, String dbUserOverride, String dbPassOverride) {
@@ -134,6 +196,16 @@ public final class ServerMain {
         return new SqlResultRepository(url, user, pass);
     }
 
+    /**
+     * Creates the lobby service that backs both transports' lobby
+     * operations (create/join/leave/ready/start/reconnect).
+     *
+     * @param roomDirectory      shared room directory the service mutates
+     * @param lobbyView          push surface for lobby lifecycle notifications
+     * @param connectionRegistry shared connection registry used to resolve recipients
+     * @param resultRepository   persistence target for end-game results
+     * @return a new {@link LobbyServiceImpl} wired to the given collaborators
+     */
     public static LobbyServiceImpl createLobbyService(
             ServerRoomDirectory roomDirectory,
             LobbyView lobbyView,
@@ -143,10 +215,28 @@ public final class ServerMain {
         return new LobbyServiceImpl(roomDirectory, lobbyView, connectionRegistry, resultRepository);
     }
 
+    /**
+     * Creates the single {@link ServerControllerApi} bean shared by every
+     * transport for in-match requests.
+     *
+     * @param roomDirectory shared room directory used to resolve a player's
+     *                       room and its {@code GameStateController}
+     * @return a new {@link ServerControllerRouter}
+     */
     public static ServerControllerApi createControllerApi(ServerRoomDirectory roomDirectory) {
         return new ServerControllerRouter(roomDirectory);
     }
 
+    /**
+     * Creates the TCP transport. Construction does not bind a socket; the
+     * caller must still call {@code start(tcpPort)}.
+     *
+     * @param registry   connection registry the transport registers new sessions with
+     * @param dispatcher shared request router every decoded request is forwarded to
+     * @param lifecycle  connection-loss handler invoked by the session's close hook
+     * @param lobbyView  push surface for lobby notifications
+     * @return a new, unstarted {@link TcpServerTransport}
+     */
     public static ServerTransport createTcpHandler(ServerConnectionRegistry registry,
                                                    ServerRequestRouter dispatcher,
                                                    ConnectionLifecycleHandler lifecycle,
@@ -154,6 +244,22 @@ public final class ServerMain {
         return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec(), lifecycle, lobbyView);
     }
 
+    /**
+     * Creates the RMI transport. Construction exports the remote object via
+     * {@link java.rmi.server.UnicastRemoteObject}, so
+     * {@code java.rmi.server.hostname} must already be set on the system
+     * properties by the time this is called (see {@link #selectRmiAddress}).
+     * The caller must still call {@code start(rmiPort)} to bind the registry.
+     *
+     * @param registry     connection registry the transport registers new clients with
+     * @param dispatcher   shared request router every decoded request is forwarded to
+     * @param lobbyService used by the RMI reconnect path to re-attach a returning player
+     * @param lifecycle    connection-loss handler invoked on heartbeat timeout
+     * @param lobbyView    push surface for lobby notifications
+     * @return a new, unstarted {@link RmiServerTransport}
+     * @throws IllegalStateException if exporting the remote object fails
+     *         (wraps the underlying {@link RemoteException})
+     */
     public static ServerTransport createRmiHandler(ServerConnectionRegistry registry,
                                                    ServerRequestRouter dispatcher,
                                                    LobbyService lobbyService,
@@ -166,6 +272,24 @@ public final class ServerMain {
         }
     }
 
+    /**
+     * Resolves the IPv4 address that should be embedded into RMI client
+     * stubs.
+     *
+     * <p>If {@code override} is non-blank it is returned as-is (the
+     * {@code --rmi-host} flag). Otherwise this collects candidate
+     * non-loopback IPv4 addresses via {@link #collectCandidateAddresses()}:
+     * with zero candidates it falls back to {@code "localhost"}; with one,
+     * that address is used directly; with several, LAN addresses
+     * (RFC 1918 ranges, see {@link #isLan(String)}) are sorted first and the
+     * operator is prompted interactively on {@code System.in} to pick one
+     * (default: the first/best candidate if the input is blank or invalid).
+     *
+     * @param override {@code --rmi-host} value, or {@code null}/blank to auto-detect
+     * @return the IPv4 address to set as {@code java.rmi.server.hostname}
+     * @throws IOException if reading the interactive choice from
+     *                      {@code System.in} fails
+     */
     private static String selectRmiAddress(String override) throws IOException {
         if (override != null && !override.isBlank()) return override;
 
@@ -193,6 +317,19 @@ public final class ServerMain {
         return candidates.get(0);
     }
 
+    /**
+     * Enumerates this host's network interfaces and collects every
+     * non-loopback, non-link-local IPv4 address.
+     *
+     * <p>IPv4 vs. IPv6 is distinguished by raw address length (4 vs. 16
+     * bytes) rather than a runtime type check on {@link InetAddress}
+     * subclasses — this reads cleanly as "we want a real, routable v4
+     * address". If no such address is found on any interface, falls back
+     * to {@link InetAddress#getLocalHost()}.
+     *
+     * @return candidate IPv4 addresses in interface-enumeration order,
+     *         possibly empty only if every lookup fails
+     */
     private static List<String> collectCandidateAddresses() {
         List<String> result = new ArrayList<>();
         try {
@@ -222,6 +359,17 @@ public final class ServerMain {
         return result;
     }
 
+    /**
+     * Checks whether an IPv4 address falls within one of the private/LAN
+     * ranges defined by RFC 1918 ({@code 10.0.0.0/8},
+     * {@code 172.16.0.0/12}, {@code 192.168.0.0/16}). Used purely to order
+     * the candidate list shown to the operator — LAN addresses are usually
+     * the right choice for clients on the same network.
+     *
+     * @param ip dotted-decimal IPv4 address
+     * @return {@code true} if {@code ip} is a private/LAN address;
+     *         {@code false} if it is not, or if it cannot be parsed
+     */
     private static boolean isLan(String ip) {
         try {
             byte[] b = InetAddress.getByName(ip).getAddress();

@@ -43,6 +43,16 @@ public class RoomSceneController implements ModelListener {
     @FXML private Button startButton;
     @FXML private VBox notificationBox;
 
+    /**
+     * Bootstrap injection. Swaps the {@link ModelListener} registration from
+     * any previous model to {@code model}, resets the one-shot
+     * {@link #allReadyNotified} guard, registers this controller's
+     * notification handler with {@link GameNotificationService}, and
+     * refreshes the player list from {@code model}'s current state.
+     *
+     * @param controller used to forward ready/start/leave commands
+     * @param model      the lobby model observed for room-summary updates
+     */
     public void setDependencies(ClientLobbyController controller, ClientLobbyModel model) {
         this.lobbyController = controller;
         if (this.lobbyModel != null) {
@@ -58,6 +68,7 @@ public class RoomSceneController implements ModelListener {
         }
     }
 
+    /** FXML lifecycle hook: installs a cell factory that renders each {@link RoomPlayerView} with host/ready markers and ready-state colouring. */
     @FXML
     private void initialize() {
         playerList.setCellFactory(lv -> new javafx.scene.control.ListCell<>() {
@@ -78,11 +89,28 @@ public class RoomSceneController implements ModelListener {
         });
     }
 
+    /**
+     * {@link ModelListener} callback: the lobby model changed (e.g.
+     * {@code ROOM_READY_CHANGED}, {@code ROOM_JOINED}/{@code ROOM_UPDATED}
+     * applied). Re-renders on the JavaFX Application Thread via
+     * {@code Platform.runLater}.
+     */
     @Override
     public void onChanged() {
         Platform.runLater(this::refreshUiFromModel);
     }
 
+    /**
+     * Re-renders the room title, player list, ready button label, and Start
+     * button enabled-state from {@link ClientLobbyModel#getCurrentRoomSummary()}.
+     * No-op if no room summary is available yet (e.g. before
+     * {@code ROOM_CREATED}/{@code ROOM_JOINED} has been applied).
+     *
+     * <p>Also drives a one-shot "all players ready" notification: fired the
+     * first time {@link ClientLobbyModel#canCurrentHostStartRoom()} becomes
+     * {@code true}, and re-armed if it later becomes {@code false} (e.g. a
+     * player un-readies).
+     */
     private void refreshUiFromModel() {
         if (lobbyModel == null) return;
         RoomSummaryView summary = lobbyModel.getCurrentRoomSummary();
@@ -103,6 +131,7 @@ public class RoomSceneController implements ModelListener {
         }
     }
 
+    /** "Ready"/"Cancel Ready" button: toggles this player's ready flag via {@code setReady} on a background thread. */
     @FXML
     private void handleReady() {
         if (lobbyModel == null || lobbyController == null) {
@@ -122,6 +151,13 @@ public class RoomSceneController implements ModelListener {
         });
     }
 
+    /**
+     * "Start" button (host only): re-checks
+     * {@link ClientLobbyModel#canCurrentHostStartRoom()} and, if still
+     * satisfied, fires {@code startRoom} on a background thread. The actual
+     * transition to the colour-choice scene follows the resulting
+     * {@code GAME_STARTED}/lobby-state event, not this method directly.
+     */
     @FXML
     private void handleStartGame() {
         if (lobbyModel == null || lobbyController == null) {
@@ -143,6 +179,15 @@ public class RoomSceneController implements ModelListener {
         });
     }
 
+    /**
+     * Appends a transient banner to {@link #notificationBox}: styled red for
+     * errors, grey otherwise, capped at {@link #MAX_NOTIFICATIONS} (oldest
+     * dropped first), and auto-fading out after
+     * {@link #NOTIFICATION_LINGER}/{@link #NOTIFICATION_FADE} seconds.
+     *
+     * @param message the text to display
+     * @param isError {@code true} for error styling (red text)
+     */
     private void addNotification(String message, boolean isError) {
         if (notificationBox == null) return;
         Label lbl = new Label(message);
@@ -164,6 +209,13 @@ public class RoomSceneController implements ModelListener {
         pause.play();
     }
 
+    /**
+     * "Leave" button: unregisters from {@link GameNotificationService} and
+     * asks the server to leave the current room via {@code leaveRoom} on a
+     * background thread, then returns to the lobby scene. If no current room
+     * is known (e.g. already removed), returns to the lobby immediately
+     * without a server round trip.
+     */
     @FXML
     private void handleLeave() {
         GameNotificationService.unregister();
@@ -195,6 +247,7 @@ public class RoomSceneController implements ModelListener {
         });
     }
 
+    /** Shows a blocking informational {@link Alert} with {@code msg}. */
     private void infoAlert(String msg) {
         Alert a = new Alert(Alert.AlertType.INFORMATION);
         a.setTitle("Info");
@@ -203,6 +256,7 @@ public class RoomSceneController implements ModelListener {
         a.showAndWait();
     }
 
+    /** Logs {@code msg} to stderr and shows a blocking error {@link Alert}. */
     private void errorAlert(String msg) {
         System.err.println("[GUI] " + msg);
         Alert a = new Alert(Alert.AlertType.ERROR);

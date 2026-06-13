@@ -71,6 +71,30 @@ class OfferTrackRenderer {
 
     // ── Public API ─────────────────────────────────────────────────────────────
 
+    /**
+     * Renders the full offer-track area: the interactive leaderboard
+     * ({@link #buildInteractiveLeaderboard}), the offer-tile info cards
+     * ({@link #buildInfoTiles}), and the totem legend
+     * ({@link #buildTotemLegend}, replacing any previous legend at index 1 of
+     * {@code offerTrackRow}).
+     *
+     * @param offerTrackRow    container holding the leaderboard pane (index 0)
+     *                         and the totem legend (index 1, replaced each call)
+     * @param leaderboardPane  pane populated with the board image + totem overlays
+     * @param offerTilesBox    container populated with one info card per offer tile
+     * @param playerCount      number of players, used to pick the board image and
+     *                          slot layout ({@link #SLOT_Y_PCT}), clamped to [2,5]
+     * @param tiles            current state of every offer tile (free/occupied)
+     * @param allPlayerStates  every player's state, for totem colours/positions
+     * @param turnOrder        current turn order, mapping each player's colour to
+     *                          an initial leaderboard slot
+     * @param canPlaceTotem    {@code true} if this player must place their totem
+     *                         this turn — makes free offer tiles clickable
+     * @param totemHandler     invoked with the chosen tile's
+     *                         {@link OfferTileView#letterOrder()} when the player
+     *                         clicks a free, placeable tile; delegates back to
+     *                         {@link GameSceneController#handlePlaceTotem}
+     */
     void renderOfferTrack(HBox offerTrackRow, Pane leaderboardPane,
                           HBox offerTilesBox, int playerCount,
                           List<OfferTileView> tiles,
@@ -255,6 +279,24 @@ class OfferTrackRenderer {
         }
     }
 
+    /**
+     * Builds a single offer-tile info card: the tile's background image
+     * (from {@code /images/OfferCard/}), an occupant totem overlay if
+     * {@link OfferTileView#free()} is {@code false}, the letter label, and a
+     * tooltip summarizing the tile's grants (upper/lower picks, food bonus,
+     * occupancy).
+     *
+     * <p>Styling/behaviour depends on state: occupied tiles are bordered in
+     * the occupant's colour and dimmed; free tiles are clickable (green
+     * border, invokes {@code totemHandler} with
+     * {@link OfferTileView#letterOrder()}) only if {@code canPlaceTotem} is
+     * {@code true}, otherwise shown with a plain dim border.
+     *
+     * @param tile          the offer tile to render
+     * @param canPlaceTotem {@code true} if this player must place their totem this turn
+     * @param totemHandler  click callback for free, placeable tiles
+     * @return the assembled tile node
+     */
     private Node buildOfferTile(OfferTileView tile, boolean canPlaceTotem,
                                 Consumer<Integer> totemHandler) {
         StackPane pane = new StackPane();
@@ -325,7 +367,15 @@ class OfferTrackRenderer {
 
     // ── Totem legend ───────────────────────────────────────────────────────────
 
-    /** Small VBox showing each player's totem image with their nickname. */
+    /**
+     * Small VBox showing each player's totem image with their nickname, one
+     * row per entry of {@code players} that has a non-null
+     * {@link PlayerState#getColor()}. Used to identify totem colours on the
+     * leaderboard regardless of slot position.
+     *
+     * @param players every player's current state
+     * @return the assembled legend node
+     */
     private Node buildTotemLegend(List<PlayerState> players) {
         VBox legend = new VBox(6);
         legend.setAlignment(Pos.TOP_LEFT);

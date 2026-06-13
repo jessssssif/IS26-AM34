@@ -40,7 +40,25 @@ public class WinnerSceneController {
     @FXML private VBox historicLeaderboardBox;
     private String myNickname;
 
-    /** Called from JavaFXApp.showWinnerScene with the match model. */
+    /**
+     * Called from {@code JavaFXApp.showWinnerScene} with the final match
+     * model. Populates every section of the scene from
+     * {@link ClientMatchModel}'s end-of-match state:
+     * <ul>
+     *   <li>{@link ClientMatchModel#getMatchTerminationReason()} — if
+     *       present, shown in {@link #terminationReasonLabel} (e.g. a normal
+     *       win vs. the FA4 all-but-one-disconnected timeout, see
+     *       {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1);</li>
+     *   <li>{@link ClientMatchModel#getFinalScores()} — sorted by prestige
+     *       then food (descending) and rendered as the winner banner
+     *       ({@link #buildWinnerRow}) and per-match leaderboard
+     *       ({@link #buildLeaderboard});</li>
+     *   <li>{@link ClientMatchModel#getLeaderboard()} — the all-time
+     *       leaderboard for this player count, rendered by
+     *       {@link #buildHistoricSection}.</li>
+     * </ul>
+     * No-op if {@code model} is {@code null}.
+     */
     public void setModel(ClientMatchModel model) {
         if (model == null) return;
         myNickname = model.getNickname();
@@ -67,6 +85,15 @@ public class WinnerSceneController {
 
     // ── Historic leaderboard ────────────────────────────────────────────────────
 
+    /**
+     * Builds the collapsible all-time leaderboard for the match's player
+     * count from {@link ClientMatchModel#getLeaderboard()}, and sets
+     * {@link #myPositionLabel} to this player's rank
+     * ({@link ClientMatchModel#getMyLeaderboardPosition()}) among
+     * {@link ClientMatchModel#getLeaderboardPlayerCount()}-player games. If
+     * no leaderboard entries are available, hides the whole section via
+     * {@link #setHistoricVisible}.
+     */
     private void buildHistoricSection(ClientMatchModel model) {
         List<LeaderboardEntryView> entries = model.getLeaderboard();
         int playerCount = model.getLeaderboardPlayerCount();
@@ -94,6 +121,7 @@ public class WinnerSceneController {
         historicScrollPane.setManaged(false);
     }
 
+    /** Shows or hides the "my position" label and the toggle button for the historic leaderboard section. */
     private void setHistoricVisible(boolean visible) {
         myPositionLabel.setVisible(visible);
         myPositionLabel.setManaged(visible);
@@ -101,6 +129,7 @@ public class WinnerSceneController {
         toggleHistoricButton.setManaged(visible);
     }
 
+    /** Toggle button: shows/hides the full historic leaderboard {@link ScrollPane}, updating the button label accordingly. */
     @FXML
     private void handleToggleHistoric() {
         boolean nowVisible = !historicScrollPane.isVisible();
@@ -111,6 +140,7 @@ public class WinnerSceneController {
                 : "Mostra classifica completa");
     }
 
+    /** Builds the column-header row (Rank/Nickname/PP/Food/Date) for the historic leaderboard. */
     private HBox buildHistoricHeader() {
         HBox row = new HBox(14);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -126,6 +156,7 @@ public class WinnerSceneController {
         return row;
     }
 
+    /** Builds one historic-leaderboard row for {@code e}, highlighted if it belongs to {@link #myNickname}. */
     private HBox buildHistoricRow(LeaderboardEntryView e) {
         HBox row = new HBox(14);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -146,6 +177,7 @@ public class WinnerSceneController {
         return row;
     }
 
+    /** Builds a bold, gold-coloured header {@link Label} fixed to {@code width}. */
     private static Label styledHeader(String text, double width) {
         Label l = new Label(text);
         l.setStyle("-fx-text-fill: #ffd060; -fx-font-size: 13; -fx-font-weight: bold;");
@@ -153,6 +185,7 @@ public class WinnerSceneController {
         return l;
     }
 
+    /** Builds a data {@link Label} fixed to {@code width}; {@code highlight} brightens/bolds it for "this is me" rows. */
     private static Label styledCell(String text, double width, boolean highlight) {
         Label l = new Label(text);
         l.setStyle("-fx-text-fill: " + (highlight ? "#fff5d0" : "#e8d8b0")
@@ -164,6 +197,7 @@ public class WinnerSceneController {
 
     // ── Winner banner ──────────────────────────────────────────────────────────
 
+    /** Renders the trophy banner for the highest-ranked entry of {@code scores} (assumed already sorted); no-op if empty. */
     private void buildWinnerRow(List<EndGameScoreView> scores) {
         winnerBox.getChildren().clear();
         if (scores.isEmpty()) return;
@@ -186,6 +220,7 @@ public class WinnerSceneController {
 
     // ── Leaderboard ────────────────────────────────────────────────────────────
 
+    /** Renders one ranked row per entry of {@code scores} (assumed already sorted), 1-based rank order. */
     private void buildLeaderboard(List<EndGameScoreView> scores) {
         leaderboardBox.getChildren().clear();
         int rank = 1;
@@ -194,6 +229,7 @@ public class WinnerSceneController {
         }
     }
 
+    /** Builds one match-leaderboard row for {@code s} at {@code rank} (medal for top 3), highlighted if it belongs to {@link #myNickname}. */
     private HBox buildRow(int rank, EndGameScoreView s) {
         HBox row = new HBox(14);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -261,6 +297,7 @@ public class WinnerSceneController {
         return box;
     }
 
+    /** Fixed-width invisible spacer used to separate stat groups in a row. */
     private static Region spacer(double width) {
         Region r = new Region();
         r.setMinWidth(width);
@@ -270,6 +307,14 @@ public class WinnerSceneController {
 
     // ── Navigation ─────────────────────────────────────────────────────────────
 
+    /**
+     * "Back to lobby" button: unregisters from {@link GameNotificationService},
+     * notifies {@link GuiClientView#onUserReturnedToLobby()} so the in-game
+     * model state is reset, switches to the lobby scene, and refreshes the
+     * open-room list on a background thread — while in-game the client
+     * missed every {@code ROOM_CREATED}/{@code ROOM_UPDATED} for other rooms,
+     * so the list shown would otherwise be stale.
+     */
     @FXML
     private void handleBack() {
         GameNotificationService.unregister();

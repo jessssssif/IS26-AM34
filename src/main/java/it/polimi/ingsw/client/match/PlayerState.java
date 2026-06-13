@@ -35,6 +35,8 @@ public final class PlayerState {
     void setColor(String color) { this.color = color; }
     void setFood(int food) { this.food = food; }
     void setPrestige(int prestige) { this.prestige = prestige; }
+    /** Appends {@code card} to {@link #getCollectedCards()}; no-op if {@code card} is {@code null}. */
     void addCollectedCard(CardView card) { if (card != null) collectedCards.add(card); }
+    /** Clears {@link #getCollectedCards()}, used when a {@code GAME_STATE_SNAPSHOT} replaces the full collection on reconnect. */
     void clearCollectedCards() { collectedCards.clear(); }
 }

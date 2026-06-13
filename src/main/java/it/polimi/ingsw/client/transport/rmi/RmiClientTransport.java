@@ -21,7 +21,22 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * RMI client transport. Extends {@link java.rmi.server.UnicastRemoteObject}:
- * the server receives a stub and pushes events via {@link #onServerEvent}.
+ * the server receives a stub of {@code this} and pushes events via
+ * {@link #onServerEvent}, and PINGs via {@link #onHeartbeatRequest}.
+ *
+ * <p>{@link #connect} performs the registration round trip described in
+ * {@code docs/NETWORK_ARCHITECTURE.md} &sect;9 / the
+ * {@code client.transport.rmi} package Javadoc: it looks up
+ * {@link RemoteServerApi} in the registry, normalises the nickname, and
+ * calls {@code registerClient}, which either succeeds or throws — giving
+ * this transport's {@code connect} the same synchronous success/failure
+ * contract as {@link it.polimi.ingsw.client.transport.tcp.TcpClientTransport#connect}.
+ *
+ * <p>This transport also runs its own heartbeat watchdog: if no PING arrives
+ * within {@code hb.timeout.ms} (see {@link #PING_TIMEOUT}), it declares the
+ * connection dead and disconnects locally, mirroring the server-side
+ * {@link it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager} timeout
+ * (&sect;8.1).
  *
  * <p>If callbacks fail behind NAT or with multiple NICs, override with
  * {@code -Djava.rmi.server.hostname=<client-IP>}.
@@ -34,11 +49,12 @@ public class RmiClientTransport extends UnicastRemoteObject
     private volatile String nickname;
 
 
-    // pool per eseguire i callback in modo asincrono
+    // Pool to run server-pushed callbacks asynchronously.
     private final ExecutorService callbackExecutor = Executors.newSingleThreadExecutor();
 
-    // scheduler per eventuali heartbeat attivi (non necessario perché il server inizia il PING)
-    // Tuttavia teniamo un timer per disconnetterci se non riceviamo PING entro 2 intervalli
+    // Watchdog scheduler: the server initiates the PING, so this client
+    // never needs to send one, but it still uses this timer to detect a
+    // dead connection if no PING arrives within (about) two intervals.
     private final ScheduledExecutorService heartbeatReceiver = Executors.newSingleThreadScheduledExecutor();
     private final AtomicLong lastPingReceived = new AtomicLong(System.currentTimeMillis());
     /**
@@ -50,14 +66,28 @@ public class RmiClientTransport extends UnicastRemoteObject
     private static final long PING_TIMEOUT =
             ConfigLoader.getLong("hb.timeout.ms", 45_000);
 
-    // Per evitare doppie disconnessioni e timeout falsi
+    // Guards against double-disconnects and false timeouts once already disconnected.
     private final AtomicBoolean connected = new AtomicBoolean(false);
 
+    /**
+     * Exports this object as an RMI remote (via {@code UnicastRemoteObject}'s
+     * constructor) so the server can later obtain a stub of it through
+     * {@code registerClient}, and starts the heartbeat watchdog.
+     *
+     * @throws RemoteException if the export fails (e.g. RMI runtime not
+     *                          initialised)
+     */
     public RmiClientTransport() throws RemoteException {
         super(); // export as remote object
         startHeartbeatReceiver ();
     }
 
+    /**
+     * Schedules the periodic check that declares the connection dead if no
+     * {@link #onHeartbeatRequest} PING has arrived within
+     * {@link #PING_TIMEOUT}. No-op if {@link HeartbeatPolicy#isEnabled()} is
+     * false (the timer is then never scheduled).
+     */
     private void startHeartbeatReceiver() {
         if (!HeartbeatPolicy.isEnabled()) {
             System.err.println("[RMI Client] Heartbeat watcher disabled "
@@ -65,9 +95,9 @@ public class RmiClientTransport extends UnicastRemoteObject
             return;
         }
         heartbeatReceiver.scheduleAtFixedRate(() -> {
-            // controllo se è ancora connesso il giocatore se è disconesso non lo ri-disconetto
+            // Only act while still connected, so an already-disconnected client doesn't disconnect again.
             if (connected.get() && System.currentTimeMillis() - lastPingReceived.get() > PING_TIMEOUT) {
-                System.err.println("[RMI Client] Heartbeat timeout: nessun PING dal server per " + PING_TIMEOUT + " ms");
+                System.err.println("[RMI Client] Heartbeat timeout: no PING from server for " + PING_TIMEOUT + " ms");
                 disconnect();
             }
         }, PING_TIMEOUT, PING_TIMEOUT, TimeUnit.MILLISECONDS);
@@ -76,6 +106,26 @@ public class RmiClientTransport extends UnicastRemoteObject
 
     // ── ClientTransport ───────────────────────────────────────────────
 
+    /**
+     * Looks up {@link RemoteServerApi} in the RMI registry at
+     * {@code host:port}, normalises {@code nickname} via
+     * {@link IdentityNormalizer#normalizeNickname(String)}, and registers
+     * this object as the server's callback target via
+     * {@code server.registerClient}.
+     *
+     * <p>Idempotent: returns {@code true} immediately if already connected.
+     * If the server refuses the nickname (e.g. already in use, see
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2), a synthetic
+     * {@code LOBBY_ERROR} event is pushed to the event sink and this method
+     * returns {@code false} without leaving the transport connected.
+     *
+     * @param host     RMI registry host
+     * @param port     RMI registry port
+     * @param nickname desired nickname (normalised before use)
+     * @return {@code true} if registration succeeded; {@code false} if the
+     *         server rejected the nickname
+     * @throws IllegalStateException if the registry/server cannot be reached
+     */
     @Override
     public synchronized boolean connect(String host, int port, String nickname) {
         if (connected.get()) return true;
@@ -106,6 +156,12 @@ public class RmiClientTransport extends UnicastRemoteObject
         return true;
     }
 
+    /**
+     * Unregisters this client from the server (best-effort; RMI failures are
+     * ignored since the connection is going away anyway), clears the
+     * cached server stub and nickname, and shuts down the callback and
+     * heartbeat executors. Idempotent: a second call is a no-op.
+     */
     @Override
     public synchronized void disconnect() {
         if (!connected.getAndSet(false)) return;
@@ -121,6 +177,16 @@ public class RmiClientTransport extends UnicastRemoteObject
         System.out.println("[RMI Client] Disconnected from " + disconnectedNickname);
     }
 
+    /**
+     * Sends a lobby-scoped {@code request} via {@code server.submitLobbyRequest}
+     * (stamping in this transport's nickname if absent, see
+     * {@link #withNickname}). On {@link RemoteException} (server unreachable),
+     * pushes a synthetic {@code "ERROR"} event to the event sink and
+     * disconnects — the caller learns of the failure through the normal
+     * {@code InfoListener.onError} channel rather than a thrown exception.
+     *
+     * @param request the lobby request to send; {@code nickname()} may be {@code null}
+     */
     @Override
     public void sendLobbyRequest(NetworkRequest request) {
         Objects.requireNonNull(request);
@@ -129,6 +195,14 @@ public class RmiClientTransport extends UnicastRemoteObject
             disconnect(); }
     }
 
+    /**
+     * Sends a room-scoped {@code request} for {@code roomId} via
+     * {@code server.submitRoomRequest}, with the same nickname-stamping and
+     * failure handling as {@link #sendLobbyRequest}.
+     *
+     * @param roomId  target room
+     * @param request the room request to send; {@code nickname()} may be {@code null}
+     */
     @Override
     public void sendRoomRequest(RoomId roomId, NetworkRequest request) {
         Objects.requireNonNull(request);
@@ -137,10 +211,23 @@ public class RmiClientTransport extends UnicastRemoteObject
             disconnect();}
     }
 
+    /**
+     * Registers the sink that receives inbound {@link NetworkEvent}s pushed
+     * via {@link #onServerEvent}. Normally the
+     * {@link it.polimi.ingsw.client.transport.ClientEventRouter}.
+     */
     @Override public void setEventSink(ClientEventSink sink) { this.eventSink = sink; }
 
     // ── RemoteClientCallback ───────────────────────────────────────────────
 
+    /**
+     * RMI callback invoked by the server to push an event to this client.
+     * Forwards {@code event} to the registered {@link ClientEventSink}
+     * asynchronously on {@link #callbackExecutor}, so the server's RMI call
+     * returns immediately and is not blocked by client-side processing.
+     *
+     * @param event the event pushed by the server
+     */
     @Override
     public void onServerEvent(NetworkEvent event) throws RemoteException {
         callbackExecutor.submit(() -> {
@@ -151,6 +238,13 @@ public class RmiClientTransport extends UnicastRemoteObject
         });
     }
 
+    /**
+     * RMI callback invoked by the server's
+     * {@link it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager} to
+     * PING this client. Records the receipt time (resetting the
+     * {@link #PING_TIMEOUT} watchdog) and replies with
+     * {@code server.heartbeatPong}.
+     */
     @Override
     public void onHeartbeatRequest() throws RemoteException {
         lastPingReceived.set(System.currentTimeMillis());
@@ -160,17 +254,36 @@ public class RmiClientTransport extends UnicastRemoteObject
     }
     // ── Helpers ────────────────────────────────────────────────────────────
 
+    /**
+     * Returns {@code req} unchanged if it already carries a nickname,
+     * otherwise returns a copy with this transport's nickname filled in.
+     * Used so callers building requests don't need to know the connection's
+     * identity.
+     */
     private NetworkRequest withNickname(NetworkRequest req) {
         return req.nickname() != null ? req
                 : new NetworkRequest(req.action(), nickname, req.roomId(), req.payload());
     }
 
+    /**
+     * Pushes a synthetic {@code "ERROR"} event addressed to this client's
+     * nickname, used to report transport-level failures (e.g. RMI calls
+     * throwing {@link RemoteException}) through the same channel as
+     * server-originated errors.
+     */
     private void pushError(String message) {
         ClientEventSink sink = this.eventSink;
         if (sink != null)
             sink.pushEvent(new NetworkEvent("ERROR", nickname, null, Map.of("message", message)));
     }
 
+    /**
+     * Pushes a synthetic {@code "LOBBY_ERROR"} event addressed to
+     * {@code recipient}, used by {@link #connect} when the server refuses a
+     * {@code registerClient} call (e.g. duplicate nickname). Falls back to a
+     * generic "Nickname already in use" message if the server did not supply
+     * one.
+     */
     private void pushLobbyError(String recipient, String message) {
         ClientEventSink sink = this.eventSink;
         if (sink != null)

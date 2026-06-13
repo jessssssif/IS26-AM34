@@ -1,6 +1,5 @@
 package it.polimi.ingsw.game.controller.phases;
 
-import it.polimi.ingsw.game.controller.listener.EventHandler;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
@@ -12,11 +11,11 @@ import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.game.model.enums.Era;
+import it.polimi.ingsw.testutil.RecordingEventHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -36,7 +35,7 @@ class RoundControllerDisconnectTest {
     private OfferCard tileA;
     private OfferCard tileB;
     private OfferCard tileC;
-    private Recorder rec;
+    private RecordingEventHandler rec;
 
     @BeforeEach
     void setUp() {
@@ -47,7 +46,7 @@ class RoundControllerDisconnectTest {
         tileA = new OfferCard(null, 0, 0, 0, 1); // letterOrder 0 → first
         tileB = new OfferCard(null, 0, 1, 1, 0);
         tileC = new OfferCard(null, 0, 2, 0, 1);
-        rec = new Recorder();
+        rec = new RecordingEventHandler();
     }
 
     private Dashboard dashboardWith(Card upper, Card lower) {
@@ -84,7 +83,7 @@ class RoundControllerDisconnectTest {
         assertEquals(a.getColor(), tileA.getColor(),
                 "Offline player a must be auto-placed on the first free offer tile (A).");
         assertTrue(rec.has("TURN_SKIPPED"), "TURN_SKIPPED event must be emitted for a.");
-        Map<String, Object> skip = rec.consumeFirst("TURN_SKIPPED");
+        Map<String, Object> skip = rec.consume("TURN_SKIPPED");
         assertNotNull(skip);
         assertEquals("a", skip.get("nickname"));
         assertEquals("disconnected", skip.get("reason"));
@@ -125,43 +124,13 @@ class RoundControllerDisconnectTest {
 
         // Round 2 on the SAME dashboard: a reconnects and must be prompted.
         a.setOnline(true);
-        rec.clearLog();
+        rec.reset();
         round.startPlacementRound();
         round.handleTotemPlacement("b", tileA);
 
-        rec.consumeFirst("PLACE_YOUR_TOTEM");
-        Map<String, Object> prompt = rec.consumeFirst("PLACE_YOUR_TOTEM");
+        rec.consume("PLACE_YOUR_TOTEM");
+        Map<String, Object> prompt = rec.consume("PLACE_YOUR_TOTEM");
         assertNotNull(prompt, "Reconnected player must be prompted in round 2.");
         assertEquals("a", prompt.get("recipient"));
-    }
-
-    /** Minimal {@link EventHandler} test recorder. */
-    private static final class Recorder implements EventHandler {
-        private final List<Map<String, Object>> log = new ArrayList<>();
-        private final Map<String, Object> buf = new LinkedHashMap<>();
-
-        public void clearLog() { log.clear(); }
-
-        @Override public void addEvent(String key, Object value) { buf.put(key, value); }
-
-        @Override public void sendAllEvents() {
-            if (buf.isEmpty()) return;
-            log.add(new LinkedHashMap<>(buf));
-            buf.clear();
-        }
-
-        @SuppressWarnings("SameParameterValue")
-        boolean has(String event) {
-            for (Map<String, Object> e : log) if (event.equals(e.get("event"))) return true;
-            return false;
-        }
-
-        @SuppressWarnings("SameParameterValue")
-        Map<String, Object> consumeFirst(String event) {
-            for (int i = 0; i < log.size(); i++) {
-                if (event.equals(log.get(i).get("event"))) return log.remove(i);
-            }
-            return null;
-        }
     }
 }

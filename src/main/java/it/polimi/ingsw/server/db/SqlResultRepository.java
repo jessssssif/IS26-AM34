@@ -32,12 +32,38 @@ public class SqlResultRepository implements ResultRepository {
     private final String user;
     private final String password;
 
+    /**
+     * Stores connection parameters; does not open a connection. Each
+     * operation opens and closes its own short-lived JDBC connection (see
+     * {@link #save} and {@link #getRanking}).
+     *
+     * @param url      JDBC URL, e.g. {@code jdbc:mysql://localhost:3306/mesos}
+     * @param user     database user
+     * @param password database password
+     */
     public SqlResultRepository(String url, String user, String password) {
         this.url = url;
         this.user = user;
         this.password = password;
     }
 
+    /**
+     * Opens a connection and invokes {@code sp_save_result} with
+     * {@code result}'s fields, in column order: room id, end time,
+     * nickname, prestige, food, game date, player count.
+     *
+     * <p>{@code synchronized} because {@link DriverManager#getConnection}
+     * and short-lived JDBC connections are not guaranteed safe for
+     * uncoordinated concurrent use across threads from the shared executor;
+     * serialising saves keeps this simple at the project's scale (results
+     * are saved once per player at game end, not on a hot path).
+     *
+     * <p>On {@link SQLException} the error is logged to {@code System.err}
+     * and swallowed — per {@link ResultRepository#save}, persistence
+     * failures must not propagate to the caller.
+     *
+     * @param result the player's end-of-game snapshot to persist
+     */
     @Override
     public synchronized void save(GameResult result) {
         try (Connection conn = DriverManager.getConnection(url, user, password);
@@ -55,6 +81,20 @@ public class SqlResultRepository implements ResultRepository {
         }
     }
 
+    /**
+     * Opens a connection and invokes {@code sp_get_ranking(playerCount)},
+     * mapping each result row to a {@link LeaderboardEntryView} (rank
+     * position, nickname, prestige, food, game date). The stored procedure
+     * is responsible for the prestige-then-food ordering described in
+     * {@link ResultRepository#getRanking}.
+     *
+     * <p>On {@link SQLException} the error is logged to {@code System.err}
+     * and an empty list is returned, per
+     * {@link ResultRepository#getRanking}.
+     *
+     * @param playerCount number of players in the games to rank
+     * @return ranked entries, possibly empty; never {@code null}
+     */
     @Override
     public List<LeaderboardEntryView> getRanking(int playerCount) {
         List<LeaderboardEntryView> entries = new ArrayList<>();

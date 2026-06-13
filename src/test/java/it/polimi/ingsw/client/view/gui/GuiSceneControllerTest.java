@@ -19,6 +19,7 @@ import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
 import it.polimi.ingsw.shared.protocol.RoomId;
+import it.polimi.ingsw.testutil.FxText;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -195,7 +196,7 @@ class GuiSceneControllerTest {
         runOnFxThreadAndWait(() -> {
             javafx.scene.layout.VBox panels = (javafx.scene.layout.VBox)
                     field(r.controller, "playerPanelsBox");
-            shownText.set(collectText(panels));
+            shownText.set(FxText.collectText(panels));
         });
         assertNotNull(shownText.get(), "playerPanelsBox should have been rendered");
         assertTrue(shownText.get().contains("99"),
@@ -221,7 +222,7 @@ class GuiSceneControllerTest {
         AtomicReference<String> winnerText = new AtomicReference<>();
         runOnFxThreadAndWait(() -> {
             javafx.scene.layout.HBox box = (javafx.scene.layout.HBox) field(r.controller, "winnerBox");
-            winnerText.set(collectText(box));
+            winnerText.set(FxText.collectText(box));
         });
         assertNotNull(winnerText.get(), "winnerBox should have been rendered");
         assertTrue(winnerText.get().contains("alice"),
@@ -282,26 +283,6 @@ class GuiSceneControllerTest {
             return f.get(owner);
         } catch (Exception e) {
             throw new AssertionError("Cannot read field '" + name + "' on " + owner.getClass(), e);
-        }
-    }
-
-    /** Recursively concatenates the text content of every Label/Text node under {@code root}. */
-    static String collectText(javafx.scene.Node root) {
-        StringBuilder sb = new StringBuilder();
-        collectTextInto(root, sb);
-        return sb.toString();
-    }
-
-    private static void collectTextInto(javafx.scene.Node node, StringBuilder sb) {
-        if (node instanceof javafx.scene.control.Labeled lbl && lbl.getText() != null) {
-            sb.append(lbl.getText()).append(' ');
-        } else if (node instanceof javafx.scene.text.Text t && t.getText() != null) {
-            sb.append(t.getText()).append(' ');
-        }
-        if (node instanceof javafx.scene.Parent p) {
-            for (javafx.scene.Node child : p.getChildrenUnmodifiable()) {
-                collectTextInto(child, sb);
-            }
         }
     }
 

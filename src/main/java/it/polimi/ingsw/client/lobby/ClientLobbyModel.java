@@ -72,10 +72,12 @@ public class ClientLobbyModel {
         }
     }
 
+    /** Returns this client's normalised nickname. */
     public String getNickname() {
         return nickname;
     }
 
+    /** Records the most recent lobby-level rejection message; see {@link #consumeLastErrorMessage()}. */
     public void setLastErrorMessage(String message) {
         this.lastErrorMessage = message;
     }
@@ -101,6 +103,7 @@ public class ClientLobbyModel {
         return snapshot;
     }
 
+    /** Replaces the open-room listing (reply to {@code LIST_OPEN_ROOMS}/{@code ROOM_LIST}) and notifies listeners. */
     public void setOpenRooms(List<RoomSummaryView> rooms) {
         openRooms.clear();
         if (rooms != null) {
@@ -111,6 +114,14 @@ public class ClientLobbyModel {
         fireChanged();
     }
 
+    /**
+     * Records a newly created room (reply to {@code CREATE_ROOM} or a
+     * {@code ROOM_CREATED} broadcast) and, if this player is among its
+     * members ({@link #containsMe}), sets it as {@link #getCurrentRoom()}.
+     *
+     * @param room the newly created room's snapshot
+     * @throws NullPointerException if {@code room} is {@code null}
+     */
     public void onRoomCreated(RoomSummaryView room) {
         Objects.requireNonNull(room, "room cannot be null");
         openRooms.put(room.roomId(), room);
@@ -120,6 +131,14 @@ public class ClientLobbyModel {
         fireChanged();
     }
 
+    /**
+     * Applies a {@code ROOM_UPDATED} snapshot (membership, ready flags, or
+     * state change) and, if this player is among its members
+     * ({@link #containsMe}), sets it as {@link #getCurrentRoom()}.
+     *
+     * @param room the room's updated snapshot
+     * @throws NullPointerException if {@code room} is {@code null}
+     */
     public void onRoomUpdated(RoomSummaryView room) {
         Objects.requireNonNull(room, "room cannot be null");
         openRooms.put(room.roomId(), room);
@@ -129,6 +148,13 @@ public class ClientLobbyModel {
         fireChanged();
     }
 
+    /**
+     * Removes {@code roomId} from the open-room listing (reply to
+     * {@code ROOM_CLOSED}) and clears {@link #getCurrentRoom()} if it was
+     * the room being tracked.
+     *
+     * @param roomId the closed room's id
+     */
     public void onRoomClosed(RoomId roomId) {
         openRooms.remove(roomId);
         if (Objects.equals(currentRoom, roomId)) {
@@ -137,33 +163,48 @@ public class ClientLobbyModel {
         fireChanged();
     }
 
+    /** Sets the room this client is currently a member of and notifies listeners. */
     public void setCurrentRoom(RoomId roomId) {
         this.currentRoom = roomId;
         fireChanged();
     }
 
+    /** Clears {@link #getCurrentRoom()} (e.g. after leaving) and notifies listeners. */
     public void clearCurrentRoom() {
         this.currentRoom = null;
         fireChanged();
     }
 
+    /** Returns the room this client is currently a member of, or {@code null} if none. */
     public RoomId getCurrentRoom() {
         return currentRoom;
     }
 
+    /**
+     * Returns the "zombie" room from a previous session reported by
+     * {@code CONNECTION_READY} (FA4 resilience flow, see
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1), or {@code null} if none.
+     */
     public RoomId getZombieRoomId() {
         return zombieRoomId;
     }
 
+    /**
+     * Sets (or clears, with {@code null}) the zombie room reported by
+     * {@code CONNECTION_READY}, and notifies listeners so the lobby UI can
+     * offer/withdraw the reconnect prompt.
+     */
     public void setZombieRoomId(RoomId zombieRoomId) {
         this.zombieRoomId = zombieRoomId;
         fireChanged();
     }
 
+    /** Returns a snapshot list of every currently open room. */
     public List<RoomSummaryView> getOpenRooms() {
         return new ArrayList<>(openRooms.values());
     }
 
+    /** Returns the summary for {@link #getCurrentRoom()}, or {@code null} if no current room or its summary isn't known yet. */
     public RoomSummaryView getCurrentRoomSummary() {
         if (currentRoom == null) {
             return null;
@@ -171,11 +212,13 @@ public class ClientLobbyModel {
         return openRooms.get(currentRoom);
     }
 
+    /** Returns {@code true} if this client is the owner/host of {@link #getCurrentRoomSummary()}. */
     public boolean isCurrentUserHost() {
         RoomSummaryView room = getCurrentRoomSummary();
         return room != null && nickname.equals(room.ownerNickname());
     }
 
+    /** Returns {@code true} if this client's player entry in {@link #getCurrentRoomSummary()} has its ready flag set. */
     public boolean isCurrentUserReady() {
         RoomSummaryView room = getCurrentRoomSummary();
         if (room == null || room.players() == null) {
@@ -188,6 +231,12 @@ public class ClientLobbyModel {
                 .orElse(false);
     }
 
+    /**
+     * Returns {@code true} if this client is the host of an
+     * {@link RoomState#OPEN} room and at least
+     * {@link RoomSummaryView#minimumPlayersToStart()} players are ready —
+     * i.e. the "Start" button should be enabled.
+     */
     public boolean canCurrentHostStartRoom() {
         RoomSummaryView room = getCurrentRoomSummary();
         if (room == null || room.state() != RoomState.OPEN || !isCurrentUserHost()) {
@@ -199,11 +248,13 @@ public class ClientLobbyModel {
         return readyPlayers >= room.minimumPlayersToStart();
     }
 
+    /** Returns {@code true} if {@link #getCurrentRoomSummary()} exists and is in {@link RoomState#IN_GAME}. */
     public boolean isCurrentRoomInGame() {
         RoomSummaryView room = getCurrentRoomSummary();
         return room != null && room.state() == RoomState.IN_GAME;
     }
 
+    /** Returns {@code true} if this client's nickname appears among {@code room}'s players. */
     private boolean containsMe(RoomSummaryView room) {
         return room.players() != null
                 && room.players().stream().anyMatch(player -> nickname.equals(player.nickname()));

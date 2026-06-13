@@ -24,11 +24,24 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 /**
- * JavaFX entry point. Hosts the primary {@link Stage} and exposes
- * static scene-switching helpers. The connection scene starts first
- * (see ConnectionSceneController); after Connect succeeds,
- * {@link #setNetworkComponents} wires a {@link GuiClientView} as a
- * {@link ModelListener} on both models so scenes follow model state.
+ * JavaFX entry point ({@code extends Application}). Hosts the primary
+ * {@link Stage} and exposes static scene-switching helpers used by every
+ * controller in {@link it.polimi.ingsw.client.view.gui.controller}. The
+ * connection scene starts first (see {@link ConnectionSceneController});
+ * after Connect succeeds, {@link #setNetworkComponents} wires a
+ * {@link GuiClientView} as a {@link ModelListener} on both the lobby and
+ * match models so scenes follow model state (see
+ * {@code docs/NETWORK_ARCHITECTURE.md} &sect;4.2).
+ *
+ * <p>Like {@link ClientMain}, this class parses {@code --tcp}/{@code --rmi},
+ * {@code --host}, and {@code --nickname} (via {@link #parseInitialArgs}) so
+ * the connection scene can be pre-filled.
+ *
+ * <p><b>Testing note:</b> because {@code start}/{@code launch} require a live
+ * JavaFX toolkit and FXML resources, the full UI bootstrap is not exercised
+ * by headless unit tests. The static state holders and scene-switching
+ * methods are kept package-visible to allow targeted testing where
+ * practical, but most of this class's coverage comes from manual/UI testing.
  */
 public class JavaFXApp extends Application {
     private static Stage mainStage;
@@ -93,6 +106,14 @@ public class JavaFXApp extends Application {
         if (gameController != null) gameController.setMatchController(mc);
     }
 
+    /**
+     * JavaFX lifecycle callback: stores the primary stage, wires
+     * {@link #notifyLeaveOnClose} as the window-close handler, shows the
+     * connection scene, and displays the stage. Requires a live JavaFX
+     * toolkit, so it is not covered by headless unit tests.
+     *
+     * @param primaryStage the stage provided by the JavaFX launcher
+     */
     @Override
     public void start(Stage primaryStage) {
         mainStage = primaryStage;
@@ -151,7 +172,13 @@ public class JavaFXApp extends Application {
             || s == ClientMatchModel.InteractionState.SUSPENDED;
     }
 
-    /** Entry point for the JavaFX client. */
+    /**
+     * Entry point for the JavaFX client. Parses the pre-launch arguments
+     * (see {@link #parseInitialArgs}) and then hands control to
+     * {@link Application#launch}, which eventually calls {@link #start}.
+     *
+     * @param args launch arguments forwarded from {@link ClientMain#main}
+     */
     public static void main(String[] args) {
         parseInitialArgs(args);
         launch(args);
@@ -164,8 +191,11 @@ public class JavaFXApp extends Application {
     private static String initialHost;
     private static String initialNickname;
 
+    /** @return the transport requested via {@code --tcp}/{@code --rmi}, or {@code null} if unspecified. */
     public static TransportType getInitialTransport() { return initialTransport; }
+    /** @return the host requested via {@code --host}, or {@code null} if unspecified. */
     public static String getInitialHost()             { return initialHost; }
+    /** @return the nickname requested via {@code --nickname}, or {@code null} if unspecified. */
     public static String getInitialNickname()         { return initialNickname; }
 
     /**
@@ -189,7 +219,12 @@ public class JavaFXApp extends Application {
     }
 
     // ── Scene Navigation Methods ────────────────────────────────────────────
+    // Each method loads its FXML, wires the controller's dependencies (model
+    // + controller references held statically by this class), and swaps the
+    // primary stage's scene root via updateScene. All require a live JavaFX
+    // toolkit and are not covered by headless unit tests.
 
+    /** Loads and shows the connection scene (transport/host/nickname form). */
     public static void showConnectionScene() {
         try {
             FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/connection.fxml"));
@@ -200,6 +235,10 @@ public class JavaFXApp extends Application {
         }
     }
 
+    /**
+     * Loads and shows the lobby scene (open-room list, create/join), wiring
+     * it to the current {@link #lobbyController} and {@link #lobbyModel}.
+     */
     public static void showLobbyScene() {
         try {
             FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/lobby.fxml"));
@@ -212,6 +251,11 @@ public class JavaFXApp extends Application {
         }
     }
 
+    /**
+     * Loads and shows the waiting-room scene (room membership, ready/start),
+     * wiring it to the current {@link #lobbyController} and
+     * {@link #lobbyModel}.
+     */
     public static void showRoomScene() {
         try {
             FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/room.fxml"));
@@ -224,6 +268,13 @@ public class JavaFXApp extends Application {
         }
     }
 
+    /**
+     * Loads and shows the per-player colour-pick scene at game start, wiring
+     * it to the current {@link #matchController} and {@link #gameModel}.
+     *
+     * @throws RuntimeException if the FXML fails to load (wrapping the
+     *                           underlying {@code IOException})
+     */
     public static void showColorChoiceScene() {
         try {
             FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/color_choice.fxml"));
@@ -237,6 +288,20 @@ public class JavaFXApp extends Application {
         }
     }
 
+    /**
+     * Loads and shows the main board/game scene, wiring it to the current
+     * {@link #matchController} and the given {@code model} (falling back to
+     * {@link #gameModel} if {@code null}). The loaded controller is cached in
+     * {@link #gameController} so {@link #setMatchController} and
+     * {@link it.polimi.ingsw.client.view.gui.controller.GameNotificationService}
+     * can reach the live scene, including on reconnect before the network
+     * layer is fully wired.
+     *
+     * @param model the match model to bind, or {@code null} to use the
+     *              statically-held {@link #gameModel}
+     * @throws RuntimeException if the FXML fails to load (wrapping the
+     *                           underlying {@code IOException})
+     */
     public static void showGameScene(ClientMatchModel model) {
         try {
             FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/game.fxml"));
@@ -251,6 +316,10 @@ public class JavaFXApp extends Application {
         }
     }
 
+    /**
+     * Loads and shows the end-of-match scene (final scores, leaderboard, and
+     * termination reason), wiring it to the current {@link #gameModel}.
+     */
     public static void showWinnerScene() {
         try {
             FXMLLoader loader = new FXMLLoader(JavaFXApp.class.getResource("/fxml/winner.fxml"));
@@ -263,6 +332,15 @@ public class JavaFXApp extends Application {
         }
     }
 
+    /**
+     * Swaps the primary stage's scene root to {@code root}, creating the
+     * {@link Scene} (with the shared {@code app.css} stylesheet, if present)
+     * on first use and reusing it afterwards. Also updates the window title
+     * and re-centers the stage.
+     *
+     * @param root  the new scene graph root, loaded from FXML
+     * @param title the window title to display for this scene
+     */
     private static void updateScene(Parent root, String title) {
         if (mainStage.getScene() == null) {
             Scene scene = new Scene(root, 1024, 768);

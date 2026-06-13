@@ -31,6 +31,24 @@ public class GuiClientView implements ClientView {
 
     private SceneCategory current = SceneCategory.NONE;
 
+    /**
+     * {@link ClientView} callback: the lobby model changed. Runs on the
+     * JavaFX Application Thread via {@code Platform.runLater}.
+     *
+     * <p>No-op once the winner scene is showing ({@code current ==
+     * WINNER}) — that screen owns the transition back to the lobby (see
+     * {@link #onUserReturnedToLobby}). Otherwise:
+     * <ul>
+     *   <li>if {@link ClientLobbyModel#getCurrentRoom()} is set, shows the
+     *       room scene (unless already in the colour-choice or game scene,
+     *       which take priority over a stale room-update arriving mid-match);</li>
+     *   <li>otherwise shows the lobby scene.</li>
+     * </ul>
+     * Any exception from the scene switch is logged and reported via
+     * {@link #onError}.
+     *
+     * @param model the lobby model that changed
+     */
     @Override
     public void renderLobby(ClientLobbyModel model) {
         System.out.println("GUI: PREPARATION OF LOBBY");
@@ -52,6 +70,31 @@ public class GuiClientView implements ClientView {
         });
     }
 
+    /**
+     * {@link ClientView} callback: the match model changed. Runs on the
+     * JavaFX Application Thread via {@code Platform.runLater}.
+     *
+     * <p>No-op once the winner scene is showing. Otherwise switches scenes
+     * based on {@link ClientMatchModel#getInteractionState()}:
+     * <ul>
+     *   <li>{@code CHOOSING_COLOR} &rarr; colour-choice scene;</li>
+     *   <li>{@code PLACE_TOTEM}/{@code TURN_ACTION}/{@code EXTRA_TURN_ACTION}/
+     *       {@code SUSPENDED} &rarr; game scene (the FA4 suspension overlay is
+     *       rendered inside the game scene itself, see
+     *       {@code GameSceneController#renderSuspensionOverlay});</li>
+     *   <li>{@code WAITING} &rarr; game scene only if already in a match
+     *       scene ({@link #inMatchScene()}) or {@link
+     *       ClientMatchModel#getCurrentActor()} is set — the latter covers
+     *       reconnecting mid-round into another player's turn;</li>
+     *   <li>{@code GAME_ENDED} &rarr; winner scene, but only if already in a
+     *       match scene, so a stale {@code GAME_ENDED} can't pull the player
+     *       back from the lobby after {@link #onUserReturnedToLobby}.</li>
+     * </ul>
+     * Any exception from the scene switch is logged and reported via
+     * {@link #onError}.
+     *
+     * @param model the match model that changed
+     */
     @Override
     public void renderGame(ClientMatchModel model) {
         System.out.println("GUI: PREPARATION OF THE GAMECENTER");

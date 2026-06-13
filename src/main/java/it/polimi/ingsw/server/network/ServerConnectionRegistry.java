@@ -39,6 +39,32 @@ public class ServerConnectionRegistry {
     public ServerConnectionRegistry() {
     }
 
+    /**
+     * Registers a new connection, optionally with an already-known
+     * nickname (TCP sessions are registered before a nickname is bound —
+     * see {@code TcpServerTransport}; RMI registers nickname and connection
+     * together).
+     *
+     * <p>Every mutator in this class uses coarse {@code synchronized(this)}
+     * locking — appropriate at this project's scale because contention is
+     * dominated by network I/O latency, not by the size of the locked
+     * region (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.4).
+     * {@code nickname} is normalised via
+     * {@link IdentityNormalizer#normalizeOptionalNickname} before any map
+     * lookup.
+     *
+     * @param connectionId  new connection's id; must not already be registered
+     * @param nickname      nickname to bind immediately, or {@code null} to
+     *                       leave unbound (bound later via {@link #bindNickname})
+     * @param sink          event sink for pushing {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s
+     *                       to this connection
+     * @param transportType TCP or RMI, recorded for diagnostics
+     * @throws IllegalArgumentException if {@code connectionId}, {@code sink},
+     *         or {@code transportType} is {@code null}; if
+     *         {@code connectionId} is already registered; or if
+     *         {@code nickname} (normalised) is already in use by another
+     *         connection
+     */
     public void register(
             ConnectionId connectionId,
             String nickname,
@@ -65,6 +91,24 @@ public class ServerConnectionRegistry {
         }
     }
 
+    /**
+     * Removes a connection entirely: drops it from {@code byConnectionId},
+     * {@code byNickname}, and {@code byRoomId}. Idempotent — unregistering
+     * an unknown or already-removed {@code connectionId} is a silent no-op.
+     *
+     * <p>As part of the FA4 resilience flow: if the connection had both a
+     * nickname and a room bound, that (nickname &rarr; roomId) pair is
+     * recorded in {@link #zombieRooms} so a later reconnect under the same
+     * nickname can find its way back via {@link #getZombieRoomFor}.
+     * Removing a connection with no room bound (e.g. a lobby-only
+     * connection) does not create a zombie entry.
+     *
+     * <p>Frees the nickname for re-registration: a new connection may
+     * {@link #register} or {@link #bindNickname} with the same nickname
+     * once this returns.
+     *
+     * @param connectionId connection to remove, or {@code null} (no-op)
+     */
     public void unregister(ConnectionId connectionId) {
         if (connectionId == null) {
             return;
@@ -88,6 +132,14 @@ public class ServerConnectionRegistry {
         }
     }
 
+    /**
+     * Looks up the room a (now-disconnected) player was last bound to, for
+     * the FA4 reconnect flow.
+     *
+     * @param nickname nickname to look up; normalised before use
+     * @return the zombie room id, or {@link Optional#empty()} if
+     *         {@code nickname} is blank/{@code null} or has no zombie entry
+     */
     public Optional<RoomId> getZombieRoomFor(String nickname) {
         String normalized = normalizeOptionalNickname(nickname);
         if (normalized == null) return Optional.empty();
@@ -96,6 +148,14 @@ public class ServerConnectionRegistry {
         }
     }
 
+    /**
+     * Removes {@code nickname}'s zombie-room marker, if any. Called once a
+     * reconnect succeeds, or when the marker is found to be stale (the room
+     * no longer exists) and the player is told their previous match ended.
+     * No-op if {@code nickname} is blank/{@code null} or has no marker.
+     *
+     * @param nickname nickname whose marker to clear; normalised before use
+     */
     public void clearZombieRoom(String nickname) {
         String normalized = normalizeOptionalNickname(nickname);
         if (normalized == null) return;
@@ -104,6 +164,22 @@ public class ServerConnectionRegistry {
         }
     }
 
+    /**
+     * Binds (or rebinds) {@code connectionId}'s nickname to
+     * {@code nickname} (normalised). This is how a TCP connection — accepted
+     * with no nickname — gets one assigned from its first request (see
+     * {@code TcpServerTransport.resolveNickname}).
+     *
+     * <p>Idempotent: if the connection's current nickname already equals
+     * the normalised target, this returns immediately without touching the
+     * maps.
+     *
+     * @param connectionId connection to (re)bind
+     * @param nickname     nickname to bind; normalised before use
+     * @throws IllegalArgumentException if {@code connectionId} is not
+     *         registered, or if the normalised nickname is already in use
+     *         by a different connection
+     */
     public void bindNickname(ConnectionId connectionId, String nickname) {
         String normalizedNickname = requireNickname(nickname);
         synchronized (this) {
@@ -130,6 +206,11 @@ public class ServerConnectionRegistry {
     /**
      * Binds a connection to a room. Replaces the previous binding if
      * the connection was already in another room.
+     *
+     * @param connectionId connection to bind
+     * @param roomId       room to bind it to
+     * @throws IllegalArgumentException if either argument is {@code null},
+     *         or if {@code connectionId} is not registered
      */
     public void bindRoom(ConnectionId connectionId, RoomId roomId) {
         if (connectionId == null) throw new IllegalArgumentException("connectionId cannot be null");
@@ -147,6 +228,17 @@ public class ServerConnectionRegistry {
         }
     }
 
+    /**
+     * Clears {@code connectionId}'s room binding, but only if it is
+     * currently bound to exactly {@code roomId} — a no-op if the connection
+     * is unknown, has no room bound, or is bound to a different room. Used
+     * by {@code dispatchLobby}'s {@code LEAVE_ROOM} handling after
+     * {@link it.polimi.ingsw.shared.lobby.LobbyService#leaveRoom} succeeds.
+     *
+     * @param connectionId connection to unbind, or {@code null} (no-op)
+     * @param roomId       the room it is expected to be bound to, or
+     *                      {@code null} (no-op)
+     */
     public void unbindRoom(ConnectionId connectionId, RoomId roomId) {
         if (connectionId == null || roomId == null) return;
         synchronized (this) {
@@ -179,6 +271,11 @@ public class ServerConnectionRegistry {
         }
     }
 
+    /**
+     * @param connectionId connection to look up
+     * @return the connection's bound nickname, or {@link Optional#empty()}
+     *         if {@code connectionId} is unknown or has no nickname bound yet
+     */
     public Optional<String> getNickname(ConnectionId connectionId) {
         synchronized (this) {
             ConnectionEntry entry = byConnectionId.get(connectionId);
@@ -261,7 +358,7 @@ public class ServerConnectionRegistry {
     /**
      * Returns the sinks of every connection that is either in the
      * global lobby (no roomId bound) or bound to the given room.
-     * Used by {@code ServerLobbyEventBroadcaster} to scope lobby
+     * Used by {@code LobbyBroadcaster} to scope lobby
      * events: clients sitting in *other* rooms (e.g. mid-match) must
      * not receive lobby chatter from rooms they are not in.
      */
@@ -279,6 +376,13 @@ public class ServerConnectionRegistry {
 
     // ── helpers ───────────────────────────────────────────────────────
 
+    /**
+     * Removes {@code value} from the set stored under {@code key}, and
+     * removes {@code key} entirely if its set becomes empty — keeps
+     * {@link #byNickname}/{@link #byRoomId} from accumulating empty-set
+     * entries for nicknames/rooms nobody is bound to anymore. No-op if
+     * {@code key} has no entry.
+     */
     private static <K, V> void removeFromMultiMap(Map<K, Set<V>> map, K key, V value) {
         Set<V> bucket = map.get(key);
         if (bucket == null) return;
@@ -286,10 +390,22 @@ public class ServerConnectionRegistry {
         if (bucket.isEmpty()) map.remove(key);
     }
 
+    /**
+     * @return {@code nickname} normalised via
+     *         {@link IdentityNormalizer#normalizeNickname}
+     * @throws IllegalArgumentException (propagated from
+     *         {@code normalizeNickname}) if {@code nickname} is
+     *         {@code null} or blank
+     */
     private static String requireNickname(String nickname) {
         return IdentityNormalizer.normalizeNickname(nickname);
     }
 
+    /**
+     * @return {@code nickname} normalised via
+     *         {@link IdentityNormalizer#normalizeOptionalNickname}, or
+     *         {@code null} if {@code nickname} is {@code null}/blank
+     */
     private static String normalizeOptionalNickname(String nickname) {
         return IdentityNormalizer.normalizeOptionalNickname(nickname);
     }

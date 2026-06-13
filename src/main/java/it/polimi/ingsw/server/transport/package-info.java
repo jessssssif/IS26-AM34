@@ -1,0 +1,35 @@
+/**
+ * The top-level server-side transport abstraction implemented by the TCP
+ * and RMI transports under {@link it.polimi.ingsw.server.transport.tcp} and
+ * {@link it.polimi.ingsw.server.transport.rmi}.
+ *
+ * <p>{@link it.polimi.ingsw.server.transport.ServerTransport} is the
+ * contract every transport implements: lifecycle ({@code start}/
+ * {@code stop}), connection registration
+ * ({@code registerClient}/{@code unregisterClient}), and the two request
+ * entry points {@code handleLobbyRequest} and
+ * {@code handleRoomRequest(roomId, request)}. The interface is
+ * deliberately transport-agnostic — nothing here knows about sockets or
+ * RMI registries.
+ *
+ * <p>Both {@code TcpServerTransport} and {@code RmiServerTransport} are
+ * thin: once a transport has decoded an incoming call into a
+ * {@link it.polimi.ingsw.shared.protocol.NetworkRequest}, it delegates to
+ * the same {@link it.polimi.ingsw.server.middleware.ServerRequestRouter}.
+ * There is no transport-specific business logic — only I/O, decoding, and
+ * registration with {@link it.polimi.ingsw.server.network.ServerConnectionRegistry}.
+ *
+ * <p>Adding a new transport means implementing this interface, decoding
+ * incoming bytes into a {@code NetworkRequest}, calling
+ * {@code dispatcher.submitAsync(nickname, MyTransportType, request, errorSink)},
+ * and registering a {@link it.polimi.ingsw.shared.protocol.ClientEventSink}
+ * with the connection registry for outbound
+ * {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s. No domain code
+ * changes, no additional thread pool, no new switch statement — see
+ * {@code docs/NETWORK_ARCHITECTURE.md} &sect;9 for the full recipe.
+ *
+ * @see it.polimi.ingsw.server.transport.tcp
+ * @see it.polimi.ingsw.server.transport.rmi
+ * @see it.polimi.ingsw.server.middleware.ServerRequestRouter
+ */
+package it.polimi.ingsw.server.transport;

@@ -40,7 +40,7 @@ you its **role** and the **direction** of communication at a glance.
 | `*Service`         | **Server-side** facade for inbound commands                 | `LobbyService`, `LobbyServiceImpl`                      |
 | `*Dispatcher`      | Routes inbound requests to the right handler                | `ServerRequestRouter`                               |
 | `*Router`          | Routes inbound events to the right applier                  | `ClientEventRouter`                                     |
-| `*Broadcaster`     | **Server → clients** push surface (one-to-many)             | `ServerLobbyEventBroadcaster`, `ServerMatchEventBroadcaster`        |
+| `*Broadcaster`     | **Server → clients** push surface (one-to-many)             | `LobbyBroadcaster`, `ServerMatchEventBroadcaster`        |
 | `*EventApplier`    | **Client side**, applies incoming events to the local model | `ClientLobbyEventApplier`, `ClientMatchEventApplier`    |
 | `*Controller`      | Coordinates a slice of the model                            | `GameStateController`, `ClientMatchController`          |
 | `*Listener`        | Internal model-level callback                               | `DashBoardListener`, `PlayerListener`                   |
@@ -58,12 +58,12 @@ is obvious from the class name.
 it.polimi.ingsw
 ├── shared
 │   ├── protocol     # NetworkRequest, NetworkEvent, RoomId, ConnectionId,
-│   │                # TransportType, ClientEventSink,
+│   │                # TransportType, ClientEventSink, ServerProxy (interface),
 │   │                # Action (enum of legal verbs),
 │   │                # IdentityNormalizer (case-insensitive rules)
-│   ├── middleware   # ServerProxy (interface)
 │   ├── lobby        # LobbyService + LobbyView (interfaces) and lobby DTOs
 │   ├── match        # ServerControllerApi + VirtualView (interfaces) and match DTOs
+│   │   └── view     #   Match-state view DTOs (CardView, PlayerSnapshotView, ...)
 │   └── transport    # Wire-format definitions:
 │       ├── tcp      #   TcpMessageCodec
 │       └── rmi      #   RemoteServerApi, RemoteClientCallback, RmiHeartbeatManager
@@ -88,11 +88,11 @@ it.polimi.ingsw
 │   ├── transport    # ServerTransport (interface)
 │   │   ├── tcp      #   TcpServerTransport, TcpClientSession
 │   │   └── rmi      #   RmiServerTransport
-│   ├── middleware   # ServerRequestRouter, ServerExecutor, CardStub
+│   ├── middleware   # ServerRequestRouter, ServerExecutor
 │   ├── network      # ServerConnectionRegistry, ServerRoomDirectory,
 │   │                # GameRoomContext  (cross-cutting infrastructure)
-│   ├── lobby        # LobbyServiceImpl, ServerLobbyEventBroadcaster
-│   ├── match        # RoomScopedServerController,
+│   ├── lobby        # LobbyServiceImpl, LobbyBroadcaster
+│   ├── match        # ServerControllerRouter,
 │   │                # ServerMatchEventBroadcaster, GameEventAccumulator
 │   └── db           # GameResultRepository + SQL/NoOp implementations
 │
@@ -110,7 +110,7 @@ it.polimi.ingsw
 View / CLI / GUI
       │   calls typed methods (e.g. proxy.pickCard(...))
       ▼
-client.middleware.{tcp.Tcp,rmi.Rmi}ServerProxy
+client.middleware.ServerProxyImpl
       │   builds a NetworkRequest envelope
       │   (using Action enum constants — never raw strings)
       ▼
@@ -133,7 +133,7 @@ server.middleware.ServerRequestRouter
       ▼
 server.lobby.LobbyServiceImpl                 (lobby actions)
       OR
-server.match.RoomScopedServerController       (match actions)
+server.match.ServerControllerRouter           (match actions)
       │   acquires per-room monitor and delegates
       ▼
 game.controller.GameStateController           (the domain)
@@ -154,7 +154,7 @@ server.match.GameEventAccumulator              (translates to NetworkEvent)
       ▼
 server.match.ServerMatchEventBroadcaster             (in-game) — implements
        OR                                        VirtualView
-server.lobby.ServerLobbyEventBroadcaster             (lobby) — implements
+server.lobby.LobbyBroadcaster                        (lobby) — implements
                                                  LobbyView
       │   calls ClientEventSink.pushEvent(...)
       ▼
@@ -262,6 +262,13 @@ Both nicknames and room ids in MESOS are **case-insensitive** and
   `setPlayerReady` normalise their input.
 - **`ServerProxyImpl`** — the nickname is normalised at `connect()`
   time, so what travels on the wire is already canonical.
+- **Server-side request dispatch** — both transports re-normalise the
+  request's nickname before handing it to
+  `ServerRequestRouter.submitAsync`, because `dispatchLobby`/`dispatchRoom`
+  compare it directly against the canonical (lower-case) form stored in
+  `GameRoomContext`/`ServerConnectionRegistry`:
+  `TcpServerTransport.resolveNickname` and
+  `RmiServerTransport.submitLobbyRequest`/`submitRoomRequest`.
 - **`Action.fromWire(String)`** — already case-insensitive (trims and
   upper-cases before lookup).
 
@@ -296,7 +303,7 @@ registry exposes two scoped lookups:
   globally unique, and `ServerMatchEventBroadcaster.sendTo` uses this to
   resolve the recipient.
 
-`ServerLobbyEventBroadcaster.unicast` instead pushes to *all* connections
+`LobbyBroadcaster.unicast` instead pushes to *all* connections
 that share a nickname — a lobby-level error like "you cannot create
 this room" is meant to reach every device the user is logged in with.
 
@@ -317,7 +324,7 @@ it via `ServerRequestRouter.submitAsync(...)`. This means:
 
 ### 7.2 Per-room locking
 
-Match actions go through `RoomScopedServerController`, which resolves
+Match actions go through `ServerControllerRouter`, which resolves
 the player's `GameStateController` and acquires its monitor before
 delegating. With the shared pool, two players from the same room can
 land on different worker threads concurrently; the phase controllers
@@ -358,7 +365,7 @@ is extremely short.
    wires them to a `GameEventAccumulator`, and stores the controller
    in the room directory.
 4. **Match.** Each player action goes through the proxy → dispatcher →
-   `RoomScopedServerController` (which acquires the per-room
+   `ServerControllerRouter` (which acquires the per-room
    controller monitor) → phase controller. Notifications come back
    through `ServerMatchEventBroadcaster` → `ClientEventSink` →
    `ClientEventRouter`.
@@ -429,7 +436,7 @@ statement.
    (`dispatchLobby`/`dispatchRoom`) of `ServerRequestRouter`,
    delegating to `LobbyService` or `ServerControllerApi`.
 5. If a new domain method is needed, add it to `ServerControllerApi`
-   and implement it in `RoomScopedServerController` +
+   and implement it in `ServerControllerRouter` +
    `GameStateController`.
 
 The compiler enforces consistency: the dispatcher's switch on the

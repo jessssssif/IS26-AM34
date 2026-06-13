@@ -41,18 +41,18 @@ public class ConnectionSceneController {
     private static final String STYLE_DISABLED =
             "-fx-background-color: #555555; -fx-text-fill: #999999; -fx-font-weight: bold; -fx-padding: 12 24; -fx-font-size: 14px;";
 
-    /**
-     * Single-thread executor for the connect action. {@code connect}
-     * is a blocking RMI/socket call; keeping it off the JavaFX EDT
-     * is what stops the window from freezing during a slow handshake.
-     * Daemon so the JVM can exit cleanly when the window closes.
-     */
     @FXML private TextField ipField;
     @FXML private ComboBox<String> protocolBox;
     @FXML private TextField nicknameField;
     @FXML private Label errorLabel;
     @FXML private Button connectButton;
 
+    /**
+     * FXML lifecycle hook: populates the protocol dropdown, prefills the
+     * form from any {@code --tcp}/{@code --rmi}/{@code --host}/{@code --nickname}
+     * launch arguments (see {@link JavaFXApp}), and wires the Connect
+     * button's enabled state to the nickname field being non-blank.
+     */
     @FXML
     private void initialize() {
         protocolBox.getItems().setAll("TCP", "RMI");
@@ -86,6 +86,13 @@ public class ConnectionSceneController {
         connectButton.setStyle(nickReady ? STYLE_ENABLED : STYLE_DISABLED);
     }
 
+    /**
+     * FXML action handler for the Connect button: validates the nickname,
+     * resolves the chosen {@link TransportType} and its default port, locks
+     * the form, and dispatches {@link #wireBackend} on the shared
+     * {@link GuiBackgroundExecutor} so the blocking connection handshake
+     * doesn't freeze the JavaFX Application Thread.
+     */
     @FXML
     private void handleConnect() {
         String host = ipField.getText() == null || ipField.getText().isBlank()

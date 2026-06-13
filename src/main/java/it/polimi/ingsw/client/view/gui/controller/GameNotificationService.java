@@ -8,10 +8,10 @@ import java.util.function.BiConsumer;
  *
  * <p>When the game scene is active it registers a handler; all other
  * scenes clear it. Callers outside the game (e.g. {@link
- * it.polimi.ingsw.client.view.GuiClientView}) obtain a reference via
- * {@link #post} and the service silently drops messages if no handler
- * is registered (i.e. the player is on a non-game screen where game
- * event notifications are irrelevant).
+ * it.polimi.ingsw.client.view.GuiClientView}) deliver notifications via
+ * the static {@link #post} method, and the service silently drops messages
+ * if no handler is registered (i.e. the player is on a non-game screen where
+ * game event notifications are irrelevant).
  */
 public class GameNotificationService {
 

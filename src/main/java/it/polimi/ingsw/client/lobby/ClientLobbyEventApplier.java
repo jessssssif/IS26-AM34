@@ -23,6 +23,15 @@ public class ClientLobbyEventApplier implements LobbyView {
     private final ClientMatchModel matchModel;
     private final InfoListener info;
 
+    /**
+     * @param model     the lobby model mutated by incoming events
+     * @param matchModel the match model, reset via
+     *                   {@link ClientMatchModel#resetForLobby()} on
+     *                   leave/join/abnormal-close so stale state from a
+     *                   previous game doesn't flash in the next match
+     * @param info      receives human-readable info/error lines for the view
+     * @throws NullPointerException if any argument is {@code null}
+     */
     public ClientLobbyEventApplier(ClientLobbyModel model,
                                    ClientMatchModel matchModel,
                                    InfoListener info) {
@@ -116,6 +125,11 @@ public class ClientLobbyEventApplier implements LobbyView {
         }
     }
 
+    /**
+     * Returns {@code true} if {@code recipientNickname} (after normalisation)
+     * matches this model's nickname, or if it is {@code null} (broadcasts
+     * carry no recipient and are implicitly "for everyone").
+     */
     private boolean isForMe(String recipientNickname) {
         // Normalise on receive too — defence in depth against senders
         // that forget to. model.getNickname() is stored normalised.

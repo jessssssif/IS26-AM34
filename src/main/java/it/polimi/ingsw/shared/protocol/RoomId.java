@@ -13,11 +13,24 @@ import java.io.Serial;
  * <p>{@link #fromString(String)} is {@code @JsonCreator}: server emits
  * roomIds as both the canonical {@code {"value":"abc"}} object and the
  * compact {@code "abc"} string — Jackson rebuilds either.
+ *
+ * @param value the room id as written on the wire, normalised
+ *              (trimmed and lower-cased) by the canonical constructor so
+ *              {@code new RoomId("R-1").equals(new RoomId("r-1"))} holds
+ *              (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.1)
  */
 public record RoomId(String value) implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Normalises {@code value} via
+     * {@link IdentityNormalizer#normalizeRoomId(String)} before it is
+     * stored, so the generated {@code equals}/{@code hashCode} are
+     * case-insensitive by construction.
+     *
+     * @throws IllegalArgumentException if {@code value} is null or blank
+     */
     public RoomId {
         value = IdentityNormalizer.normalizeRoomId(value);
     }

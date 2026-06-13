@@ -33,6 +33,12 @@ public class CreateRoomDialogController {
 
     private Integer result;
 
+    /**
+     * FXML lifecycle hook: tags each toggle with its player count,
+     * defaults the selection to 4, and re-applies the selected/unselected
+     * styles whenever the toggle group changes (also guarding against the
+     * group ending up with no selection).
+     */
     @FXML
     private void initialize() {
         btn2.setUserData(2);
@@ -54,6 +60,10 @@ public class CreateRoomDialogController {
         }
     }
 
+    /**
+     * FXML action handler for the Create button: records the selected
+     * player count as the result and closes the dialog.
+     */
     @FXML
     private void handleCreate() {
         Toggle selected = playerGroup.getSelectedToggle();
@@ -61,6 +71,10 @@ public class CreateRoomDialogController {
         closeStage();
     }
 
+    /**
+     * FXML action handler for the Cancel button: clears the result (so
+     * {@link #getResult} returns empty) and closes the dialog.
+     */
     @FXML
     private void handleCancel() {
         result = null;

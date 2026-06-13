@@ -7,9 +7,19 @@ package it.polimi.ingsw.client.observer;
  */
 public interface InfoListener {
 
-    /** Informational line. */
+    /**
+     * Reports a status/hint line to the user (e.g. "Connected.", a
+     * "next round" countdown). Not an error.
+     *
+     * @param message the text to display
+     */
     void onInfo(String message);
 
-    /** Error line. */
+    /**
+     * Reports an error line to the user (e.g. a rejected command or
+     * a server-side validation failure).
+     *
+     * @param message the text to display
+     */
     void onError(String message);
 }

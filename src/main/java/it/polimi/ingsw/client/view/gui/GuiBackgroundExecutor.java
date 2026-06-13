@@ -20,6 +20,15 @@ public final class GuiBackgroundExecutor {
 
     private GuiBackgroundExecutor() {}
 
+    /**
+     * Submits {@code task} to the shared single-thread daemon worker. Used
+     * by scene controllers to run network calls (e.g. {@code ServerProxy}
+     * methods) off the JavaFX Application Thread; controllers must still
+     * marshal any resulting UI updates back via {@code Platform.runLater}.
+     *
+     * @param task the task to run in the background
+     * @return a {@link Future} representing pending completion of {@code task}
+     */
     public static Future<?> submit(Runnable task) {
         return WORKER.submit(task);
     }

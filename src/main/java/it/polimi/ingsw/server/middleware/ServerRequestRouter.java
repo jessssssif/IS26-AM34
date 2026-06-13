@@ -44,6 +44,15 @@ public class ServerRequestRouter {
     private final ServerControllerApi controllerApi;
     private final ServerExecutor executor;
 
+    /**
+     * @param connectionRegistry shared connection registry, used to resolve
+     *                           sinks for {@code LIST_OPEN_ROOMS} replies and
+     *                           {@code LOBBY_ERROR}s, and to track room bindings
+     * @param lobbyService       handles {@link Action.Scope#LOBBY} verbs
+     * @param controllerApi      handles {@link Action.Scope#MATCH} verbs
+     * @param executor           shared pool {@link #submitAsync} submits work to
+     * @throws NullPointerException if any argument is {@code null}
+     */
     public ServerRequestRouter(
             ServerConnectionRegistry connectionRegistry,
             LobbyService lobbyService,
@@ -80,6 +89,23 @@ public class ServerRequestRouter {
      * (unknown verb, missing fields, wrong scope). For asynchronous
      * dispatch use
      * {@link #submitAsync(ConnectionId, String, NetworkRequest, Consumer)}.
+     *
+     * <p>Sequence: parse the verb via {@link #parseOrReject}, validate the
+     * envelope/payload via {@link #rejectIfInvalid}, log one line, then
+     * branch on {@link Action#scope()} to {@link #dispatchLobby} or
+     * {@link #dispatchRoom}. This is the single place referenced by
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;1 (pillar 2) where a verb
+     * is mapped to a domain call.
+     *
+     * @param connectionId the connection the request arrived on; used for
+     *                      lobby replies/errors and room-binding bookkeeping
+     * @param nickname      the connection's bound nickname
+     * @param request       the decoded envelope
+     * @throws IllegalArgumentException if {@code request} is {@code null},
+     *         the verb is unrecognised, the request fails
+     *         {@link Action#validate}, or {@code action} does not belong to
+     *         the branch it is dispatched to (defensive — should not happen
+     *         given {@code Action.scope()} is exhaustive)
      */
     public void dispatch(ConnectionId connectionId, String nickname,
                          NetworkRequest request) {
@@ -107,6 +133,19 @@ public class ServerRequestRouter {
      * exception (including protocol-validation rejections) is
      * forwarded to {@code errorSink} so the transport can push an
      * {@code ERROR} event back to the client.
+     *
+     * <p>This is the entry point both transports use (see
+     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.1): submitting here
+     * rather than calling {@link #dispatch} directly keeps the transport's
+     * read loop from blocking on game logic. Exceptions are logged at
+     * {@code WARNING} with the full stack trace (not just the message) so
+     * the originating call site is identifiable from server logs.
+     *
+     * @param connectionId connection the request arrived on
+     * @param nickname     the connection's bound nickname
+     * @param request      the decoded envelope
+     * @param errorSink    receives a human-readable message if dispatch
+     *                      throws; may be {@code null} to discard errors
      */
     public void submitAsync(
             ConnectionId connectionId,
@@ -161,6 +200,25 @@ public class ServerRequestRouter {
 
     // ── Lobby ─────────────────────────────────────────────────────────
 
+    /**
+     * Handles a {@link Action.Scope#LOBBY}-scoped verb by delegating to
+     * {@link LobbyService} and, for the room-membership verbs
+     * ({@code CREATE_ROOM}, {@code JOIN_ROOM}, {@code LEAVE_ROOM}),
+     * additionally updating this connection's room binding in
+     * {@link ServerConnectionRegistry} on success.
+     *
+     * <p>{@code CREATE_ROOM} and {@code JOIN_ROOM} are rejected with a
+     * {@code LOBBY_ERROR} (not an exception) if
+     * {@link #isInLiveRoom(ConnectionId)} — a connection already in an open
+     * room must leave it first. {@code LIST_OPEN_ROOMS} does not go through
+     * {@code lobbyService}'s {@link LobbyView}; it replies directly on this
+     * connection's sink with a {@code ROOM_LIST} event, since the request
+     * is inherently a unicast query.
+     *
+     * @throws IllegalArgumentException if {@code action} is not actually
+     *         lobby-scoped (defensive default branch — unreachable given
+     *         {@link Action#scope()} is checked by the caller)
+     */
     private void dispatchLobby(ConnectionId connectionId, String nickname,
                                Action action, NetworkRequest request) {
         Map<String, Object> payload = payloadOf(request);
@@ -211,6 +269,29 @@ public class ServerRequestRouter {
 
     // ── Match ─────────────────────────────────────────────────────────
 
+    /**
+     * Handles a {@link Action.Scope#MATCH}-scoped verb by delegating to
+     * {@link ServerControllerApi}, which resolves the calling player's room
+     * and forwards to that room's {@code GameStateController} under its
+     * monitor (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.2). Payload
+     * fields are coerced to typed domain values here
+     * ({@code Color}, {@code OfferCard} stub, ints, booleans) — this is the
+     * "payload fields are coerced to typed values" half of pillar 2 in
+     * &sect;1.
+     *
+     * <p>{@code RECONNECT} is the one verb not forwarded to
+     * {@code controllerApi}: it goes through {@link LobbyService#reconnect},
+     * and a {@code false} result is turned into an
+     * {@link IllegalStateException} ("Reconnection failed: no disconnected
+     * session found.") so the caller receives an {@code ERROR} event.
+     *
+     * @throws IllegalArgumentException if a required payload field is
+     *         missing/mistyped (via {@link #requireInt}/{@link #requireString}/
+     *         {@link #requireBoolean}), or if {@code action} is not
+     *         actually match-scoped (defensive default branch)
+     * @throws IllegalStateException if {@code RECONNECT} finds no
+     *         disconnected session to resume
+     */
     private void dispatchRoom(String nickname, Action action, NetworkRequest request) {
         Map<String, Object> payload = payloadOf(request);
         switch (action) {
@@ -241,10 +322,15 @@ public class ServerRequestRouter {
 
     // ── Payload coercion ──────────────────────────────────────────────
 
+    /** @return {@code request.payload()}, or {@link Map#of()} if it is {@code null} */
     private static Map<String, Object> payloadOf(NetworkRequest request) {
         return request.payload() == null ? Map.of() : request.payload();
     }
 
+    /**
+     * @return {@code payload.get(key)} coerced to {@code int}
+     * @throws IllegalArgumentException if the value is missing or not a {@link Number}
+     */
     private static int requireInt(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
         try {
@@ -269,6 +355,12 @@ public class ServerRequestRouter {
                 .anyMatch(room -> room.roomId().equals(bound));
     }
 
+    /**
+     * Pushes a {@code LOBBY_ERROR} event to {@code connectionId}'s sink, if
+     * one is registered. Used for protocol-level lobby rejections that are
+     * not exceptions (e.g. "already in a room") and therefore don't go
+     * through {@link #submitAsync}'s {@code errorSink}.
+     */
     private void pushLobbyError(ConnectionId connectionId, String nickname, String message) {
         connectionRegistry.getSink(connectionId).ifPresent(sink ->
                 sink.pushEvent(new NetworkEvent("LOBBY_ERROR", nickname, null,
@@ -297,6 +389,10 @@ public class ServerRequestRouter {
         }
     }
 
+    /**
+     * @return {@code payload.get(key)} coerced to {@code boolean}
+     * @throws IllegalArgumentException if the value is missing or not a {@link Boolean}
+     */
     private static boolean requireBoolean(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
         try {

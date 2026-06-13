@@ -20,18 +20,40 @@ public class DefaultClientMatchController implements ClientMatchController {
     private final ClientMatchModel model;
     private final RoomId roomId;
 
+    /**
+     * @param serverProxy the proxy used to forward every command to the server
+     * @param model       the match model, used for client-side validation
+     *                     (offer-tile occupancy, pickable cards)
+     * @param roomId      the room this controller's commands are scoped to;
+     *                     bound once the player's room transitions to
+     *                     {@code IN_GAME} (see {@code JavaFXApp.setMatchController}
+     *                     / {@code ClientMain.createGameController})
+     */
     public DefaultClientMatchController(ServerProxy serverProxy, ClientMatchModel model, RoomId roomId) {
         this.serverProxy = Objects.requireNonNull(serverProxy, "serverProxy");
         this.model = Objects.requireNonNull(model, "model");
         this.roomId = Objects.requireNonNull(roomId, "roomId");
     }
 
+    /** Forwards to {@code serverProxy.chooseColor}. */
     @Override
     public void chooseColor(Color color) {
         Objects.requireNonNull(color, "color");
         serverProxy.chooseColor(roomId, color);
     }
 
+    /**
+     * Validates {@code letterOrder} against the last
+     * {@code OFFER_TILES_AVAILABLE} snapshot before forwarding to
+     * {@code serverProxy.placeTotem}. If the snapshot is empty (the player
+     * is acting before any snapshot arrived), validation is skipped and the
+     * server is left to reject the request.
+     *
+     * @throws IllegalArgumentException if no tile with this
+     *                                   {@code letterOrder} exists in the
+     *                                   snapshot, or the matching tile is
+     *                                   already occupied
+     */
     @Override
     public void placeTotem(int letterOrder) {
         // Look the tile up in the last broadcast snapshot. If the
@@ -56,28 +78,33 @@ public class DefaultClientMatchController implements ClientMatchController {
         serverProxy.placeTotem(roomId, letterOrder);
     }
 
+    /** Validates via {@link #validatePickPosition}, then forwards to {@code serverProxy.pickCard}. */
     @Override
     public void pickCardByPosition(boolean fromUpperRow, int position) {
         validatePickPosition(fromUpperRow, position);
         serverProxy.pickCard(roomId, fromUpperRow, position);
     }
 
+    /** Validates via {@link #validatePickPosition}, then forwards to {@code serverProxy.pickExtraCard}. */
     @Override
     public void pickExtraCardByPosition(boolean fromUpperRow, int position) {
         validatePickPosition(fromUpperRow, position);
         serverProxy.pickExtraCard(roomId, position);
     }
 
+    /** Forwards to {@code serverProxy.endTurn}. */
     @Override
     public void endTurn() {
         serverProxy.endTurn(roomId);
     }
 
+    /** Forwards to {@code serverProxy.skipExtraTurn}. */
     @Override
     public void skipExtraTurn() {
         serverProxy.skipExtraTurn(roomId);
     }
 
+    /** Forwards to {@code serverProxy.sendNextRoundAck}. */
     @Override
     public void sendNextRoundAck() {
         serverProxy.sendNextRoundAck(roomId);
@@ -87,6 +114,10 @@ public class DefaultClientMatchController implements ClientMatchController {
      * Client-side pickability check. Throws if the position is out of
      * range, points to an event, or to a card not in the pickable set.
      * Server enforces the same rules; this is for immediate feedback.
+     *
+     * @param fromUpperRow whether {@code position} indexes the upper or lower row
+     * @param position     1-based index into the displayed row
+     * @throws IllegalArgumentException with a user-readable message describing the problem
      */
     private void validatePickPosition(boolean fromUpperRow, int position) {
         List<CardView> displayed = fromUpperRow ? model.getUpperDisplay() : model.getLowerDisplay();

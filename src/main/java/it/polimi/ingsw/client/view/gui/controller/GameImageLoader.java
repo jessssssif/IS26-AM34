@@ -11,6 +11,14 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Static utility for resolving card/icon images from classpath resources.
  * All methods are pure functions — no JavaFX state, no model access.
+ *
+ * <p>Card images live under {@code /images/<KindFolder>_Era_<era>/} and are
+ * named from the card's identity plus a few extra parameters (player count,
+ * Inventor icon, Constructor discount, ...) encoded by
+ * {@link #buildImageBaseName}; {@link #loadCardImage} tries a small set of
+ * filename/suffix/extension variants until one resolves. Decoded
+ * {@link Image}s are cached by URL in {@link #CACHE} since they are
+ * immutable and reused across {@code ImageView}s as the board re-renders.
  */
 class GameImageLoader {
 
@@ -20,11 +28,26 @@ class GameImageLoader {
     // resource is decoded once, not on every refresh.
     private static final Map<String, Image> CACHE = new ConcurrentHashMap<>();
 
+    /**
+     * Returns the cached {@link Image} for {@code url}, decoding and caching
+     * it on first use.
+     */
     static Image image(URL url) {
         return CACHE.computeIfAbsent(url.toExternalForm(), Image::new);
     }
 
-    //Fornendo i dati di una carta, cerca il file immagine corrispondente nella resources
+    /**
+     * Resolves the artwork for {@code card}: builds the expected folder
+     * ({@link #kindToFolder} + era) and filename stem
+     * ({@link #buildImageBaseName}), then probes a handful of player-count
+     * suffixes ({@code "", "_2", "_3", "_4", "_5"}) and extension casings
+     * ({@code .jpg}/{@code .Jpg}/{@code .JPG}) until a classpath resource is
+     * found.
+     *
+     * @param card the card to load artwork for, or {@code null}
+     * @return the resolved {@link Image}, or {@code null} if {@code card} is
+     *         {@code null} or no matching resource exists
+     */
     static Image loadCardImage(CardView card) {
 
         if (card == null) return null;
@@ -80,6 +103,18 @@ class GameImageLoader {
         };
     }
 
+    /**
+     * Maps a {@code BuildingCardType} enum name (and, for buildings whose
+     * artwork varies by target, the {@code targetType} extra) to its
+     * filename stem.
+     *
+     * @param enumName the building's identity name (e.g. {@code "HUNT_BOOST"})
+     * @param extras   the card's extra parameters; only {@code "targetType"}
+     *                 is consulted, for {@code DISCOUNT_SUSTENTANCE} and
+     *                 {@code ENDING_CHARACTERS}
+     * @return the filename stem, or {@code enumName} unchanged if not in the
+     *         known mapping
+     */
     static String buildingImageName(String enumName, Map<String, String> extras) {
         String targetType = extras.getOrDefault("targetType", "").toUpperCase();
         return switch (enumName.toUpperCase()) {
@@ -128,6 +163,17 @@ class GameImageLoader {
         };
     }
 
+    /**
+     * Loads a small icon by filename, first checking
+     * {@code /images/Character_Icon/} and falling back to {@code /images/}.
+     * The returned {@link ImageView} is pre-sized to {@code size} (height,
+     * with aspect ratio preserved).
+     *
+     * @param filename resource filename (with extension)
+     * @param size     fit height in pixels
+     * @return a configured {@link ImageView}, or {@code null} if the
+     *         resource cannot be found in either location
+     */
     static ImageView loadIcon(String filename, double size) {
         URL url = GameImageLoader.class.getResource("/images/Character_Icon/" + filename);
         if (url == null) url = GameImageLoader.class.getResource("/images/" + filename);
@@ -138,6 +184,15 @@ class GameImageLoader {
         return iv;
     }
 
+    /**
+     * Maps a card {@code kind} ({@code "BUILDING"}, {@code "EVENT"}, or
+     * anything else treated as a character) to its top-level image folder
+     * name (without the {@code _Era_<n>} suffix).
+     *
+     * @param kind the card's kind, or {@code null}
+     * @return {@code "BuildingCard"}, {@code "EventCard"}, or
+     *         {@code "CharacterCard"} (the default, including for {@code null})
+     */
     static String kindToFolder(String kind) {
         if (kind == null) return "CharacterCard";
         return switch (kind.toUpperCase()) {

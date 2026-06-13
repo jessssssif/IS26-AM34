@@ -10,11 +10,11 @@ state.
 - **`transport`** — `ServerTransport` interface and TCP/RMI
   implementations under `transport/tcp` and `transport/rmi`. Pure I/O.
 - **`middleware`** — `ServerRequestRouter` (single dispatch
-  authority), `ServerExecutor` (shared thread pool), `CardStub`.
+  authority), `ServerExecutor` (shared thread pool).
 - **`network`** — cross-cutting infrastructure: `ServerConnectionRegistry`,
   `ServerRoomDirectory`, `GameRoomContext`.
-- **`lobby`** — `LobbyServiceImpl` and `ServerLobbyEventBroadcaster`.
-- **`match`** — `RoomScopedServerController` (per-room dispatch with
+- **`lobby`** — `LobbyServiceImpl` and `LobbyBroadcaster`.
+- **`match`** — `ServerControllerRouter` (per-room dispatch with
   monitor), `ServerMatchEventBroadcaster` (server-side `VirtualView`),
   `GameEventAccumulator` (translates internal `EventHandler` events
   into `NetworkEvent`s).

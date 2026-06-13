@@ -26,14 +26,32 @@ import java.util.Set;
  */
 public class ClientMatchModel {
 
+    /**
+     * What this client is currently allowed/expected to do, driving both the
+     * CLI prompt and the GUI's status label/button enablement (see
+     * {@code GameSceneController#buildStatusText} and
+     * {@code #refreshUiFromModel}).
+     */
     public enum InteractionState {
+        /** Not this player's turn; waiting for {@link #getCurrentActor()}. */
         WAITING,
+        /** Pre-game: waiting for/performing totem-colour selection. */
         CHOOSING_COLOR,
+        /** This player (or another) must place their totem on an offer tile. */
         PLACE_TOTEM,
+        /** This player (or another) is taking their main turn (card picks). */
         TURN_ACTION,
+        /** This player (or another) has a bonus upper-row pick available. */
         EXTRA_TURN_ACTION,
+        /** Round-end resolution overlay shown; waiting for {@code NEXT_ROUND_ACK} from all players. */
         WAITING_NEXT_ROUND_ACK,
+        /** The match has ended; final scores/leaderboard are available. */
         GAME_ENDED,
+        /**
+         * FA4 resilience pause: too many players disconnected, match frozen
+         * until enough reconnect (see {@code docs/NETWORK_ARCHITECTURE.md}
+         * &sect;8.1).
+         */
         SUSPENDED
     }
 
@@ -54,6 +72,12 @@ public class ClientMatchModel {
     private List<String> pendingNextRoundAcks = List.of();
     private boolean myAckSent = false;
 
+    /**
+     * One card in the round-end resolution overlay (see
+     * {@code GameSceneController#buildEventCard}): {@code title} names the
+     * resolved event (e.g. {@code "HUNT"}), {@code lines} are pre-formatted,
+     * one per displayed row (e.g. one per affected player's outcome).
+     */
     public record EventBlock(String title, List<String> lines) implements java.io.Serializable {
         public EventBlock {
             lines = List.copyOf(lines);
@@ -195,6 +219,14 @@ public class ClientMatchModel {
         fireChanged();
     }
 
+    /**
+     * Removes the first card named {@code cardName} from
+     * {@link #getUpperDisplay()}, firing {@code onChanged} only if a card
+     * was actually removed. No-op if {@code cardName} is {@code null} or the
+     * upper display is currently empty.
+     *
+     * @param cardName the {@link CardView#name()} to remove
+     */
     public void removeFromUpperDisplay(String cardName) {
         if (cardName == null || upperDisplay.isEmpty()) return;
         List<CardView> updated = new ArrayList<>(upperDisplay);
@@ -209,6 +241,14 @@ public class ClientMatchModel {
         }
     }
 
+    /**
+     * Removes the first card named {@code cardName} from
+     * {@link #getLowerDisplay()}, firing {@code onChanged} only if a card
+     * was actually removed. No-op if {@code cardName} is {@code null} or the
+     * lower display is currently empty.
+     *
+     * @param cardName the {@link CardView#name()} to remove
+     */
     public void removeFromLowerDisplay(String cardName) {
         if (cardName == null || lowerDisplay.isEmpty()) return;
         List<CardView> updated = new ArrayList<>(lowerDisplay);
@@ -223,6 +263,15 @@ public class ClientMatchModel {
         }
     }
 
+    /**
+     * Replaces the turn order (e.g. on {@code GAME_STARTED}/{@code TURN_ORDER_REFRESH})
+     * and, for each entry, creates or updates the corresponding
+     * {@link PlayerState} with its assigned colour and current food — so
+     * the player panels and offer-track legend stay in sync with turn order
+     * even before any other per-player event arrives.
+     *
+     * @param turnOrder the new turn order, one entry per player
+     */
     public void setTurnOrder(List<TurnOrderEntryView> turnOrder) {
         this.turnOrder = List.copyOf(turnOrder);
         for (TurnOrderEntryView entry : this.turnOrder) {
@@ -334,16 +383,36 @@ public class ClientMatchModel {
         fireChanged();
     }
 
-    // Package-private: EventApplier batches mutations on the returned state
-    // then calls notifyPlayerStateChanged() once. Does NOT fire onChanged.
+    /**
+     * Returns the {@link PlayerState} for {@code nickname}, creating an
+     * empty one if absent. Package-private: {@code ClientMatchEventApplier}
+     * batches several mutations on the returned state object, then calls
+     * {@link #notifyPlayerStateChanged()} once. Does <em>not</em> itself fire
+     * {@code onChanged}.
+     *
+     * @param nickname the player's nickname (key into the player-state map)
+     * @return the (possibly newly created) {@link PlayerState}
+     */
     PlayerState ensurePlayerState(String nickname) {
         return playerStates.computeIfAbsent(nickname, PlayerState::new);
     }
 
+    /**
+     * Notifies listeners after {@code ClientMatchEventApplier} has finished
+     * batching mutations on a {@link PlayerState} obtained via
+     * {@link #ensurePlayerState}.
+     */
     void notifyPlayerStateChanged() {
         fireChanged();
     }
 
+    /**
+     * Rebuilds {@link #getTurnOrder()} with each entry's food amount
+     * refreshed from the corresponding {@link PlayerState#getFood()} — used
+     * after a food-changing event so the offer-track totem legend/leaderboard
+     * reflects current food without waiting for a full
+     * {@code TURN_ORDER_REFRESH}.
+     */
     public void refreshTurnOrderFood() {
         List<TurnOrderEntryView> newOrder = new ArrayList<>();
         for (TurnOrderEntryView entry : turnOrder) {

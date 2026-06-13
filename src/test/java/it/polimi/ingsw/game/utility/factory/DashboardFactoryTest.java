@@ -3,6 +3,7 @@ package it.polimi.ingsw.game.utility.factory;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.dashboard.PositionCard;
+import it.polimi.ingsw.game.model.enums.CardChoice;
 import it.polimi.ingsw.game.model.enums.Era;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -142,6 +143,32 @@ class DashboardFactoryTest {
                     () -> assertEquals(expectedFood, targetCard.getFood(), "Food mismatch"),
                     () -> assertEquals(expectedUpper, targetCard.getPicksFromUpper(), "Upper picks mismatch"),
                     () -> assertEquals(expectedLower, targetCard.getPicksFromLower(), "Lower picks mismatch")
+            );
+        }
+
+        @Test
+        @DisplayName("Offer cards flag CardChoice.UP/DOWN according to which rows they grant picks from")
+        void offerCardsExposeCardChoiceFlagsForTheirPicks() {
+            List<OfferCard> fivePlayersTrack = DashboardFactory.buildOfferTrace(5);
+
+            OfferCard tileA = fivePlayersTrack.stream()
+                    .filter(o -> o.getLetterOrder() == 0)
+                    .findFirst().orElseThrow();
+            OfferCard tileE = fivePlayersTrack.stream()
+                    .filter(o -> o.getLetterOrder() == 4)
+                    .findFirst().orElseThrow();
+
+            assertAll("Tile A grants no picks → no CardChoice flags",
+                    () -> assertFalse(tileA.getChoice().contains(CardChoice.UP),
+                            "Tile A has no upper picks, so CardChoice.UP must be absent"),
+                    () -> assertFalse(tileA.getChoice().contains(CardChoice.DOWN),
+                            "Tile A has no lower picks, so CardChoice.DOWN must be absent")
+            );
+            assertAll("Tile E grants both upper and lower picks → both CardChoice flags",
+                    () -> assertTrue(tileE.getChoice().contains(CardChoice.UP),
+                            "Tile E has upper picks, so CardChoice.UP must be present"),
+                    () -> assertTrue(tileE.getChoice().contains(CardChoice.DOWN),
+                            "Tile E has lower picks, so CardChoice.DOWN must be present")
             );
         }
     }

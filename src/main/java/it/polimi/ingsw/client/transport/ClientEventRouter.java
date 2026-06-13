@@ -36,6 +36,16 @@ public class ClientEventRouter {
     private final ClientMatchEventApplier virtualViewAdapter;
     private final ClientLobbyEventApplier lobbyViewAdapter;
 
+    /**
+     * @param virtualViewAdapter receives all match/game-flow events
+     *                            ({@link #dispatchMatchFlowEvent},
+     *                            {@link #dispatchBoardChangeEvent},
+     *                            {@link #dispatchPlayerStateEvent},
+     *                            {@link #dispatchLifecycleEvent})
+     * @param lobbyViewAdapter    receives all lobby/room-lifecycle events
+     *                            ({@link #dispatchLobbyEvent})
+     * @throws NullPointerException if either adapter is {@code null}
+     */
     public ClientEventRouter(
             ClientMatchEventApplier virtualViewAdapter,
             ClientLobbyEventApplier lobbyViewAdapter) {
@@ -45,6 +55,25 @@ public class ClientEventRouter {
                 lobbyViewAdapter, "lobbyViewAdapter cannot be null");
     }
 
+    /**
+     * Decodes and dispatches a single inbound {@link NetworkEvent}. No-op if
+     * {@code event} is {@code null}.
+     *
+     * <p>The event type is normalised to upper-case and tried against each
+     * handler in order — {@link #dispatchLobbyEvent}, {@link
+     * #dispatchMatchFlowEvent}, {@link #dispatchBoardChangeEvent}, {@link
+     * #dispatchPlayerStateEvent} — the first that recognises the type wins;
+     * if none do, {@link #dispatchLifecycleEvent} is tried last and silently
+     * ignores anything still unrecognised (forward/backward transport
+     * compatibility — see its Javadoc).
+     *
+     * <p>Any {@link IllegalArgumentException} thrown while decoding the
+     * payload (missing/invalid fields) is caught and reported as a single
+     * user-visible error via {@code virtualViewAdapter.showError(...)} rather
+     * than propagating — a malformed event must not crash the client.
+     *
+     * @param event the inbound event, or {@code null} (ignored)
+     */
     public void dispatchEvent(NetworkEvent event) {
         if (event == null) return;
         Map<String, Object> payload = event.payload() == null ? Map.of() : event.payload();
@@ -297,6 +326,12 @@ public class ClientEventRouter {
     // Readers funnel through ObjectMapper#convertValue (handles RMI-typed,
     // TCP-decoded-map, and primitive payloads uniformly).
 
+    /**
+     * Required-field reader: converts {@code raw} to {@code type} via
+     * Jackson, throwing {@link IllegalArgumentException} (caught by
+     * {@link #dispatchEvent}) if {@code raw} is {@code null} or fails to
+     * convert.
+     */
     private static <T> T requireValue(Object raw, Class<T> type, String fieldDesc) {
         if (raw == null) {
             throw new IllegalArgumentException("Missing " + fieldDesc);
@@ -319,10 +354,12 @@ public class ClientEventRouter {
         return JACKSON.convertValue(raw, type);
     }
 
+    /** Required {@code int} field reader; see {@link #requireValue}. */
     private static int intValue(Map<String, Object> payload, String key) {
         return requireValue(payload.get(key), Integer.class, "int field: " + key);
     }
 
+    /** Required {@code boolean} field reader; see {@link #requireValue}. */
     @SuppressWarnings("SameParameterValue")
     private static boolean booleanValue(Map<String, Object> payload, String key) {
         return requireValue(payload.get(key), Boolean.class, "boolean field: " + key);

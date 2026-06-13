@@ -35,12 +35,34 @@ class CardRowRenderer {
     /** Called with (fromUpper, 1-based position) when the player clicks a card. */
     private final BiConsumer<Boolean, Integer> pickHandler;
 
+    /**
+     * @param pickHandler invoked with {@code (fromUpper, 1-based position)}
+     *                     when the player clicks a pickable card; delegates
+     *                     back to {@link GameSceneController#handlePick}
+     */
     CardRowRenderer(BiConsumer<Boolean, Integer> pickHandler) {
         this.pickHandler = pickHandler;
     }
 
     // ── Public API ─────────────────────────────────────────────────────────────
 
+    /**
+     * Clears and repopulates {@code box} with one tile per non-null entry of
+     * {@code cards}, EVENT-kind cards sorted first. Each tile is built via
+     * {@link #buildCardTile} and is clickable only if its
+     * {@link CardView#name()} is in {@code pickable} AND {@code canPick} is
+     * {@code true}. No-op if {@code cards} is {@code null}.
+     *
+     * @param box       the row container to populate (upper or lower row)
+     * @param cards     every card currently displayed in this row (events and
+     *                  unaffordable cards included), may contain {@code null}
+     *                  placeholders for empty slots
+     * @param pickable  names of cards this player may legally pick from this
+     *                  row right now (see {@link #pickableNames}); never {@code null}
+     * @param fromUpper {@code true} if {@code box} is the upper row, {@code false} for the lower row
+     * @param canPick   {@code true} if it is currently this player's turn to pick
+     *                  (otherwise every tile is rendered non-interactive/dimmed)
+     */
     void renderCardRow(HBox box, List<CardView> cards,
                        Set<String> pickable, boolean fromUpper, boolean canPick) {
 
@@ -74,7 +96,16 @@ class CardRowRenderer {
         }
     }
 
-    //ritorna set di tutte le carte prendibili
+    /**
+     * Extracts the {@link CardView#name()} of every non-null entry of
+     * {@code list} into a {@link Set}, for use as the {@code pickable}
+     * argument of {@link #renderCardRow}.
+     *
+     * @param list a model-provided list of legally-pickable cards (e.g.
+     *             {@code ClientMatchModel#getUpperPickable()}), or {@code null}
+     * @return the set of pickable card names; empty (never {@code null}) if
+     *         {@code list} is {@code null}
+     */
     static Set<String> pickableNames(List<CardView> list) {
         Set<String> s = new HashSet<>();
         if (list == null) return s;
@@ -84,7 +115,24 @@ class CardRowRenderer {
 
     // ── Private builders ───────────────────────────────────────────────────────
 
-    //costruire UI per ogni carta
+    /**
+     * Builds a single card tile: the card image (via
+     * {@link GameImageLoader#loadCardImage}, falling back to a dark
+     * placeholder with the card's name if no image is found), a tooltip with
+     * {@link CardView#prettyFormat()}, and a hover zoom animation.
+     *
+     * <p>If {@code clickable}, overlays a transparent green-tinted button
+     * that, when clicked, invokes {@code pickHandler.accept(fromUpper, position)};
+     * otherwise the tile is dimmed to 50% opacity with a plain border.
+     *
+     * @param card      the card to render
+     * @param clickable whether this tile should respond to clicks (i.e. it
+     *                  is in the {@code pickable} set and it's this player's turn)
+     * @param fromUpper {@code true} if this tile belongs to the upper row
+     * @param position  1-based position of this card within its row, passed
+     *                  to {@code pickHandler} on click
+     * @return the assembled tile node
+     */
     private Node buildCardTile(CardView card, boolean clickable,
                                boolean fromUpper, int position) {
 

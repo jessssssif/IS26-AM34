@@ -1,0 +1,27 @@
+/**
+ * Client-side lobby state and commands — the counterpart to
+ * {@link it.polimi.ingsw.server.lobby}.
+ *
+ * <p>{@link it.polimi.ingsw.client.lobby.ClientLobbyModel} is the
+ * observable container for everything the lobby UI needs: the list of open
+ * rooms, the room the player is currently in (if any), ready/host flags,
+ * and any pending lobby error message. Every mutator notifies registered
+ * {@code ModelListener}s so the view layer can re-render.
+ *
+ * <p>{@link it.polimi.ingsw.client.lobby.ClientLobbyController} is the
+ * UI-agnostic command contract (create/join/leave/ready/start/reconnect/
+ * refresh); {@link it.polimi.ingsw.client.lobby.DefaultClientLobbyController}
+ * implements it by forwarding requests to the server through the
+ * {@code ServerProxy}. {@link it.polimi.ingsw.client.lobby.ClientLobbyEventApplier}
+ * is the adapter that translates inbound lobby
+ * {@code NetworkEvent}s (room created/updated/closed, joined/left,
+ * ready-changed, started, connection-ready) into mutations on
+ * {@link it.polimi.ingsw.client.lobby.ClientLobbyModel}.
+ *
+ * <p>Both CLI and GUI front ends share this model/controller pair; only the
+ * rendering in {@link it.polimi.ingsw.client.view} differs.
+ *
+ * @see it.polimi.ingsw.shared.lobby
+ * @see it.polimi.ingsw.server.lobby
+ */
+package it.polimi.ingsw.client.lobby;

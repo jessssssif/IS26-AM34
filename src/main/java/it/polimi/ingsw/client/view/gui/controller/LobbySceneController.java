@@ -53,7 +53,18 @@ public class LobbySceneController implements ModelListener {
     @FXML private ListView<RoomSummaryView> roomList;
     @FXML private VBox notificationBox;
 
-    /** Bootstrap injection. May be called with nulls before the user connects. */
+    /**
+     * Bootstrap injection. May be called with nulls before the user
+     * connects. Swaps the {@link ModelListener} registration from any
+     * previous model to {@code model}, registers this controller's
+     * notification handler with {@link GameNotificationService} (so
+     * info/error messages routed there while in the lobby render as banners
+     * here), resets the one-shot {@link #zombiePromptShown} guard, and
+     * refreshes the room list from {@code model}'s current state.
+     *
+     * @param controller used to forward refresh/create/join/reconnect commands
+     * @param model      the lobby model observed for room-list and zombie-room updates
+     */
     public void setDependencies(ClientLobbyController controller, ClientLobbyModel model) {
         this.lobbyController = controller;
         if (this.lobbyModel != null) {
@@ -69,6 +80,7 @@ public class LobbySceneController implements ModelListener {
         }
     }
 
+    /** FXML lifecycle hook: installs a cell factory that renders each {@link RoomSummaryView} as "Room &lt;id&gt; (players/target, state)". */
     @FXML
     private void initialize() {
         roomList.setCellFactory(lv -> new javafx.scene.control.ListCell<>() {
@@ -86,11 +98,22 @@ public class LobbySceneController implements ModelListener {
         });
     }
 
+    /**
+     * {@link ModelListener} callback: the lobby model changed (e.g.
+     * {@code ROOM_LIST} applied). Re-renders on the JavaFX Application
+     * Thread via {@code Platform.runLater}.
+     */
     @Override
     public void onChanged() {
         Platform.runLater(this::refreshUiFromModel);
     }
 
+    /**
+     * Repopulates {@link #roomList} from
+     * {@link ClientLobbyModel#getOpenRooms()}, then runs the one-shot
+     * reconnect prompt ({@link #maybePromptReconnect}) and previous-match
+     * notice ({@link #maybeNotifyMatchEnded}) checks.
+     */
     private void refreshUiFromModel() {
         if (lobbyModel == null) return;
         List<RoomSummaryView> rooms = lobbyModel.getOpenRooms();
@@ -156,6 +179,7 @@ public class LobbySceneController implements ModelListener {
         notificationBox.getChildren().add(banner);
     }
 
+    /** "Refresh" button: re-requests {@code ROOM_LIST} via {@link #lobbyController} on a background thread. */
     @FXML
     private void handleRefresh() {
         System.out.println("GUI: refreshing room list");
@@ -172,6 +196,14 @@ public class LobbySceneController implements ModelListener {
         });
     }
 
+    /**
+     * "Create Room" button: shows the modal {@link CreateRoomDialogController}
+     * to pick the target player count, then fires {@code createRoom} on a
+     * background thread. Fire-and-forget: the actual scene transition to the
+     * waiting room is driven by the {@code ROOM_CREATED} event reaching
+     * {@link it.polimi.ingsw.client.view.GuiClientView}, which populates
+     * {@code currentRoom} on the model before triggering {@code showRoomScene}.
+     */
     @FXML
     private void handleCreateRoom() {
         Optional<Integer> result = showCreateRoomDialog();
@@ -198,6 +230,14 @@ public class LobbySceneController implements ModelListener {
         });
     }
 
+    /**
+     * Loads {@code create_room_dialog.fxml} as an undecorated, modal dialog
+     * owned by this scene's window, shows it, and returns the chosen target
+     * player count once the dialog closes.
+     *
+     * @return the chosen player count, or {@link Optional#empty()} if the
+     *         dialog was cancelled or its FXML failed to load
+     */
     private Optional<Integer> showCreateRoomDialog() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/create_room_dialog.fxml"));
@@ -217,6 +257,13 @@ public class LobbySceneController implements ModelListener {
         }
     }
 
+    /**
+     * "Join" button: joins the room selected in {@link #roomList} via
+     * {@code joinRoom} on a background thread. Fire-and-forget, same pattern
+     * as {@link #handleCreateRoom}: the scene transition follows the
+     * {@code ROOM_JOINED} event, or a {@code LOBBY_ERROR} keeps the player in
+     * the lobby (e.g. duplicate nickname, room full).
+     */
     @FXML
     private void handleJoinSelected() {
         RoomSummaryView selected = roomList.getSelectionModel().getSelectedItem();
@@ -243,6 +290,7 @@ public class LobbySceneController implements ModelListener {
         });
     }
 
+    /** "Back" button: unregisters from {@link GameNotificationService} and returns to the connection scene. */
     @FXML
     private void handleBack() {
         GameNotificationService.unregister();
@@ -253,6 +301,17 @@ public class LobbySceneController implements ModelListener {
         }
     }
 
+    /**
+     * Appends a transient banner to {@link #notificationBox}: styled red for
+     * errors, grey otherwise, capped at {@link #MAX_NOTIFICATIONS} (oldest
+     * dropped first), and auto-fading out after
+     * {@link #NOTIFICATION_LINGER}/{@link #NOTIFICATION_FADE} seconds. Used
+     * both for {@link GameNotificationService}-routed messages and the
+     * reconnect/leave outcomes from {@link #showReconnectBanner}.
+     *
+     * @param message the text to display
+     * @param isError {@code true} for error styling (red text)
+     */
     private void addNotification(String message, boolean isError) {
         if (notificationBox == null) return;
         Label lbl = new Label(message);
@@ -274,6 +333,7 @@ public class LobbySceneController implements ModelListener {
         pause.play();
     }
 
+    /** Shows a blocking informational {@link Alert} with {@code msg}. */
     private void infoAlert(String msg) {
         Alert a = new Alert(Alert.AlertType.INFORMATION);
         a.setTitle("Info");
@@ -282,6 +342,7 @@ public class LobbySceneController implements ModelListener {
         a.showAndWait();
     }
 
+    /** Logs {@code msg} to stderr and shows a blocking error {@link Alert}. */
     private void errorAlert(String msg) {
         System.err.println("[GUI] " + msg);
         Alert a = new Alert(Alert.AlertType.ERROR);

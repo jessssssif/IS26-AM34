@@ -9,5 +9,11 @@ package it.polimi.ingsw.client.observer;
  */
 @FunctionalInterface
 public interface ModelListener {
+
+    /**
+     * Notifies that the registered model's state has changed. Called
+     * synchronously from the model thread; see the class-level docs for
+     * the threading contract.
+     */
     void onChanged();
 }

@@ -5,10 +5,31 @@ import java.io.Serializable;
 import java.util.Map;
 
 /**
- * Wire snapshot of a card. Kind is {@code CHARACTER}/{@code BUILDING}/{@code EVENT};
- * {@code extras} carries kind-specific fields (meal, stars, discount,
- * icon, cost, prestige…). {@code food}/{@code prestige} boxed because
- * not every card has them.
+ * Wire snapshot of a card, built exclusively by {@link CardViewBuilder}
+ * from a server-side {@code Card}. Appears throughout the
+ * {@link it.polimi.ingsw.shared.match.VirtualView} contract: in board
+ * updates ({@code "BOARD_ROWS_UPDATED"}, {@code "PICKABLE_UPDATED"}), pick
+ * confirmations ({@code "CARD_PICKED"}, {@code "CHARACTER_ADDED"},
+ * {@code "BUILDING_ADDED"}), and in
+ * {@link PlayerSnapshotView}'s reconnection snapshot
+ * ({@code "GAME_STATE_SNAPSHOT"}).
+ *
+ * @param name    the card's identity name (e.g. {@code HUNTER}, {@code CONSTRUCTOR})
+ * @param kind    one of {@code "CHARACTER"}, {@code "BUILDING"}, {@code "EVENT"}
+ *                (or {@code "UNKNOWN"} if {@link CardViewBuilder} cannot
+ *                classify the source card)
+ * @param era     the card's era (model {@code Era} name), or {@code null}
+ *                if the card has none
+ * @param food    the card's food value/cost, or {@code null} if not
+ *                applicable to this card — boxed because not every card
+ *                has a food value
+ * @param prestige the card's prestige value, or {@code null} if not
+ *                applicable to this card — boxed for the same reason as
+ *                {@code food}
+ * @param extras  kind-specific fields not covered by the common
+ *                attributes above (e.g. {@code meal}, {@code stars},
+ *                {@code discount}, {@code icon}, {@code cost},
+ *                {@code prestige}), as produced by {@code Card.getViewExtras()}
  */
 public record CardView(
         String name,
@@ -24,6 +45,10 @@ public record CardView(
     /**
      * Single-line CLI description, e.g.
      * {@code HUNTER (CHARACTER, era I, meal=true, playersNumber=4)}.
+     * Fields that are {@code null} (no era/food/prestige) are omitted;
+     * every entry of {@code extras} is appended as {@code key=value}.
+     *
+     * @return a human-readable one-line rendering of this card, never {@code null}
      */
     public String prettyFormat() {
         StringBuilder sb = new StringBuilder();

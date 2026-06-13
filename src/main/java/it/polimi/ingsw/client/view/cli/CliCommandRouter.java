@@ -41,6 +41,17 @@ public class CliCommandRouter {
     private final ClientMatchModel gameModel;
     private final ClientLobbyController lobbyController;
 
+    /**
+     * @param info            sink for single-line info/error messages
+     * @param view            full-screen renderer used by "lobby"/"help" and
+     *                         multi-line "show ..." output
+     * @param lobbyModel      read-only lobby state, consulted to decide which
+     *                         commands are currently allowed
+     * @param gameModel       read-only match state, consulted by "show"/"me"/
+     *                         "leaderboard" and the colour-shortcut rewrite
+     * @param lobbyController dispatch target for lobby commands
+     *                         (create/join/leave/ready/start/refresh)
+     */
     public CliCommandRouter(
             InfoListener info,
             ClientView view,

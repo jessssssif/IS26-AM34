@@ -10,7 +10,9 @@ import java.util.List;
  */
 public class NoOpResultRepository implements ResultRepository {
 
+    /** Discards {@code result} without persisting it. */
     @Override public void save(GameResult result) {}
 
+    /** @return an empty list, regardless of {@code playerCount} */
     @Override public List<LeaderboardEntryView> getRanking(int playerCount) { return List.of(); }
 }

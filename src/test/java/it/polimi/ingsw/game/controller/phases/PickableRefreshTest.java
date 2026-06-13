@@ -8,8 +8,10 @@ import it.polimi.ingsw.game.model.cards.character.Constructor;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
 import it.polimi.ingsw.game.model.cards.events.Hunt;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
+import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.dashboard.OfferTrace;
 import it.polimi.ingsw.game.model.enums.*;
+import it.polimi.ingsw.game.utility.factory.DashboardFactory;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -182,5 +184,55 @@ class PickableRefreshTest {
         assertFalse(rows[0].contains(event), "Event: never pickable");
         assertTrue(rows[0].contains(cheap), "Affordable building: pickable");
         assertFalse(rows[0].contains(expensive),"Too expensive building: not pickable");
+    }
+
+    // ── OfferCard overload ───────────────────────────────────────────────────
+
+    @Test
+    void offerCardOverloadDelegatesPicksFromTile() {
+        Card upperCard = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Card lowerCard = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Dashboard d = dashboardWith(List.of(upperCard), List.of(lowerCard));
+        Player p = new Player("p", Color.RED);
+
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.addListener(listener);
+
+        // OfferCard granting 1 upper and 1 lower pick must surface both cards
+        // as pickable, exactly as the (player, remainingUpper, remainingLower)
+        // overload would for the same values.
+        OfferCard offer = new OfferCard(Color.BLUE, 0, 1, 1, 1);
+        d.refreshPickableCards(p, offer);
+
+        verify(listener).onRefreshPickableCard(eq(p), eq(1), eq(1),
+                argThat(list -> list.contains(upperCard)),
+                argThat(list -> list.contains(lowerCard)));
+    }
+
+    @Test
+    void nullOfferCardIsNoOpAndDoesNotNotifyListeners() {
+        Card upperCard = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        Dashboard d = dashboardWith(List.of(upperCard), List.of());
+        Player p = new Player("p", Color.RED);
+
+        DashBoardListener listener = mock(DashBoardListener.class);
+        d.addListener(listener);
+
+        assertDoesNotThrow(() -> d.refreshPickableCards(p, (OfferCard) null));
+        verify(listener, never()).onRefreshPickableCard(any(), anyInt(), anyInt(), any(), any());
+    }
+
+    // ── Row placement ─────────────────────────────────────────────────────────
+
+    @Test
+    void cardsPlacedOnUpperRowAppearInUpperRowTotal() {
+        Dashboard dashboard = DashboardFactory.create(2);
+        Card upperCharacter = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
+        dashboard.placeOnUpperRow(upperCharacter);
+
+        assertTrue(dashboard.getUpperRowTotal().contains(upperCharacter),
+                "Card placed on the upper row must appear in the upper row total");
+        assertTrue(dashboard.getLowerRowTotal().isEmpty(),
+                "Lower row must remain empty when nothing was placed on it");
     }
 }

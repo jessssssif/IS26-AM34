@@ -22,7 +22,19 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * TCP implementation of client network handler.
+ * TCP implementation of the client transport: opens a {@link Socket} to the
+ * server, runs a background line-based read loop, and encodes/decodes
+ * envelopes via {@link TcpMessageCodec}.
+ *
+ * <p>{@link #connect} performs an explicit handshake (see
+ * {@code client.transport.tcp} package Javadoc): it sends a
+ * {@code LIST_OPEN_ROOMS} request immediately after opening the socket and
+ * blocks (up to {@link #HANDSHAKE_TIMEOUT_MS}) for the server's
+ * {@code CONNECTION_READY} (accept) or {@code ERROR} (refuse, e.g. duplicate
+ * nickname per {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2) verdict — so
+ * this transport's {@code connect} contract mirrors
+ * {@link it.polimi.ingsw.client.transport.rmi.RmiClientTransport#connect}'s
+ * synchronous success/failure report.
  */
 public class TcpClientTransport implements ClientTransport {
 
@@ -40,10 +52,34 @@ public class TcpClientTransport implements ClientTransport {
     /** Max wait for the server's accept/refuse verdict during connect. */
     private static final long HANDSHAKE_TIMEOUT_MS = 5_000;
 
+    /**
+     * @param codec the codec used to encode outbound requests and decode
+     *              inbound events (must not be {@code null})
+     */
     public TcpClientTransport(TcpMessageCodec codec) {
         this.codec = Objects.requireNonNull(codec, "codec cannot be null");
     }
 
+    /**
+     * Opens a socket to {@code host:port}, normalises {@code nickname} via
+     * {@link IdentityNormalizer#normalizeNickname(String)}, starts the
+     * background read loop, and performs the handshake described in the
+     * class Javadoc: sends a {@code LIST_OPEN_ROOMS} request and waits for
+     * {@code CONNECTION_READY} or {@code ERROR}.
+     *
+     * @param host     server hostname or IP
+     * @param port     server TCP port
+     * @param nickname desired nickname (normalised before use)
+     * @return {@code true} if the server accepted the connection
+     *         ({@code CONNECTION_READY}); {@code false} if it was refused
+     *         (e.g. duplicate nickname) — in both failure cases the
+     *         transport is disconnected before returning
+     * @throws IllegalArgumentException if {@code host}/{@code nickname} are
+     *                                   blank or {@code port} is not positive
+     * @throws IllegalStateException    if already connected, the server is
+     *                                   unreachable, or the handshake times
+     *                                   out / is interrupted
+     */
     @Override
     public boolean connect(String host, int port, String nickname) {
         if (host == null || host.isBlank()) {
@@ -102,6 +138,12 @@ public class TcpClientTransport implements ClientTransport {
         return handshakeAccepted;
     }
 
+    /**
+     * Stops the read loop, closes the socket, and clears all connection
+     * state. Joins the read thread briefly (200ms) if called from another
+     * thread, so the socket is fully released before returning. Idempotent
+     * and safe to call even if {@link #connect} never succeeded.
+     */
     @Override
     public void disconnect() {
         running = false;
@@ -125,6 +167,14 @@ public class TcpClientTransport implements ClientTransport {
         socket = null;
     }
 
+    /**
+     * Encodes {@code request} via {@link TcpMessageCodec#encodeRequest} and
+     * writes it as a single line to the socket's output stream.
+     *
+     * @param request the envelope to send
+     * @throws IllegalArgumentException if {@code request} is {@code null}
+     * @throws IllegalStateException    if not currently connected
+     */
     public void sendRequest(NetworkRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("request cannot be null");
@@ -135,11 +185,21 @@ public class TcpClientTransport implements ClientTransport {
         output.println(codec.encodeRequest(request));
     }
 
+    /** Sends a lobby-scoped request; delegates to {@link #sendRequest}. */
     @Override
     public void sendLobbyRequest(NetworkRequest request) {
         sendRequest(request);
     }
 
+    /**
+     * Sends a room-scoped request for {@code roomId}, stamping
+     * {@code roomId} onto the envelope if {@code request} doesn't already
+     * carry one, then delegates to {@link #sendRequest}.
+     *
+     * @param roomId  target room
+     * @param request the request to send; {@code roomId()} may be {@code null}
+     * @throws IllegalArgumentException if {@code roomId} or {@code request} is {@code null}
+     */
     @Override
     public void sendRoomRequest(RoomId roomId, NetworkRequest request) {
         if (roomId == null) {
@@ -154,6 +214,17 @@ public class TcpClientTransport implements ClientTransport {
         sendRequest(roomScopedRequest);
     }
 
+    /**
+     * Handles one raw line read from the socket. Server PING lines
+     * (heartbeat) are answered immediately with a {@code PONG} action and
+     * not forwarded further — the dispatcher has no {@code PING} case and
+     * would otherwise drop it, eventually triggering a server-side
+     * heartbeat timeout. Every other line is decoded via
+     * {@link TcpMessageCodec#decodeEvent} and handed to
+     * {@link #onServerEvent}.
+     *
+     * @param rawLine one line of the wire protocol, as read from the socket
+     */
     public void onIncomingLine(String rawLine) {
         // Intercept server PING and PONG immediately (dispatcher would drop it → timeout).
         if (rawLine != null
@@ -169,6 +240,17 @@ public class TcpClientTransport implements ClientTransport {
         onServerEvent(codec.decodeEvent(rawLine));
     }
 
+    /**
+     * Processes a decoded {@code event}. While the {@link #connect}
+     * handshake is pending, intercepts {@code CONNECTION_READY} (accept) and
+     * {@code ERROR} (refuse) to resolve {@link #handshakeLatch} — on refusal
+     * a {@code LOBBY_ERROR} is also pushed so the caller's error channel sees
+     * the rejection reason. In all cases the event is forwarded to the
+     * registered {@link ClientEventSink} (normally
+     * {@link it.polimi.ingsw.client.transport.ClientEventRouter}).
+     *
+     * @param event the decoded server event, or {@code null}
+     */
     public void onServerEvent(NetworkEvent event) {
         CountDownLatch latch = this.handshakeLatch;
         if (latch != null && event != null) {
@@ -187,11 +269,25 @@ public class TcpClientTransport implements ClientTransport {
         }
     }
 
+    /**
+     * Registers the sink that receives inbound {@link NetworkEvent}s decoded
+     * from the socket. Normally the
+     * {@link it.polimi.ingsw.client.transport.ClientEventRouter}.
+     */
     @Override
     public void setEventSink(ClientEventSink eventSink) {
         this.eventSink = eventSink;
     }
 
+    /**
+     * Background read loop (runs on {@link #readThread}): reads lines from
+     * the socket and hands each to {@link #onIncomingLine} until
+     * {@link #running} becomes false or the stream ends. If the socket fails
+     * while still {@code running} (unexpected disconnect), pushes a
+     * synthetic {@code "ERROR"} event so the view can report the connection
+     * loss. Always calls {@link #disconnect} on exit, including the normal
+     * end-of-stream case.
+     */
     private void runReadLoop() {
         try {
             String line;
@@ -212,12 +308,24 @@ public class TcpClientTransport implements ClientTransport {
         }
     }
 
+    /**
+     * Extracts the {@code "message"} field from an event's payload.
+     *
+     * @return the message string, or {@code null} if absent
+     */
     private static String messageOf(NetworkEvent event) {
         Map<String, Object> payload = event.payload();
         Object message = payload == null ? null : payload.get("message");
         return message == null ? null : message.toString();
     }
 
+    /**
+     * Pushes a synthetic {@code "LOBBY_ERROR"} event addressed to
+     * {@code recipient}, used by {@link #onServerEvent} when the handshake's
+     * {@code ERROR} verdict carries a refusal reason. Falls back to a
+     * generic "Nickname already in use" message if {@code message} is
+     * {@code null}.
+     */
     private void pushLobbyError(String recipient, String message) {
         ClientEventSink sink = this.eventSink;
         if (sink != null) {
