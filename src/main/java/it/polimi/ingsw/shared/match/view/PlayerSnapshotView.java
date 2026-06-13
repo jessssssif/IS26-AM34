@@ -7,8 +7,7 @@ import java.util.List;
  * Full state of one player, sent to a reconnecting client so it can
  * rebuild its model without replaying every past event. One entry in the
  * {@code players} list of the {@code "GAME_STATE_SNAPSHOT"} event, sent by
- * {@code GameStateController} on {@code RECONNECT}
- * (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1).
+ * {@code GameStateController} on {@code RECONNECT}.
  *
  * @param nickname   the player's (normalised) nickname
  * @param color      the player's totem colour, as a

@@ -26,8 +26,7 @@ public final class IdentityNormalizer {
      * <p>This is the canonical form stored by
      * {@code ServerConnectionRegistry} and compared by
      * {@code GameRoomContext.attachPlayer} when enforcing the
-     * per-room nickname-uniqueness rule (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2): {@code "Alice"},
+     * per-room nickname-uniqueness rule: {@code "Alice"},
      * {@code "ALICE"}, and {@code "alice"} all normalise to
      * {@code "alice"} and are therefore treated as the same player.
      *
@@ -61,8 +60,7 @@ public final class IdentityNormalizer {
      *
      * <p>Invoked by {@link RoomId}'s canonical constructor, so
      * {@code new RoomId("R-1")} and {@code new RoomId("r-1")} produce
-     * equal records by construction (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.1).
+     * equal records by construction.
      *
      * @param raw the raw room id as typed by the user or received on the wire
      * @return the trimmed, lower-cased canonical room id

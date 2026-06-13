@@ -25,8 +25,7 @@
  *
  * <p>On connection loss, this transport's heartbeat timeout callback feeds
  * into {@link it.polimi.ingsw.server.network.ConnectionLifecycleHandler#onConnectionLost},
- * exactly as the TCP close hook does — see
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1.
+ * exactly as the TCP close hook does.
  *
  * @see it.polimi.ingsw.server.transport
  * @see it.polimi.ingsw.client.transport.rmi

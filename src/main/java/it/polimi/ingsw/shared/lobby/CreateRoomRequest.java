@@ -7,8 +7,7 @@ import java.io.Serial;
 /**
  * Client request to create a room, the parameter object for
  * {@link LobbyService#createRoom(CreateRoomRequest)}, sent for a
- * {@code CREATE_ROOM} action (see
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;5.3).
+ * {@code CREATE_ROOM} action.
  *
  * <p>Carries only what {@code LobbyService.createRoom} needs — the
  * transport that delivered it is already known to the registry by

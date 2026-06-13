@@ -12,8 +12,7 @@ import it.polimi.ingsw.shared.protocol.TransportType;
  * transport, register/unregister client connections, and dispatch incoming
  * lobby- and room-scoped requests.
  *
- * <p>This interface is the transport-agnostic boundary referenced
- * throughout {@code docs/NETWORK_ARCHITECTURE.md} &sect;1: callers (e.g.
+ * <p>This interface is the transport-agnostic boundary: callers (e.g.
  * {@code ServerMain}) wire up a transport without needing to know whether it
  * is backed by raw sockets or RMI.
  */

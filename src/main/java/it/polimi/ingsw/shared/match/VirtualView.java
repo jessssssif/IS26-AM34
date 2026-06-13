@@ -26,8 +26,7 @@ import java.util.List;
  * ({@code recipientNickname} omitted from the signature). On the client
  * side, {@link it.polimi.ingsw.client.match.ClientMatchEventApplier}
  * implements this interface and updates the local
- * {@code ClientMatchModel}. See
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;4.2 and &sect;5.
+ * {@code ClientMatchModel}.
  */
 public interface VirtualView {
 
@@ -412,7 +411,7 @@ public interface VirtualView {
     /**
      * Broadcasts {@code "GAME_ENDED"}: the match is over. Carries the
      * final per-player score; clients transition to the end-of-match
-     * screen (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;8 step 5).
+     * screen and the room is subsequently closed.
      * Typically preceded by a {@code "LEADERBOARD_RESULT"} event carrying
      * {@link LeaderboardEntryView} rows.
      *
@@ -422,8 +421,7 @@ public interface VirtualView {
 
     /**
      * Broadcasts {@code "PLAYER_DISCONNECTED"}: {@code nickname} lost its
-     * connection during the match (FA4 resilience flow, see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1). The match continues;
+     * connection during the match (FA4 resilience flow). The match continues;
      * the disconnected player simply will not play another turn until they
      * reconnect.
      *
@@ -433,7 +431,7 @@ public interface VirtualView {
 
     /**
      * Broadcasts {@code "PLAYER_RECONNECTED"}: part of the FA4 resilience
-     * flow (&sect;8.1). Informs remaining players that {@code nickname}
+     * flow. Informs remaining players that {@code nickname}
      * has rejoined, e.g. so clients can dismiss the suspension overlay.
      *
      * @param nickname the player who reconnected
@@ -443,23 +441,23 @@ public interface VirtualView {
     /**
      * Broadcasts {@code "MATCH_TERMINATED"} with a human-readable
      * {@code reason} (e.g. a player win, or all-but-one players
-     * disconnecting per the &sect;8.1 timeout-winner rule), so clients can
-     * show the appropriate end-of-match screen.
+     * disconnecting per the FA4 all-but-one-disconnected timeout rule),
+     * so clients can show the appropriate end-of-match screen.
      *
      * @param reason human-readable termination reason
      */
     void notifyMatchTerminated(String reason);
 
     /**
-     * Broadcasts {@code "MATCH_SUSPENDED"}, part of the FA4 resilience flow
-     * (&sect;8.1): the match is paused (e.g. waiting on a disconnected
+     * Broadcasts {@code "MATCH_SUSPENDED"}, part of the FA4 resilience flow:
+     * the match is paused (e.g. waiting on a disconnected
      * player) and clients should show a suspension overlay.
      */
     void notifyMatchSuspended();
 
     /**
-     * Broadcasts {@code "MATCH_RESUMED"}, part of the FA4 resilience flow
-     * (&sect;8.1): the match resumes after a suspension and clients should
+     * Broadcasts {@code "MATCH_RESUMED"}, part of the FA4 resilience flow:
+     * the match resumes after a suspension and clients should
      * dismiss the suspension overlay.
      */
     void notifyMatchResumed();

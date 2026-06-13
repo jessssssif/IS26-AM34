@@ -26,9 +26,6 @@
  * branches on the payload's runtime type — records, maps, and primitives
  * all coerce uniformly.
  *
- * <p>See {@code docs/NETWORK_ARCHITECTURE.md} &sect;4.2 for the full
- * server&rarr;client event flow this package sits in the middle of.
- *
  * @see it.polimi.ingsw.client.middleware
  * @see it.polimi.ingsw.server.transport
  */

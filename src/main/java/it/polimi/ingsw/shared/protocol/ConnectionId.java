@@ -14,8 +14,7 @@ import java.io.Serial;
  * user-visible meaning.
  *
  * <p>Because the same nickname may be registered from several
- * connections at once (see {@code docs/NETWORK_ARCHITECTURE.md}
- * &sect;6.2), {@code ConnectionId} is what disambiguates them:
+ * connections at once, {@code ConnectionId} is what disambiguates them:
  * {@code ServerConnectionRegistry.getSink(ConnectionId)} resolves the
  * sink for one specific connection, regardless of how many other
  * connections share the same nickname.

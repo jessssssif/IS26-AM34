@@ -40,7 +40,7 @@ public interface ClientLobbyController {
 
     /**
      * Attempts to reconnect to an ongoing match in {@code roomId} (FA4
-     * resilience flow, see {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1).
+     * resilience flow).
      */
     void reconnect(RoomId roomId);
 

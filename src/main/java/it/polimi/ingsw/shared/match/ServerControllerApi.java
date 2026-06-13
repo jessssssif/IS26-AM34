@@ -11,8 +11,9 @@ import it.polimi.ingsw.game.model.enums.Color;
  * <p>Implemented on the server by {@code ServerControllerRouter}, which
  * routes each call to the {@code GameStateController} that owns the
  * calling player's room (resolved via the room directory, then
- * synchronised on the controller's monitor — see
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.2). Each method here
+ * synchronised on the controller's monitor so concurrent requests from
+ * the same room are serialised while different rooms still progress in
+ * parallel). Each method here
  * corresponds to one MATCH-scoped {@link it.polimi.ingsw.shared.protocol.Action}:
  * {@code ServerRequestRouter} coerces the validated
  * {@link it.polimi.ingsw.shared.protocol.NetworkRequest} payload into the
@@ -106,8 +107,7 @@ public interface ServerControllerApi {
      * is complete. Replies with {@link VirtualView#notifyTurnEnded}.
      *
      * <p>Also synthesised by the server's connection-lifecycle handler when
-     * a player disconnects mid-match (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1), so the match can
+     * a player disconnects mid-match, so the match can
      * proceed without the disconnected player.
      *
      * @param nickname the player ending their turn

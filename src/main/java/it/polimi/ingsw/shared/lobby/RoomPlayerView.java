@@ -13,7 +13,7 @@ import java.io.Serial;
  * @param host     {@code true} if this member is the room's host (the only
  *                 player allowed to call {@code START_ROOM}); promoted
  *                 automatically to the next member if the current host
- *                 leaves (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1)
+ *                 leaves
  * @param ready    {@code true} if this member has toggled their ready flag
  *                 via {@code MARK_READY}
  */

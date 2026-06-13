@@ -15,12 +15,11 @@
  * construction time. The nickname is normalised once, at
  * {@link it.polimi.ingsw.client.middleware.ServerProxyImpl#connect}, via
  * {@link it.polimi.ingsw.shared.protocol.IdentityNormalizer#normalizeNickname(String)} —
- * so what travels on the wire is already canonical (see
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6).
+ * so what travels on the wire is already canonical.
  *
  * <p>{@code ServerProxy} is the <em>client-side</em> facade for outbound
  * calls (the client talking to the server, per the {@code *Proxy} naming
- * convention in &sect;2 of the architecture doc). Controllers call its
+ * convention). Controllers call its
  * typed methods (e.g. {@code pickCard(roomId, fromUpperRow, position)});
  * they never build an envelope by hand and never see a transport. The "no
  * payload duplicates" rule — identity fields live only on the envelope —
@@ -30,8 +29,7 @@
  * <p>Adding a new transport requires no change to this package: implement
  * {@link it.polimi.ingsw.client.transport.ClientTransport} for the new
  * protocol and pass an instance of it to
- * {@code new ServerProxyImpl(transport)} from the bootstrap. See
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;9.
+ * {@code new ServerProxyImpl(transport)} from the bootstrap.
  *
  * @see it.polimi.ingsw.shared.protocol.ServerProxy
  * @see it.polimi.ingsw.client.transport

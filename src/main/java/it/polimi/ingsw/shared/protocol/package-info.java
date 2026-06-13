@@ -52,10 +52,6 @@
  * facade interface — one method per {@code Action} — implemented by
  * {@link it.polimi.ingsw.client.middleware.ServerProxyImpl}.
  *
- * <p>For the full picture of how these types flow through the stack, see
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;2 (naming conventions),
- * &sect;5 (wire protocol) and &sect;6 (identity rules).
- *
  * @see it.polimi.ingsw.server.middleware.ServerRequestRouter
  * @see it.polimi.ingsw.client.middleware.ServerProxyImpl
  */

@@ -182,8 +182,7 @@ public class ClientLobbyModel {
 
     /**
      * Returns the "zombie" room from a previous session reported by
-     * {@code CONNECTION_READY} (FA4 resilience flow, see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1), or {@code null} if none.
+     * {@code CONNECTION_READY} (FA4 resilience flow), or {@code null} if none.
      */
     public RoomId getZombieRoomId() {
         return zombieRoomId;

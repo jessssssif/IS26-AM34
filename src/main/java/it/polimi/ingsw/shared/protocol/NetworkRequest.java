@@ -7,8 +7,7 @@ import java.util.Map;
 
 /**
  * Canonical incoming command envelope, client &rarr; server. Both transports
- * (TCP and RMI) encode and decode this same shape; see
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;5.1.
+ * (TCP and RMI) encode and decode this same shape.
  *
  * <p>Built by {@code ServerProxyImpl} from typed
  * {@link ServerProxy} method calls using {@link Action#wire()} for
@@ -24,8 +23,7 @@ import java.util.Map;
  *                are rejected by the dispatcher
  * @param nickname the sender's identity, bound to the connection on first
  *                 use and normalised to lower-case by the proxy at
- *                 {@code connect()} time (see
- *                 {@code docs/NETWORK_ARCHITECTURE.md} &sect;6)
+ *                 {@code connect()} time
  * @param roomId  the target room for room-scoped commands, or {@code null}
  *                for lobby actions; whether it is required is declared per
  *                {@link Action} via {@code requiresRoomId}

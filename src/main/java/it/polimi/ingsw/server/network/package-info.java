@@ -14,11 +14,10 @@
  * {@link it.polimi.ingsw.shared.protocol.IdentityNormalizer} and runs under
  * coarse {@code synchronized(this)} locking — appropriate at this scale
  * because contention is dominated by network I/O latency, not by the size
- * of the locked region (see {@code docs/NETWORK_ARCHITECTURE.md}
- * &sect;7.4). It exposes the scoped lookups
+ * of the locked region. It exposes the scoped lookups
  * {@code getSink(ConnectionId)} (unicast to one connection),
  * {@code getSinkInRoom(nickname, roomId)} (unicast to one player inside one
- * room — globally unique by construction, see &sect;6.2), and
+ * room — globally unique by construction), and
  * {@code getRoomSinks}/{@code getLobbyAndRoomSinks} for broadcasts.
  *
  * <p>{@link it.polimi.ingsw.server.network.ServerRoomDirectory} and
@@ -29,8 +28,7 @@
  * in-game, to the {@code GameStateController} that owns its domain state.
  *
  * <p>{@link it.polimi.ingsw.server.network.ConnectionLifecycleHandler}
- * implements the FA4 resilience behaviour described in
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1: both transports invoke
+ * implements the FA4 resilience behaviour: both transports invoke
  * {@code onConnectionLost(connectionId)} BEFORE removing the dying
  * connection from the registry (TCP via {@code TcpClientSession}'s close
  * hook, RMI via {@link it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager}

@@ -52,8 +52,7 @@ public final class ServerMain {
      * <p>Wiring order matters: the connection registry and room directory
      * are created first since every other component depends on them; the
      * {@link ServerExecutor}/{@link ServerRequestRouter} pair is the single
-     * shared dispatch path used by both transports (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.1); and the
+     * shared dispatch path used by both transports; and the
      * {@link ConnectionLifecycleHandler} is wired back into
      * {@code lobbyService} via a setter to break the cyclic dependency
      * between the two (the lobby service needs to cancel a pending suspend
@@ -141,8 +140,7 @@ public final class ServerMain {
 
     /**
      * Creates the shared, process-wide connection registry — the single
-     * source of truth for "who is connected and where" (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2).
+     * source of truth for "who is connected and where".
      *
      * @return a fresh, empty {@link ServerConnectionRegistry}
      */

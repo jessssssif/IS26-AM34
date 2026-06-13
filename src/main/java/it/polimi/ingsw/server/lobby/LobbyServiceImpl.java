@@ -78,8 +78,7 @@ public class LobbyServiceImpl implements LobbyService {
      *
      * <p>Set by {@code ServerMain} after construction to resolve a cyclic
      * dependency: the lifecycle handler needs a reference to this service
-     * (for pre-game disconnects, see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1) and this service needs
+     * (for pre-game disconnects) and this service needs
      * a reference back to the handler. Until this is called,
      * {@link #reconnect} skips the {@code onPlayerReconnected} callback.
      *
@@ -97,8 +96,7 @@ public class LobbyServiceImpl implements LobbyService {
      * <p>Before opening the room, {@link #detachFromZombieRoom} is invoked:
      * if the requester still carries a "zombie" marker from a previous,
      * now-abandoned match, creating a brand-new room is treated as a
-     * voluntary leave of that old room (see &sect;8.1 of the architecture
-     * doc for the disconnect/zombie-room model). On success this sends
+     * voluntary leave of that old room. On success this sends
      * {@code ROOM_CREATED} (to the lobby and the new room) and an explicit
      * {@code ROOM_JOINED} for the creator, so the creator's client switches
      * to the waiting-room scene without relying on scanning the room
@@ -147,8 +145,7 @@ public class LobbyServiceImpl implements LobbyService {
      * <p>On success this sends {@code ROOM_JOINED} and {@code ROOM_UPDATED}.
      * On failure — room not found, or {@link GameRoomContext#attachPlayer}
      * rejects the attach (room full, room not open, or a duplicate
-     * nickname already in the room — the per-room uniqueness rule from
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2) — a
+     * nickname already in the room) — a
      * {@code LOBBY_ERROR} is sent to the requester instead and this returns
      * {@code false}.
      *
@@ -201,8 +198,7 @@ public class LobbyServiceImpl implements LobbyService {
      * closed ({@code ROOM_CLOSED}); otherwise {@code ROOM_UPDATED} is sent
      * with the room's new summary. {@link GameRoomContext#detachPlayer}
      * itself handles host re-promotion when the departing player was the
-     * host (see &sect;8.1 of the architecture doc) — this method does not
-     * duplicate that logic.
+     * host — this method does not duplicate that logic.
      *
      * @param nickname player leaving; normalised before use
      * @param roomId   room to leave
@@ -304,8 +300,7 @@ public class LobbyServiceImpl implements LobbyService {
      * ({@code "Not enough ready players to start."} if not). Any failed
      * check sends a {@code LOBBY_ERROR} and returns without starting the
      * game. If all checks pass, delegates to {@link #launchGame}, which
-     * performs the actual lobby&rarr;in-game transition described in
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.3 and &sect;8 step 3.
+     * performs the actual lobby&rarr;in-game transition.
      *
      * @param nickname requester; normalised before use
      * @param roomId   room to start
@@ -329,8 +324,7 @@ public class LobbyServiceImpl implements LobbyService {
 
     /**
      * Re-attaches a previously-disconnected player to an in-progress match
-     * in {@code roomId}, as part of the FA4 resilience flow (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1).
+     * in {@code roomId}, as part of the FA4 resilience flow.
      *
      * <p>Succeeds only if {@code nickname} currently carries a zombie-room
      * marker (set when the player's last connection was lost mid-game) that
@@ -458,7 +452,7 @@ public class LobbyServiceImpl implements LobbyService {
      * Performs the lobby&rarr;in-game transition for {@code room}: builds
      * the game state, creates and wires the {@link GameStateController}, and
      * stores it in the room directory so subsequent in-game requests can be
-     * routed to it (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;8 step 3).
+     * routed to it.
      *
      * <p>Ordering is deliberate and load-bearing:
      * <ol>
@@ -473,8 +467,8 @@ public class LobbyServiceImpl implements LobbyService {
      *       additional lookup.</li>
      *   <li>The controller is constructed, wired with
      *       {@code onGameCompletedCallback} (clears every player's zombie
-     *       marker, closes the room, sends {@code ROOM_CLOSED} — the
-     *       teardown step of &sect;8), and stored via
+     *       marker, closes the room, and sends {@code ROOM_CLOSED}), and
+     *       stored via
      *       {@link ServerRoomDirectory#storeController} <em>before</em> the
      *       room is marked in-game.</li>
      *   <li>Only after the controller is stored is {@code room.setInGame()}

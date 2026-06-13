@@ -14,8 +14,8 @@ import java.util.List;
  * into. Implemented by {@code RmiServerTransport}, which decodes each
  * incoming call into a {@link NetworkRequest} and forwards it to
  * {@code ServerRequestRouter} — the same dispatcher the TCP transport
- * uses (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;4.1). The mirror
- * image, for server &rarr; client pushes, is {@link RemoteClientCallback}.
+ * uses. The mirror image, for server &rarr; client pushes, is
+ * {@link RemoteClientCallback}.
  */
 public interface RemoteServerApi extends Remote {
 
@@ -25,8 +25,7 @@ public interface RemoteServerApi extends Remote {
      * PINGs back to this client (see {@link RemoteClientCallback}), and
      * normalises {@code nickname} via
      * {@link it.polimi.ingsw.shared.protocol.IdentityNormalizer} as part
-     * of binding the connection (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.1).
+     * of binding the connection.
      *
      * @param nickname the connecting player's nickname
      * @param callback the client's exported {@link RemoteClientCallback} stub

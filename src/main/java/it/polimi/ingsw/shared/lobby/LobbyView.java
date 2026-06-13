@@ -17,8 +17,7 @@ import java.util.List;
  * turns each call into a {@link it.polimi.ingsw.shared.protocol.NetworkEvent}
  * addressed to one player, or broadcast to the lobby/room. On the client
  * side, {@code ClientLobbyEventApplier} implements this interface and
- * updates {@code ClientLobbyModel}. See
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;4.2 and &sect;8.
+ * updates {@code ClientLobbyModel}.
  */
 public interface LobbyView {
 
@@ -69,8 +68,7 @@ public interface LobbyView {
     /**
      * Broadcasts {@code "ROOM_LEFT"} to the room's remaining members:
      * {@code nickname} left {@code roomId} (voluntarily via
-     * {@code LEAVE_ROOM}, or as part of disconnect handling — see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1).
+     * {@code LEAVE_ROOM}, or as part of disconnect handling).
      *
      * @param nickname the player who left
      * @param roomId   the room they left
@@ -99,9 +97,8 @@ public interface LobbyView {
 
     /**
      * Unicasts {@code "CONNECTION_READY"}: sent once a freshly registered
-     * connection is ready to use, as part of the FA4 resilience flow (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1). If the player has a
-     * stale ("zombie") room from a previous session, {@code zombieRoomId}
+     * connection is ready to use, as part of the FA4 resilience flow. If
+     * the player has a stale ("zombie") room from a previous session, {@code zombieRoomId}
      * identifies it so the client can offer to reconnect;
      * {@code previousMatchEnded} tells the client whether that previous
      * match has already concluded (in which case reconnecting is moot).
@@ -120,7 +117,7 @@ public interface LobbyView {
      * Unlike {@code VirtualView.showError}, the underlying broadcaster's
      * {@code unicast} for lobby errors pushes to <em>every</em> connection
      * sharing {@code recipientNickname}, so all of the user's devices see
-     * the error (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2).
+     * the error.
      *
      * @param recipientNickname the player to notify
      * @param message            human-readable error description

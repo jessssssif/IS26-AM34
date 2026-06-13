@@ -17,7 +17,6 @@ import java.io.Serial;
  * @param value the room id as written on the wire, normalised
  *              (trimmed and lower-cased) by the canonical constructor so
  *              {@code new RoomId("R-1").equals(new RoomId("r-1"))} holds
- *              (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.1)
  */
 public record RoomId(String value) implements Serializable {
     @Serial

@@ -11,8 +11,7 @@ package it.polimi.ingsw.shared.protocol;
  * Every {@code *Broadcaster} (e.g. {@code ServerMatchEventBroadcaster},
  * {@code LobbyBroadcaster}) ultimately calls
  * {@link #pushEvent(NetworkEvent)} on one or more sinks resolved from the
- * registry to deliver a {@link NetworkEvent} — see
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;4.2.
+ * registry to deliver a {@link NetworkEvent}.
  */
 public interface ClientEventSink {
 

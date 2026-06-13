@@ -7,8 +7,7 @@ import java.util.Map;
 
 /**
  * Canonical outgoing event envelope, server &rarr; client. Both transports
- * (TCP and RMI) encode and decode this same shape; see
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;5.2.
+ * (TCP and RMI) encode and decode this same shape.
  *
  * <p>Built by every {@code *Broadcaster} (e.g.
  * {@code ServerMatchEventBroadcaster}, {@code LobbyBroadcaster})

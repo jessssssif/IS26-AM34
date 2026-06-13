@@ -17,7 +17,7 @@ import java.util.Map;
  * two canonical envelope records, {@link NetworkRequest} and
  * {@link NetworkEvent}. One instance is shared by both ends of the TCP
  * connection (server and client), so they agree byte-for-byte on the wire
- * format — see {@code docs/NETWORK_ARCHITECTURE.md} &sect;5.
+ * format.
  */
 public class TcpMessageCodec {
 

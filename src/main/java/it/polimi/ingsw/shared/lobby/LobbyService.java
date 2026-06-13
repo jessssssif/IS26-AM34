@@ -12,8 +12,7 @@ import java.util.List;
  * dispatches LOBBY-scoped {@link it.polimi.ingsw.shared.protocol.Action}s
  * to. Replies and lobby-wide notifications travel back via the
  * {@link LobbyView} interface, implemented by
- * {@code LobbyBroadcaster}. See
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8 for the full match lifecycle.
+ * {@code LobbyBroadcaster}.
  */
 public interface LobbyService {
 
@@ -41,8 +40,7 @@ public interface LobbyService {
      *
      * <p>If the leaving player was the host and other players remain, the
      * next player in the room is promoted to host automatically — no
-     * client request needed (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1). The room's
+     * client request needed. The room's
      * {@code targetPlayers} is left unchanged: by design the room does not
      * shrink itself when somebody drops out.
      *
@@ -66,8 +64,8 @@ public interface LobbyService {
 
     /**
      * Host-only: starts the room, transitioning it from lobby to in-game.
-     * The transition is performed atomically on the room's monitor (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.3): it instantiates the
+     * The transition is performed atomically on the room's monitor: it
+     * instantiates the
      * preparation and game-state controllers, wires them to a
      * {@code GameEventAccumulator}, and stores the controller in the room
      * directory before notifying the room with {@code "ROOM_STARTED"}.
@@ -79,8 +77,7 @@ public interface LobbyService {
 
     /**
      * Attempts to reconnect {@code nickname} to an in-progress match in
-     * {@code roomId} after a connection loss (FA4 resilience flow, see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1).
+     * {@code roomId} after a connection loss (FA4 resilience flow).
      *
      * @param nickname the reconnecting player's (normalised) nickname
      * @param roomId   the room of the suspended/ongoing match

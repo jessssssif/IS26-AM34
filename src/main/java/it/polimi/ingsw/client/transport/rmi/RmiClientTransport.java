@@ -25,8 +25,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * {@link #onServerEvent}, and PINGs via {@link #onHeartbeatRequest}.
  *
  * <p>{@link #connect} performs the registration round trip described in
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;9 / the
- * {@code client.transport.rmi} package Javadoc: it looks up
+ * the {@code client.transport.rmi} package Javadoc: it looks up
  * {@link RemoteServerApi} in the registry, normalises the nickname, and
  * calls {@code registerClient}, which either succeeds or throws — giving
  * this transport's {@code connect} the same synchronous success/failure
@@ -35,8 +34,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>This transport also runs its own heartbeat watchdog: if no PING arrives
  * within {@code hb.timeout.ms} (see {@link #PING_TIMEOUT}), it declares the
  * connection dead and disconnects locally, mirroring the server-side
- * {@link it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager} timeout
- * (&sect;8.1).
+ * {@link it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager} timeout.
  *
  * <p>If callbacks fail behind NAT or with multiple NICs, override with
  * {@code -Djava.rmi.server.hostname=<client-IP>}.
@@ -114,8 +112,7 @@ public class RmiClientTransport extends UnicastRemoteObject
      * {@code server.registerClient}.
      *
      * <p>Idempotent: returns {@code true} immediately if already connected.
-     * If the server refuses the nickname (e.g. already in use, see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2), a synthetic
+     * If the server refuses the nickname (e.g. already in use), a synthetic
      * {@code LOBBY_ERROR} event is pushed to the event sink and this method
      * returns {@code false} without leaving the transport connected.
      *

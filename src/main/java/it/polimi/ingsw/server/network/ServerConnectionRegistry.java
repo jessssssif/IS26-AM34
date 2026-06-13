@@ -48,8 +48,7 @@ public class ServerConnectionRegistry {
      * <p>Every mutator in this class uses coarse {@code synchronized(this)}
      * locking — appropriate at this project's scale because contention is
      * dominated by network I/O latency, not by the size of the locked
-     * region (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.4).
-     * {@code nickname} is normalised via
+     * region. {@code nickname} is normalised via
      * {@link IdentityNormalizer#normalizeOptionalNickname} before any map
      * lookup.
      *

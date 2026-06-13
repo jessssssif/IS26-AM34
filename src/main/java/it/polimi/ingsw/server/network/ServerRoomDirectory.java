@@ -115,8 +115,7 @@ public class ServerRoomDirectory {
      * <p>Scans every room for one that {@link GameRoomContext#isInGame()}
      * and contains {@code nickname} among its players. This is the lookup
      * {@link it.polimi.ingsw.server.match.ServerControllerRouter} relies on
-     * to resolve "which room is this player's request for" (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.2).
+     * to resolve "which room is this player's request for".
      *
      * @param nickname player to look up; must already be in its canonical
      *                  (normalised) form, as stored by

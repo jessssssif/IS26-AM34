@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit;
  * {@code LIST_OPEN_ROOMS} request immediately after opening the socket and
  * blocks (up to {@link #HANDSHAKE_TIMEOUT_MS}) for the server's
  * {@code CONNECTION_READY} (accept) or {@code ERROR} (refuse, e.g. duplicate
- * nickname per {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2) verdict — so
+ * nickname) verdict — so
  * this transport's {@code connect} contract mirrors
  * {@link it.polimi.ingsw.client.transport.rmi.RmiClientTransport#connect}'s
  * synchronous success/failure report.

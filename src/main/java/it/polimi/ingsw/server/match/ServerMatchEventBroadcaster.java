@@ -456,9 +456,8 @@ public class ServerMatchEventBroadcaster implements VirtualView {
 
     /**
      * Broadcasts {@code PLAYER_DISCONNECTED}, part of the FA4 resilience
-     * flow (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1): informs
-     * remaining players that {@code nickname} has dropped, e.g. so clients
-     * can render a suspension overlay.
+     * flow: informs remaining players that {@code nickname} has dropped,
+     * e.g. so clients can render a suspension overlay.
      */
     @Override
     public void notifyPlayerDisconnected(String nickname) {
@@ -467,7 +466,7 @@ public class ServerMatchEventBroadcaster implements VirtualView {
 
     /**
      * Broadcasts {@code PLAYER_RECONNECTED}, part of the FA4 resilience
-     * flow (see &sect;8.1): informs remaining players that {@code nickname}
+     * flow: informs remaining players that {@code nickname}
      * has rejoined, e.g. so clients can dismiss the suspension overlay.
      */
     @Override
@@ -478,8 +477,8 @@ public class ServerMatchEventBroadcaster implements VirtualView {
     /**
      * Broadcasts {@code MATCH_TERMINATED} with a human-readable
      * {@code reason} (e.g. a player win, or all-but-one players
-     * disconnecting per &sect;8.1's timeout-winner rule), so clients can
-     * show the appropriate end-of-match screen.
+     * disconnecting per the FA4 all-but-one-disconnected timeout rule),
+     * so clients can show the appropriate end-of-match screen.
      */
     @Override
     public void notifyMatchTerminated(String reason) {
@@ -487,8 +486,8 @@ public class ServerMatchEventBroadcaster implements VirtualView {
     }
 
     /**
-     * Broadcasts {@code MATCH_SUSPENDED}, part of the FA4 resilience flow
-     * (&sect;8.1): the match is paused (e.g. waiting on a disconnected
+     * Broadcasts {@code MATCH_SUSPENDED}, part of the FA4 resilience flow:
+     * the match is paused (e.g. waiting on a disconnected
      * player) and clients should show a suspension overlay.
      */
     @Override
@@ -497,8 +496,8 @@ public class ServerMatchEventBroadcaster implements VirtualView {
     }
 
     /**
-     * Broadcasts {@code MATCH_RESUMED}, part of the FA4 resilience flow
-     * (&sect;8.1): play resumes after a suspension, and clients should
+     * Broadcasts {@code MATCH_RESUMED}, part of the FA4 resilience flow:
+     * play resumes after a suspension, and clients should
      * dismiss the suspension overlay.
      */
     @Override

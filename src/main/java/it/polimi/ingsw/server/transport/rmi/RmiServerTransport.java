@@ -329,13 +329,11 @@ public class RmiServerTransport extends UnicastRemoteObject
      * Tears down every connection registered under {@code nickname}: if the
      * nickname has no tracked callback, this is a no-op (idempotent);
      * otherwise, for each {@link ConnectionId} sharing this nickname (the
-     * registry is multi-valued — see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2), invokes
+     * registry is multi-valued), invokes
      * {@link ConnectionLifecycleHandler#onConnectionLost} and then
      * unregisters the connection, and finally tells the heartbeat manager
      * to stop tracking this nickname. {@code onConnectionLost} is called
-     * BEFORE {@code unregister}, matching the contract described in
-     * &sect;8.1 of the architecture doc.
+     * BEFORE {@code unregister}.
      */
     private void doUnregister(String nickname) {
         if (rmiConnections.remove(nickname) == null) return;

@@ -165,8 +165,7 @@ public class LobbyBroadcaster implements LobbyView {
      * Pushes a {@link NetworkEvent} of type {@code type} to every connection
      * currently registered under {@code nickname}.
      *
-     * <p>A nickname is not globally unique (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2): the same display name
+     * <p>A nickname is not globally unique: the same display name
      * may be logged in from several devices simultaneously, and a
      * lobby-level notification like "you cannot create this room" is meant
      * to reach all of them — hence the loop over

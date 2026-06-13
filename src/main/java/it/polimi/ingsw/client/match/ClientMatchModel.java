@@ -49,8 +49,7 @@ public class ClientMatchModel {
         GAME_ENDED,
         /**
          * FA4 resilience pause: too many players disconnected, match frozen
-         * until enough reconnect (see {@code docs/NETWORK_ARCHITECTURE.md}
-         * &sect;8.1).
+         * until enough reconnect.
          */
         SUSPENDED
     }

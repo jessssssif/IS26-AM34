@@ -31,8 +31,7 @@ import java.util.logging.Logger;
  * per-event-type contract of each {@code @Override} method below.
  *
  * <p>Two additional public methods are not part of {@link VirtualView}:
- * {@link #notifyGameStateSnapshot} (FA4 reconnect full-state restore, see
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1) and
+ * {@link #notifyGameStateSnapshot} (FA4 reconnect full-state restore) and
  * {@link #notifyLeaderboard} (post-match all-time leaderboard).
  */
 public class ClientMatchEventApplier implements VirtualView {
@@ -537,8 +536,8 @@ public class ClientMatchEventApplier implements VirtualView {
     }
 
     /**
-     * Restores the full match state on reconnect (FA4 resilience flow, see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1): board rows, turn
+     * Restores the full match state on reconnect (FA4 resilience flow):
+     * board rows, turn
      * order, offer tiles, every player's resources/colour/collected cards
      * (replacing any stale collections via
      * {@link PlayerState#clearCollectedCards()}), era/round, current actor,

@@ -151,13 +151,11 @@ public final class ClientMain {
      * Single session lifecycle: builds the {@code ServerProxy} for
      * {@code transport}, creates the lobby/match models and event appliers,
      * wires the Observer pattern so the CLI view re-renders on model
-     * mutations (per {@code docs/NETWORK_ARCHITECTURE.md} &sect;4.2),
-     * connects to the server, handles the FA4 zombie-room reconnect prompt,
-     * and finally runs {@link #runCommandLoop}.
+     * mutations, connects to the server, handles the FA4 zombie-room
+     * reconnect prompt, and finally runs {@link #runCommandLoop}.
      *
-     * <p>If the server refuses the nickname (already in use, see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2), the user is prompted
-     * for a different one and the returned value signals the outer loop in
+     * <p>If the server refuses the nickname (already in use), the user is
+     * prompted for a different one and the returned value signals the outer loop in
      * {@link #main} to retry. The {@code ServerProxy} is always disconnected
      * before returning.
      *
@@ -320,8 +318,7 @@ public final class ClientMain {
      * {@link TransportType#TCP}, or an {@link RmiClientTransport} for
      * {@link TransportType#RMI}. Both transports implement
      * {@link it.polimi.ingsw.client.transport.ClientTransport}, so the
-     * returned proxy behaves identically regardless of which branch built it
-     * (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;9).
+     * returned proxy behaves identically regardless of which branch built it.
      *
      * @param transportType which transport to build
      * @return a {@code ServerProxy} ready to {@code connect()}

@@ -93,8 +93,7 @@ public class ServerRequestRouter {
      * <p>Sequence: parse the verb via {@link #parseOrReject}, validate the
      * envelope/payload via {@link #rejectIfInvalid}, log one line, then
      * branch on {@link Action#scope()} to {@link #dispatchLobby} or
-     * {@link #dispatchRoom}. This is the single place referenced by
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;1 (pillar 2) where a verb
+     * {@link #dispatchRoom}. This is the single place where a verb
      * is mapped to a domain call.
      *
      * @param connectionId the connection the request arrived on; used for
@@ -134,8 +133,7 @@ public class ServerRequestRouter {
      * forwarded to {@code errorSink} so the transport can push an
      * {@code ERROR} event back to the client.
      *
-     * <p>This is the entry point both transports use (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.1): submitting here
+     * <p>This is the entry point both transports use: submitting here
      * rather than calling {@link #dispatch} directly keeps the transport's
      * read loop from blocking on game logic. Exceptions are logged at
      * {@code WARNING} with the full stack trace (not just the message) so
@@ -273,11 +271,9 @@ public class ServerRequestRouter {
      * Handles a {@link Action.Scope#MATCH}-scoped verb by delegating to
      * {@link ServerControllerApi}, which resolves the calling player's room
      * and forwards to that room's {@code GameStateController} under its
-     * monitor (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.2). Payload
-     * fields are coerced to typed domain values here
-     * ({@code Color}, {@code OfferCard} stub, ints, booleans) — this is the
-     * "payload fields are coerced to typed values" half of pillar 2 in
-     * &sect;1.
+     * monitor. Payload fields are coerced to typed domain values here
+     * ({@code Color}, {@code OfferCard} stub, ints, booleans) before being
+     * passed to the controller.
      *
      * <p>{@code RECONNECT} is the one verb not forwarded to
      * {@code controllerApi}: it goes through {@link LobbyService#reconnect},

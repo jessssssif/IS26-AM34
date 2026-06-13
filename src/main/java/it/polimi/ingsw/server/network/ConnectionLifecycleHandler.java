@@ -76,10 +76,10 @@ public final class ConnectionLifecycleHandler {
     }
 
     /**
-     * Called BEFORE the connection is removed from the registry (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1 — both transports must
-     * invoke this before unregistering the dying connection, since this
-     * method reads the nickname/room binding from the registry).
+     * Called BEFORE the connection is removed from the registry — both
+     * transports must invoke this before unregistering the dying
+     * connection, since this method reads the nickname/room binding from
+     * the registry.
      *
      * <p>No-op if {@code connectionId} is {@code null}, or if the
      * connection has no bound nickname/room (e.g. it died while still in

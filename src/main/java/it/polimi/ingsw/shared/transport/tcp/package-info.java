@@ -32,10 +32,6 @@
  * normalised {@code RoomId} via
  * {@link it.polimi.ingsw.shared.protocol.IdentityNormalizer}.
  *
- * <p>See {@code docs/NETWORK_ARCHITECTURE.md} &sect;5 for the canonical
- * envelope shapes and &sect;4 for where this codec sits in the
- * request/response cycle.
- *
  * @see it.polimi.ingsw.server.transport.tcp
  * @see it.polimi.ingsw.client.transport.tcp
  */

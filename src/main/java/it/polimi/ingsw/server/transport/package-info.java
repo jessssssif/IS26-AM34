@@ -25,8 +25,7 @@
  * and registering a {@link it.polimi.ingsw.shared.protocol.ClientEventSink}
  * with the connection registry for outbound
  * {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s. No domain code
- * changes, no additional thread pool, no new switch statement — see
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;9 for the full recipe.
+ * changes, no additional thread pool, no new switch statement.
  *
  * @see it.polimi.ingsw.server.transport.tcp
  * @see it.polimi.ingsw.server.transport.rmi

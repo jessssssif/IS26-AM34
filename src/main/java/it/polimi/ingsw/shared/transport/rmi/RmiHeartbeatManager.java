@@ -40,7 +40,6 @@ import java.util.function.Consumer;
          *                  that client misses its PONG deadline or a PING
          *                  fails with {@link RemoteException}; feeds into
          *                  {@code ConnectionLifecycleHandler.onConnectionLost}
-         *                  (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1)
          */
         public RmiHeartbeatManager(Map<String, RemoteClientCallback> clients, Consumer<String> onTimeout) {
             this.clients = clients;

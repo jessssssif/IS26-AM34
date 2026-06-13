@@ -201,8 +201,7 @@ public class GameSceneController implements ModelListener {
      * track + totem placement, shown only once player states are known) and
      * {@link PlayerPanelRenderer} (right-side player panels). Finally renders
      * the round-event overlay ({@link #renderEventOverlay()}) and the FA4
-     * suspension overlay ({@link #renderSuspensionOverlay}, see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1).
+     * suspension overlay ({@link #renderSuspensionOverlay}).
      */
     private void refreshUiFromModel() {
         if (matchModel == null) return;
@@ -268,9 +267,8 @@ public class GameSceneController implements ModelListener {
     /**
      * Shows or hides {@link #suspensionOverlay} depending on whether
      * {@code state} is {@link ClientMatchModel.InteractionState#SUSPENDED} —
-     * the FA4 "all but one player disconnected" pause described in
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1, during which the match
-     * is frozen server-side until enough players reconnect. No-op if the
+     * the FA4 "all but one player disconnected" pause, during which the
+     * match is frozen server-side until enough players reconnect. No-op if the
      * overlay node was not injected by FXML.
      *
      * @param state the current {@link ClientMatchModel.InteractionState}
@@ -520,8 +518,7 @@ public class GameSceneController implements ModelListener {
      *       for this player, or names the current actor otherwise;</li>
      *   <li>{@code EXTRA_TURN_ACTION} — prompts this player for the bonus
      *       UPPER pick, or a generic waiting message otherwise;</li>
-     *   <li>{@code SUSPENDED} — the FA4 "waiting for reconnects" message
-     *       (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1);</li>
+     *   <li>{@code SUSPENDED} — the FA4 "waiting for reconnects" message;</li>
      *   <li>any other state — empty string.</li>
      * </ul>
      *

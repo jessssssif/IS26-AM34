@@ -24,8 +24,8 @@ import java.util.Objects;
  *
  * <p>Every method below follows the same shape: validate non-null
  * arguments, build a {@link NetworkRequest} with {@code Action.X.name()} as
- * the verb and a payload containing only action-specific fields (per
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;5.1), and delegate to
+ * the verb and a payload containing only action-specific fields, and
+ * delegate to
  * {@code transport.sendLobbyRequest} (for {@link Action.Scope#LOBBY}
  * actions) or {@code transport.sendRoomRequest} (for
  * {@link Action.Scope#MATCH} actions). Individual methods are documented on
@@ -53,7 +53,7 @@ public class ServerProxyImpl implements ServerProxy {
      * stores {@code nickname} via
      * {@link IdentityNormalizer#normalizeNickname(String)} so every request
      * built afterwards already carries the canonical form that travels on
-     * the wire (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;6).
+     * the wire.
      */
     @Override
     public boolean connect(String host, int port, String nickname) {
@@ -117,8 +117,7 @@ public class ServerProxyImpl implements ServerProxy {
     /**
      * Builds a {@code RECONNECT} request. Unlike the other lobby actions,
      * this is sent via {@code transport.sendRoomRequest} since it targets an
-     * in-progress match in {@code roomId} (FA4 resilience flow, see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1).
+     * in-progress match in {@code roomId} (FA4 resilience flow).
      */
     @Override
     public void reconnect(RoomId roomId) {

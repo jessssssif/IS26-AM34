@@ -47,8 +47,7 @@ public class WinnerSceneController {
      * <ul>
      *   <li>{@link ClientMatchModel#getMatchTerminationReason()} — if
      *       present, shown in {@link #terminationReasonLabel} (e.g. a normal
-     *       win vs. the FA4 all-but-one-disconnected timeout, see
-     *       {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1);</li>
+     *       win vs. the FA4 all-but-one-disconnected timeout);</li>
      *   <li>{@link ClientMatchModel#getFinalScores()} — sorted by prestige
      *       then food (descending) and rendered as the winner banner
      *       ({@link #buildWinnerRow}) and per-match leaderboard

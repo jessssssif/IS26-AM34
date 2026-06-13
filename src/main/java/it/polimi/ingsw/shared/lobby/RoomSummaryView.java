@@ -17,8 +17,7 @@ import java.util.List;
  * @param roomId                the room's id (case-insensitive, see {@link RoomId})
  * @param ownerNickname         the current host's (normalised) nickname;
  *                              may change if the host leaves and another
- *                              member is promoted (see
- *                              {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1)
+ *                              member is promoted
  * @param targetPlayers         the desired final player count for this room (2-5)
  * @param connectedPlayers      the number of players currently connected to the room
  * @param minimumPlayersToStart the minimum number of ready players the

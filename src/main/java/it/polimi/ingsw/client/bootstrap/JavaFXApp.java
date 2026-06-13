@@ -30,8 +30,7 @@ import javafx.stage.Stage;
  * connection scene starts first (see {@link ConnectionSceneController});
  * after Connect succeeds, {@link #setNetworkComponents} wires a
  * {@link GuiClientView} as a {@link ModelListener} on both the lobby and
- * match models so scenes follow model state (see
- * {@code docs/NETWORK_ARCHITECTURE.md} &sect;4.2).
+ * match models so scenes follow model state.
  *
  * <p>Like {@link ClientMain}, this class parses {@code --tcp}/{@code --rmi},
  * {@code --host}, and {@code --nickname} (via {@link #parseInitialArgs}) so

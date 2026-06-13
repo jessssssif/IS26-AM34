@@ -33,10 +33,9 @@ public class ServerControllerRouter implements ServerControllerApi {
 
     /**
      * Routes a {@code COLOR_CHOICE} request to {@code nickname}'s room
-     * controller, holding the controller's monitor for the duration (see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.2: per-room locking
-     * ensures the controller's mutation is not interleaved with another
-     * player's request in the same room).
+     * controller, holding the controller's monitor for the duration:
+     * per-room locking ensures the controller's mutation is not interleaved
+     * with another player's request in the same room.
      *
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room (propagated from {@link #route})
@@ -47,7 +46,7 @@ public class ServerControllerRouter implements ServerControllerApi {
     }
     /**
      * Routes a {@code PLACE_TOTEM} request to {@code nickname}'s room
-     * controller under the controller's monitor (see &sect;7.2).
+     * controller under the controller's monitor.
      *
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
@@ -58,8 +57,7 @@ public class ServerControllerRouter implements ServerControllerApi {
     }
     /**
      * Routes a {@code PICK_CARD} (by card reference) request to
-     * {@code nickname}'s room controller under the controller's monitor
-     * (see &sect;7.2).
+     * {@code nickname}'s room controller under the controller's monitor.
      *
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
@@ -70,8 +68,7 @@ public class ServerControllerRouter implements ServerControllerApi {
     }
     /**
      * Routes a {@code PICK_CARD} (by board position) request to
-     * {@code nickname}'s room controller under the controller's monitor
-     * (see &sect;7.2).
+     * {@code nickname}'s room controller under the controller's monitor.
      *
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
@@ -82,8 +79,7 @@ public class ServerControllerRouter implements ServerControllerApi {
     }
     /**
      * Routes an {@code EXTRA_CARD_PICK} (by card reference) request to
-     * {@code nickname}'s room controller under the controller's monitor
-     * (see &sect;7.2).
+     * {@code nickname}'s room controller under the controller's monitor.
      *
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
@@ -94,8 +90,7 @@ public class ServerControllerRouter implements ServerControllerApi {
     }
     /**
      * Routes an {@code EXTRA_CARD_PICK} (by board position) request to
-     * {@code nickname}'s room controller under the controller's monitor
-     * (see &sect;7.2).
+     * {@code nickname}'s room controller under the controller's monitor.
      *
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
@@ -106,7 +101,7 @@ public class ServerControllerRouter implements ServerControllerApi {
     }
     /**
      * Routes a {@code SKIP_EXTRA_TURN} request to {@code nickname}'s room
-     * controller under the controller's monitor (see &sect;7.2).
+     * controller under the controller's monitor.
      *
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
@@ -117,7 +112,7 @@ public class ServerControllerRouter implements ServerControllerApi {
     }
     /**
      * Routes an {@code END_TURN} request to {@code nickname}'s room
-     * controller under the controller's monitor (see &sect;7.2).
+     * controller under the controller's monitor.
      *
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
@@ -128,7 +123,7 @@ public class ServerControllerRouter implements ServerControllerApi {
     }
     /**
      * Routes a {@code NEXT_ROUND_ACK} request to {@code nickname}'s room
-     * controller under the controller's monitor (see &sect;7.2).
+     * controller under the controller's monitor.
      *
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room

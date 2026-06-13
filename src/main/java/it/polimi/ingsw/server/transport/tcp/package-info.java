@@ -33,10 +33,6 @@
  * by the dispatcher while handling a request is caught, turned into an
  * {@code ERROR} event back to the client, and the read loop keeps running.
  *
- * <p>See {@code docs/NETWORK_ARCHITECTURE.md} &sect;4 for the full
- * request/response cycle over TCP and &sect;8.1 for the connection-loss
- * path.
- *
  * @see it.polimi.ingsw.server.transport
  * @see it.polimi.ingsw.client.transport.tcp
  */

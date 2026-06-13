@@ -32,11 +32,6 @@
  * {@code hb.timeout.ms}) and gated by
  * {@link it.polimi.ingsw.shared.transport.HeartbeatPolicy}.
  *
- * <p>See {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1 for how this
- * heartbeat path converges with the TCP close-hook path on connection loss,
- * and &sect;9 for how a brand-new transport would plug into the same
- * dispatcher.
- *
  * @see it.polimi.ingsw.server.transport.rmi
  * @see it.polimi.ingsw.client.transport.rmi
  */

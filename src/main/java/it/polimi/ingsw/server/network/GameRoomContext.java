@@ -18,12 +18,12 @@ import java.util.Objects;
  * the host, and lobby/in-game/closed state.
  *
  * <p>Per-method {@code synchronized} is used for the single-step mutators
- * and queries below (see {@code docs/NETWORK_ARCHITECTURE.md} &sect;7.3:
- * {@code LobbyServiceImpl.startRoom}/{@code leaveRoom} additionally wrap
- * their multi-step transitions in {@code synchronized (room)} blocks so a
- * concurrent request cannot invalidate a precondition between the check and
- * the action — this class's own synchronization handles the remaining
- * single-step operations).
+ * and queries below. {@code LobbyServiceImpl.startRoom}/{@code leaveRoom}
+ * additionally wrap their multi-step transitions in
+ * {@code synchronized (room)} blocks so a concurrent request cannot
+ * invalidate a precondition between the check and the action — this
+ * class's own synchronization handles the remaining single-step
+ * operations.
  *
  * <p>All player-identifying methods normalise their {@code nickname}
  * argument via {@link IdentityNormalizer#normalizeNickname}, so callers may
@@ -114,8 +114,7 @@ public class GameRoomContext {
      * Adds {@code nickname} to the room with ready flag {@code false}.
      *
      * <p>This is the single enforcement point of the per-room nickname
-     * uniqueness invariant described in
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;6.2: a nickname already
+     * uniqueness invariant: a nickname already
      * present in this room (after normalisation) is rejected, regardless of
      * whether it belongs to the same or a different connection.
      *
@@ -151,9 +150,7 @@ public class GameRoomContext {
      *       empty room serves no purpose and is torn down;</li>
      *   <li>otherwise, if the departing player was the host, the next
      *       remaining player (in insertion order) is promoted to host —
-     *       this is the "no client request needed" host re-promotion
-     *       described in {@code docs/NETWORK_ARCHITECTURE.md}
-     *       &sect;8.1.</li>
+     *       this is the "no client request needed" host re-promotion.</li>
      * </ul>
      *
      * @param nickname player leaving; normalised before use
@@ -192,9 +189,10 @@ public class GameRoomContext {
      * Transitions the room from {@code OPEN} to
      * {@link it.polimi.ingsw.shared.lobby.RoomState#IN_GAME}. Called by
      * {@code LobbyServiceImpl.launchGame} after the
-     * {@code GameStateController} has been built and stored — see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8 step 3 for why the
-     * ordering (store controller, then mark in-game) matters.
+     * {@code GameStateController} has been built and stored: a request
+     * routed to this room while it is marked in-game but before the
+     * controller is stored would find no controller, so the ordering
+     * (store controller, then mark in-game) matters.
      *
      * @throws IllegalStateException if the room is already
      *         {@link it.polimi.ingsw.shared.lobby.RoomState#CLOSED}

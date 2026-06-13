@@ -32,9 +32,7 @@
  * {@link it.polimi.ingsw.shared.transport.rmi.RemoteServerApi} /
  * {@link it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback} pair of
  * interfaces is implemented by the server transport and the client
- * transport respectively. See {@code docs/NETWORK_ARCHITECTURE.md} &sect;5
- * for the envelope shapes and &sect;8.1 for how the heartbeat feeds into
- * connection-loss handling.
+ * transport respectively.
  *
  * @see it.polimi.ingsw.shared.protocol
  */

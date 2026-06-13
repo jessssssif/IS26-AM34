@@ -13,7 +13,7 @@ import java.rmi.RemoteException;
  * {@code registerClient} on {@link RemoteServerApi}. The server then holds
  * one callback per registered client and uses it to push
  * {@link NetworkEvent}s and heartbeat PINGs — the mirror image of
- * {@link RemoteServerApi}. See {@code docs/NETWORK_ARCHITECTURE.md} &sect;4.2.
+ * {@link RemoteServerApi}.
  */
 public interface RemoteClientCallback extends Remote {
 
@@ -33,8 +33,7 @@ public interface RemoteClientCallback extends Remote {
      * {@link RmiHeartbeatManager}. The client is expected to reply via
      * {@link RemoteServerApi#heartbeatPong(String)}. A
      * {@link RemoteException} on this call (or a missing PONG within the
-     * configured timeout) is treated as a connection loss — see
-     * {@code docs/NETWORK_ARCHITECTURE.md} &sect;8.1.
+     * configured timeout) is treated as a connection loss.
      *
      * @throws RemoteException if the RMI call fails (e.g. the client is unreachable)
      */
