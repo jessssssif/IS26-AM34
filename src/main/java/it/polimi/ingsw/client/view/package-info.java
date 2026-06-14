@@ -20,6 +20,17 @@
  * ({@link it.polimi.ingsw.client.view.gui.controller.GameNotificationService})
  * or, outside a match, to a JavaFX {@code Alert}.
  *
+ * <h2>Why appliers never call the view</h2>
+ * {@code *EventApplier} classes mutate
+ * {@link it.polimi.ingsw.client.lobby.ClientLobbyModel}/
+ * {@link it.polimi.ingsw.client.match.ClientMatchModel} and stop;
+ * {@code ClientView} only finds out via {@code ModelListener.onChanged()}.
+ * This one-way dependency — applier &rarr; model &rarr; view, never applier
+ * &rarr; view — means the model can be driven and asserted on in a test with
+ * no {@code ClientView} implementation present, and a new view (or a second
+ * simultaneous view, e.g. a spectator window) can be attached without the
+ * appliers knowing it exists.
+ *
  * @see it.polimi.ingsw.client.view.cli
  * @see it.polimi.ingsw.client.view.gui
  */

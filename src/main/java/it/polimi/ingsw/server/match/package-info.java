@@ -27,6 +27,19 @@
  * via {@code ServerRoomDirectory} and forwards each request to that room's
  * {@code GameStateController}, synchronizing on the controller instance.
  *
+ * <h2>Why the router synchronizes on the controller</h2>
+ * {@code GameStateController} and the phase controllers it owns are written
+ * as single-threaded game logic — no internal locking — because the
+ * rulebook state machine is inherently sequential (one player's turn at a
+ * time). {@code ServerRequestRouter}/{@code ServerExecutor} dispatch from a
+ * shared thread pool, so {@code ServerControllerRouter} is the one place
+ * that re-imposes single-threaded access: every {@code handleXxx} method
+ * {@code synchronized}s on the resolved {@code GameStateController} instance
+ * before calling into it. Two requests for the same room therefore queue
+ * behind each other, while requests for different rooms run fully in
+ * parallel — the lock granularity is "one game at a time", not "one server at
+ * a time".
+ *
  * @see it.polimi.ingsw.shared.match.VirtualView
  * @see it.polimi.ingsw.game.controller.listener.EventHandler
  * @see it.polimi.ingsw.server.network

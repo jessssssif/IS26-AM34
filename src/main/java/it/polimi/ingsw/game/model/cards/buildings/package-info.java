@@ -39,6 +39,31 @@
  * owner one additional card pick after all totems have returned, via
  * {@link it.polimi.ingsw.game.model.cards.ExtraPickCallback}.
  *
+ * <h2>Why three categories</h2>
+ * The grouping above is not just descriptive: each category overrides a
+ * different set of {@code BuildingCard} hooks, all of which default to a
+ * no-op/zero/false so every other building can ignore them.
+ * <ul>
+ *   <li>End-game scoring buildings override
+ *       {@code calculateEndGamePrestige(Player)}, called once per building in
+ *       the tribe during final scoring.</li>
+ *   <li>Event-modifier buildings override the per-event hooks
+ *       ({@code getHuntFoodBonus}/{@code getHuntPrestigeBonus},
+ *       {@code getShamanStarBonus}, {@code isRitualShield}/
+ *       {@code applyRitualBoost}, {@code getPaintingFoodPerArtist},
+ *       {@code getSustentanceDiscount}), each called by the matching
+ *       {@link it.polimi.ingsw.game.model.cards.events event} while it
+ *       resolves.</li>
+ *   <li>Acquisition-time and turn-flow buildings override
+ *       {@code onCharacterAdded}/{@code onBuildingAdded} (fired immediately
+ *       when a new card joins the tribe), {@code getTotemBonusExtraFood}
+ *       (consulted when a totem returns to its slot), or
+ *       {@code extraPickCard} (consulted once all totems have returned).</li>
+ * </ul>
+ * Because every hook is invoked uniformly across the whole
+ * {@code buildingDeque}, the event/round/scoring code never needs to know
+ * which building, if any, actually contributes a non-default value.
+ *
  * @see it.polimi.ingsw.game.model.cards.BuildingCard
  * @see it.polimi.ingsw.game.model.cards.events
  */

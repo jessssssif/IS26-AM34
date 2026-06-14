@@ -22,6 +22,21 @@
  * <p>The DTOs passed across both interfaces live in
  * {@link it.polimi.ingsw.shared.match.view}.
  *
+ * <h2>Why two interfaces named after MVC roles</h2>
+ * {@code ServerControllerApi} and {@code VirtualView} are named for the
+ * roles they play in the client's mental model, not the server's: from the
+ * client's perspective, calling {@code ServerControllerApi.pickCard(...)} is
+ * indistinguishable from calling a local controller, and receiving a
+ * {@code VirtualView.onCardPicked(...)} callback is indistinguishable from a
+ * local view update — the network is the only difference, and it is hidden
+ * behind {@link it.polimi.ingsw.client.middleware.ServerProxyImpl} and
+ * {@link it.polimi.ingsw.client.transport.ClientEventRouter} respectively.
+ * The one-to-one mapping to {@code GameStateController}'s entry points means
+ * every new player action needs exactly one new method on
+ * {@code ServerControllerApi}, one router branch, and one
+ * {@code GameStateController} handler — never a parallel "is this allowed
+ * over the network" decision separate from "is this allowed at all".
+ *
  * @see it.polimi.ingsw.shared.match.view
  * @see it.polimi.ingsw.server.match.ServerMatchEventBroadcaster
  */

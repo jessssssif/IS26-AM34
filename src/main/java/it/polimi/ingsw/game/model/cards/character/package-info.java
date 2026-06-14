@@ -26,6 +26,39 @@
  * a flat food discount during the Sustentance event but never grants food
  * directly.
  *
+ * <h2>Why "always pickable, no food cost"</h2>
+ * Unlike {@link it.polimi.ingsw.game.model.cards.BuildingCard}, every
+ * character card's {@code isPickable} returns {@code true} unconditionally:
+ * the phase controller offering the character row never computes a discount
+ * or compares against the player's food before allowing the pick. The cost
+ * of having taken characters is paid later, collectively, by the Sustentance
+ * event, so a player can never be "locked out" of the character row the way
+ * an empty-handed player can be locked out of an unaffordable building.
+ *
+ * <h2>When each effect fires</h2>
+ * The six classes above cover every timing a character effect can use:
+ * <ul>
+ *   <li><b>Immediate, on pick</b> &mdash; {@code Hunter}'s meal bonus fires
+ *       the instant the card joins the tribe, via
+ *       {@code activateOnPickEffect}/{@code Player.triggerHunterMealBonus()}.</li>
+ *   <li><b>Continuously queryable</b> &mdash; {@code Constructor}'s building
+ *       discount and {@code Picker}'s Sustentance discount do nothing on
+ *       their own; they are read on demand whenever a building is priced or
+ *       Sustentance resolves, and stack additively across multiple cards via
+ *       {@code Player.getTotalConstructorDiscount()}.</li>
+ *   <li><b>Deferred to an event</b> &mdash; {@code Shaman} star icons and
+ *       {@code Artist} attendance are summed only when the matching
+ *       {@link it.polimi.ingsw.game.model.cards.events event} resolves at end
+ *       of round.</li>
+ *   <li><b>Counted at end of game</b> &mdash; {@code Constructor}'s flat
+ *       prestige, {@code Inventor}'s distinct-icon bonus and {@code Artist}'s
+ *       per-pair prestige are computed once, during final scoring, from the
+ *       final composition of the tribe.</li>
+ * </ul>
+ * A single card can combine several of these (e.g. {@code Constructor} is
+ * both continuously queryable and end-game scored), but every rulebook
+ * effect for this card type fits one of the four.
+ *
  * @see it.polimi.ingsw.game.model.cards.CharacterCard
  * @see it.polimi.ingsw.game.model.cards.events
  */

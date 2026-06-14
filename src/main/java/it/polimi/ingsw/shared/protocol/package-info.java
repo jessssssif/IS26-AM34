@@ -52,6 +52,21 @@
  * facade interface — one method per {@code Action} — implemented by
  * {@link it.polimi.ingsw.client.middleware.ServerProxyImpl}.
  *
+ * <h2>Typed envelope, untyped payload</h2>
+ * {@code NetworkRequest}/{@code NetworkEvent} are deliberately asymmetric:
+ * the envelope fields (action/eventType, nickname/recipientNickname, roomId)
+ * are strongly typed because every layer — routing, identity normalisation,
+ * connection lookup — needs them, while {@code payload} is a plain
+ * {@code Map<String, Object>} because its shape differs for every
+ * {@code Action}/event type and a new one shouldn't require a new record
+ * class. {@link it.polimi.ingsw.shared.protocol.Action#validate(it.polimi.ingsw.shared.protocol.NetworkRequest)}
+ * is the substitute for the compile-time typing the payload doesn't have: it
+ * is called once, at the {@code ServerRequestRouter} boundary for both
+ * transports, so a malformed request (missing {@code roomId}, missing a
+ * required payload key) is rejected with an {@code Optional<String>} error
+ * before any lobby/match service code runs — those services can assume the
+ * envelope they receive already satisfies its {@code Action}'s contract.
+ *
  * @see it.polimi.ingsw.server.middleware.ServerRequestRouter
  * @see it.polimi.ingsw.client.middleware.ServerProxyImpl
  */

@@ -21,6 +21,17 @@
  * <p>Both CLI and GUI front ends share this model/controller pair; only the
  * rendering in {@link it.polimi.ingsw.client.view} differs.
  *
+ * <h2>Why three classes instead of one</h2>
+ * The model/controller/applier split separates the three directions data can
+ * move: {@code ClientLobbyController} only sends requests out,
+ * {@code ClientLobbyEventApplier} only applies inbound events to the model,
+ * and {@code ClientLobbyModel} only holds state and notifies listeners.
+ * Neither the controller nor the applier ever touches the other directly.
+ * This makes the applier independently testable — feed it synthetic
+ * {@code NetworkEvent}s and assert on the resulting model state, with no
+ * {@code ServerProxy} or transport involved — and lets both CLI and GUI share
+ * all three without either front end needing to know how the other renders.
+ *
  * @see it.polimi.ingsw.shared.lobby
  * @see it.polimi.ingsw.server.lobby
  */

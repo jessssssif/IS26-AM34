@@ -32,6 +32,18 @@
  * {@code hb.timeout.ms}) and gated by
  * {@link it.polimi.ingsw.shared.transport.HeartbeatPolicy}.
  *
+ * <h2>Why RMI needs an explicit heartbeat</h2>
+ * A TCP socket close is detected passively by the OS and surfaces as an
+ * {@code IOException} on the next read/write; an RMI connection has no
+ * equivalent signal — a stub call to a peer that vanished without closing
+ * cleanly can simply hang or fail unpredictably. {@code RmiHeartbeatManager}
+ * makes connection loss an active, bounded-time decision instead of an
+ * incidental one: it polls every registered callback and, on a missed
+ * {@code heartbeatPong} within {@code hb.timeout.ms}, calls the same
+ * {@link it.polimi.ingsw.server.network.ConnectionLifecycleHandler#onConnectionLost}
+ * that a TCP socket close triggers. From that point on, RMI and TCP
+ * disconnects are indistinguishable to the rest of the server.
+ *
  * @see it.polimi.ingsw.server.transport.rmi
  * @see it.polimi.ingsw.client.transport.rmi
  */

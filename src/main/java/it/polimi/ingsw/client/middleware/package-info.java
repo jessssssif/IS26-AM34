@@ -31,6 +31,16 @@
  * protocol and pass an instance of it to
  * {@code new ServerProxyImpl(transport)} from the bootstrap.
  *
+ * <h2>Why normalisation happens once, here</h2>
+ * {@code connect} is the only place the client ever calls
+ * {@code IdentityNormalizer#normalizeNickname}; every later
+ * {@code ServerProxyImpl} method reuses the already-normalised nickname
+ * stored at construction. This mirrors the server side, where normalisation
+ * happens once at the network boundary — by normalising on both ends exactly
+ * once, every later comparison (room membership, turn order, reconnection
+ * matching) can use plain {@code equals} without either side re-deriving the
+ * canonical form.
+ *
  * @see it.polimi.ingsw.shared.protocol.ServerProxy
  * @see it.polimi.ingsw.client.transport
  * @see it.polimi.ingsw.server.middleware

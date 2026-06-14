@@ -41,6 +41,17 @@
  * idempotent and never throws, since disconnects happen when there is
  * nobody on the wire to receive an error.
  *
+ * <h2>Why "before removing from the registry"</h2>
+ * {@code onConnectionLost} runs while the dying connection's registry entry
+ * still exists, deliberately: the handler needs to read the nickname and room
+ * binding to decide what to do (re-promote a host, mark a player offline,
+ * check whether anyone is left), and those lookups go through the same
+ * {@code ServerConnectionRegistry} the rest of the server uses. Removing the
+ * entry first would force the handler to carry its own copy of that state
+ * just for this one call. Because the handler is idempotent and never throws,
+ * it is safe for both transports to call it from their own close/timeout
+ * paths without coordinating with each other.
+ *
  * @see it.polimi.ingsw.shared.protocol
  * @see it.polimi.ingsw.server.middleware
  */

@@ -30,6 +30,20 @@
  * {@code TcpClientSession} from ever blocking on game logic: a slow lobby
  * operation on one connection cannot stall the next read on another.
  *
+ * <h2>Two layers of "no"</h2>
+ * {@code ServerRequestRouter}'s validation and the phase controllers'
+ * legality checks reject requests for different audiences. A request that
+ * fails {@code Action.fromWire}/{@code Action.validate} (unknown verb,
+ * missing {@code roomId}, missing payload field) indicates a client bug — the
+ * envelope itself is malformed, independent of game state — and is rejected
+ * uniformly here, the same way for every {@code Action}. A request that is
+ * well-formed but illegal right now (not this player's turn, can't afford
+ * this card — see
+ * {@link it.polimi.ingsw.game.utility.exceptions.CardPickException}) is a
+ * normal part of gameplay, decided by the phase controller that actually
+ * knows the current state, and reported back as a {@code Reason}-carrying
+ * {@code ERROR} rather than a router-level rejection.
+ *
  * @see it.polimi.ingsw.shared.protocol.Action
  * @see it.polimi.ingsw.server.transport
  */

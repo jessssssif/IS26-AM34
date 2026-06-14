@@ -28,6 +28,30 @@
  * totems occupying it), used to compute next round's turn order and the
  * last-position penalty.
  *
+ * <h2>Why the offer track is a separate structure from the card rows</h2>
+ * The upper/lower card rows answer "what can be picked"; the offer track
+ * answers "in what order, and with what starting resources, will players pick
+ * it". Keeping {@code OfferTrace}/{@code OfferCard} and {@code PositionCard}
+ * separate from the row state means the turn-order logic in
+ * {@link it.polimi.ingsw.game.controller.phases} only ever touches totems and
+ * offer tiles, never the cards themselves &mdash; a player's pick from the
+ * rows and the totem move that grants/consumes an offer tile are two
+ * independent {@code Dashboard} calls that the phase controllers sequence,
+ * not one another's side effects. {@code returnTotem(player, lastSlot)}'s
+ * {@code lastSlot} flag is how a disconnected player's totem is pushed to the
+ * malus slot without the round/turn logic needing a separate "disconnected"
+ * code path through the leaderboard.
+ *
+ * <h2>Building rows update only at era boundaries</h2>
+ * {@code upperBuildingCard}/{@code lowerBuildingCard} are refreshed only from
+ * {@code checkAndHandleNewEra}, when {@code Era.requiresBuildingUpdate()} is
+ * true for the newly-detected era &mdash; not every round, unlike the main
+ * upper/lower rows. This mirrors the rulebook's building deck, which is dealt
+ * out in fixed batches per era rather than continuously like the tribal deck.
+ * {@code getLowerRowTotal()} merges the two kinds of row back together for
+ * callers (e.g. pickable-state broadcasts) that need "everything currently
+ * offered" without caring which deck a card came from.
+ *
  * @see it.polimi.ingsw.game.controller.phases
  * @see it.polimi.ingsw.game.model.listener.DashBoardListener
  * @see it.polimi.ingsw.game.utility.factory.DashboardFactory

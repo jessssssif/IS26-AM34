@@ -20,6 +20,25 @@
  * mutate {@code Player}/{@code Dashboard} state and receive the resulting
  * notifications back through {@link it.polimi.ingsw.game.model.listener}.
  *
+ * <h2>Design choices</h2>
+ * <ul>
+ *   <li><b>Connection state lives in the domain model.</b> {@code online}
+ *       defaults to {@code true} and is flipped by
+ *       {@link it.polimi.ingsw.game.controller.GameStateController#markDisconnected}/
+ *       {@code markReconnected} on disconnect/reconnect. Putting it on
+ *       {@code Player} (rather than only in the server's connection
+ *       registry) lets the round/turn logic itself decide to skip an offline
+ *       player's turn — the phase controllers need no network awareness to
+ *       implement that resilience behaviour.</li>
+ *   <li><b>Two typed deques instead of one {@code List<Card>}.</b>
+ *       {@code characterDeque} and {@code buildingDeque} are kept separate so
+ *       that end-game scoring, Inventor-icon counting, Constructor-discount
+ *       stacking and similar tribe-wide computations can iterate the
+ *       relevant collection directly and call methods specific to
+ *       {@code CharacterCard}/{@code BuildingCard} without casting or
+ *       filtering by {@code CardType} first.</li>
+ * </ul>
+ *
  * @see it.polimi.ingsw.game.model.dashboard
  * @see it.polimi.ingsw.game.model.cards
  * @see it.polimi.ingsw.game.model.listener

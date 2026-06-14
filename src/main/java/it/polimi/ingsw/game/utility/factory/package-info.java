@@ -29,6 +29,19 @@
  * given player count, leaving the rows and decks for
  * {@code PreparationController} to fill.
  *
+ * <h2>Two layers: "build one card" vs "build a match"</h2>
+ * The per-type factories ({@code CharacterFactory}/{@code BuildingFactory}/
+ * {@code EventFactory}) know only how to turn one {@code JsonNode} plus its
+ * type enum and {@code Era} into one {@code Card} subclass instance — they
+ * have no notion of player count, deck order, or how many copies exist.
+ * {@code CardFactory}/{@code DashboardFactory} own that policy: filtering by
+ * {@code playersNumber}, ordering Eras I&rarr;II&rarr;III with the Final
+ * Events at the bottom, and sizing the offer track/leaderboard for the actual
+ * player count. This split means the JSON schema and the per-card
+ * constructors can change independently of match-setup rules — a future
+ * variant with a different deck-assembly order would only touch
+ * {@code CardFactory}, not the per-type factories or the JSON resources.
+ *
  * @see it.polimi.ingsw.game.utility.json.JsonLoader
  * @see it.polimi.ingsw.game.controller.phases.PreparationController
  */

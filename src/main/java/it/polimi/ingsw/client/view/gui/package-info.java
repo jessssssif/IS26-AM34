@@ -14,6 +14,17 @@
  * {@link it.polimi.ingsw.client.view.GuiClientView} decides which scene to
  * show based on lobby/match model state.
  *
+ * <h2>Why background work funnels through one executor</h2>
+ * {@code GuiBackgroundExecutor} pairs with the constraint in
+ * {@link it.polimi.ingsw.client.observer} that {@code ModelListener}
+ * implementations must be cheap: a scene controller's button handler runs on
+ * the JavaFX Application Thread, so any {@code ServerProxy} call (network
+ * I/O) must leave that thread via {@code GuiBackgroundExecutor.submit}, and
+ * any resulting UI update must return to it via {@code Platform.runLater}. A
+ * single shared daemon worker — rather than one thread per controller — keeps
+ * the number of background threads bounded regardless of how many scenes
+ * exist, and its daemon flag means it never blocks JVM shutdown.
+ *
  * @see it.polimi.ingsw.client.view.gui.controller
  * @see it.polimi.ingsw.client.bootstrap.JavaFXApp
  */

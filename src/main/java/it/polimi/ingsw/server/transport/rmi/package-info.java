@@ -27,6 +27,16 @@
  * into {@link it.polimi.ingsw.server.network.ConnectionLifecycleHandler#onConnectionLost},
  * exactly as the TCP close hook does.
  *
+ * <h2>Why the hostname must be set before construction</h2>
+ * {@code UnicastRemoteObject} embeds {@code java.rmi.server.hostname} into
+ * every stub at the moment an object is exported — which happens inside this
+ * class's constructor, since it extends {@code UnicastRemoteObject}. Setting
+ * the system property afterwards would have no effect on stubs already
+ * handed out. {@code ServerMain} therefore computes the address (or applies
+ * {@code --rmi-host}) and sets the property strictly before
+ * {@code new RmiServerTransport(...)} — a constraint visible only by reading
+ * this class's constructor, which is why it is documented here.
+ *
  * @see it.polimi.ingsw.server.transport
  * @see it.polimi.ingsw.client.transport.rmi
  */

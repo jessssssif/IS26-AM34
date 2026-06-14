@@ -27,6 +27,17 @@
  * {@link it.polimi.ingsw.shared.lobby}; this package contains only the
  * runtime logic that implements those contracts.
  *
+ * <h2>Why {@code startRoom} is atomic on the room monitor</h2>
+ * Building the game state, wiring {@code GameStateController} to a
+ * {@code GameEventAccumulator}, and storing the controller in the room
+ * directory are three steps that must be seen as one: if a second
+ * {@code startRoom} (or a late {@code joinRoom}) interleaved between them,
+ * the room could end up with two controllers, or a player who joined "after"
+ * start but before the directory entry existed. Synchronizing the whole
+ * sequence on the room's monitor turns the lobby&rarr;in-game transition into
+ * a single atomic step from every other thread's point of view, without a
+ * separate "room state" lock distinct from the room object itself.
+ *
  * @see it.polimi.ingsw.shared.lobby
  * @see it.polimi.ingsw.server.network.ServerRoomDirectory
  */

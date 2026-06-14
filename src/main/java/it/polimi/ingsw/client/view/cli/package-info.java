@@ -20,6 +20,18 @@
  * static utility outside the MVC graph — nothing observes it and nothing
  * mutates it.
  *
+ * <h2>Why a separate router from the view</h2>
+ * {@code CliCommandRouter} and {@code CliClientView} face opposite
+ * directions of the same MVC loop: the router turns typed text into
+ * controller calls (input), the view turns model state into text (output).
+ * Splitting them means the JavaFX front end can reuse the controllers the
+ * router calls into without reusing any text parsing — JavaFX widgets call
+ * {@link it.polimi.ingsw.client.lobby.ClientLobbyController}/
+ * {@link it.polimi.ingsw.client.match.ClientMatchController} directly, the
+ * same interfaces {@code CliCommandRouter} calls, but supply arguments from
+ * widget state instead of parsed strings. Only the CLI needs a "parse a
+ * command line into a method call" layer at all.
+ *
  * @see it.polimi.ingsw.client.view.CliClientView
  * @see it.polimi.ingsw.client.lobby.ClientLobbyController
  * @see it.polimi.ingsw.client.match.ClientMatchController

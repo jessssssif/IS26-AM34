@@ -22,6 +22,15 @@
  * {@code registerClient} round trip — both report success/failure
  * synchronously to {@link it.polimi.ingsw.client.middleware.ServerProxyImpl#connect}.
  *
+ * <h2>Why {@code connect} blocks for a verdict</h2>
+ * A bare {@link java.net.Socket} constructor succeeds as soon as the OS
+ * completes the handshake — it says nothing about whether the server
+ * accepted this client at the application level (e.g. a duplicate
+ * nickname). Sending {@code LIST_OPEN_ROOMS} and waiting for a reply turns
+ * "the socket opened" into "the server is ready to talk to this nickname".
+ * Without this, a rejected connection would surface later as a confusing
+ * mid-game error instead of at the connection screen.
+ *
  * @see it.polimi.ingsw.client.transport
  * @see it.polimi.ingsw.server.transport.tcp
  */

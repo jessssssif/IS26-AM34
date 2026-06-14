@@ -36,6 +36,35 @@
  * the {@code NEXT_ROUND_ACK} gate that pauses between rounds until every
  * connected player has reviewed the resolved events.
  *
+ * <h2>Why a thin translation layer</h2>
+ * The phase controllers in {@link it.polimi.ingsw.game.controller.phases}
+ * operate purely on model objects ({@code Player}, {@code Dashboard},
+ * {@code Card}); they never see a nickname string or a row/tile index.
+ * {@code GameStateController} is the only place that bridges the two worlds:
+ * each {@code handleXxx} method resolves the caller's identifiers (nickname
+ * &rarr; {@code Player}, tile index &rarr; {@code OfferCard}, card
+ * position/name &rarr; {@code Card}) via {@code Dashboard}, then calls
+ * straight into the relevant phase controller. If a phase controller ever
+ * needs a new piece of information, it asks for the model object it actually
+ * needs — the translation step is the only place that has to change to keep
+ * supplying it.
+ *
+ * <h2>Resilience state lives alongside the game state</h2>
+ * {@code suspended} and {@code pendingNextRoundAcks} are not transport
+ * concerns bolted on afterwards: they are fields on
+ * {@code GameStateController} that the round-advancement logic itself
+ * consults. A match is {@code suspended} when too few players remain
+ * connected to continue (round logic pauses rather than auto-advances);
+ * {@code pendingNextRoundAcks} tracks which connected players still owe an
+ * explicit "I've seen the resolved events" acknowledgement before the next
+ * round can start, and {@code markDisconnected} treats a disconnect during
+ * that window as an implicit ack rather than a turn-skip. On reconnect,
+ * {@code currentInteractionState} reconstructs exactly which of
+ * {@code TURN_ACTION}/{@code PLACE_TOTEM}/{@code WAITING_NEXT_ROUND_ACK}/
+ * {@code WAITING}/{@code SUSPENDED}/{@code GAME_ENDED} the returning player is
+ * in, purely from this state, so a {@code GAME_STATE_SNAPSHOT} can be rebuilt
+ * without the phase controllers tracking "who is mid-turn" anywhere else.
+ *
  * @see it.polimi.ingsw.game.controller.phases
  * @see it.polimi.ingsw.game.controller.listener
  * @see it.polimi.ingsw.game.model.dashboard.Dashboard

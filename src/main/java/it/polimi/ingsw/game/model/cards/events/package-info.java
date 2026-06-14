@@ -31,6 +31,30 @@
  * prestige penalty instead of being removed. Reported via
  * {@code onSustentanceResolved}.
  *
+ * <h2>Why a numeric priority instead of a fixed list</h2>
+ * {@code getPriority()} returns {@code getEra().toNumber()} by default, so
+ * Hunt/Paintings/Ritual cards resolve in the same order their era was
+ * revealed. {@link it.polimi.ingsw.game.model.cards.events.Sustentance}
+ * overrides it to {@code 100 + getEra().toNumber()}, a value guaranteed to
+ * exceed any era's number, so it always sorts last regardless of how many
+ * eras have been played. {@code EventStartController} therefore needs no
+ * special-casing for "the food event": it simply sorts the round's revealed
+ * event cards by priority and calls {@code activateEffect} in that order.
+ *
+ * <h2>Resolution is uniform, effects are not</h2>
+ * Every event's {@code activateEffect} receives the same
+ * {@code List<Player>}/{@code List<DashBoardListener>} pair and is free to
+ * mutate every player's food/prestige and call back into the listeners; the
+ * controller does not know which event is which. What differs is how each
+ * event reads the tribe: Hunt and Paintings count one character type, Ritual
+ * sums an icon total across the whole tribe (and can apply both the gain and
+ * the loss to the same player on a total tie), and Sustentance is the only
+ * event that can remove resources unconditionally &mdash; a prestige penalty
+ * in place of an unfed character, never a removed card. Buildings hook into
+ * this uniform resolution from the outside (see
+ * {@link it.polimi.ingsw.game.model.cards.buildings}) rather than each event
+ * needing to know which buildings exist.
+ *
  * @see it.polimi.ingsw.game.model.cards.EventCard
  * @see it.polimi.ingsw.game.controller.phases.EventStartController
  * @see it.polimi.ingsw.game.model.listener.DashBoardListener

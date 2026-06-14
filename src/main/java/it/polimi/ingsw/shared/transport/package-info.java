@@ -34,6 +34,17 @@
  * interfaces is implemented by the server transport and the client
  * transport respectively.
  *
+ * <h2>Why heartbeating lives in {@code shared}</h2>
+ * Connection health is symmetric — both client and server need to detect a
+ * stalled peer — and both transports need the same on/off switch, so
+ * {@code HeartbeatPolicy} is defined once here rather than duplicated (and
+ * potentially drifting) between {@code server.transport} and
+ * {@code client.transport}. A single {@code config.properties} flag
+ * therefore disables heartbeat traffic uniformly across TCP and RMI, client
+ * and server — which matters when stepping through either side under a
+ * debugger: without a shared switch, a paused breakpoint on one side would
+ * otherwise trip the other side's timeout.
+ *
  * @see it.polimi.ingsw.shared.protocol
  */
 package it.polimi.ingsw.shared.transport;

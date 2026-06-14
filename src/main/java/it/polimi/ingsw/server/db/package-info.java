@@ -18,6 +18,19 @@
  * used when no database is configured so the game runs normally without
  * persistence.
  *
+ * <h2>Why persistence never fails the game</h2>
+ * {@code save}'s "never propagates failures" contract reflects what the
+ * leaderboard is: a bonus record of a match that has already ended
+ * successfully from the players' point of view. A database outage at the
+ * moment a game ends must not turn a completed match into an error screen —
+ * {@code NoOpResultRepository} and a failing {@code SqlResultRepository}
+ * therefore look identical to {@code EndGameController}, which always
+ * proceeds to broadcast the final leaderboard regardless. Pushing the ranking
+ * query into stored procedures ({@code sp_save_result}, {@code sp_get_ranking})
+ * keeps the ordering/tie-breaking logic (prestige then food) in one place in
+ * the schema, rather than duplicated between the Java query and any reporting
+ * tool that reads the same tables.
+ *
  * @see it.polimi.ingsw.shared.match.view.LeaderboardEntryView
  * @see it.polimi.ingsw.server.bootstrap.ServerMain
  */

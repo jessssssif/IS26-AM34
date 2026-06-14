@@ -33,6 +33,24 @@
  * owner (e.g. {@code ExtraTurn}) without depending on the controller layer,
  * keeping the model MVC-compliant.
  *
+ * <h2>Design rationale: polymorphism over switch statements</h2>
+ * Every card-specific rule from the rulebook — discounts, event bonuses,
+ * end-game multipliers, extra turns, icon bonuses — is implemented as a
+ * method override on the relevant concrete subclass in
+ * {@link it.polimi.ingsw.game.model.cards.character},
+ * {@link it.polimi.ingsw.game.model.cards.buildings} or
+ * {@link it.polimi.ingsw.game.model.cards.events}, declared here as an
+ * overridable hook with a no-op or trivial default on {@code Card}/
+ * {@code CharacterCard}/{@code BuildingCard}/{@code EventCard}.
+ * {@link it.polimi.ingsw.game.utility.factory} is the single place that maps
+ * an enum constant ({@code CharacterType}/{@code BuildingName}/
+ * {@code EventCardType}) to a concrete class; every other piece of code —
+ * {@code Dashboard}, the phase controllers, {@code Player} — calls the
+ * abstract hooks polymorphically and never {@code instanceof}-switches on
+ * those enums. Adding a new building or character therefore means adding one
+ * subclass and one factory branch, not touching every place that currently
+ * lists "all building types".
+ *
  * @see it.polimi.ingsw.game.model.cards.buildings
  * @see it.polimi.ingsw.game.model.cards.character
  * @see it.polimi.ingsw.game.model.cards.events

@@ -26,6 +26,17 @@
  * branches on the payload's runtime type — records, maps, and primitives
  * all coerce uniformly.
  *
+ * <h2>Why decoding happens in the applier, not the router</h2>
+ * {@code ClientEventRouter} dispatches purely on {@code eventType}; the
+ * payload itself is decoded into whatever shape the matching
+ * {@code *EventApplier} expects via {@code convertValue}, not by the router.
+ * This mirrors the "typed envelope, untyped payload" design of
+ * {@link it.polimi.ingsw.shared.protocol}: the router only needs to know
+ * {@code eventType} &rarr; applier, while each applier — the one place that
+ * actually knows the payload shape for its events — converts it to the
+ * record or map it needs. Adding a new event type therefore never touches
+ * the router's dispatch table beyond one new {@code case}.
+ *
  * @see it.polimi.ingsw.client.middleware
  * @see it.polimi.ingsw.server.transport
  */

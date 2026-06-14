@@ -199,6 +199,24 @@
             </plugin>
         </plugins>
     </build>
+    <reporting>
+        <plugins>
+            <!-- Without this, `mvn site` skips Javadoc entirely: the site
+                 lifecycle only picks up report plugins listed here, not the
+                 javadoc execution configured under <build> (which serves
+                 `mvn javadoc:javadoc` directly). Same relaxed doclint as the
+                 build-time plugin, kept in sync deliberately. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>3.6.3</version>
+                <configuration>
+                    <doclint>none</doclint>
+                    <quiet>true</quiet>
+                </configuration>
+            </plugin>
+        </plugins>
+    </reporting>
     <profiles>
         <!-- JavaFX classifier — OS detection. Active by default per platform. -->
         <profile>

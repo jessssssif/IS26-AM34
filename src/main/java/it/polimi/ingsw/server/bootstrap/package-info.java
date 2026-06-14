@@ -21,6 +21,16 @@
  * IPv4 address (or {@code --rmi-host} override) before the RMI registry is
  * created, so remote clients receive a usable stub.
  *
+ * <h2>Why one explicit composition root</h2>
+ * {@code ServerMain} wires every server-side singleton together by hand — no
+ * dependency-injection framework, no service locator. Reading
+ * {@code ServerMain} top to bottom is the complete dependency graph: which
+ * registry, which router, which repository, in what order. The
+ * {@code db.enabled} switch between {@code SqlResultRepository} and
+ * {@code NoOpResultRepository} is the one place that decision is made; every
+ * consumer of {@code ResultRepository} downstream is written against the
+ * interface and never knows which implementation it got.
+ *
  * @see it.polimi.ingsw.server.network
  * @see it.polimi.ingsw.server.lobby
  * @see it.polimi.ingsw.server.match

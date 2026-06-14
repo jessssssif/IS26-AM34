@@ -36,6 +36,20 @@
  * {@link it.polimi.ingsw.client.view.gui.controller.GameImageLoader} caches
  * and resolves card/icon images by name.
  *
+ * <h2>Why rendering is factored out of the scene controllers</h2>
+ * {@code GameSceneController} alone would otherwise own layout code for the
+ * card rows, the offer track and every player panel, re-running all of it on
+ * every model change. {@code CardRowRenderer}/{@code OfferTrackRenderer}/
+ * {@code PlayerPanelRenderer} are stateless: each takes the relevant
+ * {@link it.polimi.ingsw.shared.match.view} DTOs (plus the JavaFX containers
+ * to populate) and rebuilds that piece of the board, callable identically
+ * from the initial render and from every subsequent
+ * {@code ModelListener.onChanged()}. {@code GameNotificationService}'s
+ * singleton-with-silent-drop design exists for a related reason:
+ * notifications and model-change events can arrive before the game scene is
+ * fully constructed or after it is torn down, and neither case should be a
+ * special code path.
+ *
  * @see it.polimi.ingsw.client.view.gui
  * @see it.polimi.ingsw.client.bootstrap.JavaFXApp
  * @see it.polimi.ingsw.client.match.ClientMatchModel

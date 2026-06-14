@@ -32,6 +32,17 @@
  * normalised {@code RoomId} via
  * {@link it.polimi.ingsw.shared.protocol.IdentityNormalizer}.
  *
+ * <h2>Why the legacy-command shim lives in the codec</h2>
+ * The {@code {"command": ...}}/historic-verb-name remapping in
+ * {@code decodeRequest} is a protocol-evolution shim: earlier in development
+ * some clients/tests spoke an older vocabulary
+ * ({@code START_GAME}, {@code SET_READY}, ...) than the current
+ * {@link it.polimi.ingsw.shared.protocol.Action} enum defines. Putting the
+ * remapping in {@code TcpMessageCodec} — the single place every inbound TCP
+ * message passes through — means {@code ServerRequestRouter} and everything
+ * downstream only ever sees current {@code Action} names; no other code needs
+ * to know the old vocabulary ever existed.
+ *
  * @see it.polimi.ingsw.server.transport.tcp
  * @see it.polimi.ingsw.client.transport.tcp
  */

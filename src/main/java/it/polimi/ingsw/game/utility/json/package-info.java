@@ -16,6 +16,16 @@
  * match, invoked once at preparation time by
  * {@link it.polimi.ingsw.game.utility.factory.CardFactory}.
  *
+ * <h2>JSON is read once, then forgotten</h2>
+ * {@code JsonLoader} runs exactly once per match, during preparation; every
+ * value it reads (cost, prestige, discounts, icons, star counts, ...) is
+ * copied into a {@code final} field of the constructed {@code Card} subclass.
+ * From that point on {@link it.polimi.ingsw.game.model} never touches Jackson
+ * or the classpath again: the JSON dependency is fully contained in this
+ * package and used only during that one preparation step, which is what lets
+ * {@code game.model} and {@code game.controller} remain plain Java with no
+ * serialisation imports.
+ *
  * @see it.polimi.ingsw.game.utility.factory
  */
 package it.polimi.ingsw.game.utility.json;

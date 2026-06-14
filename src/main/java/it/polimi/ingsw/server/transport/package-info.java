@@ -27,6 +27,17 @@
  * {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s. No domain code
  * changes, no additional thread pool, no new switch statement.
  *
+ * <h2>Why transports don't expose "send"</h2>
+ * {@code ServerTransport} has no {@code sendEvent} method. Outbound
+ * {@code NetworkEvent}s are pushed via the
+ * {@link it.polimi.ingsw.shared.protocol.ClientEventSink} each transport
+ * registers per connection in {@code ServerConnectionRegistry} — so anything
+ * that wants to notify a client ({@code ServerMatchEventBroadcaster},
+ * {@code LobbyBroadcaster}) depends only on the registry, never on which
+ * transport a client is using. This is what lets one room mix a TCP player
+ * and an RMI player transparently: the broadcaster sends to both sinks
+ * identically.
+ *
  * @see it.polimi.ingsw.server.transport.tcp
  * @see it.polimi.ingsw.server.transport.rmi
  * @see it.polimi.ingsw.server.middleware.ServerRequestRouter

@@ -33,6 +33,17 @@
  * by the dispatcher while handling a request is caught, turned into an
  * {@code ERROR} event back to the client, and the read loop keeps running.
  *
+ * <h2>Why nickname binding is lazy</h2>
+ * Unlike RMI's {@code registerClient}, which carries the nickname explicitly
+ * before any other call is possible, a TCP connection has no nickname until
+ * the first line arrives — the socket accept itself carries no identity.
+ * {@code resolveNickname} binds the session's nickname lazily, on its first
+ * request, rejecting a first request with no nickname ("Nickname required on
+ * first request") and rejecting a nickname already bound to another live
+ * connection ("Nickname already in use"). Every subsequent request on the
+ * same socket is checked against that bound nickname, so one TCP connection
+ * can never silently start acting as a different player mid-session.
+ *
  * @see it.polimi.ingsw.server.transport
  * @see it.polimi.ingsw.client.transport.tcp
  */
