@@ -48,6 +48,7 @@ public class TcpClientTransport implements ClientTransport {
     private volatile String nickname;
     private volatile CountDownLatch handshakeLatch;
     private volatile boolean handshakeAccepted;
+    private volatile boolean handshakeConnectionLost;
 
     /** Max wait for the server's accept/refuse verdict during connect. */
     private static final long HANDSHAKE_TIMEOUT_MS = 5_000;
@@ -77,8 +78,9 @@ public class TcpClientTransport implements ClientTransport {
      * @throws IllegalArgumentException if {@code host}/{@code nickname} are
      *                                   blank or {@code port} is not positive
      * @throws IllegalStateException    if already connected, the server is
-     *                                   unreachable, or the handshake times
-     *                                   out / is interrupted
+     *                                   unreachable, the handshake times out /
+     *                                   is interrupted, or the connection is
+     *                                   closed before the handshake completes
      */
     @Override
     public boolean connect(String host, int port, String nickname) {
@@ -103,6 +105,7 @@ public class TcpClientTransport implements ClientTransport {
             this.output = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
             this.nickname = norm;
             this.handshakeAccepted = false;
+            this.handshakeConnectionLost = false;
             this.handshakeLatch = new CountDownLatch(1);
             this.running = true;
             this.readThread = new Thread(this::runReadLoop, "tcp-client-read-loop");
@@ -131,6 +134,10 @@ public class TcpClientTransport implements ClientTransport {
             throw new IllegalStateException("Interrupted during TCP handshake", ex);
         } finally {
             handshakeLatch = null;
+        }
+        if (handshakeConnectionLost) {
+            disconnect();
+            throw new IllegalStateException("Connection closed during TCP handshake");
         }
         if (!handshakeAccepted) {
             disconnect();
@@ -294,17 +301,31 @@ public class TcpClientTransport implements ClientTransport {
             while (running && input != null && (line = input.readLine()) != null) {
                 onIncomingLine(line);
             }
+            // EOF: server closed the socket without completing the handshake
+            if (running) {
+                releaseHandshakeWithLoss();
+            }
         } catch (IOException ex) {
             if (running) {
-                onServerEvent(new NetworkEvent(
-                        "ERROR",
-                        null,
-                        null,
-                        Map.of("message", "TCP connection closed: " + ex.getMessage())
-                ));
+                releaseHandshakeWithLoss();
+                ClientEventSink sink = this.eventSink;
+                if (sink != null) {
+                    sink.pushEvent(new NetworkEvent(
+                            "ERROR", null, null,
+                            Map.of("message", "TCP connection closed: " + ex.getMessage())
+                    ));
+                }
             }
         } finally {
             disconnect();
+        }
+    }
+
+    private void releaseHandshakeWithLoss() {
+        CountDownLatch latch = this.handshakeLatch;
+        if (latch != null) {
+            handshakeConnectionLost = true;
+            latch.countDown();
         }
     }
 
