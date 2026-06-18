@@ -511,7 +511,7 @@ class PlayerPanelRenderer {
         row.setPadding(new Insets(1, 0, 1, 4));
 
         Label name = new Label("• " + b.name());
-        name.setStyle("-fx-text-fill: #c8e0b0; -fx-font-size: 11; -fx-font-weight: bold;");
+        name.setStyle("-fx-text-fill: #c8e0b0; -fx-font-size: 9; -fx-font-weight: bold;");
         row.getChildren().add(name);
 
 
@@ -527,7 +527,7 @@ class PlayerPanelRenderer {
 
         if (!badge.isEmpty()) {
             Label info = new Label(" (" + badge + ")");
-            info.setStyle("-fx-text-fill: #999; -fx-font-size: 10; -fx-font-style: italic;");
+            info.setStyle("-fx-text-fill: #999; -fx-font-size: 9; -fx-font-style: italic;");
             info.setWrapText(true);
             info.setMaxWidth(Double.MAX_VALUE);
             row.getChildren().add(info);

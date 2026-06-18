@@ -136,13 +136,12 @@ class GameImageLoader {
                 default         -> "DiscountSustenanceForArtist";
             };
             case "ENDING_CHARACTERS"    -> switch (targetType) {
-                case "BUILDER"  -> "EndingCharactersForBuilder";
-                case "HUNTER"   -> "EndingCharactersForHunter";
-                case "INVENTOR" -> "EndingCharactersForInventor";
-                case "PAINTER"  -> "EndingCharactersForPainter";
-                case "PICKER"   -> "EndingCharactersForPicker";
-                case "SHAMAN"   -> "EndingCharactersForShaman";
-                default         -> "EndingCharactersForHunter";
+                case "CONSTRUCTOR" -> "EndingCharactersForConstructor";
+                case "INVENTOR"    -> "EndingCharactersForInventor";
+                case "ARTIST"      -> "EndingCharactersForArtist";
+                case "PICKER"      -> "EndingCharactersForPicker";
+                case "SHAMAN"      -> "EndingCharactersForShaman";
+                default            -> "EndingCharactersForHunter";
             };
             default -> enumName;
         };
