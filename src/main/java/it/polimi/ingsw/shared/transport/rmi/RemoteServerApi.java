@@ -1,6 +1,7 @@
 package it.polimi.ingsw.shared.transport.rmi;
 
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
 import java.rmi.Remote;
@@ -21,7 +22,7 @@ public interface RemoteServerApi extends Remote {
 
     /**
      * Registers a new RMI client connection. The server stores
-     * {@code callback} so it can push {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s and heartbeat
+     * {@code callback} so it can push {@link NetworkResponse}s and heartbeat
      * PINGs back to this client (see {@link RemoteClientCallback}), and
      * normalises {@code nickname} via
      * {@link it.polimi.ingsw.shared.protocol.IdentityNormalizer} as part

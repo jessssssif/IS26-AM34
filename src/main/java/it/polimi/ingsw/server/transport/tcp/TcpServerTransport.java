@@ -7,7 +7,7 @@ import it.polimi.ingsw.server.transport.ServerTransport;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
@@ -340,14 +340,14 @@ public class TcpServerTransport implements ServerTransport {
         String msg = (message == null || message.isBlank()) ? "Server error" : message;
         String nickname = connectionRegistry.getNickname(id).orElse(null);
         connectionRegistry.getSink(id).ifPresentOrElse(
-                sink -> sink.pushEvent(new NetworkEvent("ERROR", nickname, null, Map.of("message", msg))),
+                sink -> sink.pushEvent(new NetworkResponse("ERROR", nickname, null, Map.of("message", msg))),
                 () -> {
                     // Fallback for the very early phase of a connection where
                     // the nickname has not been bound yet — push directly via
                     // the session.
                     TcpClientSession session = sessions.get(id);
                     if (session != null) {
-                        session.pushEvent(new NetworkEvent("ERROR", null, null, Map.of("message", msg)));
+                        session.pushEvent(new NetworkResponse("ERROR", null, null, Map.of("message", msg)));
                     }
                 });
     }

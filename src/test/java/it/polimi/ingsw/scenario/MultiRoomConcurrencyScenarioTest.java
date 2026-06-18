@@ -10,7 +10,7 @@ import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
 import it.polimi.ingsw.shared.lobby.JoinRoomRequest;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import it.polimi.ingsw.testutil.RecordingClientEventSink;
@@ -36,7 +36,7 @@ import static org.mockito.Mockito.mock;
  * in room 1, "carol"/"dave" in room 2 — to prove that:
  * <ul>
  *     <li>events broadcast inside one room never reach the other room's
- *     sinks ({@link NetworkEvent#roomId()} never leaks across rooms);</li>
+ *     sinks ({@link NetworkResponse#roomId()} never leaks across rooms);</li>
  *     <li>{@link ServerRoomDirectory#getControllerForPlayer(String)}
  *     resolves each player to THEIR room's {@link GameStateController},
  *     never the other room's;</li>
@@ -56,9 +56,6 @@ import static org.mockito.Mockito.mock;
 class MultiRoomConcurrencyScenarioTest {
 
     private ServerRoomDirectory directory;
-    private ServerConnectionRegistry registry;
-    private LobbyView lobbyView;
-    private LobbyServiceImpl lobbyService;
 
     private RoomId roomId1;
     private RoomId roomId2;
@@ -74,9 +71,9 @@ class MultiRoomConcurrencyScenarioTest {
     @BeforeEach
     void setUp() {
         directory = new ServerRoomDirectory();
-        registry = new ServerConnectionRegistry();
-        lobbyView = mock(LobbyView.class);
-        lobbyService = new LobbyServiceImpl(directory, lobbyView, registry);
+        ServerConnectionRegistry registry = new ServerConnectionRegistry();
+        LobbyView lobbyView = mock(LobbyView.class);
+        LobbyServiceImpl lobbyService = new LobbyServiceImpl(directory, lobbyView, registry);
 
         // Room 1: alice + bob
         roomId1 = lobbyService.createRoom(new CreateRoomRequest("alice", 2));
@@ -132,19 +129,19 @@ class MultiRoomConcurrencyScenarioTest {
     @Test
     @DisplayName("Events broadcast in room 1 never reach room 2's sinks, and vice versa")
     void eventsFromOneRoomNeverReachTheOtherRoomsSinks() {
-        for (NetworkEvent event : aliceSink.events()) {
+        for (NetworkResponse event : aliceSink.events()) {
             assertEquals(roomId1, event.roomId(),
                     () -> "leaked event into alice's sink from another room: " + event);
         }
-        for (NetworkEvent event : bobSink.events()) {
+        for (NetworkResponse event : bobSink.events()) {
             assertEquals(roomId1, event.roomId(),
                     () -> "leaked event into bob's sink from another room: " + event);
         }
-        for (NetworkEvent event : carolSink.events()) {
+        for (NetworkResponse event : carolSink.events()) {
             assertEquals(roomId2, event.roomId(),
                     () -> "leaked event into carol's sink from another room: " + event);
         }
-        for (NetworkEvent event : daveSink.events()) {
+        for (NetworkResponse event : daveSink.events()) {
             assertEquals(roomId2, event.roomId(),
                     () -> "leaked event into dave's sink from another room: " + event);
         }
@@ -193,7 +190,7 @@ class MultiRoomConcurrencyScenarioTest {
         // room; determine which of alice/bob room1 prompted first from the
         // PLACE_YOUR_TOTEM broadcast already recorded by setUp() (pattern
         // from DisconnectReconnectScenarioTest), BEFORE discarding it below.
-        NetworkEvent placePrompt = aliceSink.allOf("PLACE_YOUR_TOTEM").get(0);
+        NetworkResponse placePrompt = aliceSink.allOf("PLACE_YOUR_TOTEM").get(0);
         String firstPlacer = placePrompt.recipientNickname();
 
         // Discard setup chatter so subsequent assertions only see events

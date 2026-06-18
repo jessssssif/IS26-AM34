@@ -12,7 +12,6 @@
  * forward an {@code ERROR} event to the requesting player via
  * {@link it.polimi.ingsw.game.controller.listener.EventHandler} instead of
  * propagating it further.
- *
  * <h2>Why a checked exception with a Reason enum</h2>
  * {@code CardPickException} is checked, not a boolean return or a
  * {@code null} sentinel, so the compiler forces every {@code pickCard} call

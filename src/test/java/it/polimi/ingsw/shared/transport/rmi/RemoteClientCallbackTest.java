@@ -1,6 +1,6 @@
 package it.polimi.ingsw.shared.transport.rmi;
 
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import org.junit.jupiter.api.Test;
 
@@ -20,11 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class RemoteClientCallbackTest {
 
     private static final class RecordingCallback implements RemoteClientCallback {
-        final AtomicReference<NetworkEvent> lastEvent = new AtomicReference<>();
+        final AtomicReference<NetworkResponse> lastEvent = new AtomicReference<>();
         final AtomicInteger heartbeatRequests = new AtomicInteger();
 
         @Override
-        public void onServerEvent(NetworkEvent event) throws RemoteException {
+        public void onServerEvent(NetworkResponse event) throws RemoteException {
             lastEvent.set(event);
         }
 
@@ -37,7 +37,7 @@ class RemoteClientCallbackTest {
     @Test
     void onServerEventReceivesThePushedEvent() throws RemoteException {
         RecordingCallback callback = new RecordingCallback();
-        NetworkEvent event = new NetworkEvent("YOUR_TURN", "Alice", new RoomId("room-1"), Map.of());
+        NetworkResponse event = new NetworkResponse("YOUR_TURN", "Alice", new RoomId("room-1"), Map.of());
 
         callback.onServerEvent(event);
 

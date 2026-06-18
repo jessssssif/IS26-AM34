@@ -27,7 +27,6 @@
  * <p>These are game-domain enums only — the network action catalogue
  * ({@code Action}) lives in {@code it.polimi.ingsw.shared.protocol} and is
  * unrelated to this package.
- *
  * <h2>Enums carry behaviour, not just labels</h2>
  * Several of these enums are more than plain discriminators:
  * {@code Era}'s {@code requiresBuildingUpdate()}, {@code isInitiallyVisible()}
@@ -39,7 +38,6 @@
  * first?". This mirrors the polymorphism-over-switch design of
  * {@link it.polimi.ingsw.game.model.cards}: the rule lives where the data
  * lives.
- *
  * <h2>One enum constant, one factory branch, one class</h2>
  * {@code CharacterType}, {@code EventCardType} and {@code BuildingName} are
  * the join between three things that must always agree: the JSON deck

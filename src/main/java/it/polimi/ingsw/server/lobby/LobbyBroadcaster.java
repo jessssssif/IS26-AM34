@@ -162,7 +162,7 @@ public class LobbyBroadcaster implements LobbyView {
     // ── Helpers ────────────────────────────────────────────────────────────
 
     /**
-     * Pushes a {@link NetworkEvent} of type {@code type} to every connection
+     * Pushes a {@link NetworkResponse} of type {@code type} to every connection
      * currently registered under {@code nickname}.
      *
      * <p>A nickname is not globally unique: the same display name
@@ -172,7 +172,7 @@ public class LobbyBroadcaster implements LobbyView {
      * {@link ServerConnectionRegistry#getConnectionIds}.
      *
      * @param nickname recipient nickname; if {@code null}, this is a no-op
-     * @param type     {@code NetworkEvent} type/verb
+     * @param type     {@code NetworkResponse} type/verb
      * @param payload  event payload
      */
     private void unicast(String nickname, String type, Map<String, Object> payload) {
@@ -180,12 +180,12 @@ public class LobbyBroadcaster implements LobbyView {
         // A nickname may have several connections (multi-device); push to all.
         for (ConnectionId id : registry.getConnectionIds(nickname)) {
             registry.getSink(id).ifPresent(s ->
-                    s.pushEvent(new NetworkEvent(type, nickname, null, payload)));
+                    s.pushEvent(new NetworkResponse(type, nickname, null, payload)));
         }
     }
 
     /**
-     * Pushes a {@link NetworkEvent} of type {@code type} to every sink
+     * Pushes a {@link NetworkResponse} of type {@code type} to every sink
      * returned by {@link ServerConnectionRegistry#getLobbyAndRoomSinks} —
      * i.e. clients currently in the global lobby plus members of
      * {@code roomId}. Clients sitting in unrelated rooms never receive
@@ -193,7 +193,7 @@ public class LobbyBroadcaster implements LobbyView {
      */
     private void broadcastToLobbyAndRoom(RoomId roomId, String type, Map<String, Object> payload) {
         for (ClientEventSink sink : registry.getLobbyAndRoomSinks(roomId)) {
-            sink.pushEvent(new NetworkEvent(type, null, null, payload));
+            sink.pushEvent(new NetworkResponse(type, null, null, payload));
         }
     }
 }

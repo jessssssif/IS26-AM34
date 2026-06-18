@@ -22,7 +22,6 @@
  * successful connection, it wires a
  * {@link it.polimi.ingsw.client.view.GuiClientView} as a model listener on
  * both the lobby and match models so scenes follow model state.
- *
  * <h2>One wiring, two front ends</h2>
  * {@code ClientMain} and {@code JavaFXApp} both end at the same place: a
  * connected {@code ServerProxy}, a

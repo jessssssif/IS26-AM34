@@ -16,7 +16,6 @@
  * from {@code ModelListener} so the model remains a durable, queryable state
  * container rather than an event log; {@link it.polimi.ingsw.client.view.ClientView}
  * extends it directly.
- *
  * <h2>Why two interfaces instead of one</h2>
  * {@code ModelListener} and {@code InfoListener} answer different questions:
  * "did the durable state I should re-render from change?" versus "is there a

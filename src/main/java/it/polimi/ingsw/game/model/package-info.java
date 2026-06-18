@@ -19,7 +19,6 @@
  * {@code game.controller} &rarr; {@code game.model} flow, where controllers
  * mutate {@code Player}/{@code Dashboard} state and receive the resulting
  * notifications back through {@link it.polimi.ingsw.game.model.listener}.
- *
  * <h2>Design choices</h2>
  * <ul>
  *   <li><b>Connection state lives in the domain model.</b> {@code online}

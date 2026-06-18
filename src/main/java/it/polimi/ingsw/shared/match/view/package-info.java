@@ -34,7 +34,6 @@
  * {@link it.polimi.ingsw.shared.match.view.LeaderboardEntryView} carry,
  * respectively, the final per-player score at game end and one row of the
  * all-time leaderboard returned by {@code ResultRepository}.
- *
  * <h2>Why views, not domain objects, cross the wire</h2>
  * None of {@code Player}, {@code Card} or {@code Dashboard} from
  * {@link it.polimi.ingsw.game.model} is ever serialised directly,
@@ -45,7 +44,7 @@
  * server-side translation point — the only code that reads a model
  * {@code Card} and produces the flat, kind-tagged {@code CardView} the client
  * understands. The {@code extras} map on {@code CardView} exists for the same
- * reason as the {@code payload} map on {@code NetworkEvent}: a kind-specific
+ * reason as the {@code payload} map on {@code NetworkResponse}: a kind-specific
  * detail (e.g. an Inventor's icon, a building's discount) that not every card
  * has, expressed without a subclass per card kind on the wire.
  *

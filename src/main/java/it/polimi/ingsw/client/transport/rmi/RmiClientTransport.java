@@ -209,7 +209,7 @@ public class RmiClientTransport extends UnicastRemoteObject
     }
 
     /**
-     * Registers the sink that receives inbound {@link NetworkEvent}s pushed
+     * Registers the sink that receives inbound {@link NetworkResponse}s pushed
      * via {@link #onServerEvent}. Normally the
      * {@link it.polimi.ingsw.client.transport.ClientEventRouter}.
      */
@@ -226,7 +226,7 @@ public class RmiClientTransport extends UnicastRemoteObject
      * @param event the event pushed by the server
      */
     @Override
-    public void onServerEvent(NetworkEvent event) throws RemoteException {
+    public void onServerEvent(NetworkResponse event) throws RemoteException {
         callbackExecutor.submit(() -> {
             ClientEventSink sink = this.eventSink;
             if (sink != null) {
@@ -271,7 +271,7 @@ public class RmiClientTransport extends UnicastRemoteObject
     private void pushError(String message) {
         ClientEventSink sink = this.eventSink;
         if (sink != null)
-            sink.pushEvent(new NetworkEvent("ERROR", nickname, null, Map.of("message", message)));
+            sink.pushEvent(new NetworkResponse("ERROR", nickname, null, Map.of("message", message)));
     }
 
     /**
@@ -284,7 +284,7 @@ public class RmiClientTransport extends UnicastRemoteObject
     private void pushLobbyError(String recipient, String message) {
         ClientEventSink sink = this.eventSink;
         if (sink != null)
-            sink.pushEvent(new NetworkEvent("LOBBY_ERROR", recipient, null,
+            sink.pushEvent(new NetworkResponse("LOBBY_ERROR", recipient, null,
                     Map.of("message", message == null ? "Nickname already in use" : message)));
     }
 }

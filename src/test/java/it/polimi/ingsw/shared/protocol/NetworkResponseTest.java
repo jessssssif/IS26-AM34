@@ -9,15 +9,15 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * Covers {@link NetworkEvent}: construction, accessors, record
+ * Covers {@link NetworkResponse}: construction, accessors, record
  * equality/hashCode, and the optional ({@code null}) {@code roomId} for
  * lobby-scoped events.
  */
-class NetworkEventTest {
+class NetworkResponseTest {
 
     @Test
     void constructorStoresAllFields() {
-        NetworkEvent event = new NetworkEvent(
+        NetworkResponse event = new NetworkResponse(
                 "YOUR_TURN", "Alice", new RoomId("room-1"), Map.of("food", 4));
 
         assertEquals("YOUR_TURN", event.eventType());
@@ -28,15 +28,15 @@ class NetworkEventTest {
 
     @Test
     void constructorAllowsNullRoomIdForLobbyScopedEvents() {
-        NetworkEvent event = new NetworkEvent("ROOM_LIST", "Alice", null, Map.of());
+        NetworkResponse event = new NetworkResponse("ROOM_LIST", "Alice", null, Map.of());
 
         assertNull(event.roomId());
     }
 
     @Test
     void recordsWithSameValuesAreEqual() {
-        NetworkEvent a = new NetworkEvent("ROOM_CREATED", "Alice", new RoomId("room-1"), Map.of());
-        NetworkEvent b = new NetworkEvent("ROOM_CREATED", "Alice", new RoomId("room-1"), Map.of());
+        NetworkResponse a = new NetworkResponse("ROOM_CREATED", "Alice", new RoomId("room-1"), Map.of());
+        NetworkResponse b = new NetworkResponse("ROOM_CREATED", "Alice", new RoomId("room-1"), Map.of());
 
         assertEquals(a, b);
         assertEquals(a.hashCode(), b.hashCode());
@@ -44,8 +44,8 @@ class NetworkEventTest {
 
     @Test
     void recordsWithDifferentEventTypeAreNotEqual() {
-        NetworkEvent a = new NetworkEvent("ROOM_CREATED", "Alice", new RoomId("room-1"), Map.of());
-        NetworkEvent b = new NetworkEvent("ROOM_CLOSED", "Alice", new RoomId("room-1"), Map.of());
+        NetworkResponse a = new NetworkResponse("ROOM_CREATED", "Alice", new RoomId("room-1"), Map.of());
+        NetworkResponse b = new NetworkResponse("ROOM_CLOSED", "Alice", new RoomId("room-1"), Map.of());
 
         assertNotEquals(a, b);
     }

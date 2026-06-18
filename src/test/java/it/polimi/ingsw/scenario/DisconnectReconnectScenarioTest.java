@@ -11,7 +11,7 @@ import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
 import it.polimi.ingsw.shared.lobby.JoinRoomRequest;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import it.polimi.ingsw.testutil.RecordingClientEventSink;
@@ -19,7 +19,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -39,7 +38,7 @@ import static org.mockito.Mockito.mock;
  * {@code RoundController} with no network registry or lobby service involved.
  * Here the disconnect/reconnect is driven from the network edge
  * ({@link ConnectionLifecycleHandler#onConnectionLost} and
- * {@link it.polimi.ingsw.server.lobby.LobbyService#reconnect}), verifying that
+ * {@link it.polimi.ingsw.shared.lobby.LobbyService#reconnect}), verifying that
  * the broadcasts ({@code PLAYER_DISCONNECTED}, {@code MATCH_SUSPENDED},
  * {@code PLAYER_RECONNECTED}, {@code MATCH_RESUMED}, {@code GAME_STATE_SNAPSHOT})
  * actually reach the right {@link RecordingClientEventSink}s, and that the round
@@ -58,14 +57,12 @@ class DisconnectReconnectScenarioTest {
 
     private ServerRoomDirectory directory;
     private ServerConnectionRegistry registry;
-    private LobbyView lobbyView;
     private LobbyServiceImpl lobbyService;
     private ConnectionLifecycleHandler handler;
     private RoomId roomId;
 
     private RecordingClientEventSink aliceSink;
     private RecordingClientEventSink bobSink;
-    private ConnectionId aliceConn;
     private ConnectionId bobConn;
 
     /** Nickname of whichever player placeTotemRandomly() prompted first
@@ -77,7 +74,7 @@ class DisconnectReconnectScenarioTest {
     void setUp() {
         directory = new ServerRoomDirectory();
         registry = new ServerConnectionRegistry();
-        lobbyView = mock(LobbyView.class);
+        LobbyView lobbyView = mock(LobbyView.class);
         lobbyService = new LobbyServiceImpl(directory, lobbyView, registry);
         handler = new ConnectionLifecycleHandler(registry, directory, lobbyService);
         lobbyService.setLifecycleHandler(handler);
@@ -87,7 +84,7 @@ class DisconnectReconnectScenarioTest {
         lobbyService.joinRoom(new JoinRoomRequest("bob", roomId));
 
         aliceSink = new RecordingClientEventSink();
-        aliceConn = new ConnectionId("alice-conn-1");
+        ConnectionId aliceConn = new ConnectionId("alice-conn-1");
         registry.register(aliceConn, "alice", aliceSink, TransportType.TCP);
         registry.bindRoom(aliceConn, roomId);
 
@@ -111,7 +108,7 @@ class DisconnectReconnectScenarioTest {
         // placeTotemRandomly() shuffles turn order, so determine empirically
         // which player was prompted first (PLACE_YOUR_TOTEM, scope=ROOM —
         // both sinks saw it) before discarding the setup chatter.
-        NetworkEvent placePrompt = aliceSink.allOf("PLACE_YOUR_TOTEM").get(0);
+        NetworkResponse placePrompt = aliceSink.allOf("PLACE_YOUR_TOTEM").get(0);
         firstPlacer = placePrompt.recipientNickname();
         secondPlacer = "alice".equals(firstPlacer) ? "bob" : "alice";
 
@@ -145,7 +142,7 @@ class DisconnectReconnectScenarioTest {
                 "sendToRoom is called before the dying connection is unregistered, "
                         + "so bob's own (still-registered) sink also receives PLAYER_DISCONNECTED.");
 
-        NetworkEvent disconnected = aliceSink.allOf("PLAYER_DISCONNECTED").get(0);
+        NetworkResponse disconnected = aliceSink.allOf("PLAYER_DISCONNECTED").get(0);
         assertEquals("bob", disconnected.payload().get("nickname"),
                 "PLAYER_DISCONNECTED payload must name the disconnecting player.");
 
@@ -154,7 +151,7 @@ class DisconnectReconnectScenarioTest {
         assertTrue(bobSink.has("MATCH_SUSPENDED"),
                 "MATCH_SUSPENDED is also broadcast to bob's still-registered sink.");
 
-        assertTrue(controller() != null, "Controller must remain available while suspended.");
+        assertNotNull(controller(), "Controller must remain available while suspended.");
     }
 
     @Test
@@ -190,7 +187,7 @@ class DisconnectReconnectScenarioTest {
                 "alice must be told that bob reconnected.");
         assertTrue(bobNewSink.has("PLAYER_RECONNECTED"),
                 "bob's new sink (now bound to the room) must also see PLAYER_RECONNECTED.");
-        NetworkEvent reconnectedEvent = aliceSink.allOf("PLAYER_RECONNECTED").get(0);
+        NetworkResponse reconnectedEvent = aliceSink.allOf("PLAYER_RECONNECTED").get(0);
         assertEquals("bob", reconnectedEvent.payload().get("nickname"));
 
         // 5. A suspend timer was pending (from step 1), so reconnect must
@@ -208,7 +205,7 @@ class DisconnectReconnectScenarioTest {
         assertFalse(aliceSink.has("GAME_STATE_SNAPSHOT"),
                 "The other player must NOT receive a GAME_STATE_SNAPSHOT meant for the reconnecting player.");
 
-        NetworkEvent snapshot = bobNewSink.allOf("GAME_STATE_SNAPSHOT").get(0);
+        NetworkResponse snapshot = bobNewSink.allOf("GAME_STATE_SNAPSHOT").get(0);
         Map<String, Object> payload = snapshot.payload();
 
         // 7. The snapshot must reflect a resumed, round-phase state: suspended

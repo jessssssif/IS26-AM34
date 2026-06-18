@@ -10,8 +10,8 @@ package it.polimi.ingsw.shared.protocol;
  * {@link it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback}).
  * Every {@code *Broadcaster} (e.g. {@code ServerMatchEventBroadcaster},
  * {@code LobbyBroadcaster}) ultimately calls
- * {@link #pushEvent(NetworkEvent)} on one or more sinks resolved from the
- * registry to deliver a {@link NetworkEvent}.
+ * {@link #pushEvent(NetworkResponse)} on one or more sinks resolved from the
+ * registry to deliver a {@link NetworkResponse}.
  */
 public interface ClientEventSink {
 
@@ -25,5 +25,5 @@ public interface ClientEventSink {
      *
      * @param event the event to deliver
      */
-    void pushEvent(NetworkEvent event);
+    void pushEvent(NetworkResponse event);
 }

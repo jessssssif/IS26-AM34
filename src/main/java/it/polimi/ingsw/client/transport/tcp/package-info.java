@@ -6,7 +6,7 @@
  * {@link java.net.Socket} to the server, normalises the nickname via
  * {@link it.polimi.ingsw.shared.protocol.IdentityNormalizer#normalizeNickname(String)},
  * and starts a background read loop that decodes incoming lines into
- * {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s via
+ * {@link it.polimi.ingsw.shared.protocol.NetworkResponse}s via
  * {@link it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec} and forwards
  * them to the registered
  * {@link it.polimi.ingsw.shared.protocol.ClientEventSink} (normally the
@@ -21,7 +21,6 @@
  * so this transport's {@code connect} contract mirrors the RMI transport's
  * {@code registerClient} round trip — both report success/failure
  * synchronously to {@link it.polimi.ingsw.client.middleware.ServerProxyImpl#connect}.
- *
  * <h2>Why {@code connect} blocks for a verdict</h2>
  * A bare {@link java.net.Socket} constructor succeeds as soon as the OS
  * completes the handshake — it says nothing about whether the server

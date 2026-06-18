@@ -9,7 +9,7 @@ import it.polimi.ingsw.shared.lobby.LobbyService;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
 import it.polimi.ingsw.shared.protocol.Action;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
@@ -209,7 +209,7 @@ public class ServerRequestRouter {
      * {@code LOBBY_ERROR} (not an exception) if
      * {@link #isInLiveRoom(ConnectionId)} — a connection already in an open
      * room must leave it first. {@code LIST_OPEN_ROOMS} does not go through
-     * {@code lobbyService}'s {@link LobbyView}; it replies directly on this
+     * {@code lobbyService}'s {@link it.polimi.ingsw.shared.lobby.LobbyView}; it replies directly on this
      * connection's sink with a {@code ROOM_LIST} event, since the request
      * is inherently a unicast query.
      *
@@ -257,7 +257,7 @@ public class ServerRequestRouter {
                     nickname, request.roomId(), requireBoolean(payload, "ready"));
             case START_ROOM -> lobbyService.startRoom(nickname, request.roomId());
             case LIST_OPEN_ROOMS -> connectionRegistry.getSink(connectionId).ifPresent(sink ->
-                    sink.pushEvent(new NetworkEvent(
+                    sink.pushEvent(new NetworkResponse(
                             "ROOM_LIST", nickname, null,
                             Map.of("rooms", lobbyService.listOpenRooms()))));
             default -> throw new IllegalArgumentException(
@@ -359,7 +359,7 @@ public class ServerRequestRouter {
      */
     private void pushLobbyError(ConnectionId connectionId, String nickname, String message) {
         connectionRegistry.getSink(connectionId).ifPresent(sink ->
-                sink.pushEvent(new NetworkEvent("LOBBY_ERROR", nickname, null,
+                sink.pushEvent(new NetworkResponse("LOBBY_ERROR", nickname, null,
                         Map.of("message", message))));
     }
 

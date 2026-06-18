@@ -18,7 +18,7 @@
  * the mirror-image interface: the client exports an instance of it (see
  * {@link it.polimi.ingsw.client.transport.rmi.RmiClientTransport}) and
  * hands the stub to the server during {@code registerClient}, so the
- * server can push {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s via
+ * server can push {@link it.polimi.ingsw.shared.protocol.NetworkResponse}s via
  * {@code onServerEvent} and PING requests via {@code onHeartbeatRequest}.
  *
  * <p>{@link it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager} runs
@@ -31,7 +31,6 @@
  * are read from {@code config.properties} ({@code hb.ping.ms},
  * {@code hb.timeout.ms}) and gated by
  * {@link it.polimi.ingsw.shared.transport.HeartbeatPolicy}.
- *
  * <h2>Why RMI needs an explicit heartbeat</h2>
  * A TCP socket close is detected passively by the OS and surfaces as an
  * {@code IOException} on the next read/write; an RMI connection has no

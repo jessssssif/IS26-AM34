@@ -96,7 +96,7 @@ need to inspect what `server.match.ServerMatchEventBroadcaster` actually
 pushes to each player — e.g. `PLAYER_DISCONNECTED`, `MATCH_SUSPENDED`,
 `GAME_STATE_SNAPSHOT`. It mirrors `RecordingEventHandler`'s dual-queue design
 (`events()`/`has`/`count`/`allOf` vs. `consume`/`reset`), but at the
-`NetworkEvent` level instead of the raw `Map<String, Object>` level.
+`NetworkResponse` level instead of the raw `Map<String, Object>` level.
 
 All methods are `synchronized`: `pushEvent` can be called from a background
 thread (e.g. the suspend-timeout scheduler in
@@ -155,7 +155,7 @@ Mirrors the `client` package described in
 [`docs/NETWORK_ARCHITECTURE.md`](NETWORK_ARCHITECTURE.md). Highlights:
 
 - `client.lobby`/`client.match` test the `DefaultClient*Controller`s and the
-  `*Model`/`*EventApplier` pairs that turn incoming `NetworkEvent`s into
+  `*Model`/`*EventApplier` pairs that turn incoming `NetworkResponse`s into
   observable state (`DefaultClientLobbyControllerTest`,
   `ClientLobbyModelErrorTrackingTest`, `DefaultClientMatchControllerTest`).
 - `client.middleware.ServerProxyImplTest` and
@@ -207,7 +207,7 @@ Mirrors the `server` package described in
 Mirrors the `shared` package described in
 [`docs/NETWORK_ARCHITECTURE.md`](NETWORK_ARCHITECTURE.md). These are mostly
 record/serialisation tests with no behaviour to mock:
-`shared.protocol` (`NetworkEventTest`, `NetworkRequestTest`, `RoomIdTest`,
+`shared.protocol` (`NetworkResponseTest`, `NetworkRequestTest`, `RoomIdTest`,
 `ConnectionIdTest`, `IdentityNormalizerTest`, `TransportTypeTest`,
 `ClientEventSinkTest`), `shared.lobby` (room/request DTOs), and
 `shared.match.view` (one test per `*View` record used in
@@ -427,7 +427,7 @@ setup chain (`PREPARATION_COMPLETE`, `COLOR_ASSIGNED`, `GAME_STARTED`,
 `PLACE_YOUR_TOTEM`, ...). Three tests:
 
 - Events broadcast in room 1 never reach room 2's sinks, and vice versa
-  (`NetworkEvent.roomId()` never leaks across rooms).
+  (`NetworkResponse.roomId()` never leaks across rooms).
 - `ServerRoomDirectory.getControllerForPlayer` resolves each player to their
   own room's controller, never the other room's.
 - Driving a totem placement in room 1 produces no events at all in room 2's

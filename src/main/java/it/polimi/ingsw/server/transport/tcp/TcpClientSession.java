@@ -4,7 +4,7 @@ import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
 import it.polimi.ingsw.shared.transport.HeartbeatPolicy;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.game.utility.ConfigLoader;
 
 import java.io.*;
@@ -75,7 +75,7 @@ public class TcpClientSession implements ClientEventSink {
      *                              {@code null} for the test constructor
      * @param codec                 codec used to decode incoming lines
      *                              (handled by {@code incomingLineConsumer})
-     *                              and encode outgoing {@link NetworkEvent}s
+     *                              and encode outgoing {@link NetworkResponse}s
      * @param incomingLineConsumer  invoked with each non-heartbeat line read
      *                              from the socket; {@code null} disables
      *                              {@link #startReadLoop()}
@@ -164,7 +164,7 @@ public class TcpClientSession implements ClientEventSink {
                 } catch (Exception dispatchEx) {
                     System.err.println("[TcpClientSession] Dispatch error for "
                             + connectionId.value() + ": " + dispatchEx.getMessage());
-                    pushEvent(new NetworkEvent("ERROR", null, null,
+                    pushEvent(new NetworkResponse("ERROR", null, null,
                             Map.of("message", "Server error: " + dispatchEx.getMessage())));
                 }
             }
@@ -203,7 +203,7 @@ public class TcpClientSession implements ClientEventSink {
                 close();
                 fireCloseHook();
             } else {
-                pushEvent(new NetworkEvent("PING", null, null, Map.of()));
+                pushEvent(new NetworkResponse("PING", null, null, Map.of()));
             }
         }, PING_INTERVAL_MS, PING_INTERVAL_MS, TimeUnit.MILLISECONDS);
     }
@@ -216,7 +216,7 @@ public class TcpClientSession implements ClientEventSink {
      * interleave writes on the output stream.
      */
     @Override
-    public synchronized void pushEvent(NetworkEvent event) {
+    public synchronized void pushEvent(NetworkResponse event) {
         if (output == null || !running) return;
         output.println(codec.encodeEvent(event));
     }

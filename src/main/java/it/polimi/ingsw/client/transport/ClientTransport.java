@@ -2,6 +2,7 @@ package it.polimi.ingsw.client.transport;
 
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
 /**
@@ -54,7 +55,7 @@ public interface ClientTransport {
 
     /**
      * Registers the sink that receives every inbound {@link
-     * it.polimi.ingsw.shared.protocol.NetworkEvent} from the server, typically
+     * NetworkResponse} from the server, typically
      * an instance routing to {@link ClientEventRouter#dispatchEvent}.
      *
      * @param eventSink the callback invoked for each inbound event

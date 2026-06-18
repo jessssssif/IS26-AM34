@@ -5,7 +5,7 @@ DTOs, wire formats.
 
 ## Sub-packages
 
-- **`protocol`** — wire envelopes (`NetworkRequest`, `NetworkEvent`),
+- **`protocol`** — wire envelopes (`NetworkRequest`, `NetworkResponse`),
   identifiers (`RoomId`, `ConnectionId`, `TransportType`,
   `ClientEventSink`), `Action` enum (legal verbs catalogue),
   `IdentityNormalizer` (case-insensitive rules for nickname/roomId).

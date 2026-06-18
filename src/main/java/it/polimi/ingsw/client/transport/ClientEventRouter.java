@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.type.CollectionType;
 import it.polimi.ingsw.client.lobby.ClientLobbyEventApplier;
 import it.polimi.ingsw.client.match.ClientMatchEventApplier;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
@@ -56,7 +56,7 @@ public class ClientEventRouter {
     }
 
     /**
-     * Decodes and dispatches a single inbound {@link NetworkEvent}. No-op if
+     * Decodes and dispatches a single inbound {@link NetworkResponse}. No-op if
      * {@code event} is {@code null}.
      *
      * <p>The event type is normalised to upper-case and tried against each
@@ -74,7 +74,7 @@ public class ClientEventRouter {
      *
      * @param event the inbound event, or {@code null} (ignored)
      */
-    public void dispatchEvent(NetworkEvent event) {
+    public void dispatchEvent(NetworkResponse event) {
         if (event == null) return;
         Map<String, Object> payload = event.payload() == null ? Map.of() : event.payload();
         String recipientNickname = event.recipientNickname();
@@ -205,7 +205,8 @@ public class ClientEventRouter {
                     booleanValue(payload, "gameEnded"),
                     recordList(payload, "pendingNextRoundAcks", String.class),
                     optionalValue(payload.get("interactionState"), String.class),
-                    booleanValue(payload, "suspended"));
+                    booleanValue(payload, "suspended"),
+                    recordList(payload, "disconnectedPlayers", String.class));
             default -> { return false; }
         }
         return true;
@@ -425,7 +426,7 @@ public class ClientEventRouter {
     /**
      * RoomId with envelope fallback: looks up the {@code roomId}
      * field in the payload, falls back to the {@link
-     * NetworkEvent#roomId()} carried by the envelope when absent.
+     * NetworkResponse#roomId()} carried by the envelope when absent.
      * The payload value can arrive either as a {@link RoomId} record
      * (RMI) or as a {@code Map} (TCP) — Jackson handles both.
      */

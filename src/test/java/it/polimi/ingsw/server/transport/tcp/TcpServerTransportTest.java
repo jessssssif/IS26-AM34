@@ -10,7 +10,7 @@ import it.polimi.ingsw.shared.lobby.LobbyService;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
@@ -74,7 +74,7 @@ class TcpServerTransportTest {
         TcpServerTransport handler = buildHandler(registry, lobbyService, controllerApi, executor);
 
         ConnectionId connectionId = new ConnectionId("c1");
-        AtomicReference<NetworkEvent> pushedEvent = new AtomicReference<>();
+        AtomicReference<NetworkResponse> pushedEvent = new AtomicReference<>();
         handler.registerClient(connectionId, null, pushedEvent::set, TransportType.TCP);
 
         when(lobbyService.createRoom(any(CreateRoomRequest.class))).thenReturn(new RoomId("room-7"));
@@ -102,7 +102,7 @@ class TcpServerTransportTest {
         TcpServerTransport handler = buildHandler(registry, lobbyService, controllerApi, executor);
 
         ConnectionId connectionId = new ConnectionId("c2");
-        AtomicReference<NetworkEvent> pushedEvent = new AtomicReference<>();
+        AtomicReference<NetworkResponse> pushedEvent = new AtomicReference<>();
         handler.registerClient(connectionId, "Alice", pushedEvent::set, TransportType.TCP);
 
         when(lobbyService.listOpenRooms()).thenReturn(List.of());
@@ -115,7 +115,7 @@ class TcpServerTransportTest {
         verify(lobbyService, timeout(1_000)).listOpenRooms();
         awaitTermination(executor);
 
-        NetworkEvent event = pushedEvent.get();
+        NetworkResponse event = pushedEvent.get();
         assertNotNull(event);
         assertEquals("ROOM_LIST", event.eventType());
         assertEquals("alice", event.recipientNickname());

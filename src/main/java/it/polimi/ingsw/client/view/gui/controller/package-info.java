@@ -35,7 +35,6 @@
  * game scene is registered), and
  * {@link it.polimi.ingsw.client.view.gui.controller.GameImageLoader} caches
  * and resolves card/icon images by name.
- *
  * <h2>Why rendering is factored out of the scene controllers</h2>
  * {@code GameSceneController} alone would otherwise own layout code for the
  * card rows, the offer track and every player panel, re-running all of it on

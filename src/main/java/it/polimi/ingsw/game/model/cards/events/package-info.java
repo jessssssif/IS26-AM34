@@ -30,7 +30,6 @@
  * buildings); any character that cannot be fed costs the player a fixed
  * prestige penalty instead of being removed. Reported via
  * {@code onSustentanceResolved}.
- *
  * <h2>Why a numeric priority instead of a fixed list</h2>
  * {@code getPriority()} returns {@code getEra().toNumber()} by default, so
  * Hunt/Paintings/Ritual cards resolve in the same order their era was
@@ -40,7 +39,6 @@
  * eras have been played. {@code EventStartController} therefore needs no
  * special-casing for "the food event": it simply sorts the round's revealed
  * event cards by priority and calls {@code activateEffect} in that order.
- *
  * <h2>Resolution is uniform, effects are not</h2>
  * Every event's {@code activateEffect} receives the same
  * {@code List<Player>}/{@code List<DashBoardListener>} pair and is free to

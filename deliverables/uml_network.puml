@@ -27,7 +27,7 @@ package "shared.protocol" {
     + action : Action
     + payload : Map<String, Object>
   }
-  class NetworkEvent <<record>> {
+  class NetworkResponse <<record>> {
     + eventType : String
     + recipientNickname : String
     + roomId : RoomId
@@ -37,7 +37,7 @@ package "shared.protocol" {
   class ConnectionId <<record>>
   class IdentityNormalizer
   interface ClientEventSink {
-    + pushEvent(NetworkEvent) : void
+    + pushEvent(NetworkResponse) : void
   }
   interface ServerProxy {
     + connect(String host, int port, String nickname) : void
@@ -62,7 +62,7 @@ package "shared.transport" {
       + ping() : void
     }
     interface RemoteClientCallback <<Remote>> {
-      + onEvent(NetworkEvent) : void
+      + onEvent(NetworkResponse) : void
       + pong() : void
     }
     class RmiHeartbeatManager
@@ -71,8 +71,8 @@ package "shared.transport" {
     class TcpMessageCodec {
       + encode(NetworkRequest) : String
       + decodeRequest(String) : NetworkRequest
-      + encode(NetworkEvent) : String
-      + decodeEvent(String) : NetworkEvent
+      + encode(NetworkResponse) : String
+      + decodeEvent(String) : NetworkResponse
     }
   }
 }
@@ -105,7 +105,7 @@ package "client.transport" {
   class TcpClientTransport implements ClientTransport
   class RmiClientTransport implements ClientTransport
   class ClientEventRouter {
-    + dispatchEvent(NetworkEvent) : void
+    + dispatchEvent(NetworkResponse) : void
     - dispatchLobbyEvent(...) : boolean
     - dispatchMatchFlowEvent(...) : boolean
     - dispatchBoardChangeEvent(...) : boolean
@@ -137,7 +137,7 @@ package "server.transport" {
   interface ServerTransport {
     + start(int port) : void
     + stop() : void
-    + sendEvent(ConnectionId, NetworkEvent) : void
+    + sendEvent(ConnectionId, NetworkResponse) : void
   }
   package "tcp" {
     class TcpServerTransport implements ServerTransport
@@ -156,7 +156,7 @@ package "server.network" {
   class ServerConnectionRegistry {
     + register(ConnectionId, ...) : void
     + unregister(ConnectionId) : void
-    + send(ConnectionId, NetworkEvent) : void
+    + send(ConnectionId, NetworkResponse) : void
   }
   class ConnectionLifecycleHandler {
     + onConnect(ConnectionId, String nickname) : void

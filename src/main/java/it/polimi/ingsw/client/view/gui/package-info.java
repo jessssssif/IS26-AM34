@@ -13,7 +13,6 @@
  * orchestrated by {@link it.polimi.ingsw.client.bootstrap.JavaFXApp}, and
  * {@link it.polimi.ingsw.client.view.GuiClientView} decides which scene to
  * show based on lobby/match model state.
- *
  * <h2>Why background work funnels through one executor</h2>
  * {@code GuiBackgroundExecutor} pairs with the constraint in
  * {@link it.polimi.ingsw.client.observer} that {@code ModelListener}

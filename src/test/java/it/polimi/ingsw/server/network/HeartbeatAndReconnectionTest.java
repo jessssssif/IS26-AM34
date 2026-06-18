@@ -4,7 +4,7 @@ import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.shared.lobby.LobbyService;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback;
@@ -337,7 +337,7 @@ class HeartbeatAndReconnectionTest {
     // ── Test doubles ─────────────────────────────────────────────────────
 
     private static final class NoopSink implements ClientEventSink {
-        @Override public void pushEvent(NetworkEvent event) { /* no-op */ }
+        @Override public void pushEvent(NetworkResponse event) { /* no-op */ }
     }
 
     private static final class FakeLobbyService implements LobbyService {
@@ -366,7 +366,7 @@ class HeartbeatAndReconnectionTest {
     /** Callback that just counts pings — never throws, never pongs. */
     private static final class SilentCallback implements RemoteClientCallback {
         @Override public void onHeartbeatRequest() { /* swallow */ }
-        @Override public void onServerEvent(NetworkEvent event) { }
+        @Override public void onServerEvent(NetworkResponse event) { }
     }
 
     /** Callback that throws on PING — simulates a dead RMI client. */
@@ -374,7 +374,7 @@ class HeartbeatAndReconnectionTest {
         @Override public void onHeartbeatRequest() throws RemoteException {
             throw new RemoteException("client gone");
         }
-        @Override public void onServerEvent(NetworkEvent event) { }
+        @Override public void onServerEvent(NetworkResponse event) { }
     }
 
     /** Callback that latches on the first ping, then is silent. */
@@ -382,6 +382,6 @@ class HeartbeatAndReconnectionTest {
         private final CountDownLatch firstPing;
         CallbackProbe(CountDownLatch firstPing) { this.firstPing = firstPing; }
         @Override public void onHeartbeatRequest() { firstPing.countDown(); }
-        @Override public void onServerEvent(NetworkEvent event) { }
+        @Override public void onServerEvent(NetworkResponse event) { }
     }
 }

@@ -5,7 +5,7 @@ import it.polimi.ingsw.client.lobby.ClientLobbyEventApplier;
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.match.ClientMatchEventApplier;
 import it.polimi.ingsw.client.view.ClientView;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +29,7 @@ class ClientEventRouterTest {
         ClientMatchEventApplier gameAdapter = new ClientMatchEventApplier(gameModel, view);
         ClientEventRouter dispatcher = new ClientEventRouter(gameAdapter, lobbyAdapter);
 
-        dispatcher.dispatchEvent(new NetworkEvent(
+        dispatcher.dispatchEvent(new NetworkResponse(
                 "ROOM_CREATED",
                 null,
                 null,
@@ -46,7 +46,7 @@ class ClientEventRouterTest {
 
         assertEquals("room-1", lobbyModel.getCurrentRoom().value());
 
-        dispatcher.dispatchEvent(new NetworkEvent(
+        dispatcher.dispatchEvent(new NetworkResponse(
                 "PREPARATION_COMPLETE",
                 null,
                 new RoomId("room-1"),
@@ -62,7 +62,7 @@ class ClientEventRouterTest {
         ));
         assertEquals(ClientMatchModel.InteractionState.CHOOSING_COLOR, gameModel.getInteractionState());
 
-        dispatcher.dispatchEvent(new NetworkEvent(
+        dispatcher.dispatchEvent(new NetworkResponse(
                 "GAME_STARTED",
                 null,
                 new RoomId("room-1"),
@@ -73,7 +73,7 @@ class ClientEventRouterTest {
         ));
         assertEquals(2, gameModel.getTurnOrder().size());
 
-        dispatcher.dispatchEvent(new NetworkEvent(
+        dispatcher.dispatchEvent(new NetworkResponse(
                 "CARD_PICKED",
                 "alice",
                 new RoomId("room-1"),
@@ -82,7 +82,7 @@ class ClientEventRouterTest {
         assertEquals(4, gameModel.getFood());
         assertEquals(1, gameModel.getPrestige());
 
-        dispatcher.dispatchEvent(new NetworkEvent(
+        dispatcher.dispatchEvent(new NetworkResponse(
                 "GAME_ENDED",
                 null,
                 new RoomId("room-1"),
@@ -103,7 +103,7 @@ class ClientEventRouterTest {
         ClientMatchEventApplier gameAdapter = new ClientMatchEventApplier(gameModel, view);
         ClientEventRouter dispatcher = new ClientEventRouter(gameAdapter, lobbyAdapter);
 
-        dispatcher.dispatchEvent(new NetworkEvent("ROOM_JOINED", "alice", null, Map.of()));
+        dispatcher.dispatchEvent(new NetworkResponse("ROOM_JOINED", "alice", null, Map.of()));
 
         assertFalse(view.errors.isEmpty());
         assertTrue(view.errors.get(0).contains("Malformed event"));
@@ -119,17 +119,17 @@ class ClientEventRouterTest {
         ClientMatchEventApplier gameAdapter = new ClientMatchEventApplier(gameModel, view);
         ClientEventRouter dispatcher = new ClientEventRouter(gameAdapter, lobbyAdapter);
 
-        dispatcher.dispatchEvent(new NetworkEvent("RESOLVING_ROUND_EVENTS", null, null, Map.of()));
+        dispatcher.dispatchEvent(new NetworkResponse("RESOLVING_ROUND_EVENTS", null, null, Map.of()));
 
         assertEquals(ClientMatchModel.InteractionState.WAITING_NEXT_ROUND_ACK,
                 gameModel.getInteractionState());
         assertTrue(gameModel.getEventOverlayBlocks().isEmpty());
 
-        dispatcher.dispatchEvent(new NetworkEvent("HUNT_RESOLVED", null, null,
+        dispatcher.dispatchEvent(new NetworkResponse("HUNT_RESOLVED", null, null,
                 Map.of("results", List.of(
                         Map.of("nickname", "alice", "food", 2, "prestige", 4),
                         Map.of("nickname", "bob",   "food", 0, "prestige", 0)))));
-        dispatcher.dispatchEvent(new NetworkEvent("SUSTENTANCE_RESOLVED", null, null,
+        dispatcher.dispatchEvent(new NetworkResponse("SUSTENTANCE_RESOLVED", null, null,
                 Map.of("results", List.of(
                         Map.of("nickname", "alice", "foodPaid", 3, "prestigeLost", 0),
                         Map.of("nickname", "bob",   "foodPaid", 2, "prestigeLost", 4)))));
@@ -155,12 +155,12 @@ class ClientEventRouterTest {
         ClientMatchEventApplier gameAdapter = new ClientMatchEventApplier(gameModel, view);
         ClientEventRouter dispatcher = new ClientEventRouter(gameAdapter, lobbyAdapter);
 
-        dispatcher.dispatchEvent(new NetworkEvent("NEXT_ROUND_ACK_PENDING", null, null,
+        dispatcher.dispatchEvent(new NetworkResponse("NEXT_ROUND_ACK_PENDING", null, null,
                 Map.of("pending", List.of("alice", "bob"))));
         assertFalse(gameModel.isMyAckSent(), "alice still pending → ack not sent");
         assertEquals(List.of("alice", "bob"), gameModel.getPendingNextRoundAcks());
 
-        dispatcher.dispatchEvent(new NetworkEvent("NEXT_ROUND_ACK_PENDING", null, null,
+        dispatcher.dispatchEvent(new NetworkResponse("NEXT_ROUND_ACK_PENDING", null, null,
                 Map.of("pending", List.of("bob"))));
         assertTrue(gameModel.isMyAckSent(), "alice removed from pending → ack inferred");
         assertEquals(List.of("bob"), gameModel.getPendingNextRoundAcks());

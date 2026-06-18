@@ -25,7 +25,6 @@
  * {@code it.polimi.ingsw.server.match.GameEventAccumulator} (the production
  * adapter that routes each flush to the correct room/recipient over the
  * network).
- *
  * <h2>Why an accumulator instead of a return value</h2>
  * A return-value design would need either one shared "Event" class with a
  * field for every possible payload (Hunt results, Sustentance results, era
@@ -36,7 +35,6 @@
  * {@code sendAllEvents()} both flushes that map and clears it — so the next
  * handler starts from an empty accumulator without any handler needing to
  * remember to reset shared state.
- *
  * <h2>One interface, three runtimes</h2>
  * Because every controller depends only on this interface, the exact same
  * {@code GameStateController}/phase-controller code runs unchanged in three

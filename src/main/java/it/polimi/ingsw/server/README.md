@@ -17,5 +17,5 @@ state.
 - **`match`** — `ServerControllerRouter` (per-room dispatch with
   monitor), `ServerMatchEventBroadcaster` (server-side `VirtualView`),
   `GameEventAccumulator` (translates internal `EventHandler` events
-  into `NetworkEvent`s).
+  into `NetworkResponse`s).
 - **`db`** — optional persistence of game results.

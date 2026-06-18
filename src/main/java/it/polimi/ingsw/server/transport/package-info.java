@@ -24,12 +24,11 @@
  * {@code dispatcher.submitAsync(nickname, MyTransportType, request, errorSink)},
  * and registering a {@link it.polimi.ingsw.shared.protocol.ClientEventSink}
  * with the connection registry for outbound
- * {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s. No domain code
+ * {@link it.polimi.ingsw.shared.protocol.NetworkResponse}s. No domain code
  * changes, no additional thread pool, no new switch statement.
- *
  * <h2>Why transports don't expose "send"</h2>
  * {@code ServerTransport} has no {@code sendEvent} method. Outbound
- * {@code NetworkEvent}s are pushed via the
+ * {@code NetworkResponse}s are pushed via the
  * {@link it.polimi.ingsw.shared.protocol.ClientEventSink} each transport
  * registers per connection in {@code ServerConnectionRegistry} — so anything
  * that wants to notify a client ({@code ServerMatchEventBroadcaster},

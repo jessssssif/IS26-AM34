@@ -351,6 +351,13 @@ public class ClientMatchModel {
         }
     }
 
+    /** Replaces the disconnected set with {@code nicknames}; used on reconnect snapshot. */
+    public void setDisconnectedPlayers(Collection<String> nicknames) {
+        disconnectedPlayers.clear();
+        if (nicknames != null) disconnectedPlayers.addAll(nicknames);
+        fireChanged();
+    }
+
     /** Clears match-specific state. Keeps nickname for room rejoins. */
     public void resetForLobby() {
         this.food = 0;

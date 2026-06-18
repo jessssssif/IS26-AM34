@@ -17,7 +17,6 @@
  * {@link it.polimi.ingsw.server.db.NoOpResultRepository}, a silent no-op
  * used when no database is configured so the game runs normally without
  * persistence.
- *
  * <h2>Why persistence never fails the game</h2>
  * {@code save}'s "never propagates failures" contract reflects what the
  * leaderboard is: a bonus record of a match that has already ended

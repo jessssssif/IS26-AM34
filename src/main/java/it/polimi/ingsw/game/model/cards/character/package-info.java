@@ -25,7 +25,6 @@
  * collected. {@link it.polimi.ingsw.game.model.cards.character.Picker} grants
  * a flat food discount during the Sustentance event but never grants food
  * directly.
- *
  * <h2>Why "always pickable, no food cost"</h2>
  * Unlike {@link it.polimi.ingsw.game.model.cards.BuildingCard}, every
  * character card's {@code isPickable} returns {@code true} unconditionally:
@@ -34,7 +33,6 @@
  * of having taken characters is paid later, collectively, by the Sustentance
  * event, so a player can never be "locked out" of the character row the way
  * an empty-handed player can be locked out of an unaffordable building.
- *
  * <h2>When each effect fires</h2>
  * The six classes above cover every timing a character effect can use:
  * <ul>

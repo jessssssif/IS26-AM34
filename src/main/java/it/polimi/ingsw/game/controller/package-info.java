@@ -35,7 +35,6 @@
  * ({@code markDisconnected}/{@code markReconnected}), match suspension, and
  * the {@code NEXT_ROUND_ACK} gate that pauses between rounds until every
  * connected player has reviewed the resolved events.
- *
  * <h2>Why a thin translation layer</h2>
  * The phase controllers in {@link it.polimi.ingsw.game.controller.phases}
  * operate purely on model objects ({@code Player}, {@code Dashboard},
@@ -48,7 +47,6 @@
  * needs a new piece of information, it asks for the model object it actually
  * needs — the translation step is the only place that has to change to keep
  * supplying it.
- *
  * <h2>Resilience state lives alongside the game state</h2>
  * {@code suspended} and {@code pendingNextRoundAcks} are not transport
  * concerns bolted on afterwards: they are fields on

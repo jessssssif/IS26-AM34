@@ -24,21 +24,20 @@
  *       {@code shared}, never on {@code game} or {@code server} — the client
  *       only ever sees DTOs and view records, never domain model classes.</li>
  * </ul>
- *
  * <h2>Cross-cutting design choices</h2>
  * <ul>
  *   <li><b>Domain/transport decoupling.</b> {@code game} never serialises
  *       JSON or knows about sockets/RMI. It reports every state change
  *       through an {@code EventHandler} accumulator
  *       ({@code addEvent}/{@code sendAllEvents}); {@code server.match}
- *       translates those flushed maps into {@code shared.protocol.NetworkEvent}s.
+ *       translates those flushed maps into {@code shared.protocol.NetworkResponse}s.
  *       The same domain code therefore runs identically in a standalone CLI
  *       demo, in unit tests (recording the events instead of sending them),
  *       and behind a real server.</li>
  *   <li><b>Two interchangeable transports.</b> TCP (line-delimited JSON) and
  *       RMI (Java remote interfaces) both implement the same
  *       {@code ServerTransport}/{@code ClientTransport} contracts and carry
- *       the same {@code NetworkRequest}/{@code NetworkEvent} records, so the
+ *       the same {@code NetworkRequest}/{@code NetworkResponse} records, so the
  *       middleware, lobby and match layers are written once and never branch
  *       on transport type.</li>
  *   <li><b>Observer everywhere.</b> The domain model (`Player`, `Dashboard`)
@@ -53,7 +52,6 @@
  *       network layer, so every later comparison/lookup (room membership,
  *       turn order, reconnection) can use simple equality.</li>
  * </ul>
- *
  * <h2>One request, end to end</h2>
  * A player's action travels: client view &rarr; client controller builds a
  * {@code NetworkRequest} &rarr; {@code ClientTransport} sends it &rarr;
@@ -62,7 +60,7 @@
  * {@code LobbyServiceImpl} or {@code ServerControllerRouter} &rarr; the
  * {@code game} domain model mutates and fires listener callbacks &rarr;
  * {@code GameEventAccumulator}/{@code LobbyBroadcaster} turn those callbacks
- * into {@code NetworkEvent}s &rarr; the server transport pushes them to one
+ * into {@code NetworkResponse}s &rarr; the server transport pushes them to one
  * or many clients &rarr; {@code ClientEventRouter} dispatches by
  * {@code eventType} to an {@code *EventApplier} &rarr; the client model
  * updates &rarr; the view re-renders.

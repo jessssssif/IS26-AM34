@@ -1,7 +1,7 @@
 package it.polimi.ingsw.client.transport.rmi;
 
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback;
@@ -24,6 +24,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -47,7 +48,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RmiClientTransportTest {
 
     /** Loopback-only port chosen at bind time so parallel test runs don't collide. */
-    private Registry registry;
     private final List<RmiClientTransport> created = new ArrayList<>();
 
     @AfterEach
@@ -70,7 +70,7 @@ class RmiClientTransportTest {
 
     private int startRegistryWith(RemoteServerApi api) throws Exception {
         int port = findFreePort();
-        registry = LocateRegistry.createRegistry(port);
+        Registry registry = LocateRegistry.createRegistry(port);
         RemoteServerApi stub = (RemoteServerApi) UnicastRemoteObject.exportObject(api, 0);
         registry.rebind("MesosServer", stub);
         return port;
@@ -152,14 +152,15 @@ class RmiClientTransportTest {
 
     /** Collects pushed events for assertions, with a small wait helper. */
     private static class CapturingSink implements ClientEventSink {
-        final List<NetworkEvent> events = new CopyOnWriteArrayList<>();
+        final List<NetworkResponse> events = new CopyOnWriteArrayList<>();
 
         @Override
-        public void pushEvent(NetworkEvent event) {
+        public void pushEvent(NetworkResponse event) {
             events.add(event);
         }
 
-        NetworkEvent awaitFirst(long timeoutMs) {
+        @SuppressWarnings({"BusyWait", "SameParameterValue"})
+        NetworkResponse awaitFirst(long timeoutMs) {
             long deadline = System.currentTimeMillis() + timeoutMs;
             while (events.isEmpty() && System.currentTimeMillis() < deadline) {
                 try {
@@ -230,7 +231,7 @@ class RmiClientTransportTest {
 
         assertFalse(result, "connect must return false when the server refuses registration");
 
-        NetworkEvent event = sink.awaitFirst(1_000);
+        NetworkResponse event = sink.awaitFirst(1_000);
         assertNotNull(event, "a LOBBY_ERROR event must be pushed to the sink");
         assertEquals("LOBBY_ERROR", event.eventType());
         assertEquals("alice", event.recipientNickname());
@@ -329,7 +330,7 @@ class RmiClientTransportTest {
 
         transport.sendLobbyRequest(new NetworkRequest("LIST_OPEN_ROOMS", null, null, Map.of()));
 
-        NetworkEvent event = sink.awaitFirst(1_000);
+        NetworkResponse event = sink.awaitFirst(1_000);
         assertNotNull(event, "an ERROR event must be pushed when the RMI call fails");
         assertEquals("ERROR", event.eventType());
         assertTrue(event.payload().get("message").toString().contains("Lobby request failed"));
@@ -347,7 +348,7 @@ class RmiClientTransportTest {
         RoomId roomId = new RoomId("room-1");
         transport.sendRoomRequest(roomId, new NetworkRequest("END_TURN", null, roomId, Map.of()));
 
-        NetworkEvent event = sink.awaitFirst(1_000);
+        NetworkResponse event = sink.awaitFirst(1_000);
         assertNotNull(event, "an ERROR event must be pushed when the RMI call fails");
         assertEquals("ERROR", event.eventType());
         assertTrue(event.payload().get("message").toString().contains("Room request failed"));
@@ -364,10 +365,10 @@ class RmiClientTransportTest {
         CapturingSink sink = new CapturingSink();
         transport.setEventSink(sink);
 
-        NetworkEvent pushed = new NetworkEvent("YOUR_TURN", "heidi", new RoomId("room-1"), Map.of());
+        NetworkResponse pushed = new NetworkResponse("YOUR_TURN", "heidi", new RoomId("room-1"), Map.of());
         transport.onServerEvent(pushed);
 
-        NetworkEvent received = sink.awaitFirst(1_000);
+        NetworkResponse received = sink.awaitFirst(1_000);
         assertEquals(pushed, received,
                 "the event delivered to onServerEvent must reach the registered sink unchanged");
     }
@@ -380,7 +381,7 @@ class RmiClientTransportTest {
         transport.connect("localhost", port, "Ivan");
         // No setEventSink call: the pushed event must simply be dropped.
 
-        transport.onServerEvent(new NetworkEvent("YOUR_TURN", "ivan", null, Map.of()));
+        transport.onServerEvent(new NetworkResponse("YOUR_TURN", "ivan", null, Map.of()));
 
         // Give the callback executor a moment to process; absence of an
         // exception is the assertion.
@@ -411,7 +412,7 @@ class RmiClientTransportTest {
         } catch (Throwable t) {
             caught.set(t);
         }
-        assertEquals(null, caught.get());
+        assertNull(caught.get());
     }
 
     // ── setEventSink ────────────────────────────────────────────────────
@@ -428,7 +429,7 @@ class RmiClientTransportTest {
         transport.setEventSink(first);
         transport.setEventSink(second);
 
-        transport.onServerEvent(new NetworkEvent("YOUR_TURN", "karl", null, Map.of()));
+        transport.onServerEvent(new NetworkResponse("YOUR_TURN", "karl", null, Map.of()));
 
         assertNotNull(second.awaitFirst(1_000), "the most recently set sink must receive events");
         assertTrue(first.events.isEmpty(), "the replaced sink must not receive events");

@@ -2,7 +2,7 @@ package it.polimi.ingsw.server.network;
 
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import org.junit.jupiter.api.Test;
@@ -42,7 +42,7 @@ class ServerConnectionRegistryTest {
         assertTrue(registry.getSinkInRoom("Alice", roomId).isPresent());
         assertTrue(registry.getSinkInRoom("Bob", roomId).isEmpty());
 
-        NetworkEvent event = new NetworkEvent("PING", "Alice", roomId, Map.of());
+        NetworkResponse event = new NetworkResponse("PING", "Alice", roomId, Map.of());
         registry.getRoomSinks(roomId).forEach(sink -> sink.pushEvent(event));
 
         assertEquals(1, pushedA.get());

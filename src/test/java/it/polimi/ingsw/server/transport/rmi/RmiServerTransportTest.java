@@ -10,7 +10,7 @@ import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
@@ -221,6 +221,7 @@ class RmiServerTransportTest {
     }
 
     @Test
+    @SuppressWarnings("BusyWait")
     void submitLobbyRequestWithMixedCaseNicknameResolvesConnectionAndDispatchesCanonicalNickname() throws Exception {
         // The connection is registered under the canonical "oscar" nickname,
         // but the incoming request carries the original mixed-case spelling.
@@ -230,7 +231,7 @@ class RmiServerTransportTest {
         transport.registerClient("Oscar", noopCallback());
 
         ConnectionId id = registry.getConnectionIds("oscar").iterator().next();
-        AtomicReference<NetworkEvent> pushed = new AtomicReference<>();
+        AtomicReference<NetworkResponse> pushed = new AtomicReference<>();
         // Re-point the sink so we can observe the ROOM_LIST push with the
         // dispatched (canonical) recipient nickname.
         registry.unregister(id);
@@ -315,7 +316,7 @@ class RmiServerTransportTest {
     @Test
     void registerClientByConnectionIdDelegatesToRegistry() {
         ConnectionId connId = new ConnectionId("conn-1");
-        AtomicReference<NetworkEvent> pushed = new AtomicReference<>();
+        AtomicReference<NetworkResponse> pushed = new AtomicReference<>();
 
         transport.registerClient(connId, "Ivan", pushed::set, TransportType.RMI);
 
@@ -367,9 +368,10 @@ class RmiServerTransportTest {
     // ── sendError (push ERROR event on dispatch failure) ─────────────────
 
     @Test
+    @SuppressWarnings("BusyWait")
     void dispatchFailurePushesErrorEventToTheClient() {
         ConnectionId connId = new ConnectionId("conn-5");
-        AtomicReference<NetworkEvent> pushed = new AtomicReference<>();
+        AtomicReference<NetworkResponse> pushed = new AtomicReference<>();
         transport.registerClient(connId, "Mallory", pushed::set, TransportType.RMI);
 
         // An action that requires controller routing but the controller mock
@@ -385,7 +387,7 @@ class RmiServerTransportTest {
             try { Thread.sleep(10); } catch (InterruptedException ignored) { }
         }
 
-        NetworkEvent event = pushed.get();
+        NetworkResponse event = pushed.get();
         assertEquals("ERROR", event.eventType());
         assertEquals("mallory", event.recipientNickname());
         assertEquals("boom", event.payload().get("message"));

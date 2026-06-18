@@ -8,7 +8,7 @@
  * {@code disconnect}, {@code sendLobbyRequest}/{@code sendRoomRequest} for
  * outbound {@link it.polimi.ingsw.shared.protocol.NetworkRequest}s, and
  * {@code setEventSink} to register where inbound
- * {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s should be pushed.
+ * {@link it.polimi.ingsw.shared.protocol.NetworkResponse}s should be pushed.
  * {@link it.polimi.ingsw.client.transport.tcp.TcpClientTransport} (TCP
  * sockets, line-delimited JSON) and
  * {@link it.polimi.ingsw.client.transport.rmi.RmiClientTransport} (RMI
@@ -18,14 +18,13 @@
  * envelope construction happens.
  *
  * <p>{@link it.polimi.ingsw.client.transport.ClientEventRouter} sits on the
- * receiving side: every {@code NetworkEvent} a transport receives is handed
+ * receiving side: every {@code NetworkResponse} a transport receives is handed
  * to {@code dispatchEvent}, which classifies it by {@code eventType} and
  * routes it to the matching {@code *EventApplier} (lobby or match), which
  * in turn updates the local model so the view can re-render. Decoding goes
  * through Jackson's {@code ObjectMapper#convertValue} so the router never
  * branches on the payload's runtime type — records, maps, and primitives
  * all coerce uniformly.
- *
  * <h2>Why decoding happens in the applier, not the router</h2>
  * {@code ClientEventRouter} dispatches purely on {@code eventType}; the
  * payload itself is decoded into whatever shape the matching

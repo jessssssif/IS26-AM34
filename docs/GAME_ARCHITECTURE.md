@@ -107,7 +107,7 @@ ordered tribes: `characterDeque` (`List<CharacterCard>`) and
 (`addFood`/`removeFood`, `addPrestige`/`removePrestige`,
 `addCharacterCard`, `addBuildingCard`) notifies registered
 `PlayerListener`s — `GameStateController` is the only listener in
-production, translating each callback into a `NetworkEvent` (e.g.
+production, translating each callback into a `NetworkResponse` (e.g.
 `FOOD_CHANGED`, `CHARACTER_ADDED`, `BUILDING_ADDED`).
 
 Building-cost queries live here because they depend on the whole tribe:
@@ -330,7 +330,7 @@ Implements **three** interfaces:
   [`docs/NETWORK_ARCHITECTURE.md` &sect;4.1](NETWORK_ARCHITECTURE.md#41-client--server-a-request).
 - `PlayerListener` — forwards every `Player` change
   (`CHARACTER_ADDED`, `BUILDING_ADDED`, `FOOD_CHANGED`, `PRESTIGE_CHANGED`,
-  `ENDGAME_BUILDING_EFFECT`) as a `NetworkEvent`.
+  `ENDGAME_BUILDING_EFFECT`) as a `NetworkResponse`.
 - `DashBoardListener` — forwards every `Dashboard` change (`TOTEM_PLACED`,
   `TOTEM_RETURNED`, `LAST_POSITION_PENALTY`, row refresh events,
   `*_RESOLVED` event-resolution summaries, `NEW_ERA`, `GAME_ENDED`).
@@ -364,7 +364,7 @@ Three implementations exist:
 - `EventHandlerImpl` — default, prints one JSON line per flush to
   `System.out`. Used by standalone runs and as the constructor default.
 - `server.match.GameEventAccumulator` — production: translates each
-  flushed map into a `NetworkEvent` and routes it through
+  flushed map into a `NetworkResponse` and routes it through
   `ServerMatchEventBroadcaster`/`LobbyBroadcaster`.
 - `testutil.RecordingEventHandler` — test double: records every flushed
   map for assertions (see [`docs/TESTING.md`](TESTING.md)).

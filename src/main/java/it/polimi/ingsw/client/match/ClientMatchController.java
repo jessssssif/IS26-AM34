@@ -10,10 +10,10 @@ import it.polimi.ingsw.game.model.enums.Color;
  * messages — implementations check against the local
  * {@link ClientMatchModel} snapshot for immediate feedback, mirroring rules
  * the server also enforces (see
- * {@link DefaultClientMatchController#validatePickPosition}).
+ * {@code DefaultClientMatchController.validatePickPosition}).
  *
  * <p>Every method forwards the corresponding {@code ServerProxy} call;
- * resulting state changes arrive asynchronously as {@code NetworkEvent}s and
+ * resulting state changes arrive asynchronously as {@code NetworkResponse}s and
  * are applied to {@link ClientMatchModel} by {@link ClientMatchEventApplier}.
  */
 public interface ClientMatchController {

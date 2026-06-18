@@ -20,7 +20,7 @@
  * <p>{@link it.polimi.ingsw.server.transport.tcp.TcpClientSession}
  * implements {@link it.polimi.ingsw.shared.protocol.ClientEventSink} so the
  * dispatcher and the broadcasters can push
- * {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s back to this client
+ * {@link it.polimi.ingsw.shared.protocol.NetworkResponse}s back to this client
  * without knowing it is a socket. {@code pushEvent} is synchronized because
  * the game-logic thread (delivering a broadcast) and the session's own
  * heartbeat thread can both write to the output stream concurrently. The
@@ -32,7 +32,6 @@
  * before the connection is removed from the registry. Any exception thrown
  * by the dispatcher while handling a request is caught, turned into an
  * {@code ERROR} event back to the client, and the read loop keeps running.
- *
  * <h2>Why nickname binding is lazy</h2>
  * Unlike RMI's {@code registerClient}, which carries the nickname explicitly
  * before any other call is possible, a TCP connection has no nickname until
