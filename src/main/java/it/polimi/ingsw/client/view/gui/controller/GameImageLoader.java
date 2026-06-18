@@ -202,7 +202,7 @@ class GameImageLoader {
         };
     }
 
-    /** Maps a color name string to a CSS hex colour for border highlights. */
+    /** Maps a color name string to a CSS hex color for border highlights. */
     static String colorHex(String color) {
         if (color == null) return "#888888";
         return switch (color.toUpperCase()) {

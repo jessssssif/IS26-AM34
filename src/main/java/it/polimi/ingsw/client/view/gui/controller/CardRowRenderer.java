@@ -30,15 +30,14 @@ import java.util.function.BiConsumer;
 class CardRowRenderer {
 
     static final double CARD_W = 90;
-    static final double CARD_H = 138;
+    static final double CARD_H = 140;
 
     /** Called with (fromUpper, 1-based position) when the player clicks a card. */
     private final BiConsumer<Boolean, Integer> pickHandler;
 
     /**
      * @param pickHandler invoked with {@code (fromUpper, 1-based position)}
-     *                     when the player clicks a pickable card; delegates
-     *                     back to {@link GameSceneController#handlePick}
+     *                    when the player clicks a pickable card
      */
     CardRowRenderer(BiConsumer<Boolean, Integer> pickHandler) {
         this.pickHandler = pickHandler;
@@ -58,7 +57,8 @@ class CardRowRenderer {
      *                  unaffordable cards included), may contain {@code null}
      *                  placeholders for empty slots
      * @param pickable  names of cards this player may legally pick from this
-     *                  row right now (see {@link #pickableNames}); never {@code null}
+     *                  row right now (see {@link #pickableNames}); if {@code null},
+     *                  treated as empty
      * @param fromUpper {@code true} if {@code box} is the upper row, {@code false} for the lower row
      * @param canPick   {@code true} if it is currently this player's turn to pick
      *                  (otherwise every tile is rendered non-interactive/dimmed)
@@ -66,28 +66,22 @@ class CardRowRenderer {
     void renderCardRow(HBox box, List<CardView> cards,
                        Set<String> pickable, boolean fromUpper, boolean canPick) {
 
-        //pulisce la fila superiore
         box.getChildren().clear();
         if (cards == null) return;
         if (pickable == null) pickable = java.util.Set.of();
 
-        //record di (carta posizione iniziale)
         record Slot(CardView card, int pos) {}
         List<Slot> slots = new ArrayList<>();
         for (int i = 0; i < cards.size(); i++) {
             CardView c = cards.get(i);
             if (c != null) slots.add(new Slot(c, i + 1));
         }
-
-        // events first
         slots.sort((a, b) -> {
             boolean ae = "EVENT".equalsIgnoreCase(a.card().kind());
             boolean be = "EVENT".equalsIgnoreCase(b.card().kind());
             return Boolean.compare(!ae, !be);
 
         });
-
-        //chiama metodo buildCardTile per costruire UI per ogni carta e mette nel box
         for (Slot s : slots) {
             box.getChildren().add(
                     buildCardTile(s.card(),
@@ -102,7 +96,8 @@ class CardRowRenderer {
      * argument of {@link #renderCardRow}.
      *
      * @param list a model-provided list of legally-pickable cards (e.g.
-     *             {@code ClientMatchModel#getUpperPickable()}), or {@code null}
+     *             {@link it.polimi.ingsw.client.match.ClientMatchModel#getUpperPickable()}),
+     *             or {@code null}
      * @return the set of pickable card names; empty (never {@code null}) if
      *         {@code list} is {@code null}
      */
@@ -127,7 +122,7 @@ class CardRowRenderer {
      *
      * @param card      the card to render
      * @param clickable whether this tile should respond to clicks (i.e. it
-     *                  is in the {@code pickable} set and it's this player's turn)
+     *                  is in the {@code pickable} set, and it's this player's turn)
      * @param fromUpper {@code true} if this tile belongs to the upper row
      * @param position  1-based position of this card within its row, passed
      *                  to {@code pickHandler} on click
@@ -141,7 +136,6 @@ class CardRowRenderer {
         pane.setPrefHeight(CARD_H);
         pane.setMaxWidth(CARD_W);
 
-        //trova le risorse grafiche corrispondenti
         Image img = GameImageLoader.loadCardImage(card);
 
         if (img != null) {
@@ -152,7 +146,6 @@ class CardRowRenderer {
             pane.getChildren().add(iv);
 
         } else {
-            // Fallback: dark tile with type name
             VBox fallback = new VBox(4);
             fallback.setAlignment(Pos.CENTER);
             fallback.setPrefSize(CARD_W, CARD_H);
@@ -164,8 +157,6 @@ class CardRowRenderer {
             fallback.getChildren().add(lbl);
             pane.getChildren().add(fallback);
         }
-
-        //mouse
         Tooltip.install(pane, new Tooltip(card.prettyFormat()));
 
         if (clickable) {
@@ -182,8 +173,6 @@ class CardRowRenderer {
             pane.setStyle("-fx-border-color: #1e1e1e; -fx-border-width: 1;");
             pane.setOpacity(0.50);
         }
-
-        // Hover zoom: scale to 110% on enter, back to 100% on exit
         pane.setOnMouseEntered(e -> {
             ScaleTransition st = new ScaleTransition(Duration.millis(120), pane);
             st.setToX(1.20);

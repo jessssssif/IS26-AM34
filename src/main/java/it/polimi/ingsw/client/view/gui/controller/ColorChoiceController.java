@@ -18,8 +18,8 @@ import java.util.Set;
 
 /**
  * Controller for the color-choice scene (FXML-driven). Delegates the
- * chosen colour to {@link ClientMatchController} (injected via
- * {@link #setDependencies}) on a worker thread. Colour box disables
+ * chosen color to {@link ClientMatchController} (injected via
+ * {@link #setDependencies}) on a worker thread. Color box disables
  * optimistically on dispatch; re-enables on error.
  */
 public class ColorChoiceController implements ModelListener {
@@ -34,7 +34,7 @@ public class ColorChoiceController implements ModelListener {
     private List<VBox> cells;
     private List<Button> buttons;
 
-    /** FXML lifecycle hook: collects the per-colour cells/buttons into indexed lists for {@link #refreshUiFromModel}. */
+    /** FXML lifecycle hook: collects the per-color cells/buttons into indexed lists for {@link #refreshUiFromModel}. */
     @FXML
     private void initialize() {
         cells   = List.of(cellRed, cellBlue, cellBlack, cellYellow, cellWhite);
@@ -45,10 +45,10 @@ public class ColorChoiceController implements ModelListener {
      * Injection point — call from {@code JavaFXApp.showColorChoiceScene}.
      * Swaps the registered {@link ModelListener} from any previous model to
      * {@code model} and immediately refreshes the UI from its current state
-     * (so a re-entered scene reflects colours already taken).
+     * (so a re-entered scene reflects colors already taken).
      *
-     * @param controller used to forward the player's colour pick
-     * @param model      the match model observed for colour-assignment updates
+     * @param controller used to forward the player's color pick
+     * @param model      the match model observed for color-assignment updates
      */
     public void setDependencies(ClientMatchController controller, ClientMatchModel model) {
         this.matchController = controller;
@@ -73,9 +73,9 @@ public class ColorChoiceController implements ModelListener {
     }
 
     /**
-     * Re-renders all five colour cells from {@link ClientMatchModel}: once
-     * this player has chosen a colour, all buttons are disabled and only the
-     * chosen cell stays highlighted; until then, colours already taken by
+     * Re-renders all five color cells from {@link ClientMatchModel}: once
+     * this player has chosen a color, all buttons are disabled and only the
+     * chosen cell stays highlighted; until then, colors already taken by
      * other players ({@link ClientMatchModel#getAssignedColors()}) are
      * disabled and dimmed, and the remaining cells get hover-scale effects.
      */
@@ -128,8 +128,8 @@ public class ColorChoiceController implements ModelListener {
     @FXML private void handleWhite()  { selectColor(Color.WHITE); }
 
     /**
-     * Submits {@code color} as this player's totem colour. Optimistically
-     * disables every colour button and updates the status label immediately
+     * Submits {@code color} as this player's totem color. Optimistically
+     * disables every color button and updates the status label immediately
      * (before the server confirms), then sends {@code chooseColor} on
      * {@link GuiBackgroundExecutor} so the JavaFX Application Thread is not
      * blocked by the network call. If the call throws, the failure is
@@ -139,7 +139,7 @@ public class ColorChoiceController implements ModelListener {
      * <p>If {@link #matchController} is {@code null} (not yet connected),
      * shows an informational {@link Alert} instead.
      *
-     * @param color the colour this player is choosing
+     * @param color the color this player is choosing
      */
     private void selectColor(Color color) {
         System.out.println("GUI: chose " + color);

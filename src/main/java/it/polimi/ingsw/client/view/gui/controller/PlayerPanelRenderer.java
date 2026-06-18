@@ -583,7 +583,7 @@ class PlayerPanelRenderer {
     /**
      * Loads the totem image for {@code color} from {@code /images/Totem/}.
      *
-     * @param color the player's totem colour, or {@code null} if not yet assigned
+     * @param color the player's totem color, or {@code null} if not yet assigned
      * @return a 22px-high {@link ImageView}, or {@code null} if {@code color}
      *         is {@code null} or no matching image resource exists
      */
