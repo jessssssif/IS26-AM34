@@ -326,7 +326,7 @@ class PlayerPanelRenderer {
             ImageView icon = GameImageLoader.loadIcon(iconForCharacterType(type), 14);
 
             if ("INVENTOR".equals(type)) {
-                HBox inventorIcons = buildInventorIconRow(cards);
+                Node inventorIcons = buildInventorIconRow(cards);
                 Node inventorContent = inventorIcons != null ? inventorIcons : new Label("-");
                 VBox collapsible = createCollapsibleSection("INVENTOR x" + count, icon, inventorContent);
                 section.getChildren().add(collapsible);
@@ -365,11 +365,15 @@ class PlayerPanelRenderer {
     }
 
     /**
-     * Builds a horizontal row of invention icons for INVENTOR cards.
-     * Each unique invention type is shown as a small image; if owned more than once,
-     * a "x2" label is appended next to the icon.
+     * Builds a vertical list of inventor icons extracted from the provided cards.
+     * Icons are grouped by type and displayed with an image, name,
+     * and a quantity indicator when multiple occurrences are present.
+     *
+     * @param cards the list of inventor cards to analyze
+     * @return a JavaFX Node containing the grouped inventor icons,
+     *         or {@code null} if no valid icons are found
      */
-    private HBox buildInventorIconRow(List<CardView> cards) {
+    private Node buildInventorIconRow(List<CardView> cards) {
         Map<String, Long> byIcon = new LinkedHashMap<>();
         for (CardView c : cards) {
             String icon = extra(c, "icon");
@@ -378,41 +382,45 @@ class PlayerPanelRenderer {
         }
         if (byIcon.isEmpty()) return null;
 
-        HBox row = new HBox(4);
-        row.setAlignment(Pos.CENTER_LEFT);
+        VBox container = new VBox(4);
+        container.setAlignment(Pos.CENTER_LEFT);
         for (Map.Entry<String, Long> e : byIcon.entrySet()) {
-            String iconName = e.getKey();   // e.g. "BREAD", "BOAT"
+            String iconName = e.getKey(); // e.g. "BREAD", "BOAT"
             long qty = e.getValue();
 
             // Try to load the image from Inventor_Icon folder
-            URL url = getClass().getResource(
-                    "/images/Inventor_Icon/InventorIcon_" + iconName + ".png");
+            HBox row = new HBox(6);
+            row.setAlignment(Pos.CENTER_LEFT);
 
-            HBox cell = new HBox(2);
-            cell.setAlignment(Pos.CENTER_LEFT);
+           Label dash = new Label("-");
+           dash.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 11;");
+           row.getChildren().add(dash);
+
+           // Icon (16px)
+            URL url = getClass().getResource("/images/Inventor_Icon/InventorIcon_" + iconName + ".png");
 
             if (url != null) {
                 ImageView iv = new ImageView(GameImageLoader.image(url));
-                iv.setFitHeight(20);
+                iv.setFitHeight(16);
                 iv.setPreserveRatio(true);
-                Tooltip.install(iv, new Tooltip(iconName.toLowerCase(Locale.ROOT)));
-                cell.getChildren().add(iv);
-            } else {
-                // Fallback: text label
-                Label fallback = new Label(iconName.toLowerCase(Locale.ROOT));
-                fallback.setStyle("-fx-text-fill: #b0b0b0; -fx-font-size: 10;");
-                cell.getChildren().add(fallback);
+                row.getChildren().add(iv);
             }
+
+            //Icon Name
+            Label nameLabel = new Label(iconName.toLowerCase(Locale.ROOT));
+            nameLabel.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 11;");
+            row.getChildren().add(nameLabel);
+
 
             if (qty > 1) {
                 Label countLbl = new Label("x" + qty);
                 countLbl.setStyle("-fx-text-fill: #c8a050; -fx-font-size: 9; -fx-font-weight: bold;");
-                cell.getChildren().add(countLbl);
+                row.getChildren().add(countLbl);
             }
 
-            row.getChildren().add(cell);
+            container.getChildren().add(row);
         }
-        return row;
+        return container;
     }
 
 
