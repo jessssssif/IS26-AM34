@@ -1,7 +1,7 @@
 package it.polimi.ingsw.client.transport.tcp;
 
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
@@ -80,24 +80,27 @@ class TcpClientTransportTest {
     // ── Test sink ───────────────────────────────────────────────────────
 
     private static class CapturingSink implements ClientEventSink {
-        final List<NetworkEvent> events = new CopyOnWriteArrayList<>();
+        final List<NetworkResponse> events = new CopyOnWriteArrayList<>();
 
         @Override
-        public void pushEvent(NetworkEvent event) {
+        public void pushEvent(NetworkResponse event) {
             events.add(event);
         }
 
-        NetworkEvent awaitFirst(long timeoutMs) {
+        @SuppressWarnings("SameParameterValue")
+        NetworkResponse awaitFirst(long timeoutMs) {
             return await(timeoutMs, () -> events.isEmpty() ? null : events.get(0));
         }
 
-        NetworkEvent awaitNth(int index, long timeoutMs) {
+        @SuppressWarnings("SameParameterValue")
+        NetworkResponse awaitNth(int index, long timeoutMs) {
             return await(timeoutMs, () -> events.size() > index ? events.get(index) : null);
         }
 
-        private static NetworkEvent await(long timeoutMs, java.util.function.Supplier<NetworkEvent> probe) {
+        @SuppressWarnings("BusyWait")
+        private static NetworkResponse await(long timeoutMs, java.util.function.Supplier<NetworkResponse> probe) {
             long deadline = System.currentTimeMillis() + timeoutMs;
-            NetworkEvent value;
+            NetworkResponse value;
             while ((value = probe.get()) == null && System.currentTimeMillis() < deadline) {
                 try {
                     Thread.sleep(10);
@@ -135,7 +138,7 @@ class TcpClientTransportTest {
     @Test
     void connectSendsListOpenRoomsAndCompletesOnConnectionReady() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "alice", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "alice", null, Map.of()));
         TcpClientTransport transport = newTransport();
 
         boolean accepted = transport.connect("localhost", server.port(), "  Alice  ");
@@ -151,7 +154,7 @@ class TcpClientTransportTest {
     @Test
     void connectReturnsFalseAndPushesLobbyErrorWhenServerRefuses() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("ERROR", "alice", null,
+        server.respondToFirstRequestWith(new NetworkResponse("ERROR", "alice", null,
                 Map.of("message", "Nickname already in use")));
         TcpClientTransport transport = newTransport();
         CapturingSink sink = new CapturingSink();
@@ -161,7 +164,7 @@ class TcpClientTransportTest {
 
         assertFalse(accepted, "connect must return false when the server reports ERROR");
 
-        NetworkEvent pushed = sink.awaitFirst(2_000);
+        NetworkResponse pushed = sink.awaitFirst(2_000);
         assertNotNull(pushed);
         assertEquals("LOBBY_ERROR", pushed.eventType());
         assertEquals("alice", pushed.recipientNickname());
@@ -201,7 +204,7 @@ class TcpClientTransportTest {
     @Test
     void connectThrowsWhenAlreadyConnected() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "alice", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "alice", null, Map.of()));
         TcpClientTransport transport = newTransport();
         transport.connect("localhost", server.port(), "alice");
 
@@ -214,7 +217,7 @@ class TcpClientTransportTest {
     @Test
     void disconnectClosesSocketAndAllowsReconnect() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "alice", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "alice", null, Map.of()));
         TcpClientTransport transport = newTransport();
         transport.connect("localhost", server.port(), "alice");
 
@@ -223,7 +226,7 @@ class TcpClientTransportTest {
         transport.disconnect();
 
         FakeServer server2 = newServer();
-        server2.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "alice", null, Map.of()));
+        server2.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "alice", null, Map.of()));
         assertTrue(transport.connect("localhost", server2.port(), "alice"),
                 "after disconnect the transport must allow a fresh connect");
     }
@@ -233,7 +236,7 @@ class TcpClientTransportTest {
     @Test
     void sendLobbyRequestEncodesAndWritesOverTheSocket() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "bob", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "bob", null, Map.of()));
         TcpClientTransport transport = newTransport();
         transport.connect("localhost", server.port(), "bob");
         server.awaitFirstRequest(2_000); // consume the handshake LIST_OPEN_ROOMS
@@ -250,7 +253,7 @@ class TcpClientTransportTest {
     @Test
     void sendRoomRequestStampsRoomIdWhenMissing() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "carol", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "carol", null, Map.of()));
         TcpClientTransport transport = newTransport();
         transport.connect("localhost", server.port(), "carol");
         server.awaitFirstRequest(2_000);
@@ -267,7 +270,7 @@ class TcpClientTransportTest {
     @Test
     void sendRoomRequestKeepsExistingRoomIdWhenAlreadySet() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "dave", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "dave", null, Map.of()));
         TcpClientTransport transport = newTransport();
         transport.connect("localhost", server.port(), "dave");
         server.awaitFirstRequest(2_000);
@@ -285,7 +288,7 @@ class TcpClientTransportTest {
     @Test
     void sendRoomRequestRejectsNullRoomIdAndRequest() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "eve", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "eve", null, Map.of()));
         TcpClientTransport transport = newTransport();
         transport.connect("localhost", server.port(), "eve");
         server.awaitFirstRequest(2_000);
@@ -316,15 +319,15 @@ class TcpClientTransportTest {
     @Test
     void serverPushedEventAfterHandshakeReachesEventSink() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "frank", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "frank", null, Map.of()));
         TcpClientTransport transport = newTransport();
         CapturingSink sink = new CapturingSink();
         transport.setEventSink(sink);
         transport.connect("localhost", server.port(), "frank");
 
-        server.pushEvent(new NetworkEvent("YOUR_TURN", "frank", new RoomId("room-1"), Map.of("food", 3)));
+        server.pushEvent(new NetworkResponse("YOUR_TURN", "frank", new RoomId("room-1"), Map.of("food", 3)));
 
-        NetworkEvent received = sink.awaitNth(1, 2_000);
+        NetworkResponse received = sink.awaitNth(1, 2_000);
         assertNotNull(received, "the post-handshake push must reach the sink");
         assertEquals("YOUR_TURN", received.eventType());
         assertEquals("frank", received.recipientNickname());
@@ -334,14 +337,14 @@ class TcpClientTransportTest {
     @Test
     void connectionReadyEventIsAlsoDeliveredToEventSink() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "grace", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "grace", null, Map.of()));
         TcpClientTransport transport = newTransport();
         CapturingSink sink = new CapturingSink();
         transport.setEventSink(sink);
 
         transport.connect("localhost", server.port(), "grace");
 
-        NetworkEvent received = sink.awaitFirst(2_000);
+        NetworkResponse received = sink.awaitFirst(2_000);
         assertNotNull(received);
         assertEquals("CONNECTION_READY", received.eventType());
     }
@@ -351,7 +354,7 @@ class TcpClientTransportTest {
     @Test
     void onIncomingPingRespondsWithPongWithoutForwardingToSink() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "heidi", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "heidi", null, Map.of()));
         TcpClientTransport transport = newTransport();
         CapturingSink sink = new CapturingSink();
         transport.setEventSink(sink);
@@ -372,7 +375,7 @@ class TcpClientTransportTest {
     @Test
     void onIncomingLineWithAlternatePingFieldNameIsAlsoIntercepted() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "ivan", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "ivan", null, Map.of()));
         TcpClientTransport transport = newTransport();
         transport.connect("localhost", server.port(), "ivan");
         server.awaitFirstRequest(2_000);
@@ -387,9 +390,10 @@ class TcpClientTransportTest {
     // ── disconnection / read-loop error handling ──────────────────────────
 
     @Test
+    @SuppressWarnings("BusyWait")
     void serverClosingConnectionEndsReadLoopAndDisconnectsClient() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "judy", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "judy", null, Map.of()));
         TcpClientTransport transport = newTransport();
         CapturingSink sink = new CapturingSink();
         transport.setEventSink(sink);
@@ -403,7 +407,7 @@ class TcpClientTransportTest {
         // longer usable afterwards.
         long deadline = System.currentTimeMillis() + 2_000;
         boolean disconnected = false;
-        while (!disconnected && System.currentTimeMillis() < deadline) {
+        while (System.currentTimeMillis() < deadline) {
             try {
                 transport.sendLobbyRequest(new NetworkRequest("LIST_OPEN_ROOMS", "judy", null, Map.of()));
             } catch (IllegalStateException ex) {
@@ -418,7 +422,7 @@ class TcpClientTransportTest {
     @Test
     void abruptConnectionResetPushesErrorEventToSink() throws Exception {
         FakeServer server = newServer();
-        server.respondToFirstRequestWith(new NetworkEvent("CONNECTION_READY", "karl", null, Map.of()));
+        server.respondToFirstRequestWith(new NetworkResponse("CONNECTION_READY", "karl", null, Map.of()));
         TcpClientTransport transport = newTransport();
         CapturingSink sink = new CapturingSink();
         transport.setEventSink(sink);
@@ -430,7 +434,7 @@ class TcpClientTransportTest {
         // ERROR event before disconnecting.
         server.closeClientSocketAbruptly();
 
-        NetworkEvent errorEvent = sink.awaitNth(1, 2_000);
+        NetworkResponse errorEvent = sink.awaitNth(1, 2_000);
         assertNotNull(errorEvent, "an ERROR event must be pushed when the connection is reset");
         assertEquals("ERROR", errorEvent.eventType());
         assertTrue(errorEvent.payload().get("message").toString().contains("TCP connection closed"));
@@ -450,13 +454,12 @@ class TcpClientTransportTest {
         private volatile Socket clientSocket;
         private volatile PrintWriter out;
         private volatile BufferedReader in;
-        private volatile NetworkEvent handshakeResponse;
+        private volatile NetworkResponse handshakeResponse;
         private volatile boolean acceptAndClose;
-        private final Thread acceptThread;
 
         FakeServer() throws IOException {
             serverSocket = new ServerSocket(0);
-            acceptThread = new Thread(this::acceptLoop, "fake-server-accept");
+            Thread acceptThread = new Thread(this::acceptLoop, "fake-server-accept");
             acceptThread.setDaemon(true);
             acceptThread.start();
         }
@@ -466,7 +469,7 @@ class TcpClientTransportTest {
         }
 
         /** Configures the event sent back in reply to the first request received (the handshake). */
-        void respondToFirstRequestWith(NetworkEvent response) {
+        void respondToFirstRequestWith(NetworkResponse response) {
             this.handshakeResponse = response;
         }
 
@@ -506,10 +509,12 @@ class TcpClientTransportTest {
             }
         }
 
+        @SuppressWarnings("SameParameterValue")
         NetworkRequest awaitFirstRequest(long timeoutMs) {
             return awaitNthRequest(0, timeoutMs);
         }
 
+        @SuppressWarnings("BusyWait")
         NetworkRequest awaitNthRequest(int index, long timeoutMs) {
             long deadline = System.currentTimeMillis() + timeoutMs;
             while (received.size() <= index && System.currentTimeMillis() < deadline) {
@@ -524,7 +529,7 @@ class TcpClientTransportTest {
         }
 
         /** Pushes an event to the connected client (after the handshake reply). */
-        void pushEvent(NetworkEvent event) {
+        void pushEvent(NetworkResponse event) {
             PrintWriter writer = waitForWriter(2_000);
             assertNotNull(writer, "no client connected to push the event to");
             writer.println(codec.encodeEvent(event));
@@ -540,6 +545,7 @@ class TcpClientTransportTest {
         }
 
         /** Waits for and returns the next raw line received from the client (e.g. a PONG reply). */
+        @SuppressWarnings({"BusyWait", "SameParameterValue"})
         String awaitRawLine(long timeoutMs) {
             int before = rawLinesFromClient.size();
             long deadline = System.currentTimeMillis() + timeoutMs;
@@ -579,6 +585,7 @@ class TcpClientTransportTest {
             }
         }
 
+        @SuppressWarnings({"BusyWait", "SameParameterValue"})
         private PrintWriter waitForWriter(long timeoutMs) {
             long deadline = System.currentTimeMillis() + timeoutMs;
             while (out == null && System.currentTimeMillis() < deadline) {
@@ -592,6 +599,7 @@ class TcpClientTransportTest {
             return out;
         }
 
+        @SuppressWarnings({"BusyWait", "SameParameterValue"})
         private Socket waitForSocket(long timeoutMs) {
             long deadline = System.currentTimeMillis() + timeoutMs;
             while (clientSocket == null && System.currentTimeMillis() < deadline) {

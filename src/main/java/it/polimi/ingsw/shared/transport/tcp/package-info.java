@@ -6,7 +6,7 @@
  * between the line-delimited JSON used on the socket and the two canonical
  * envelope records,
  * {@link it.polimi.ingsw.shared.protocol.NetworkRequest} and
- * {@link it.polimi.ingsw.shared.protocol.NetworkEvent}. It is instantiated
+ * {@link it.polimi.ingsw.shared.protocol.NetworkResponse}. It is instantiated
  * once and shared by
  * {@link it.polimi.ingsw.server.transport.tcp.TcpServerTransport} /
  * {@link it.polimi.ingsw.server.transport.tcp.TcpClientSession} on the
@@ -22,7 +22,7 @@
  * {@code SET_READY} &rarr; {@code MARK_READY}) onto current
  * {@link it.polimi.ingsw.shared.protocol.Action} verbs so older clients on
  * the wire still parse. {@code encodeEvent}/{@code decodeEvent} round-trip
- * a {@code NetworkEvent} as a flat JSON object —
+ * a {@code NetworkResponse} as a flat JSON object —
  * {@code {"event": eventType, "recipient": ..., "roomId": ..., ...payload}}
  * — with the payload fields merged at the top level rather than nested
  * under a {@code payload} key, matching what the socket client expects.
@@ -31,7 +31,6 @@
  * {@code {"value": "..."}} object form; both converge on the same
  * normalised {@code RoomId} via
  * {@link it.polimi.ingsw.shared.protocol.IdentityNormalizer}.
- *
  * <h2>Why the legacy-command shim lives in the codec</h2>
  * The {@code {"command": ...}}/historic-verb-name remapping in
  * {@code decodeRequest} is a protocol-evolution shim: earlier in development

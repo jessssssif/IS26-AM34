@@ -40,7 +40,6 @@
  * resumes the match and re-sends any pending prompt. The handler is
  * idempotent and never throws, since disconnects happen when there is
  * nobody on the wire to receive an error.
- *
  * <h2>Why "before removing from the registry"</h2>
  * {@code onConnectionLost} runs while the dying connection's registry entry
  * still exists, deliberately: the handler needs to read the nickname and room

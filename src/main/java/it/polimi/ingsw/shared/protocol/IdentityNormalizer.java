@@ -41,7 +41,7 @@ public final class IdentityNormalizer {
 
     /**
      * Normalises a possibly-absent nickname. Useful for optional fields
-     * such as {@link NetworkEvent#recipientNickname()}, where {@code null}
+     * such as {@link NetworkResponse#recipientNickname()}, where {@code null}
      * means "broadcast" rather than "missing value" and must be preserved
      * rather than rejected.
      *

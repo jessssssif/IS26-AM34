@@ -30,7 +30,6 @@
  * {@link it.polimi.ingsw.client.transport.ClientTransport} for the new
  * protocol and pass an instance of it to
  * {@code new ServerProxyImpl(transport)} from the bootstrap.
- *
  * <h2>Why normalisation happens once, here</h2>
  * {@code connect} is the only place the client ever calls
  * {@code IdentityNormalizer#normalizeNickname}; every later

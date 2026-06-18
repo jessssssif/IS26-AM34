@@ -19,7 +19,6 @@
  * and icons used throughout {@code CliClientView}'s rendering. It is a
  * static utility outside the MVC graph — nothing observes it and nothing
  * mutates it.
- *
  * <h2>Why a separate router from the view</h2>
  * {@code CliCommandRouter} and {@code CliClientView} face opposite
  * directions of the same MVC loop: the router turns typed text into

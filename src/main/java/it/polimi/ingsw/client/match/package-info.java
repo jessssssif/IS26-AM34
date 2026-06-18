@@ -18,20 +18,19 @@
  * forwarding to the server through the {@code ServerProxy}.
  * {@link it.polimi.ingsw.client.match.ClientMatchEventApplier} is the
  * {@link it.polimi.ingsw.shared.match.VirtualView}-shaped adapter that
- * translates inbound {@code NetworkEvent}s into mutations on
+ * translates inbound {@code NetworkResponse}s into mutations on
  * {@link it.polimi.ingsw.client.match.ClientMatchModel} (durable state) and
  * info/error lines via {@code InfoListener} (transient messages).
  *
  * <p>Both CLI and GUI front ends share this model/controller pair; only the
  * rendering in {@link it.polimi.ingsw.client.view} differs.
- *
  * <h2>The client mirrors the server's interaction state</h2>
  * {@code ClientMatchModel.InteractionState} is the client-side counterpart of
  * the {@code TURN_ACTION}/{@code PLACE_TOTEM}/{@code WAITING}/.../
  * {@code GAME_ENDED} states {@code GameStateController} computes for
  * reconnect snapshots. Keeping an independent copy on the client — rather
  * than querying the server before every UI decision — lets the GUI/CLI decide
- * instantly which inputs to enable as each {@code NetworkEvent} arrives; a
+ * instantly which inputs to enable as each {@code NetworkResponse} arrives; a
  * {@code GAME_STATE_SNAPSHOT} on reconnect simply overwrites this state
  * wholesale, so the two copies cannot drift for long even after a dropped
  * connection.

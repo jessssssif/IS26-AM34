@@ -23,7 +23,6 @@
  * {@link it.polimi.ingsw.game.controller.listener.EventHandler}. This keeps
  * {@link it.polimi.ingsw.game.model} free of any controller or transport
  * dependency.
- *
  * <h2>Why two interfaces instead of one</h2>
  * {@code PlayerListener} and {@code DashBoardListener} are split along the
  * same line as the model itself: {@code GameStateController} registers once
@@ -36,7 +35,6 @@
  * exactly one listener in practice (the controller), but the Observer shape
  * keeps the model classes from importing {@code GameStateController}
  * directly.
- *
  * <h2>One callback, one network event — but the shape varies</h2>
  * Each listener method maps to exactly one
  * {@code eventHandler.addEvent(...)}/{@code sendAllEvents()} batch in

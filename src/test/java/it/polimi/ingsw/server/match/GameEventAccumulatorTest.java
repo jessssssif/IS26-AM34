@@ -1,6 +1,6 @@
 package it.polimi.ingsw.server.match;
 
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +54,7 @@ class GameEventAccumulatorTest {
         accumulator.addEvent("color", "BLUE");
         accumulator.sendAllEvents();
 
-        verify(broadcaster).sendTo(eq("alice"), any(NetworkEvent.class));
+        verify(broadcaster).sendTo(eq("alice"), any(NetworkResponse.class));
         verify(broadcaster, never()).broadcast(any());
         verify(broadcaster, never()).sendToRoom(any(), any());
     }
@@ -67,7 +67,7 @@ class GameEventAccumulatorTest {
         accumulator.addEvent("event", "SOME_EVENT");
         accumulator.sendAllEvents();
 
-        verify(broadcaster).broadcast(any(NetworkEvent.class));
+        verify(broadcaster).broadcast(any(NetworkResponse.class));
         verify(broadcaster, never()).sendTo(any(), any());
         verify(broadcaster, never()).sendToRoom(any(), any());
     }
@@ -81,7 +81,7 @@ class GameEventAccumulatorTest {
         accumulator.addEvent("event", "GAME_STARTED");
         accumulator.sendAllEvents();
 
-        verify(broadcaster).sendToRoom(eq(roomId), any(NetworkEvent.class));
+        verify(broadcaster).sendToRoom(eq(roomId), any(NetworkResponse.class));
         verify(broadcaster, never()).broadcast(any());
         verify(broadcaster, never()).sendTo(any(), any());
     }
@@ -97,7 +97,7 @@ class GameEventAccumulatorTest {
         accumulator.addEvent("roomId", explicitRoom.value());
         accumulator.sendAllEvents();
 
-        verify(broadcaster).sendToRoom(eq(explicitRoom), any(NetworkEvent.class));
+        verify(broadcaster).sendToRoom(eq(explicitRoom), any(NetworkResponse.class));
         verify(broadcaster, never()).sendToRoom(eq(constructorRoom), any());
     }
 
@@ -112,7 +112,7 @@ class GameEventAccumulatorTest {
         accumulator.addEvent("scope", "ROOM");
         accumulator.sendAllEvents();
 
-        verify(broadcaster).sendToRoom(eq(roomId), any(NetworkEvent.class));
+        verify(broadcaster).sendToRoom(eq(roomId), any(NetworkResponse.class));
         verify(broadcaster, never()).sendTo(any(), any());
         verify(broadcaster, never()).broadcast(any());
     }
@@ -129,7 +129,7 @@ class GameEventAccumulatorTest {
 
         // No roomId is available (constructor and explicit field both null),
         // so the forced-room branch is skipped and the recipient branch wins.
-        verify(broadcaster).sendTo(eq("alice"), any(NetworkEvent.class));
+        verify(broadcaster).sendTo(eq("alice"), any(NetworkResponse.class));
         verify(broadcaster, never()).sendToRoom(any(), any());
         verify(broadcaster, never()).broadcast(any());
     }
@@ -146,7 +146,7 @@ class GameEventAccumulatorTest {
         accumulator.addEvent("scope", "ROOM");
         accumulator.addEvent("color", "BLUE");
 
-        java.util.concurrent.atomic.AtomicReference<NetworkEvent> captured = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<NetworkResponse> captured = new java.util.concurrent.atomic.AtomicReference<>();
         org.mockito.Mockito.doAnswer(invocation -> {
             captured.set(invocation.getArgument(1));
             return null;
@@ -154,7 +154,7 @@ class GameEventAccumulatorTest {
 
         accumulator.sendAllEvents();
 
-        NetworkEvent event = captured.get();
+        NetworkResponse event = captured.get();
         assertNotNull(event);
         Map<String, Object> payload = event.payload();
         assertFalse(payload.containsKey("event"));
@@ -174,7 +174,7 @@ class GameEventAccumulatorTest {
         // No "event" key at all, but the map is non-empty so sendAllEvents proceeds.
         accumulator.addEvent("foo", "bar");
 
-        java.util.concurrent.atomic.AtomicReference<NetworkEvent> captured = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<NetworkResponse> captured = new java.util.concurrent.atomic.AtomicReference<>();
         org.mockito.Mockito.doAnswer(invocation -> {
             captured.set(invocation.getArgument(0));
             return null;
@@ -192,7 +192,7 @@ class GameEventAccumulatorTest {
 
         accumulator.addEvent("event", "   ");
 
-        java.util.concurrent.atomic.AtomicReference<NetworkEvent> captured = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<NetworkResponse> captured = new java.util.concurrent.atomic.AtomicReference<>();
         org.mockito.Mockito.doAnswer(invocation -> {
             captured.set(invocation.getArgument(0));
             return null;
@@ -212,7 +212,7 @@ class GameEventAccumulatorTest {
         accumulator.addEvent("event", "GAME_STARTED");
         accumulator.addEvent("recipient", "  ");
 
-        java.util.concurrent.atomic.AtomicReference<NetworkEvent> captured = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<NetworkResponse> captured = new java.util.concurrent.atomic.AtomicReference<>();
         org.mockito.Mockito.doAnswer(invocation -> {
             captured.set(invocation.getArgument(1));
             return null;
@@ -262,7 +262,7 @@ class GameEventAccumulatorTest {
         accumulator.addEvent("event", "GAME_STARTED");
         accumulator.sendAllEvents();
 
-        verify(broadcaster).sendToRoom(eq(newRoom), any(NetworkEvent.class));
+        verify(broadcaster).sendToRoom(eq(newRoom), any(NetworkResponse.class));
     }
 
     @Test
@@ -275,7 +275,7 @@ class GameEventAccumulatorTest {
         accumulator.addEvent("recipient", "alice");
         accumulator.addEvent("scope", "ROOM");
 
-        java.util.concurrent.atomic.AtomicReference<NetworkEvent> captured = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<NetworkResponse> captured = new java.util.concurrent.atomic.AtomicReference<>();
         org.mockito.Mockito.doAnswer(invocation -> {
             captured.set(invocation.getArgument(1));
             return null;

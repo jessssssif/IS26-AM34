@@ -22,7 +22,6 @@
  * <p>All records implement {@link java.io.Serializable} for RMI transport
  * and are immutable, matching the read-only "view" pattern used by
  * {@link it.polimi.ingsw.shared.match.view}.
- *
  * <h2>Why immutable records</h2>
  * The {@code Serializable} bound is required because RMI serialises return
  * values by value, but immutability is a deliberate choice beyond that

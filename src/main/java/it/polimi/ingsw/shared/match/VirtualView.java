@@ -9,6 +9,7 @@ import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
 import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 
 import java.util.List;
 
@@ -16,12 +17,12 @@ import java.util.List;
  * Strongly-typed server-to-client notification contract for in-game events.
  *
  * <p>One method per game event: every method here corresponds to exactly
- * one {@code eventType} on the wire ({@link it.polimi.ingsw.shared.protocol.NetworkEvent}),
+ * one {@code eventType} on the wire ({@link NetworkResponse}),
  * with the method name matching the event constant in
  * {@link it.polimi.ingsw.client.transport.ClientEventRouter}'s dispatch
  * switch (e.g. {@code notifyCardPicked} &harr; {@code "CARD_PICKED"}).
  * Implemented on the server by {@code ServerMatchEventBroadcaster}, which
- * turns each call into a {@code NetworkEvent} addressed to one player
+ * turns each call into a {@code NetworkResponse} addressed to one player
  * ({@code recipientNickname} non-null), or broadcast to the whole room
  * ({@code recipientNickname} omitted from the signature). On the client
  * side, {@link it.polimi.ingsw.client.match.ClientMatchEventApplier}

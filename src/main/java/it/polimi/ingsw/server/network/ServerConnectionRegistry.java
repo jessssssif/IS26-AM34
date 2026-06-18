@@ -1,10 +1,6 @@
 package it.polimi.ingsw.server.network;
 
-import it.polimi.ingsw.shared.protocol.ClientEventSink;
-import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
-import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.protocol.TransportType;
+import it.polimi.ingsw.shared.protocol.*;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,7 +51,7 @@ public class ServerConnectionRegistry {
      * @param connectionId  new connection's id; must not already be registered
      * @param nickname      nickname to bind immediately, or {@code null} to
      *                       leave unbound (bound later via {@link #bindNickname})
-     * @param sink          event sink for pushing {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s
+     * @param sink          event sink for pushing {@link NetworkResponse}s
      *                       to this connection
      * @param transportType TCP or RMI, recorded for diagnostics
      * @throws IllegalArgumentException if {@code connectionId}, {@code sink},

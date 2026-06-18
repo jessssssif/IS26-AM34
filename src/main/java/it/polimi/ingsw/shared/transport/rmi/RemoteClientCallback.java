@@ -1,6 +1,6 @@
 package it.polimi.ingsw.shared.transport.rmi;
 
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 
 import java.rmi.Remote;
 import java.rmi.RemoteException;
@@ -12,13 +12,13 @@ import java.rmi.RemoteException;
  * {@code RmiClientTransport}) and hands the stub to the server during
  * {@code registerClient} on {@link RemoteServerApi}. The server then holds
  * one callback per registered client and uses it to push
- * {@link NetworkEvent}s and heartbeat PINGs — the mirror image of
+ * {@link NetworkResponse}s and heartbeat PINGs — the mirror image of
  * {@link RemoteServerApi}.
  */
 public interface RemoteClientCallback extends Remote {
 
     /**
-     * Delivers one {@link NetworkEvent} to this client. Called by the
+     * Delivers one {@link NetworkResponse} to this client. Called by the
      * server's {@code *Broadcaster}s via the
      * {@link it.polimi.ingsw.shared.protocol.ClientEventSink} resolved for
      * this connection.
@@ -26,7 +26,7 @@ public interface RemoteClientCallback extends Remote {
      * @param event the event to deliver
      * @throws RemoteException if the RMI call fails (e.g. the client is unreachable)
      */
-    void onServerEvent(NetworkEvent event) throws RemoteException;
+    void onServerEvent(NetworkResponse event) throws RemoteException;
 
     /**
      * Server &rarr; client heartbeat PING, issued periodically by

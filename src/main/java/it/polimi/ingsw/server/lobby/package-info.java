@@ -26,7 +26,6 @@
  * <p>Contracts and DTOs (request/response shapes, room state enums) live in
  * {@link it.polimi.ingsw.shared.lobby}; this package contains only the
  * runtime logic that implements those contracts.
- *
  * <h2>Why {@code startRoom} is atomic on the room monitor</h2>
  * Building the game state, wiring {@code GameStateController} to a
  * {@code GameEventAccumulator}, and storing the controller in the room

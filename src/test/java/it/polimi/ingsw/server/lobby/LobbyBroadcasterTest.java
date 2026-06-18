@@ -1,12 +1,11 @@
 package it.polimi.ingsw.server.lobby;
 
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
-import it.polimi.ingsw.shared.lobby.RoomPlayerView;
 import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import org.junit.jupiter.api.Test;
@@ -17,6 +16,7 @@ import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,10 +30,10 @@ class LobbyBroadcasterTest {
 
     /** Simple recording sink so tests can assert exactly which events a client received. */
     private static final class RecordingSink implements ClientEventSink {
-        final List<NetworkEvent> received = new ArrayList<>();
+        final List<NetworkResponse> received = new ArrayList<>();
 
         @Override
-        public void pushEvent(NetworkEvent event) {
+        public void pushEvent(NetworkResponse event) {
             received.add(event);
         }
 
@@ -88,7 +88,7 @@ class LobbyBroadcasterTest {
         broadcaster.notifyRoomUpdated(summary);
 
         assertTrue(memberSink.hasEventType("ROOM_UPDATED"));
-        NetworkEvent event = memberSink.received.get(0);
+        NetworkResponse event = memberSink.received.get(0);
         assertEquals(summary, event.payload().get("room"));
     }
 
@@ -107,7 +107,7 @@ class LobbyBroadcasterTest {
         broadcaster.notifyRoomClosed(roomId);
 
         assertTrue(memberSink.hasEventType("ROOM_CLOSED"));
-        NetworkEvent event = memberSink.received.stream()
+        NetworkResponse event = memberSink.received.stream()
                 .filter(e -> "ROOM_CLOSED".equals(e.eventType()))
                 .findFirst().orElseThrow();
         assertEquals(roomId.value(), event.payload().get("roomId"));
@@ -131,7 +131,7 @@ class LobbyBroadcasterTest {
         broadcaster.notifyRoomStarted(roomId);
 
         assertTrue(memberSink.hasEventType("ROOM_STARTED"));
-        NetworkEvent event = memberSink.received.get(0);
+        NetworkResponse event = memberSink.received.get(0);
         assertEquals(roomId.value(), event.payload().get("roomId"));
     }
 
@@ -148,7 +148,7 @@ class LobbyBroadcasterTest {
         broadcaster.notifyConnectionReady("alice", zombieRoom, true);
 
         assertTrue(aliceSink.hasEventType("CONNECTION_READY"));
-        NetworkEvent event = aliceSink.received.get(0);
+        NetworkResponse event = aliceSink.received.get(0);
         assertEquals("alice", event.recipientNickname());
         assertEquals(zombieRoom.value(), event.payload().get("zombieRoomId"));
         assertEquals(true, event.payload().get("matchEnded"));
@@ -165,8 +165,8 @@ class LobbyBroadcasterTest {
 
         broadcaster.notifyConnectionReady("alice", null, false);
 
-        NetworkEvent event = aliceSink.received.get(0);
-        assertTrue(!event.payload().containsKey("zombieRoomId"));
+        NetworkResponse event = aliceSink.received.get(0);
+        assertFalse(event.payload().containsKey("zombieRoomId"));
         assertEquals(false, event.payload().get("matchEnded"));
     }
 
@@ -202,7 +202,7 @@ class LobbyBroadcasterTest {
 
         assertTrue(memberSink.hasEventType("ROOM_JOINED"));
         assertTrue(memberSink.hasEventType("ROOM_LEFT"));
-        NetworkEvent joined = memberSink.received.stream()
+        NetworkResponse joined = memberSink.received.stream()
                 .filter(e -> "ROOM_JOINED".equals(e.eventType())).findFirst().orElseThrow();
         assertEquals("bob", joined.payload().get("nickname"));
         assertEquals(roomId.value(), joined.payload().get("roomId"));
@@ -221,7 +221,7 @@ class LobbyBroadcasterTest {
 
         broadcaster.notifyRoomReadyChanged("alice", roomId, true);
 
-        NetworkEvent event = memberSink.received.get(0);
+        NetworkResponse event = memberSink.received.get(0);
         assertEquals("ROOM_READY_CHANGED", event.eventType());
         assertEquals("alice", event.payload().get("nickname"));
         assertEquals(roomId.value(), event.payload().get("roomId"));
@@ -238,7 +238,7 @@ class LobbyBroadcasterTest {
 
         broadcaster.notifyLobbyError("alice", "boom");
 
-        NetworkEvent event = aliceSink.received.get(0);
+        NetworkResponse event = aliceSink.received.get(0);
         assertEquals("LOBBY_ERROR", event.eventType());
         assertEquals("boom", event.payload().get("message"));
     }

@@ -563,6 +563,7 @@ public class ClientMatchEventApplier implements VirtualView {
      * @param pendingNextRoundAcks nicknames still owing a {@code NEXT_ROUND_ACK}
      * @param interactionState    raw {@link ClientMatchModel.InteractionState} name from the server
      * @param suspended           {@code true} if the match is in the FA4 suspended state
+     * @param disconnectedPlayers nicknames currently offline, to restore the disconnect markers
      */
     public void notifyGameStateSnapshot(
             List<PlayerSnapshotView> playerSnapshots,
@@ -576,7 +577,8 @@ public class ClientMatchEventApplier implements VirtualView {
             boolean gameEnded,
             List<String> pendingNextRoundAcks,
             String interactionState,
-            boolean suspended
+            boolean suspended,
+            List<String> disconnectedPlayers
     ) {
         model.setBoardDisplay(upperRow, lowerRow);
         model.setTurnOrder(turnOrder);
@@ -602,6 +604,7 @@ public class ClientMatchEventApplier implements VirtualView {
         model.setCurrentRound(currentRound);
         model.setCurrentActor(currentActor);
         model.setPendingNextRoundAcks(pendingNextRoundAcks);
+        model.setDisconnectedPlayers(disconnectedPlayers);
 
         ClientMatchModel.InteractionState state =
                 gameEnded ? ClientMatchModel.InteractionState.GAME_ENDED

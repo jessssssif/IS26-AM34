@@ -20,7 +20,6 @@
  * <p>{@code java.rmi.server.hostname} is set from the first non-loopback
  * IPv4 address (or {@code --rmi-host} override) before the RMI registry is
  * created, so remote clients receive a usable stub.
- *
  * <h2>Why one explicit composition root</h2>
  * {@code ServerMain} wires every server-side singleton together by hand — no
  * dependency-injection framework, no service locator. Reading

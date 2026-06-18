@@ -1,5 +1,6 @@
 package it.polimi.ingsw.shared.lobby;
 
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
 import java.util.List;
@@ -9,12 +10,12 @@ import java.util.List;
  *
  * <p>One method per lobby event: each method here corresponds to exactly
  * one {@code eventType} on the wire
- * ({@link it.polimi.ingsw.shared.protocol.NetworkEvent}), matching the
+ * ({@link NetworkResponse}), matching the
  * event constant in
  * {@link it.polimi.ingsw.client.transport.ClientEventRouter}'s dispatch
  * switch (e.g. {@code notifyRoomCreated} &harr; {@code "ROOM_CREATED"}).
  * Implemented on the server by {@code LobbyBroadcaster}, which
- * turns each call into a {@link it.polimi.ingsw.shared.protocol.NetworkEvent}
+ * turns each call into a {@link NetworkResponse}
  * addressed to one player, or broadcast to the lobby/room. On the client
  * side, {@code ClientLobbyEventApplier} implements this interface and
  * updates {@code ClientLobbyModel}.

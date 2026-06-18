@@ -19,7 +19,6 @@
  * state, and routes info/error messages to the in-game notification bar
  * ({@link it.polimi.ingsw.client.view.gui.controller.GameNotificationService})
  * or, outside a match, to a JavaFX {@code Alert}.
- *
  * <h2>Why appliers never call the view</h2>
  * {@code *EventApplier} classes mutate
  * {@link it.polimi.ingsw.client.lobby.ClientLobbyModel}/

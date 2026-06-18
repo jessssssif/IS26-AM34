@@ -12,7 +12,7 @@ import it.polimi.ingsw.server.match.ServerMatchEventBroadcaster;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import it.polimi.ingsw.testutil.RecordingClientEventSink;
@@ -26,6 +26,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>This is the persistence counterpart to
  * {@link it.polimi.ingsw.scenario.GameRulesScenarioTest}'s {@code runFullGame}
- * helper and {@link it.polimi.ingsw.server.db.SqlResultRepositoryTest}'s H2
+ * helper and {@code SqlResultRepositoryTest}'s H2
  * harness: the H2-against-MySQL-aliases setup is copied verbatim from
  * {@code SqlResultRepositoryTest} (see its class Javadoc for why the H2
  * ALIASes exist), while the game-driving loop is adapted from
@@ -150,6 +151,7 @@ class GameResultPersistenceScenarioTest {
      * {@link #setUp()}), with one {@link RecordingClientEventSink} per
      * player bound to {@code roomId}.
      */
+    @SuppressWarnings("SameParameterValue")
     private Game setUpGame(int playerCount) {
         PreparationController prep = new PreparationController(playerCount);
         PreparationController.GameSetup setup = prep.prepare();
@@ -187,8 +189,8 @@ class GameResultPersistenceScenarioTest {
      * {@code observerSink} (one fixed sink — every prompt is broadcast via
      * {@code sendToRoom} to ALL sinks, so any single sink sees the full
      * sequence). Adapted from
-     * {@link it.polimi.ingsw.scenario.GameRulesScenarioTest#runFullGame}:
-     * the only difference is that prompts here are {@link NetworkEvent}s
+     * {@code GameRulesScenarioTest.runFullGame}:
+     * the only difference is that prompts here are {@link NetworkResponse}s
      * with a {@code recipientNickname()} rather than {@code Map}s with a
      * {@code "recipient"} key.
      */
@@ -204,7 +206,7 @@ class GameResultPersistenceScenarioTest {
 
             // Phase 1: totem placement in turn-order
             for (int i = 0; i < playerCount; i++) {
-                NetworkEvent prompt = observerSink.consume("PLACE_YOUR_TOTEM");
+                NetworkResponse prompt = observerSink.consume("PLACE_YOUR_TOTEM");
                 if (prompt == null) break;
                 String nick = prompt.recipientNickname();
                 dashboard.getOfferTrace().getOfferCards().stream()
@@ -215,7 +217,7 @@ class GameResultPersistenceScenarioTest {
 
             // Phase 2: actions in offer-track order
             for (int i = 0; i < playerCount; i++) {
-                NetworkEvent turn = observerSink.consume("YOUR_TURN");
+                NetworkResponse turn = observerSink.consume("YOUR_TURN");
                 if (turn == null) break;
                 String nick = turn.recipientNickname();
                 Player p = players.stream().filter(pl -> pl.getNickname().equals(nick)).findFirst().orElseThrow();
@@ -243,7 +245,7 @@ class GameResultPersistenceScenarioTest {
 
             // Extra turns
             for (int attempt = 0; attempt < playerCount; attempt++) {
-                NetworkEvent extra = observerSink.consume("EXTRA_TURN_ACTION");
+                NetworkResponse extra = observerSink.consume("EXTRA_TURN_ACTION");
                 if (extra == null) break;
                 String nick = extra.recipientNickname();
                 Player p = players.stream().filter(pl -> pl.getNickname().equals(nick)).findFirst().orElseThrow();
@@ -282,7 +284,7 @@ class GameResultPersistenceScenarioTest {
         RecordingClientEventSink observerSink = game.sinks.values().iterator().next();
         assertTrue(observerSink.has("GAME_ENDED"), "GAME_ENDED must fire to conclude the game");
 
-        NetworkEvent ended = observerSink.allOf("GAME_ENDED").get(0);
+        NetworkResponse ended = observerSink.allOf("GAME_ENDED").get(0);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> scores = (List<Map<String, Object>>) ended.payload().get("scores");
         assertNotNull(scores, "GAME_ENDED payload must carry a scores list");
@@ -316,11 +318,9 @@ class GameResultPersistenceScenarioTest {
         // per EndGameController.handle()/SqlResultRepository's
         // "prestige desc, food desc" ordering) must occupy rank 1.
         Map<String, Object> topScore = scores.stream()
-                .max((a, b) -> {
-                    int byPrestige = Integer.compare((Integer) a.get("prestige"), (Integer) b.get("prestige"));
-                    if (byPrestige != 0) return byPrestige;
-                    return Integer.compare((Integer) a.get("food"), (Integer) b.get("food"));
-                })
+                .max(Comparator
+                        .comparingInt((Map<String, Object> s) -> (Integer) s.get("prestige"))
+                        .thenComparingInt(s -> (Integer) s.get("food")))
                 .orElseThrow();
 
         LeaderboardEntryView rankOne = ranking.stream()

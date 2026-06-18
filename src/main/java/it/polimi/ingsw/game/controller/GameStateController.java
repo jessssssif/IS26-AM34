@@ -279,6 +279,9 @@ public class GameStateController implements ServerControllerApi, DashBoardListen
         eventHandler.addEvent("currentActor", currentActor);
         eventHandler.addEvent("gameEnded", gameEnded);
         eventHandler.addEvent("pendingNextRoundAcks", new ArrayList<>(pendingNextRoundAcks));
+        List<String> disconnected = new ArrayList<>();
+        for (Player p : players) if (!p.isOnline()) disconnected.add(p.getNickname());
+        eventHandler.addEvent("disconnectedPlayers", disconnected);
         eventHandler.addEvent("interactionState", interactionState);
         eventHandler.addEvent("suspended", suspended);
         eventHandler.sendAllEvents();

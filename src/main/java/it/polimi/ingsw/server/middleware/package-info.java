@@ -29,7 +29,6 @@
  * Crucially, this keeps the TCP read loop in
  * {@code TcpClientSession} from ever blocking on game logic: a slow lobby
  * operation on one connection cannot stall the next read on another.
- *
  * <h2>Two layers of "no"</h2>
  * {@code ServerRequestRouter}'s validation and the phase controllers'
  * legality checks reject requests for different audiences. A request that

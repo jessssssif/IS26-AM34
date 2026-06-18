@@ -1,10 +1,6 @@
 package it.polimi.ingsw.server.transport;
 
-import it.polimi.ingsw.shared.protocol.ClientEventSink;
-import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkRequest;
-import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.protocol.TransportType;
+import it.polimi.ingsw.shared.protocol.*;
 
 /**
  * Common contract implemented by every concrete transport
@@ -31,7 +27,7 @@ public interface ServerTransport {
 
     /**
      * Registers a newly-accepted client connection so the server can push
-     * {@link it.polimi.ingsw.shared.protocol.NetworkEvent}s to it.
+     * {@link NetworkResponse}s to it.
      *
      * @param connectionId  unique id for this connection
      * @param nickname      the client's nickname if already known at

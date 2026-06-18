@@ -355,7 +355,7 @@ public final class ClientMain {
 
     /**
      * Creates the match-side event applier that translates inbound
-     * {@code NetworkEvent}s into mutations on {@code m} and info/error lines
+     * {@code NetworkResponse}s into mutations on {@code m} and info/error lines
      * via {@code info}.
      */
     public static ClientMatchEventApplier createGameAdapter(ClientMatchModel m, InfoListener info) {
@@ -375,7 +375,7 @@ public final class ClientMain {
 
     /**
      * Creates the {@link ClientEventRouter} that classifies inbound
-     * {@code NetworkEvent}s by {@code eventType} and dispatches to {@code g}
+     * {@code NetworkResponse}s by {@code eventType} and dispatches to {@code g}
      * (match events) or {@code l} (lobby events).
      */
     public static ClientEventRouter createDispatcher(ClientMatchEventApplier g, ClientLobbyEventApplier l) {

@@ -3,7 +3,7 @@ package it.polimi.ingsw.shared.transport.tcp;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
@@ -15,7 +15,7 @@ import java.util.Map;
  *
  * <p>Converts between the line-delimited JSON used on the socket and the
  * two canonical envelope records, {@link NetworkRequest} and
- * {@link NetworkEvent}. One instance is shared by both ends of the TCP
+ * {@link NetworkResponse}. One instance is shared by both ends of the TCP
  * connection (server and client), so they agree byte-for-byte on the wire
  * format.
  */
@@ -50,7 +50,7 @@ public class TcpMessageCodec {
     }
 
     /**
-     * Encodes a {@link NetworkEvent} as a flat JSON object matching what
+     * Encodes a {@link NetworkResponse} as a flat JSON object matching what
      * the socket client expects:
      * {@code {"event": eventType, "recipient": ..., "roomId": ..., ...payload}}
      * — the payload fields are merged at the top level rather than nested
@@ -61,7 +61,7 @@ public class TcpMessageCodec {
      * @return the JSON representation, ready to be written to the socket
      * @throws IllegalArgumentException if {@code event} cannot be serialised
      */
-    public String encodeEvent(NetworkEvent event) {
+    public String encodeEvent(NetworkResponse event) {
         try {
             // Wire format expected by the socket client:
             // {"event":"...", "recipient":"...", ...payload...}
@@ -83,7 +83,7 @@ public class TcpMessageCodec {
     }
 
     /**
-     * Decodes a JSON line into a {@link NetworkEvent}. Accepts either
+     * Decodes a JSON line into a {@link NetworkResponse}. Accepts either
      * {@code "eventType"} or the compact {@code "event"} key for the event
      * type, and either {@code "recipientNickname"} or the compact
      * {@code "recipient"} key for the recipient. All remaining top-level
@@ -96,7 +96,7 @@ public class TcpMessageCodec {
      * @throws IllegalArgumentException if {@code rawLine} is blank or not
      *                                   valid/decodable JSON
      */
-    public NetworkEvent decodeEvent(String rawLine) {
+    public NetworkResponse decodeEvent(String rawLine) {
         if (rawLine == null || rawLine.isBlank()) {
             throw new IllegalArgumentException("rawLine cannot be blank");
         }
@@ -117,7 +117,7 @@ public class TcpMessageCodec {
             payload.remove("recipientNickname");
             payload.remove("roomId");
 
-            return new NetworkEvent(eventType, recipient, roomId, payload);
+            return new NetworkResponse(eventType, recipient, roomId, payload);
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (Exception ex) {

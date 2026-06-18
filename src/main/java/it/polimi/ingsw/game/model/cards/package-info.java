@@ -32,7 +32,6 @@
  * functional interface a building uses to request an extra card pick for its
  * owner (e.g. {@code ExtraTurn}) without depending on the controller layer,
  * keeping the model MVC-compliant.
- *
  * <h2>Design rationale: polymorphism over switch statements</h2>
  * Every card-specific rule from the rulebook — discounts, event bonuses,
  * end-game multipliers, extra turns, icon bonuses — is implemented as a

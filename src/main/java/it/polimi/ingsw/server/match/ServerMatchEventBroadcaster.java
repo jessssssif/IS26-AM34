@@ -1,7 +1,7 @@
 package it.polimi.ingsw.server.match;
 
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.match.VirtualView;
 import it.polimi.ingsw.shared.match.view.CardView;
@@ -21,14 +21,14 @@ import java.util.Objects;
 /**
  * Server-side {@link VirtualView} implementation: one instance per in-game
  * room, translating each {@code GameStateController} callback into a typed
- * {@link NetworkEvent} and pushing it to the appropriate client sink(s) via
+ * {@link NetworkResponse} and pushing it to the appropriate client sink(s) via
  * {@link ServerConnectionRegistry}.
  *
  * <p>Most {@code notify*} methods are room-wide broadcasts (via
  * {@link #sendToRoom}): even when an event concerns a single player (e.g.
  * whose turn it is), every member of the room receives it so observers can
  * render the shared game state — the {@code recipientNickname} field on the
- * resulting {@link NetworkEvent} tells clients which player the event is
+ * resulting {@link NetworkResponse} tells clients which player the event is
  * "about", as opposed to who should receive it. A handful of methods
  * (e.g. {@link #showError}, {@link #notifyColorAssigned}) are instead
  * unicast to a single connection via {@link #sendTo}, where the event is
@@ -63,7 +63,7 @@ public class ServerMatchEventBroadcaster implements VirtualView {
      *               fields (if any) are not consulted for routing — only
      *               this broadcaster's {@link #roomId} matters
      */
-    public void broadcast(NetworkEvent event) {
+    public void broadcast(NetworkResponse event) {
         // Match events are room-scoped by definition: a broadcaster
         // is created per room, so events without an explicit recipient
         // must reach only that room's members, never the whole server.
@@ -80,7 +80,7 @@ public class ServerMatchEventBroadcaster implements VirtualView {
      * @param nickname the intended recipient
      * @param event    the event to deliver
      */
-    public void sendTo(String nickname, NetworkEvent event) {
+    public void sendTo(String nickname, NetworkResponse event) {
         // Disambiguate by room: with the multi-valued registry the same
         // nickname may map to several connections, but exactly one of
         // them is bound to this broadcaster's room.
@@ -99,7 +99,7 @@ public class ServerMatchEventBroadcaster implements VirtualView {
      * @param roomId room whose member connections receive {@code event}
      * @param event  the event to deliver
      */
-    public void sendToRoom(RoomId roomId, NetworkEvent event) {
+    public void sendToRoom(RoomId roomId, NetworkResponse event) {
         for (var sink : connectionRegistry.getRoomSinks(roomId)) {
             sink.pushEvent(event);
         }
@@ -519,7 +519,7 @@ public class ServerMatchEventBroadcaster implements VirtualView {
     }
 
     /**
-     * Builds a {@link NetworkEvent} stamped with this broadcaster's
+     * Builds a {@link NetworkResponse} stamped with this broadcaster's
      * {@link #roomId}.
      *
      * @param eventType         wire-protocol event name (e.g. {@code "GAME_STARTED"})
@@ -531,12 +531,12 @@ public class ServerMatchEventBroadcaster implements VirtualView {
      *                           built via {@link #payload}
      * @return the constructed event, ready to push to one or more sinks
      */
-    private NetworkEvent event(
+    private NetworkResponse event(
             String eventType,
             String recipientNickname,
             Map<String, Object> payload
     ) {
-        return new NetworkEvent(eventType, recipientNickname, roomId, payload);
+        return new NetworkResponse(eventType, recipientNickname, roomId, payload);
     }
 
     /**
@@ -546,7 +546,7 @@ public class ServerMatchEventBroadcaster implements VirtualView {
      * @param kvPairs alternating {@code key, value, key, value, ...}
      *                arguments; keys are converted to {@link String} via
      *                {@link Objects#toString}
-     * @return an insertion-ordered map suitable for {@link NetworkEvent}'s payload
+     * @return an insertion-ordered map suitable for {@link NetworkResponse}'s payload
      * @throws IllegalArgumentException if {@code kvPairs} has an odd length
      */
     private static Map<String, Object> payload(Object... kvPairs) {

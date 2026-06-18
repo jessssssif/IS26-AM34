@@ -28,7 +28,6 @@
  * sub-components (offer track tiles A-G, leaderboard/turn-order tile) for a
  * given player count, leaving the rows and decks for
  * {@code PreparationController} to fill.
- *
  * <h2>Two layers: "build one card" vs "build a match"</h2>
  * The per-type factories ({@code CharacterFactory}/{@code BuildingFactory}/
  * {@code EventFactory}) know only how to turn one {@code JsonNode} plus its

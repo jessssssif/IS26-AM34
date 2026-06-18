@@ -10,7 +10,7 @@ import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
 import it.polimi.ingsw.shared.lobby.JoinRoomRequest;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import it.polimi.ingsw.testutil.RecordingClientEventSink;
@@ -34,7 +34,7 @@ import static org.mockito.Mockito.verify;
  * <p>This class deliberately does NOT use the
  * {@code ConfigLoader} reflection-override-at-class-load pattern from
  * {@code HeartbeatAndReconnectionTest}.
- * {@link ConnectionLifecycleHandler#SUSPEND_TIMEOUT_SECONDS} is a
+ * {@code ConnectionLifecycleHandler.SUSPEND_TIMEOUT_SECONDS} is a
  * {@code private static final long} initialised once from
  * {@code match.suspend.timeout.seconds} (default 60) the first time
  * {@link ConnectionLifecycleHandler} is loaded in the JVM. Maven Surefire
@@ -72,8 +72,6 @@ class MatchSuspensionTimeoutScenarioTest {
     private RoomId roomId;
 
     private RecordingClientEventSink aliceSink;
-    private RecordingClientEventSink bobSink;
-    private ConnectionId aliceConn;
     private ConnectionId bobConn;
 
     @BeforeEach
@@ -90,11 +88,11 @@ class MatchSuspensionTimeoutScenarioTest {
         lobbyService.joinRoom(new JoinRoomRequest("bob", roomId));
 
         aliceSink = new RecordingClientEventSink();
-        aliceConn = new ConnectionId("alice-conn-1");
+        ConnectionId aliceConn = new ConnectionId("alice-conn-1");
         registry.register(aliceConn, "alice", aliceSink, TransportType.TCP);
         registry.bindRoom(aliceConn, roomId);
 
-        bobSink = new RecordingClientEventSink();
+        RecordingClientEventSink bobSink = new RecordingClientEventSink();
         bobConn = new ConnectionId("bob-conn-1");
         registry.register(bobConn, "bob", bobSink, TransportType.TCP);
         registry.bindRoom(bobConn, roomId);
@@ -186,7 +184,7 @@ class MatchSuspensionTimeoutScenarioTest {
         // naming "alice" (the sole remaining connected player) as the winner.
         assertTrue(aliceSink.has("MATCH_TERMINATED"),
                 "MATCH_TERMINATED must be broadcast when the suspend timeout fires.");
-        NetworkEvent terminated = aliceSink.allOf("MATCH_TERMINATED").get(0);
+        NetworkResponse terminated = aliceSink.allOf("MATCH_TERMINATED").get(0);
         Object reason = terminated.payload().get("reason");
         assertNotNull(reason, "MATCH_TERMINATED payload must include a reason.");
         assertTrue(reason.toString().contains("alice"),

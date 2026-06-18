@@ -38,7 +38,6 @@
  * {@link it.polimi.ingsw.game.model.cards.buildings.ExtraTurn} grants the
  * owner one additional card pick after all totems have returned, via
  * {@link it.polimi.ingsw.game.model.cards.ExtraPickCallback}.
- *
  * <h2>Why three categories</h2>
  * The grouping above is not just descriptive: each category overrides a
  * different set of {@code BuildingCard} hooks, all of which default to a

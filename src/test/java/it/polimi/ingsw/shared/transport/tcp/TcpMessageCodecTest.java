@@ -1,6 +1,6 @@
 package it.polimi.ingsw.shared.transport.tcp;
 
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import org.junit.jupiter.api.Test;
@@ -61,7 +61,7 @@ class TcpMessageCodecTest {
 
     @Test
     void encodeEventUsesLegacyFriendlyFlatJson() {
-        NetworkEvent event = new NetworkEvent(
+        NetworkResponse event = new NetworkResponse(
                 "ROOM_STARTED",
                 "Alice",
                 new RoomId("room-1"),
@@ -82,7 +82,7 @@ class TcpMessageCodecTest {
                 {"event":"YOUR_TURN","recipient":"Alice","roomId":"room-2","food":4,"prestige":3}
                 """;
 
-        NetworkEvent event = codec.decodeEvent(raw);
+        NetworkResponse event = codec.decodeEvent(raw);
 
         assertEquals("YOUR_TURN", event.eventType());
         assertEquals("Alice", event.recipientNickname());

@@ -38,7 +38,6 @@
  * {@code GameStateController}, and emits its own subset of events (e.g.
  * {@code PREPARATION_COMPLETE}, {@code TOTEM_PLACED}, {@code RESOLVING_ROUND_EVENTS},
  * {@code NEW_ERA}, {@code GAME_ENDED}) through that handler.
- *
  * <h2>Why one controller per rulebook step</h2>
  * Each phase controller corresponds to exactly one step of the rulebook's
  * round structure, and each is single-purpose: {@code RoundController} only
@@ -52,7 +51,6 @@
  * ordering an implicit invariant of method-call order inside one class;
  * keeping them separate makes it an explicit invariant of
  * {@code GameStateController}'s phase sequence.
- *
  * <h2>ExtraTurn as a callback, not a phase</h2>
  * The optional extra pick granted by an
  * {@link it.polimi.ingsw.game.model.cards.buildings.ExtraTurn} building does

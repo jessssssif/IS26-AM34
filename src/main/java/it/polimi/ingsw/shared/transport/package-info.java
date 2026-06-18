@@ -28,12 +28,11 @@
  * the connection it runs on: the same
  * {@link it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec} encodes and
  * decodes both {@link it.polimi.ingsw.shared.protocol.NetworkRequest} and
- * {@link it.polimi.ingsw.shared.protocol.NetworkEvent}, and the same
+ * {@link it.polimi.ingsw.shared.protocol.NetworkResponse}, and the same
  * {@link it.polimi.ingsw.shared.transport.rmi.RemoteServerApi} /
  * {@link it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback} pair of
  * interfaces is implemented by the server transport and the client
  * transport respectively.
- *
  * <h2>Why heartbeating lives in {@code shared}</h2>
  * Connection health is symmetric — both client and server need to detect a
  * stalled peer — and both transports need the same on/off switch, so

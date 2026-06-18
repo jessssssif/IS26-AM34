@@ -15,7 +15,6 @@
  * definitions are turned into the mutable model objects used by a running
  * match, invoked once at preparation time by
  * {@link it.polimi.ingsw.game.utility.factory.CardFactory}.
- *
  * <h2>JSON is read once, then forgotten</h2>
  * {@code JsonLoader} runs exactly once per match, during preparation; every
  * value it reads (cost, prestige, discounts, icons, star counts, ...) is

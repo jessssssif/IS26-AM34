@@ -32,7 +32,7 @@ import java.util.Map;
  *                   Identity fields ({@code recipientNickname}, {@code roomId})
  *                   are never duplicated here
  */
-public record NetworkEvent(
+public record NetworkResponse(
         String eventType,
         String recipientNickname,
         RoomId roomId,

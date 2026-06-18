@@ -7,7 +7,7 @@ import it.polimi.ingsw.server.transport.ServerTransport;
 import it.polimi.ingsw.shared.lobby.LobbyService;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
@@ -370,7 +370,7 @@ public class RmiServerTransport extends UnicastRemoteObject
         String msg = (message == null || message.isBlank()) ? "Server error" : message;
         String nickname = connectionRegistry.getNickname(id).orElse(null);
         connectionRegistry.getSink(id).ifPresent(sink ->
-                sink.pushEvent(new NetworkEvent("ERROR", nickname, null, Map.of("message", msg))));
+                sink.pushEvent(new NetworkResponse("ERROR", nickname, null, Map.of("message", msg))));
     }
 
     /**

@@ -9,7 +9,7 @@ package it.polimi.ingsw.shared.protocol;
  * example, the TCP path drives its heartbeat from
  * {@code TcpClientSession}, while the RMI path drives it from
  * {@link it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager}. The
- * wire format and the {@link NetworkRequest}/{@link NetworkEvent}
+ * wire format and the {@link NetworkRequest}/{@link NetworkResponse}
  * envelopes themselves are identical for both values; only the framing
  * differs.
  */

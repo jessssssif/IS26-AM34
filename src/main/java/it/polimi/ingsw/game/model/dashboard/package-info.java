@@ -27,7 +27,6 @@
  * of the turn-order tile (a food bonus or malus plus the colour/queue of
  * totems occupying it), used to compute next round's turn order and the
  * last-position penalty.
- *
  * <h2>Why the offer track is a separate structure from the card rows</h2>
  * The upper/lower card rows answer "what can be picked"; the offer track
  * answers "in what order, and with what starting resources, will players pick
@@ -41,7 +40,6 @@
  * {@code lastSlot} flag is how a disconnected player's totem is pushed to the
  * malus slot without the round/turn logic needing a separate "disconnected"
  * code path through the leaderboard.
- *
  * <h2>Building rows update only at era boundaries</h2>
  * {@code upperBuildingCard}/{@code lowerBuildingCard} are refreshed only from
  * {@code checkAndHandleNewEra}, when {@code Era.requiresBuildingUpdate()} is

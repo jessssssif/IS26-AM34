@@ -1,7 +1,7 @@
 package it.polimi.ingsw.testutil;
 
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * Test double for {@link ClientEventSink} that records every
- * {@link NetworkEvent} pushed to a simulated client connection.
+ * {@link NetworkResponse} pushed to a simulated client connection.
  *
  * <p>Used by network/resilience scenario tests that register real
  * {@link it.polimi.ingsw.server.network.ServerConnectionRegistry} connections
@@ -30,17 +30,17 @@ import java.util.List;
  */
 public final class RecordingClientEventSink implements ClientEventSink {
 
-    private final List<NetworkEvent> history = new ArrayList<>();
-    private final List<NetworkEvent> pending = new ArrayList<>();
+    private final List<NetworkResponse> history = new ArrayList<>();
+    private final List<NetworkResponse> pending = new ArrayList<>();
 
     @Override
-    public synchronized void pushEvent(NetworkEvent event) {
+    public synchronized void pushEvent(NetworkResponse event) {
         history.add(event);
         pending.add(event);
     }
 
     /** Full, never-mutated history of every pushed event, in push order. */
-    public synchronized List<NetworkEvent> events() {
+    public synchronized List<NetworkResponse> events() {
         return Collections.unmodifiableList(new ArrayList<>(history));
     }
 
@@ -55,7 +55,7 @@ public final class RecordingClientEventSink implements ClientEventSink {
     }
 
     /** All events of type {@code eventType}, in push order. */
-    public synchronized List<NetworkEvent> allOf(String eventType) {
+    public synchronized List<NetworkResponse> allOf(String eventType) {
         return history.stream().filter(e -> eventType.equals(e.eventType())).toList();
     }
 
@@ -64,7 +64,7 @@ public final class RecordingClientEventSink implements ClientEventSink {
      * {@code eventType}, or {@code null} if none remain. Does not affect
      * {@link #events()}.
      */
-    public synchronized NetworkEvent consume(String eventType) {
+    public synchronized NetworkResponse consume(String eventType) {
         for (int i = 0; i < pending.size(); i++) {
             if (eventType.equals(pending.get(i).eventType())) {
                 return pending.remove(i);

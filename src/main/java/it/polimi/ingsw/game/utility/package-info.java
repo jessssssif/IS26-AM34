@@ -18,7 +18,6 @@
  * {@link it.polimi.ingsw.game.utility.json} provide, respectively, the
  * game-domain exception types, the card/dashboard object factories, and the
  * JSON loading machinery used to build a match's initial state.
- *
  * <h2>Why config-driven constants</h2>
  * Every {@code ConfigLoader.getXxx} call site supplies its own default (e.g.
  * {@code ConfigLoader.getInt("hunt.food.bonus", 1)}), so a missing or

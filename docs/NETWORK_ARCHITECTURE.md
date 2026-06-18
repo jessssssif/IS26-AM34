@@ -10,7 +10,7 @@ package tree.
 
 1. **Transport agnosticism.** Game logic never sees a socket or an RMI
    stub. Both transports produce the same `NetworkRequest` envelopes for
-   the server and consume the same `NetworkEvent` envelopes from it.
+   the server and consume the same `NetworkResponse` envelopes from it.
 2. **Single-source dispatch.** The server has exactly one place where an
    action string (`PICK_CARD`, `MARK_READY`, …) is mapped to a domain
    call, and one place where payload fields are coerced to typed values.
@@ -57,7 +57,7 @@ is obvious from the class name.
 ```text
 it.polimi.ingsw
 ├── shared
-│   ├── protocol     # NetworkRequest, NetworkEvent, RoomId, ConnectionId,
+│   ├── protocol     # NetworkRequest, NetworkResponse, RoomId, ConnectionId,
 │   │                # TransportType, ClientEventSink, ServerProxy (interface),
 │   │                # Action (enum of legal verbs),
 │   │                # IdentityNormalizer (case-insensitive rules)
@@ -149,7 +149,7 @@ the same `ServerProxy` interface and end up at the same dispatcher. The
 game.controller.GameStateController            (the domain)
       │   emits events through the EventHandler
       ▼
-server.match.GameEventAccumulator              (translates to NetworkEvent)
+server.match.GameEventAccumulator              (translates to NetworkResponse)
       │   invokes …
       ▼
 server.match.ServerMatchEventBroadcaster             (in-game) — implements
@@ -165,7 +165,7 @@ server.network.ServerConnectionRegistry        (resolves recipient sinks)
       │
       ▼
 client.transport.{tcp,rmi}.{Tcp,Rmi}ClientTransport
-      │   pushes the NetworkEvent up to its sink
+      │   pushes the NetworkResponse up to its sink
       ▼
 client.transport.ClientEventRouter
       │   classifies by event type
@@ -198,7 +198,7 @@ View re-renders
 - `payload` — JSON-compatible map carrying **only action-specific
   fields**. `nickname` and `roomId` are never repeated here.
 
-### 5.2 `NetworkEvent` (server → client)
+### 5.2 `NetworkResponse` (server → client)
 
 ```text
 { eventType, recipientNickname, roomId, payload }
@@ -407,7 +407,7 @@ The middleware layer makes this almost mechanical:
 1. Implement `server.transport.ServerTransport`. Decode incoming bytes
    into a `NetworkRequest`, then call
    `dispatcher.submitAsync(nickname, MyTransportType, request, errorSink)`.
-   Encode outbound `NetworkEvent`s by registering a `ClientEventSink`
+   Encode outbound `NetworkResponse`s by registering a `ClientEventSink`
    with the connection registry.
 2. Implement a low-level `client.transport.ClientTransport` for the
    client side (read loop + write sink).

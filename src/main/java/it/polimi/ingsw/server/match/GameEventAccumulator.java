@@ -1,7 +1,7 @@
 package it.polimi.ingsw.server.match;
 
 import it.polimi.ingsw.game.controller.listener.EventHandler;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
 import java.util.LinkedHashMap;
@@ -13,7 +13,7 @@ import java.util.logging.Logger;
  * Adapts the {@link EventHandler} accumulator API used by the game
  * controllers into a room-scoped dispatch through
  * {@link ServerMatchEventBroadcaster}. Each {@code sendAllEvents} call
- * builds a {@link it.polimi.ingsw.shared.protocol.NetworkEvent} and
+ * builds a {@link NetworkResponse} and
  * routes it: per-player ({@code recipient} set), per-room
  * ({@code roomId} set), or broadcast (neither set).
  */
@@ -87,7 +87,7 @@ public class GameEventAccumulator implements EventHandler {
     }
 
     /**
-     * Builds one {@link NetworkEvent} from the fields accumulated so far via
+     * Builds one {@link NetworkResponse} from the fields accumulated so far via
      * {@link #addEvent} and routes it to the broadcaster, then clears the
      * accumulator regardless of outcome.
      *
@@ -148,7 +148,7 @@ public class GameEventAccumulator implements EventHandler {
                         ? " (room, subject=" + (recipient == null ? "-" : recipient) + ")"
                         : (recipient == null ? " (room)" : " → " + recipient)));
 
-            NetworkEvent event = new NetworkEvent(eventType, recipient, scopedRoomId, payload);
+            NetworkResponse event = new NetworkResponse(eventType, recipient, scopedRoomId, payload);
             if (forceRoom && scopedRoomId != null) {
                 // recipient stays in the envelope as the event's subject,
                 // but the message reaches every member of the room.

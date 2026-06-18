@@ -26,7 +26,6 @@
  * <p>On connection loss, this transport's heartbeat timeout callback feeds
  * into {@link it.polimi.ingsw.server.network.ConnectionLifecycleHandler#onConnectionLost},
  * exactly as the TCP close hook does.
- *
  * <h2>Why the hostname must be set before construction</h2>
  * {@code UnicastRemoteObject} embeds {@code java.rmi.server.hostname} into
  * every stub at the moment an object is exported — which happens inside this

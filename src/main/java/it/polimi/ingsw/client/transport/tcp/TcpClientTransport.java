@@ -2,7 +2,7 @@ package it.polimi.ingsw.client.transport.tcp;
 
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.client.transport.ClientTransport;
-import it.polimi.ingsw.shared.protocol.NetworkEvent;
+import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.Action;
@@ -258,7 +258,7 @@ public class TcpClientTransport implements ClientTransport {
      *
      * @param event the decoded server event, or {@code null}
      */
-    public void onServerEvent(NetworkEvent event) {
+    public void onServerEvent(NetworkResponse event) {
         CountDownLatch latch = this.handshakeLatch;
         if (latch != null && event != null) {
             if ("CONNECTION_READY".equals(event.eventType())) {
@@ -277,7 +277,7 @@ public class TcpClientTransport implements ClientTransport {
     }
 
     /**
-     * Registers the sink that receives inbound {@link NetworkEvent}s decoded
+     * Registers the sink that receives inbound {@link NetworkResponse}s decoded
      * from the socket. Normally the
      * {@link it.polimi.ingsw.client.transport.ClientEventRouter}.
      */
@@ -310,7 +310,7 @@ public class TcpClientTransport implements ClientTransport {
                 releaseHandshakeWithLoss();
                 ClientEventSink sink = this.eventSink;
                 if (sink != null) {
-                    sink.pushEvent(new NetworkEvent(
+                    sink.pushEvent(new NetworkResponse(
                             "ERROR", null, null,
                             Map.of("message", "TCP connection closed: " + ex.getMessage())
                     ));
@@ -334,7 +334,7 @@ public class TcpClientTransport implements ClientTransport {
      *
      * @return the message string, or {@code null} if absent
      */
-    private static String messageOf(NetworkEvent event) {
+    private static String messageOf(NetworkResponse event) {
         Map<String, Object> payload = event.payload();
         Object message = payload == null ? null : payload.get("message");
         return message == null ? null : message.toString();
@@ -350,7 +350,7 @@ public class TcpClientTransport implements ClientTransport {
     private void pushLobbyError(String recipient, String message) {
         ClientEventSink sink = this.eventSink;
         if (sink != null) {
-            sink.pushEvent(new NetworkEvent("LOBBY_ERROR", recipient, null,
+            sink.pushEvent(new NetworkResponse("LOBBY_ERROR", recipient, null,
                     Map.of("message", message == null ? "Nickname already in use" : message)));
         }
     }

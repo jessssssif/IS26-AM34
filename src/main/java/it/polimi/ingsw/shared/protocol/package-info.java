@@ -7,7 +7,7 @@
  * <p>The two envelope records are the only shapes that ever cross the wire:
  * {@link it.polimi.ingsw.shared.protocol.NetworkRequest} carries
  * {@code (action, nickname, roomId, payload)} from a client to the server,
- * and {@link it.polimi.ingsw.shared.protocol.NetworkEvent} carries
+ * and {@link it.polimi.ingsw.shared.protocol.NetworkResponse} carries
  * {@code (eventType, recipientNickname, roomId, payload)} back. Both
  * transports (TCP and RMI) encode and decode the same two records — the
  * format never depends on which transport is in use. The {@code payload}
@@ -51,9 +51,8 @@
  * {@link it.polimi.ingsw.shared.protocol.ServerProxy} is the client-side
  * facade interface — one method per {@code Action} — implemented by
  * {@link it.polimi.ingsw.client.middleware.ServerProxyImpl}.
- *
  * <h2>Typed envelope, untyped payload</h2>
- * {@code NetworkRequest}/{@code NetworkEvent} are deliberately asymmetric:
+ * {@code NetworkRequest}/{@code NetworkResponse} are deliberately asymmetric:
  * the envelope fields (action/eventType, nickname/recipientNickname, roomId)
  * are strongly typed because every layer — routing, identity normalisation,
  * connection lookup — needs them, while {@code payload} is a plain
