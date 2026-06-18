@@ -210,8 +210,10 @@ class GameImageLoaderTest {
 
     @Test
     void buildingImageNameUsesTargetTypeForEndingCharactersVariants() {
-        assertEquals("EndingCharactersForBuilder",
-                GameImageLoader.buildingImageName("ENDING_CHARACTERS", Map.of("targetType", "BUILDER")));
+        assertEquals("EndingCharactersForConstructor",
+                GameImageLoader.buildingImageName("ENDING_CHARACTERS", Map.of("targetType", "CONSTRUCTOR")));
+        assertEquals("EndingCharactersForArtist",
+                GameImageLoader.buildingImageName("ENDING_CHARACTERS", Map.of("targetType", "ARTIST")));
         assertEquals("EndingCharactersForShaman",
                 GameImageLoader.buildingImageName("ENDING_CHARACTERS", Map.of("targetType", "SHAMAN")));
         assertEquals("EndingCharactersForHunter",
