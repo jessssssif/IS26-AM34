@@ -493,8 +493,11 @@ class TcpClientTransportTest {
                 boolean first = true;
                 while ((line = in.readLine()) != null) {
                     rawLinesFromClient.add(line);
-                    NetworkRequest request = codec.decodeRequest(line);
-                    received.add(request);
+                    try {
+                        NetworkRequest request = codec.decodeRequest(line);
+                        received.add(request);
+                    } catch (RuntimeException ignored) {
+                    }
                     if (first && handshakeResponse != null) {
                         out.println(codec.encodeEvent(handshakeResponse));
                         out.flush();

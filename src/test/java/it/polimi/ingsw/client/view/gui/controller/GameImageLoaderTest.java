@@ -80,9 +80,7 @@ class GameImageLoaderTest {
 
         Image image = GameImageLoader.loadCardImage(card);
 
-        assertNotNull(image,
-                "HUNTER_MEAL_PLAYER2.Jpg is shipped under CharacterCard_Era_I "
-                        + "(loadCardImage must try the .Jpg extension variant)");
+        assertNotNull(image, "HUNTER_MEAL_PLAYER2.jpg is shipped under CharacterCard_Era_I");
     }
 
     @Test
@@ -200,7 +198,7 @@ class GameImageLoaderTest {
 
     @Test
     void buildingImageNameUsesTargetTypeForDiscountSustentanceVariants() {
-        assertEquals("DiscoutSustentanceForPicker",
+        assertEquals("DiscountSustenanceForPicker",
                 GameImageLoader.buildingImageName("DISCOUNT_SUSTENTANCE", Map.of("targetType", "PICKER")));
         assertEquals("DiscountSustenanceForInventor",
                 GameImageLoader.buildingImageName("DISCOUNT_SUSTENTANCE", Map.of("targetType", "INVENTOR")));
