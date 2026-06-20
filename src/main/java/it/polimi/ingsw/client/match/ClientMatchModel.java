@@ -7,7 +7,6 @@ import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;

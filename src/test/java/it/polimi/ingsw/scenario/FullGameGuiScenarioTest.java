@@ -14,7 +14,7 @@ import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
 import it.polimi.ingsw.testutil.FxText;
-import it.polimi.ingsw.testutil.RecordingEventHandler;
+import it.polimi.ingsw.testutil.RecordingEventSender;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -76,7 +76,7 @@ class FullGameGuiScenarioTest {
         List<Player> players = setup.players;
         String me = players.get(0).getNickname();
 
-        RecordingEventHandler rec = new RecordingEventHandler();
+        RecordingEventSender rec = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(players, dashboard, rec);
         for (int i = 0; i < playerCount; i++) {
             ctrl.handleColorChoice(players.get(i).getNickname(), COLORS[i]);
@@ -98,7 +98,7 @@ class FullGameGuiScenarioTest {
                 String nick = (String) prompt.get("recipient");
                 dashboard.getOfferTrace().getOfferCards().stream()
                         .filter(dashboard::isOfferCardFree).findFirst()
-                        .ifPresent(tile -> ctrl.handleTotemPlacement(nick, tile));
+                        .ifPresent(tile -> ctrl.handlePlaceTotem(nick, tile));
             }
             for (int i = 0; i < playerCount; i++) {
                 Map<String, Object> turn = rec.consume("YOUR_TURN");
@@ -110,14 +110,14 @@ class FullGameGuiScenarioTest {
                 for (int u = 0; u < tile.getPicksFromUpper(); u++) {
                     dashboard.getUpperRowTotal().stream()
                             .filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> ctrl.handleCardPick(nick, c, true));
+                            .ifPresent(c -> ctrl.handlePickCard(nick, c, true));
                 }
                 for (int l = 0; l < tile.getPicksFromLower(); l++) {
                     dashboard.getLowerRowTotal().stream()
                             .filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> ctrl.handleCardPick(nick, c, false));
+                            .ifPresent(c -> ctrl.handlePickCard(nick, c, false));
                 }
-                ctrl.handleTurnEnd(nick);
+                ctrl.handleEndTurn(nick);
             }
 
             for (Player p : players) {

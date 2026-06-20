@@ -57,7 +57,7 @@ class RitualEventTest {
         Player winner = new Player("w", Color.RED);
         Player loser = new Player("l", Color.BLUE);
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
-        loser.addBuildingCard(new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0));
+        loser.addBuildingCard(new RitualShield(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 0));
 
         new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 5).activateEffect(List.of(winner, loser), java.util.List.of());
 
@@ -70,7 +70,7 @@ class RitualEventTest {
         Player winner = new Player("w", Color.RED);
         Player loser = new Player("l", Color.BLUE);
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
-        winner.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0));
+        winner.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_BOOST, 0));
         loser.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
 
         new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 1).activateEffect(List.of(winner, loser), java.util.List.of());
@@ -85,7 +85,7 @@ class RitualEventTest {
         Player b = new Player("b", Color.BLUE);
         a.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
         b.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 2));
-        a.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0));
+        a.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_BOOST, 0));
 
         new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 1).activateEffect(List.of(a, b), java.util.List.of());
 
@@ -98,7 +98,7 @@ class RitualEventTest {
         Player boosted = new Player("b", Color.RED);
         Player plain = new Player("p", Color.BLUE);
         boosted.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
-        boosted.addBuildingCard(new ShamanDominance(Era.I, CardType.BUILDING, BuildingName.SHAMAN_DOMINANCE, 0));
+        boosted.addBuildingCard(new ShamanDominance(Era.I, CardType.BUILDING, BuildingCardType.SHAMAN_DOMINANCE, 0));
 
         new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 2, 1).activateEffect(List.of(boosted, plain), java.util.List.of());
 

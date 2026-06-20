@@ -3,7 +3,7 @@ package it.polimi.ingsw.game.model.cards.buildings;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.ExtraPickCallback;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
@@ -15,11 +15,11 @@ import it.polimi.ingsw.game.model.enums.Era;
  * the model has no controller dependency.
  */
 public class ExtraTurn extends BuildingCard {
-    public ExtraTurn(Era era, CardType cardType, BuildingName name, int cost) {
+    public ExtraTurn(Era era, CardType cardType, BuildingCardType name, int cost) {
         super(era, cardType, name, cost);
     }
 
-    public ExtraTurn(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
+    public ExtraTurn(Era era, CardType cardType, BuildingCardType name, int cost, int basePrestige) {
         super(era, cardType, name, cost, basePrestige);
     }
 
@@ -30,6 +30,6 @@ public class ExtraTurn extends BuildingCard {
 
     @Override
     protected String getEffectDescription() {
-        return "End of round, before events: pick 1 extra card from the upper row.";
+        return "End of round, before events: you can pick 1 extra card from the upper row.";
     }
 }

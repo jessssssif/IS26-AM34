@@ -6,7 +6,7 @@ import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
-import it.polimi.ingsw.game.utility.json.JsonLoader;
+import it.polimi.ingsw.game.utility.json.JsonParser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -127,7 +127,7 @@ class CardFactoryTest {
     @Test
     @DisplayName("Tribal deck should throw IllegalStateException if JSON parsing fails")
     void buildTribalDeckThrowsWhenJsonIsMissing() throws Exception { // Added throws Exception
-        JsonLoader brokenLoader = Mockito.mock(JsonLoader.class);
+        JsonParser brokenLoader = Mockito.mock(JsonParser.class);
         Mockito.when(brokenLoader.loadCharacters(Mockito.anyString()))
                 .thenThrow(new RuntimeException("JSON Error"));
 
@@ -139,7 +139,7 @@ class CardFactoryTest {
     @Test
     @DisplayName("Building decks should throw IllegalStateException if JSON parsing fails")
     void buildBuildingDecksThrowsWhenJsonIsMissing() throws Exception { // Added throws Exception
-        JsonLoader brokenLoader = Mockito.mock(JsonLoader.class);
+        JsonParser brokenLoader = Mockito.mock(JsonParser.class);
         Mockito.when(brokenLoader.loadBuildings(Mockito.anyString()))
                 .thenThrow(new RuntimeException("IO Error"));
 

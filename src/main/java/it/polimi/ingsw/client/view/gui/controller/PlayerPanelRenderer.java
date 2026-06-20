@@ -11,7 +11,6 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.util.Duration;
-
 import java.net.URL;
 import java.util.*;
 
@@ -113,31 +112,25 @@ class PlayerPanelRenderer {
         VBox section = new VBox(2);
         section.setPadding(new Insets(2, 0, 2, 0));
 
-
         // Header (arrow + title)
         HBox header = new HBox(6);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(2, 0, 2, 4));
         header.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
 
-
         Label arrowLabel = new Label(ARROW_RIGHT);
         arrowLabel.setStyle("-fx-text-fill: #c8a050; -fx-font-size: 10; -fx-font-weight: bold;");
-
 
         Label titleLabel = new Label(title);
         titleLabel.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 11; -fx-font-weight: bold;");
 
-
         header.getChildren().addAll(arrowLabel, titleLabel);
-
 
         // The content is wrapped inside a separate VBox so it can be hidden
         VBox contentWrapper = new VBox(content);
         contentWrapper.setManaged(false);
         contentWrapper.setVisible(false);
         contentWrapper.setStyle("-fx-padding: 0 0 0 12;");
-
 
         // Behavior when clicking the header
         header.setOnMouseClicked(e -> {
@@ -146,7 +139,6 @@ class PlayerPanelRenderer {
             contentWrapper.setVisible(!isExpanded);
             contentWrapper.setManaged(!isExpanded);
         });
-
 
         section.getChildren().addAll(header, contentWrapper);
         return section;
@@ -177,14 +169,12 @@ class PlayerPanelRenderer {
 
     // ── Per-player panel ───────────────────────────────────────────────────────
 
-
     /**
      * Builds the complete visual panel for a single player.
      * - The panel includes: header, resources, characters and buildings sections.
      * - Visual styling changes depending on whether the player is:
      * local, active, or disconnected.
      */
-
 
     private Node buildPlayerPanel(PlayerState ps, String me, String currentActor) {
         boolean isSelf  = ps.getNickname().equalsIgnoreCase(me);
@@ -299,7 +289,6 @@ class PlayerPanelRenderer {
         section.setPadding(new Insets(4, 0, 0, 0));
         section.getChildren().add(sectionTitle("Characters (" + characters.size() + ")"));
 
-
         // Collect cards grouped by type
         Map<String, List<CardView>> byType = new LinkedHashMap<>();
         for (String t : List.of("HUNTER", "SHAMAN", "INVENTOR", "CONSTRUCTOR", "ARTIST", "PICKER")) {
@@ -315,7 +304,6 @@ class PlayerPanelRenderer {
                 }
             }
         }
-
 
         for (Map.Entry<String, List<CardView>> e : byType.entrySet()) {
             String type = e.getKey();
@@ -411,7 +399,6 @@ class PlayerPanelRenderer {
             nameLabel.setStyle("-fx-text-fill: #e8d8b0; -fx-font-size: 11;");
             row.getChildren().add(nameLabel);
 
-
             if (qty > 1) {
                 Label countLbl = new Label("x" + qty);
                 countLbl.setStyle("-fx-text-fill: #c8a050; -fx-font-size: 9; -fx-font-weight: bold;");
@@ -478,7 +465,6 @@ class PlayerPanelRenderer {
         section.setPadding(new Insets(4, 0, 0, 0));
         section.getChildren().add(sectionTitle("Buildings (" + buildings.size() + ")"));
 
-
         VBox content = new VBox(4);
         content.setStyle("-fx-background-color: #2a1508; -fx-padding: 2 0 2 4;");
         if (buildings.isEmpty()) {
@@ -513,7 +499,6 @@ class PlayerPanelRenderer {
         Label name = new Label("• " + b.name());
         name.setStyle("-fx-text-fill: #c8e0b0; -fx-font-size: 9; -fx-font-weight: bold;");
         row.getChildren().add(name);
-
 
         Map<String, String> ex = b.extras() == null ? Map.of() : b.extras();
         String cost   = ex.get("cost");

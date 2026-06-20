@@ -1,7 +1,7 @@
 package it.polimi.ingsw.game.controller.phases;
 
-import it.polimi.ingsw.game.controller.listener.EventHandler;
-import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
+import it.polimi.ingsw.game.controller.listener.EventSender;
+import it.polimi.ingsw.game.controller.listener.EventSenderImpl;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 
@@ -18,7 +18,7 @@ public class ChangeDashboardController {
     private final List<Player> players;
     private final Dashboard dashboard;
     private final Runnable onNewRoundReady;
-    private final EventHandler eventHandler;
+    private final EventSender eventSender;
 
     private int currentRound = 0;
     /** Latched when the refill empties the deck; next handle() is a no-op. */
@@ -26,21 +26,21 @@ public class ChangeDashboardController {
 
     // ── Constructors ──────────────────────────────────────────────────────
 
-    /** Convenience constructor that wires a default {@link EventHandlerImpl}. */
+    /** Convenience constructor that wires a default {@link EventSenderImpl}. */
     public ChangeDashboardController(List<Player> players,
                                      Dashboard dashboard,
                                      Runnable onNewRoundReady) {
-        this(players, dashboard, onNewRoundReady, new EventHandlerImpl());
+        this(players, dashboard, onNewRoundReady, new EventSenderImpl());
     }
 
     public ChangeDashboardController(List<Player> players,
                                      Dashboard dashboard,
                                      Runnable onNewRoundReady,
-                                     EventHandler eventHandler) {
+                                     EventSender eventSender) {
         this.players = players;
         this.dashboard = dashboard;
         this.onNewRoundReady = onNewRoundReady;
-        this.eventHandler = eventHandler;
+        this.eventSender = eventSender;
     }
 
     /** Cumulative round count since the start of the match. */
@@ -58,9 +58,9 @@ public class ChangeDashboardController {
 
         currentRound++;
 
-        eventHandler.addEvent("event", "DASHBOARD_REFRESH");
-        eventHandler.addEvent("round", currentRound);
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "DASHBOARD_REFRESH");
+        eventSender.addEvent("round", currentRound);
+        eventSender.sendAllEvents();
 
         // 1. Discard lower row
         dashboard.discardLowerRow();
@@ -77,13 +77,13 @@ public class ChangeDashboardController {
         // 5. Final-round detection vs new-round. The round where the deck
         //    cannot be refilled IS the last round — it gets played normally
         //    with whatever the last refill just put on the board.
-        eventHandler.addEvent("event", "ROUND_STARTED");
-        eventHandler.addEvent("round", currentRound);
+        eventSender.addEvent("event", "ROUND_STARTED");
+        eventSender.addEvent("round", currentRound);
         if (dashboard.isDeckEmpty()) {
             lastRefillDone = true;
-            eventHandler.addEvent("isFinalRound", true);
+            eventSender.addEvent("isFinalRound", true);
         }
-        eventHandler.sendAllEvents();
+        eventSender.sendAllEvents();
         onNewRoundReady.run();
     }
 }

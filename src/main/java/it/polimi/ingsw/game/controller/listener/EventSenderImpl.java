@@ -6,21 +6,21 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Default {@link EventHandler}: serialises one JSON line per
+ * Default {@link EventSender}: serialises one JSON line per
  * {@link #sendAllEvents} call to {@code System.out}.
  *
  * <p>Standalone/test default; server runs wire to
  * {@link it.polimi.ingsw.server.match.GameEventAccumulator} instead.
  * Not thread-safe: one instance per game session.
  */
-public class EventHandlerImpl implements EventHandler {
+public class EventSenderImpl implements EventSender {
 
     private final ObjectMapper mapper = new ObjectMapper();
 
     /** LinkedHashMap to keep insertion order in the output. */
     private final Map<String, Object> current = new LinkedHashMap<>();
 
-    // ── EventHandler ──────────────────────────────────────────────────────
+    // ── EventSender ──────────────────────────────────────────────────────
 
     /**
      * Adds (or replaces) a single field in the event being built.* @param key   JSON field name
@@ -41,7 +41,7 @@ public class EventHandlerImpl implements EventHandler {
         try {
             System.out.println(mapper.writeValueAsString(current));
         } catch (Exception e) {
-            System.err.println("[EventHandler] Serialisation error: " + e.getMessage());
+            System.err.println("[EventSender] Serialisation error: " + e.getMessage());
         } finally {
             current.clear();
         }

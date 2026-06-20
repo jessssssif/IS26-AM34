@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.cards.buildings.*;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 
@@ -22,29 +22,29 @@ public class BuildingFactory {
     private BuildingFactory() { throw new AssertionError("utility class — do not instantiate"); }
 
 
-    public static BuildingCard create(BuildingName name, Era era, JsonNode node) {
+    public static BuildingCard create(BuildingCardType name, Era era, JsonNode node) {
         int cost = node.get("cost").asInt();
         int basePrestige = readBasePrestige(node);
         return switch (name) {
             case SET6CHARACTER -> new Set6Characters(
-                    era, CardType.BUILDING, BuildingName.SET6CHARACTER,
+                    era, CardType.BUILDING, BuildingCardType.SET6CHARACTER,
                     cost, node.get("food").asInt(), basePrestige);
             case DISCOUNT_SUSTENTANCE -> {
                 String tgt = node.get("targetType").asText();
                 yield new DiscountSustentance(
-                        era, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE,
+                        era, CardType.BUILDING, BuildingCardType.DISCOUNT_SUSTENTANCE,
                         cost, matcherFor(tgt), tgt, basePrestige);
             }
             case ENDING6CHARACTER -> new Ending6Character(
-                    era, CardType.BUILDING, BuildingName.ENDING6CHARACTER,
+                    era, CardType.BUILDING, BuildingCardType.ENDING6CHARACTER,
                     cost, basePrestige);
             case ENDING_BOOST -> new EndingBoost(
-                    era, CardType.BUILDING, BuildingName.ENDING_BOOST,
+                    era, CardType.BUILDING, BuildingCardType.ENDING_BOOST,
                     cost, basePrestige);
             case ENDING_CHARACTERS -> {
                 String tgt = node.get("targetType").asText();
                 yield new EndingCharacters(
-                        era, CardType.BUILDING, BuildingName.ENDING_CHARACTERS,
+                        era, CardType.BUILDING, BuildingCardType.ENDING_CHARACTERS,
                         cost,
                         node.get("ppPerCharacter").asInt(),
                         matcherFor(tgt),
@@ -52,22 +52,22 @@ public class BuildingFactory {
                         basePrestige);
             }
             case EXTRA_TURN -> new ExtraTurn(
-                    era, CardType.BUILDING, BuildingName.EXTRA_TURN,
+                    era, CardType.BUILDING, BuildingCardType.EXTRA_TURN,
                     cost, basePrestige);
             case HUNT_BOOST -> new HuntBoost(
-                    era, CardType.BUILDING, BuildingName.HUNT_BOOST,
+                    era, CardType.BUILDING, BuildingCardType.HUNT_BOOST,
                     cost, basePrestige);
             case INVENTOR_PAIR -> new InventorPair(
-                    era, CardType.BUILDING, BuildingName.INVENTOR_PAIR,
+                    era, CardType.BUILDING, BuildingCardType.INVENTOR_PAIR,
                     cost, node.get("food").asInt(), basePrestige);
             case PAINTING_BOOST -> new PaintingBoost(
-                    era, CardType.BUILDING, BuildingName.PAINTING_BOOST,
+                    era, CardType.BUILDING, BuildingCardType.PAINTING_BOOST,
                     cost, basePrestige);
             case RITUAL_BOOST -> new RitualBoost(
-                    era, CardType.BUILDING, BuildingName.RITUAL_BOOST,
+                    era, CardType.BUILDING, BuildingCardType.RITUAL_BOOST,
                     cost, basePrestige);
             case RITUAL_SHIELD -> new RitualShield(
-                    era, CardType.BUILDING, BuildingName.RITUAL_SHIELD,
+                    era, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD,
                     cost, basePrestige);
             case SET_ENDING_POINTS ->
                     // SetEndingPoints uses the 5-arg constructor when JSON specifies
@@ -75,14 +75,14 @@ public class BuildingFactory {
                     // from config.properties (flat.prestige.bonus).
                     node.has("basePrestige")
                             ? new SetEndingPoints(era, CardType.BUILDING,
-                                    BuildingName.SET_ENDING_POINTS, cost, basePrestige)
+                                    BuildingCardType.SET_ENDING_POINTS, cost, basePrestige)
                             : new SetEndingPoints(era, CardType.BUILDING,
-                                    BuildingName.SET_ENDING_POINTS, cost);
+                                    BuildingCardType.SET_ENDING_POINTS, cost);
             case SHAMAN_DOMINANCE -> new ShamanDominance(
-                    era, CardType.BUILDING, BuildingName.SHAMAN_DOMINANCE,
+                    era, CardType.BUILDING, BuildingCardType.SHAMAN_DOMINANCE,
                     cost, basePrestige);
             case TOTEM_BONUS -> new TotemBonus(
-                    era, CardType.BUILDING, BuildingName.TOTEM_BONUS,
+                    era, CardType.BUILDING, BuildingCardType.TOTEM_BONUS,
                     cost, basePrestige);
         };
     }

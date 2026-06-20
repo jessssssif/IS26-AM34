@@ -44,7 +44,7 @@ class PaintingsEventTest {
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
-        p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingName.PAINTING_BOOST, 0));
+        p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingCardType.PAINTING_BOOST, 0));
 
         Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
         paintings.activateEffect(List.of(p), java.util.List.of());
@@ -57,7 +57,7 @@ class PaintingsEventTest {
     void paintingBoostSkipsWhenLosingPP() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
-        p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingName.PAINTING_BOOST, 0));
+        p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingCardType.PAINTING_BOOST, 0));
 
         Paintings paintings = new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2);
         paintings.activateEffect(List.of(p), java.util.List.of());

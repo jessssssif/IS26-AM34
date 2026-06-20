@@ -75,7 +75,7 @@ class RoundControllerTest {
     @Test
     void wrongPlayerCannotPlaceTotemOutOfOrder() {
         // alice is first in turn order — bob tries to go first
-        ctrl.handleTotemPlacement("bob", tileB);
+        ctrl.handlePlaceTotem("bob", tileB);
 
         // bob's totem should not be on the track
         assertNull(dashboard.getOfferCardForPlayer(bob));
@@ -85,14 +85,14 @@ class RoundControllerTest {
 
     @Test
     void correctPlayerPlacesTotem() {
-        ctrl.handleTotemPlacement("alice", tileB);
+        ctrl.handlePlaceTotem("alice", tileB);
         assertEquals(tileB, dashboard.getOfferCardForPlayer(alice));
     }
 
     @Test
     void playerCannotPlaceTotemOnOccupiedTile() {
-        ctrl.handleTotemPlacement("alice", tileB);
-        ctrl.handleTotemPlacement("bob", tileB); // tile already taken
+        ctrl.handlePlaceTotem("alice", tileB);
+        ctrl.handlePlaceTotem("bob", tileB); // tile already taken
 
         // bob should not have been placed (tile is occupied by alice)
         assertNull(dashboard.getOfferCardForPlayer(bob));
@@ -102,12 +102,12 @@ class RoundControllerTest {
 
     @Test
     void wrongPlayerCannotPickCard() {
-        ctrl.handleTotemPlacement("alice", tileB);
-        ctrl.handleTotemPlacement("bob", tileC);
+        ctrl.handlePlaceTotem("alice", tileB);
+        ctrl.handlePlaceTotem("bob", tileC);
 
         // alice acts first in offer-track order (tileB < tileC)
         // bob tries to pick before alice has gone
-        ctrl.handleCardPick("bob", upperCard, true);
+        ctrl.handlePickCard("bob", upperCard, true);
 
         assertTrue(dashboard.getUpperRowTotal().contains(upperCard));
     }
@@ -117,11 +117,11 @@ class RoundControllerTest {
         Card extraUpper = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         dashboard.placeOnUpperRow(extraUpper);
 
-        ctrl.handleTotemPlacement("alice", tileB); // first in offer order
-        ctrl.handleTotemPlacement("bob", tileC);
+        ctrl.handlePlaceTotem("alice", tileB); // first in offer order
+        ctrl.handlePlaceTotem("bob", tileC);
 
-        ctrl.handleCardPick("alice", upperCard, true);  // uses the 1 allowed pick
-        ctrl.handleCardPick("alice", extraUpper, true); // should be rejected
+        ctrl.handlePickCard("alice", upperCard, true);  // uses the 1 allowed pick
+        ctrl.handlePickCard("alice", extraUpper, true); // should be rejected
 
         // extraUpper must still be in the row
         assertTrue(dashboard.getUpperRowTotal().contains(extraUpper));
@@ -132,11 +132,11 @@ class RoundControllerTest {
         Card extraLower = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         dashboard.placeOnLowerRow(extraLower);
 
-        ctrl.handleTotemPlacement("alice", tileB); // 1 lower pick
-        ctrl.handleTotemPlacement("bob", tileC);
+        ctrl.handlePlaceTotem("alice", tileB); // 1 lower pick
+        ctrl.handlePlaceTotem("bob", tileC);
 
-        ctrl.handleCardPick("alice", lowerCard, false);  // uses the 1 allowed pick
-        ctrl.handleCardPick("alice", extraLower, false); // should be rejected
+        ctrl.handlePickCard("alice", lowerCard, false);  // uses the 1 allowed pick
+        ctrl.handlePickCard("alice", extraLower, false); // should be rejected
 
         assertTrue(dashboard.getLowerRowTotal().contains(extraLower));
     }
@@ -144,10 +144,10 @@ class RoundControllerTest {
     @Test
     void playerCannotPickFromWrongRow() {
         // tileB gives only lower picks — alice tries to pick from upper
-        ctrl.handleTotemPlacement("alice", tileB); // 0 upper picks
-        ctrl.handleTotemPlacement("bob", tileC);
+        ctrl.handlePlaceTotem("alice", tileB); // 0 upper picks
+        ctrl.handlePlaceTotem("bob", tileC);
 
-        ctrl.handleCardPick("alice", upperCard, true); // should be rejected (0 upper picks allowed)
+        ctrl.handlePickCard("alice", upperCard, true); // should be rejected (0 upper picks allowed)
 
         assertTrue(dashboard.getUpperRowTotal().contains(upperCard));
     }
@@ -157,10 +157,10 @@ class RoundControllerTest {
     @Test
     void turnEndBlockedByUnpickedCharacters() {
         // lowerCard is a Hunter; tileB gives 1 lower pick; no buildings in lower row
-        ctrl.handleTotemPlacement("alice", tileB);
-        ctrl.handleTotemPlacement("bob", tileC);
+        ctrl.handlePlaceTotem("alice", tileB);
+        ctrl.handlePlaceTotem("bob", tileC);
 
-        ctrl.handleTurnEnd("alice"); // rejected: character available
+        ctrl.handleEndTurn("alice"); // rejected: character available
 
         assertEquals(0, roundEnded.get());
         assertTrue(dashboard.getLowerRowTotal().contains(lowerCard));
@@ -169,14 +169,14 @@ class RoundControllerTest {
     @Test
     void turnEndRejectedEvenWithBuildingInRow() {
         // Building in lower row alongside character: character is still mandatory
-        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
+        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 3);
         dashboard.placeOnLowerRow(building);
 
-        ctrl.handleTotemPlacement("alice", tileB); // 1 lower pick
-        ctrl.handleTotemPlacement("bob", tileC);
+        ctrl.handlePlaceTotem("alice", tileB); // 1 lower pick
+        ctrl.handlePlaceTotem("bob", tileC);
 
         // Alice must still pick the character even though a building is also available
-        ctrl.handleTurnEnd("alice"); // rejected
+        ctrl.handleEndTurn("alice"); // rejected
 
         assertEquals(0, roundEnded.get());
     }
@@ -184,29 +184,29 @@ class RoundControllerTest {
     @Test
     void turnEndAllowedWhenOnlyBuildingsAvailable() {
         dashboard.clearLowerRow();
-        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
+        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 3);
         dashboard.clearUpperRow();
         dashboard.placeOnUpperRow(building);
 
-        ctrl.handleTotemPlacement("alice", tileB); // first in offer order
-        ctrl.handleTotemPlacement("bob", tileC);
+        ctrl.handlePlaceTotem("alice", tileB); // first in offer order
+        ctrl.handlePlaceTotem("bob", tileC);
 
-        ctrl.handleTurnEnd("alice"); // allowed: no character cards to pick
-        ctrl.handleTurnEnd("bob");
+        ctrl.handleEndTurn("alice"); // allowed: no character cards to pick
+        ctrl.handleEndTurn("bob");
 
         assertEquals(1, roundEnded.get());
     }
 
     @Test
     void turnEndAllowedAfterMandatoryPickCompleted() {
-        ctrl.handleTotemPlacement("alice", tileB);
-        ctrl.handleTotemPlacement("bob", tileC);
+        ctrl.handlePlaceTotem("alice", tileB);
+        ctrl.handlePlaceTotem("bob", tileC);
 
-        ctrl.handleCardPick("alice", lowerCard, false);
-        ctrl.handleTurnEnd("alice"); // now legal
+        ctrl.handlePickCard("alice", lowerCard, false);
+        ctrl.handleEndTurn("alice"); // now legal
 
-        ctrl.handleCardPick("bob", upperCard, true);
-        ctrl.handleTurnEnd("bob");
+        ctrl.handlePickCard("bob", upperCard, true);
+        ctrl.handleEndTurn("bob");
 
         assertEquals(1, roundEnded.get());
     }
@@ -225,8 +225,8 @@ class RoundControllerTest {
         AtomicInteger ended = new AtomicInteger();
         RoundController round = singlePlayerController(List.of(p), single, ended);
 
-        round.handleTotemPlacement("p", tileC);
-        round.handleTurnEnd("p");
+        round.handlePlaceTotem("p", tileC);
+        round.handleEndTurn("p");
 
         assertEquals(0, ended.get());
     }
@@ -234,7 +234,7 @@ class RoundControllerTest {
     @Test
     void turnEndBlockedWithMixedUpperRow() {
         Card upper = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
-        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 4);
+        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 4);
         OfferCard tileC = new OfferCard(null, 0, 2, 0, 1); // 1 upper pick
         Dashboard single = singlePlayerDashboard(
                 new ArrayList<>(List.of(upper, building)),
@@ -246,8 +246,8 @@ class RoundControllerTest {
         AtomicInteger ended = new AtomicInteger();
         RoundController round = singlePlayerController(List.of(p), single, ended);
 
-        round.handleTotemPlacement("p", tileC);
-        round.handleTurnEnd("p");
+        round.handlePlaceTotem("p", tileC);
+        round.handleEndTurn("p");
 
         assertEquals(0, ended.get());
     }
@@ -266,8 +266,8 @@ class RoundControllerTest {
         AtomicInteger ended = new AtomicInteger();
         RoundController round = singlePlayerController(List.of(p), single, ended);
 
-        round.handleTotemPlacement("p", tileC);
-        round.handleTurnEnd("p");
+        round.handlePlaceTotem("p", tileC);
+        round.handleEndTurn("p");
 
         assertEquals(1, ended.get());
     }
@@ -286,21 +286,21 @@ class RoundControllerTest {
         AtomicInteger ended = new AtomicInteger();
         RoundController round = singlePlayerController(List.of(p), single, ended);
 
-        round.handleTotemPlacement("p", tileC);
-        round.handleCardPick("p", upper, true);
-        round.handleTurnEnd("p");
+        round.handlePlaceTotem("p", tileC);
+        round.handlePickCard("p", upper, true);
+        round.handleEndTurn("p");
 
         assertEquals(1, ended.get());
     }
 
     @Test
     void wrongPlayerCannotEndTurn() {
-        ctrl.handleTotemPlacement("alice", tileB);
-        ctrl.handleTotemPlacement("bob", tileC);
+        ctrl.handlePlaceTotem("alice", tileB);
+        ctrl.handlePlaceTotem("bob", tileC);
 
         // bob is not the current action player — alice is first
-        ctrl.handleCardPick("alice", lowerCard, false);
-        ctrl.handleTurnEnd("bob"); // bob tries to end turn out of order
+        ctrl.handlePickCard("alice", lowerCard, false);
+        ctrl.handleEndTurn("bob"); // bob tries to end turn out of order
 
         // round must not have ended (alice still needs to end her turn)
         assertEquals(0, roundEnded.get());
@@ -310,13 +310,13 @@ class RoundControllerTest {
 
     @Test
     void unknownPlayerActionsAreIgnored() {
-        ctrl.handleTotemPlacement("ghost", tileB);
+        ctrl.handlePlaceTotem("ghost", tileB);
         assertNull(dashboard.getOfferCardForPlayer(alice));
         assertNull(dashboard.getOfferCardForPlayer(bob));
 
-        ctrl.handleTotemPlacement("alice", tileB);
-        ctrl.handleTotemPlacement("bob", tileC);
-        ctrl.handleCardPick("ghost", upperCard, true);
+        ctrl.handlePlaceTotem("alice", tileB);
+        ctrl.handlePlaceTotem("bob", tileC);
+        ctrl.handlePickCard("ghost", upperCard, true);
         assertTrue(dashboard.getUpperRowTotal().contains(upperCard));
     }
 

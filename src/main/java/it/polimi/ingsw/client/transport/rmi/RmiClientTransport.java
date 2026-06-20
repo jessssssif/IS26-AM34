@@ -6,7 +6,6 @@ import it.polimi.ingsw.shared.transport.HeartbeatPolicy;
 import it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback;
 import it.polimi.ingsw.shared.transport.rmi.RemoteServerApi;
 import it.polimi.ingsw.shared.protocol.*;
-
 import java.rmi.*;
 import java.rmi.registry.*;
 import java.rmi.server.UnicastRemoteObject;
@@ -39,13 +38,10 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>If callbacks fail behind NAT or with multiple NICs, override with
  * {@code -Djava.rmi.server.hostname=<client-IP>}.
  */
-public class RmiClientTransport extends UnicastRemoteObject
-        implements ClientTransport, RemoteClientCallback {
-
+public class RmiClientTransport extends UnicastRemoteObject implements ClientTransport, RemoteClientCallback {
     private RemoteServerApi server;
     private volatile ClientEventSink eventSink;
     private volatile String nickname;
-
 
     // Pool to run server-pushed callbacks asynchronously.
     private final ExecutorService callbackExecutor = Executors.newSingleThreadExecutor();
@@ -61,8 +57,7 @@ public class RmiClientTransport extends UnicastRemoteObject
      * {@code config.properties} so it stays in sync with the server-side
      * timeout configured for the same flow.
      */
-    private static final long PING_TIMEOUT =
-            ConfigLoader.getLong("hb.timeout.ms", 45_000);
+    private static final long PING_TIMEOUT = ConfigLoader.getLong("hb.timeout.ms", 45_000);
 
     // Guards against double-disconnects and false timeouts once already disconnected.
     private final AtomicBoolean connected = new AtomicBoolean(false);
@@ -100,7 +95,6 @@ public class RmiClientTransport extends UnicastRemoteObject
             }
         }, PING_TIMEOUT, PING_TIMEOUT, TimeUnit.MILLISECONDS);
     }
-
 
     // ── ClientTransport ───────────────────────────────────────────────
 
@@ -162,7 +156,6 @@ public class RmiClientTransport extends UnicastRemoteObject
     @Override
     public synchronized void disconnect() {
         if (!connected.getAndSet(false)) return;
-
         String disconnectedNickname = nickname;
         try {
             if (server != null && nickname != null) server.unregisterClient(nickname); }
@@ -249,6 +242,7 @@ public class RmiClientTransport extends UnicastRemoteObject
             server.heartbeatPong(nickname);
         }
     }
+
     // ── Helpers ────────────────────────────────────────────────────────────
 
     /**

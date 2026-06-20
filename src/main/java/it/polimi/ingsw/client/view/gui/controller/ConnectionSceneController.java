@@ -22,6 +22,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -199,13 +202,13 @@ public class ConnectionSceneController {
      * callbacks. UDP-only probe — no packet is actually sent.
      */
     private static String detectCallbackAddress(String serverHost) {
-        try (java.net.DatagramSocket s = new java.net.DatagramSocket()) {
-            s.connect(java.net.InetAddress.getByName(serverHost), 1);
+        try (DatagramSocket s = new DatagramSocket()) {
+            s.connect(InetAddress.getByName(serverHost), 1);
             return s.getLocalAddress().getHostAddress();
         } catch (Exception e) {
             try {
-                return java.net.InetAddress.getLocalHost().getHostAddress();
-            } catch (java.net.UnknownHostException ignored) {
+                return InetAddress.getLocalHost().getHostAddress();
+            } catch (UnknownHostException ignored) {
                 return "127.0.0.1";
             }
         }

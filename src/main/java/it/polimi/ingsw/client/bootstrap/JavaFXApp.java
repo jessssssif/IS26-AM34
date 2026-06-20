@@ -23,6 +23,8 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
+import java.net.URL;
+
 /**
  * JavaFX entry point ({@code extends Application}). Hosts the primary
  * {@link Stage} and exposes static scene-switching helpers used by every
@@ -343,7 +345,7 @@ public class JavaFXApp extends Application {
     private static void updateScene(Parent root, String title) {
         if (mainStage.getScene() == null) {
             Scene scene = new Scene(root, 1024, 768);
-            java.net.URL css = JavaFXApp.class.getResource("/css/app.css");
+            URL css = JavaFXApp.class.getResource("/css/app.css");
             if (css != null) scene.getStylesheets().add(css.toExternalForm());
             mainStage.setScene(scene);
         } else {

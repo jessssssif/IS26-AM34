@@ -130,10 +130,10 @@ class DashboardDeckTest {
         d.addListener(listener);
 
         // --- Creo deck per ogni Era ---
-            BuildingCard b1 = new DiscountSustentance(Era.I,CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 3, character -> character.getCharacterType() == CharacterType.INVENTOR);
-            BuildingCard b2 = new HuntBoost(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 2);
-            BuildingCard b3 = new RitualShield(Era.II, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
-            BuildingCard b4 = new PaintingBoost(Era.III, CardType.BUILDING, BuildingName.PAINTING_BOOST, 2);
+            BuildingCard b1 = new DiscountSustentance(Era.I,CardType.BUILDING, BuildingCardType.DISCOUNT_SUSTENTANCE, 3, character -> character.getCharacterType() == CharacterType.INVENTOR);
+            BuildingCard b2 = new HuntBoost(Era.I, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 2);
+            BuildingCard b3 = new RitualShield(Era.II, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 3);
+            BuildingCard b4 = new PaintingBoost(Era.III, CardType.BUILDING, BuildingCardType.PAINTING_BOOST, 2);
 
             Map<Era, List<BuildingCard>> decks = Map.of(
                     Era.I, List.of(b1, b2),
@@ -506,7 +506,7 @@ class DashboardDeckTest {
     @Test
     void discardLowerRowKeepsBuildings() {
         // Buildings in lowerBuildingCard must survive discardLowerRow
-        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 3);
+        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 3);
         Dashboard d = new Dashboard(
                 new ArrayList<>(),
                 new ArrayList<>(List.of(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false))),
@@ -530,7 +530,7 @@ class DashboardDeckTest {
 
     @Test
     void moveUpperToLowerMovesOnlyCharacters() {
-        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 3);
+        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 3);
         Card character = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
 
         Dashboard d = new Dashboard(

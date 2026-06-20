@@ -3,7 +3,7 @@ package it.polimi.ingsw.game.model.cards.buildings;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
@@ -23,11 +23,11 @@ public class Ending6Character extends BuildingCard {
     /** Counts only characters acquired after this building is acquired. */
     private int lastComputedSets = 0;
 
-    public Ending6Character(Era era, CardType cardType, BuildingName name, int cost) {
+    public Ending6Character(Era era, CardType cardType, BuildingCardType name, int cost) {
         super(era, cardType, name, cost);
     }
 
-    public Ending6Character(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
+    public Ending6Character(Era era, CardType cardType, BuildingCardType name, int cost, int basePrestige) {
         super(era, cardType, name, cost, basePrestige);
     }
 

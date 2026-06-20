@@ -38,7 +38,7 @@ class HuntEventTest {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        p.addBuildingCard(new HuntBoost(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 0));
+        p.addBuildingCard(new HuntBoost(Era.I, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 0));
 
         Hunt hunt = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 2);
         hunt.activateEffect(List.of(p), java.util.List.of());

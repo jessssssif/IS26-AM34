@@ -17,7 +17,7 @@ import java.util.List;
  * actually pushes to each player — e.g. {@code PLAYER_DISCONNECTED},
  * {@code MATCH_SUSPENDED}, {@code GAME_STATE_SNAPSHOT}.
  *
- * <p>Mirrors the dual-queue design of {@link RecordingEventHandler}:
+ * <p>Mirrors the dual-queue design of {@link RecordingEventSender}:
  * {@link #events()} is a full, append-only history (never mutated, so
  * {@link #has}/{@link #count}/{@link #allOf} always see everything ever
  * pushed), while {@link #consume(String)} drains a separate FIFO queue for

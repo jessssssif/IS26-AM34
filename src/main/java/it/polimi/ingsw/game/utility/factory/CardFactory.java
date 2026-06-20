@@ -5,24 +5,24 @@ import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.enums.Era;
-import it.polimi.ingsw.game.utility.json.JsonLoader;
+import it.polimi.ingsw.game.utility.json.JsonParser;
 
 import java.util.*;
 
 /**
  * Factory class responsible for initialising and constructing game
  * card decks and the player list. Card data is loaded from JSON
- * resources by {@link JsonLoader}: characters, events and buildings
+ * resources by {@link JsonParser}: characters, events and buildings
  * each have their own file, and the factory selects the relevant
  * subset (per-era, per-player-count) for a given match.
  */
 public class CardFactory {
-    private final JsonLoader loader;
+    private final JsonParser loader;
 
     public CardFactory() {
-        this.loader = new JsonLoader();
+        this.loader = new JsonParser();
     }
-    CardFactory(JsonLoader mockLoader) {
+    CardFactory(JsonParser mockLoader) {
         this.loader = mockLoader;
     }
     // ── Tribal deck ───────────────────────────────────────────────────────────

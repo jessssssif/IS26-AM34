@@ -9,7 +9,7 @@ import it.polimi.ingsw.game.model.cards.character.Hunter;
 import it.polimi.ingsw.game.model.cards.character.Inventor;
 import it.polimi.ingsw.game.model.cards.character.Picker;
 import it.polimi.ingsw.game.model.cards.character.Shaman;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Color;
@@ -58,14 +58,14 @@ class BuildingDataAndViewTest {
 
     @Test
     void fourArgCtorDefaultsBasePPToZero() {
-        TotemBonus b = new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 2);
+        TotemBonus b = new TotemBonus(Era.I, CardType.BUILDING, BuildingCardType.TOTEM_BONUS, 2);
         assertEquals(0, b.getBasePrestige());
         assertEquals(0, b.calculateEndGamePrestige(new Player("p", Color.RED)));
     }
 
     @Test
     void fiveArgConstructorStoresBasePrestige() {
-        TotemBonus b = new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 2, 3);
+        TotemBonus b = new TotemBonus(Era.I, CardType.BUILDING, BuildingCardType.TOTEM_BONUS, 2, 3);
         assertEquals(3, b.getBasePrestige());
         assertEquals(3, b.calculateEndGamePrestige(new Player("p", Color.RED)));
     }
@@ -78,7 +78,7 @@ class BuildingDataAndViewTest {
             p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         }
         EndingCharacters ec = new EndingCharacters(
-                Era.III, CardType.BUILDING, BuildingName.ENDING_CHARACTERS, 4,
+                Era.III, CardType.BUILDING, BuildingCardType.ENDING_CHARACTERS, 4,
                 3, CharacterCard::isHunter, "HUNTER", 8);
         assertEquals(8 + 5 * 3, ec.calculateEndGamePrestige(p));
     }
@@ -89,7 +89,7 @@ class BuildingDataAndViewTest {
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 3));
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 4));
 
-        EndingBoost eb = new EndingBoost(Era.II, CardType.BUILDING, BuildingName.ENDING_BOOST, 4, 5);
+        EndingBoost eb = new EndingBoost(Era.II, CardType.BUILDING, BuildingCardType.ENDING_BOOST, 4, 5);
         assertEquals(5 + (3 + 4), eb.calculateEndGamePrestige(p));
     }
 
@@ -114,7 +114,7 @@ class BuildingDataAndViewTest {
             }
         }
         Ending6Character e6 = new Ending6Character(Era.III, CardType.BUILDING,
-                BuildingName.ENDING6CHARACTER, 5, 2);
+                BuildingCardType.ENDING6CHARACTER, 5, 2);
         assertEquals(2 + 6, e6.calculateEndGamePrestige(p));
     }
 
@@ -122,7 +122,7 @@ class BuildingDataAndViewTest {
     void setEndingPointsHonoursExplicitBasePrestige() {
         Player p = new Player("p", Color.RED);
         SetEndingPoints sep = new SetEndingPoints(Era.III, CardType.BUILDING,
-                BuildingName.SET_ENDING_POINTS, 6, 25);
+                BuildingCardType.SET_ENDING_POINTS, 6, 25);
         assertEquals(25, sep.calculateEndGamePrestige(p));
         assertEquals(25, sep.getBasePrestige());
     }
@@ -132,7 +132,7 @@ class BuildingDataAndViewTest {
         // The legacy 4-arg path falls back to ConfigLoader (default 25).
         Player p = new Player("p", Color.RED);
         SetEndingPoints sep = new SetEndingPoints(Era.I, CardType.BUILDING,
-                BuildingName.SET_ENDING_POINTS, 0);
+                BuildingCardType.SET_ENDING_POINTS, 0);
         assertEquals(25, sep.calculateEndGamePrestige(p));
     }
 
@@ -143,7 +143,7 @@ class BuildingDataAndViewTest {
 
     @Test
     void ritualBoostAppliesDoubleOnlyToSoleWinner() {
-        RitualBoost rb = new RitualBoost(Era.II, CardType.BUILDING, BuildingName.RITUAL_BOOST, 3);
+        RitualBoost rb = new RitualBoost(Era.II, CardType.BUILDING, BuildingCardType.RITUAL_BOOST, 3);
         assertEquals(20, rb.applyRitualBoost(10, true));
         assertEquals(10, rb.applyRitualBoost(10, false));
     }
@@ -151,21 +151,21 @@ class BuildingDataAndViewTest {
     @Test
     void ending6CharacterStartsWithZeroSetsComputed() {
         Ending6Character e6c = new Ending6Character(
-                Era.III, CardType.BUILDING, BuildingName.ENDING6CHARACTER, 5);
+                Era.III, CardType.BUILDING, BuildingCardType.ENDING6CHARACTER, 5);
         assertEquals(0, e6c.getLastComputedSets());
     }
 
     @Test
     void set6CharactersExposesFoodPerSet() {
         Set6Characters s6c = new Set6Characters(
-                Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 3, 5);
+                Era.I, CardType.BUILDING, BuildingCardType.SET6CHARACTER, 3, 5);
         assertEquals(5, s6c.getFood());
     }
 
     @Test
     void setEndingPointsConfigBonusInLegacyCtor() {
         SetEndingPoints sep = new SetEndingPoints(
-                Era.III, CardType.BUILDING, BuildingName.SET_ENDING_POINTS, 6);
+                Era.III, CardType.BUILDING, BuildingCardType.SET_ENDING_POINTS, 6);
         assertEquals(ConfigLoader.getInt("flat.prestige.bonus", 25),
                 sep.calculateEndGamePrestige(new Player("test", null)));
     }
@@ -173,21 +173,21 @@ class BuildingDataAndViewTest {
     @Test
     void endingCharactersReturnsZeroOnEmptyTribe() {
         EndingCharacters ec = new EndingCharacters(
-                Era.III, CardType.BUILDING, BuildingName.ENDING_CHARACTERS, 4,
+                Era.III, CardType.BUILDING, BuildingCardType.ENDING_CHARACTERS, 4,
                 3, CharacterCard::isHunter, "HUNTER");
         assertEquals(0, ec.calculateEndGamePrestige(new Player("test", null)));
     }
 
     @Test
     void endingBoostReturnsZeroWithoutConstructors() {
-        EndingBoost eb = new EndingBoost(Era.II, CardType.BUILDING, BuildingName.ENDING_BOOST, 4);
+        EndingBoost eb = new EndingBoost(Era.II, CardType.BUILDING, BuildingCardType.ENDING_BOOST, 4);
         assertEquals(0, eb.calculateEndGamePrestige(new Player("test", null)));
     }
 
     @Test
     void discountSustentanceZeroOnEmpty() {
         DiscountSustentance ds = new DiscountSustentance(
-                Era.I, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 2,
+                Era.I, CardType.BUILDING, BuildingCardType.DISCOUNT_SUSTENTANCE, 2,
                 CharacterCard::isArtist);
         List<CharacterCard> cards = new ArrayList<>();
         assertEquals(0, ds.getSustentanceDiscount(cards));
@@ -195,38 +195,38 @@ class BuildingDataAndViewTest {
 
     @Test
     void huntBoostExposesConfiguredBonuses() {
-        HuntBoost hb = new HuntBoost(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 4);
+        HuntBoost hb = new HuntBoost(Era.I, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 4);
         assertEquals(ConfigLoader.getInt("hunt.food.bonus", 1), hb.getHuntFoodBonus());
         assertEquals(ConfigLoader.getInt("hunt.prestige.bonus", 1), hb.getHuntPrestigeBonus());
     }
 
     @Test
     void totemBonusExposesExtraFoodBonus() {
-        TotemBonus tb = new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 2);
+        TotemBonus tb = new TotemBonus(Era.I, CardType.BUILDING, BuildingCardType.TOTEM_BONUS, 2);
         assertEquals(ConfigLoader.getInt("totem.extra.food", 1), tb.getTotemBonusExtraFood());
     }
 
     @Test
     void paintingBoostExposesFoodPerArtist() {
-        PaintingBoost pb = new PaintingBoost(Era.II, CardType.BUILDING, BuildingName.PAINTING_BOOST, 3);
+        PaintingBoost pb = new PaintingBoost(Era.II, CardType.BUILDING, BuildingCardType.PAINTING_BOOST, 3);
         assertEquals(ConfigLoader.getInt("painting.food.per.artist", 1), pb.getPaintingFoodPerArtist());
     }
 
     @Test
     void shamanDominanceExposesStarBonus() {
-        ShamanDominance sd = new ShamanDominance(Era.II, CardType.BUILDING, BuildingName.SHAMAN_DOMINANCE, 4);
+        ShamanDominance sd = new ShamanDominance(Era.II, CardType.BUILDING, BuildingCardType.SHAMAN_DOMINANCE, 4);
         assertEquals(ConfigLoader.getInt("shaman.star.bonus", 3), sd.getShamanStarBonus());
     }
 
     @Test
     void ritualShieldSelfIdentifiesAsRitualShield() {
-        RitualShield rs = new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
+        RitualShield rs = new RitualShield(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 3);
         assertTrue(rs.isRitualShield());
     }
 
     @Test
     void invertorPairExposesFoodPerPair() {
-        InventorPair ip = new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 2, 3);
+        InventorPair ip = new InventorPair(Era.I, CardType.BUILDING, BuildingCardType.INVENTOR_PAIR, 2, 3);
         assertEquals(3, ip.getFood());
     }
 
@@ -236,7 +236,7 @@ class BuildingDataAndViewTest {
 
     @Test
     void totemBonusExtrasShowCostHideZeroPP() {
-        BuildingCard b = new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 2);
+        BuildingCard b = new TotemBonus(Era.I, CardType.BUILDING, BuildingCardType.TOTEM_BONUS, 2);
         CardView view = CardViewBuilder.fromCard(b);
         Map<String, String> extras = view.extras();
 
@@ -250,14 +250,14 @@ class BuildingDataAndViewTest {
 
     @Test
     void totemBonusExtrasContainBasePrestigeWhenSet() {
-        BuildingCard b = new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 2, 4);
+        BuildingCard b = new TotemBonus(Era.I, CardType.BUILDING, BuildingCardType.TOTEM_BONUS, 2, 4);
         Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertEquals("4", extras.get("basePrestige"));
     }
 
     @Test
     void set6CharactersExtrasContainFoodPerSet() {
-        BuildingCard b = new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 3, 5);
+        BuildingCard b = new Set6Characters(Era.I, CardType.BUILDING, BuildingCardType.SET6CHARACTER, 3, 5);
         Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertEquals("3", extras.get("cost"));
         assertEquals("5", extras.get("foodPerSet"));
@@ -265,7 +265,7 @@ class BuildingDataAndViewTest {
 
     @Test
     void invertorPairExtrasContainFoodPerPair() {
-        BuildingCard b = new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 2, 3);
+        BuildingCard b = new InventorPair(Era.I, CardType.BUILDING, BuildingCardType.INVENTOR_PAIR, 2, 3);
         Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertEquals("2", extras.get("cost"));
         assertEquals("3", extras.get("foodPerPair"));
@@ -274,7 +274,7 @@ class BuildingDataAndViewTest {
     @Test
     void endingCharsExtrasShowPPAndTarget() {
         BuildingCard b = new EndingCharacters(Era.III, CardType.BUILDING,
-                BuildingName.ENDING_CHARACTERS, 4,
+                BuildingCardType.ENDING_CHARACTERS, 4,
                 3, CharacterCard::isHunter, "HUNTER", 8);
         Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
 
@@ -287,7 +287,7 @@ class BuildingDataAndViewTest {
     @Test
     void discountSustentanceExtrasContainTargetType() {
         BuildingCard b = new DiscountSustentance(Era.I, CardType.BUILDING,
-                BuildingName.DISCOUNT_SUSTENTANCE, 2,
+                BuildingCardType.DISCOUNT_SUSTENTANCE, 2,
                 CharacterCard::isArtist, "ARTIST");
         Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertEquals("ARTIST", extras.get("targetType"));
@@ -297,7 +297,7 @@ class BuildingDataAndViewTest {
     void discountSustentanceNoLabelOmitsTarget() {
         // Legacy 5-arg constructor — tests that don't carry targetType.
         BuildingCard b = new DiscountSustentance(Era.I, CardType.BUILDING,
-                BuildingName.DISCOUNT_SUSTENTANCE, 2,
+                BuildingCardType.DISCOUNT_SUSTENTANCE, 2,
                 CharacterCard::isArtist);
         Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertFalse(extras.containsKey("targetType"));
@@ -306,7 +306,7 @@ class BuildingDataAndViewTest {
     @Test
     void setEndingPointsExtrasContainBasePrestige() {
         BuildingCard b = new SetEndingPoints(Era.III, CardType.BUILDING,
-                BuildingName.SET_ENDING_POINTS, 6, 25);
+                BuildingCardType.SET_ENDING_POINTS, 6, 25);
         Map<String, String> extras = CardViewBuilder.fromCard(b).extras();
         assertEquals("25", extras.get("basePrestige"));
     }
@@ -315,7 +315,7 @@ class BuildingDataAndViewTest {
     void buildingCardViewNullFoodAndPP() {
         // Per BuildingCard javadoc: top-level food/prestige are intentionally null
         BuildingCard b = new Set6Characters(Era.I, CardType.BUILDING,
-                BuildingName.SET6CHARACTER, 3, 5, 2);
+                BuildingCardType.SET6CHARACTER, 3, 5, 2);
         CardView view = CardViewBuilder.fromCard(b);
         assertNull(view.food());
         assertNull(view.prestige());

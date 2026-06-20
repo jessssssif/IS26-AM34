@@ -1,7 +1,7 @@
 package it.polimi.ingsw.game.model.cards.buildings;
 
 import it.polimi.ingsw.game.model.cards.BuildingCard;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
@@ -13,11 +13,11 @@ import it.polimi.ingsw.game.utility.ConfigLoader;
  * (on top of the base values from the event card).
  */
 public class HuntBoost extends BuildingCard {
-    public HuntBoost(Era era, CardType cardType, BuildingName name, int cost) {
+    public HuntBoost(Era era, CardType cardType, BuildingCardType name, int cost) {
         super(era, cardType, name, cost);
     }
 
-    public HuntBoost(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
+    public HuntBoost(Era era, CardType cardType, BuildingCardType name, int cost, int basePrestige) {
         super(era, cardType, name, cost, basePrestige);
     }
 

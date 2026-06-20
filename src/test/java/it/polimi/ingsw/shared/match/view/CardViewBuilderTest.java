@@ -3,7 +3,7 @@ package it.polimi.ingsw.shared.match.view;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
 import it.polimi.ingsw.game.model.cards.events.Hunt;
 import it.polimi.ingsw.game.model.cards.buildings.HuntBoost;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
@@ -43,7 +43,7 @@ class CardViewBuilderTest {
 
     @Test
     void fromCardMapsBuildingCardToBuildingKindWithCostExtra() {
-        HuntBoost building = new HuntBoost(Era.II, CardType.BUILDING, BuildingName.HUNT_BOOST, 3);
+        HuntBoost building = new HuntBoost(Era.II, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 3);
 
         CardView view = CardViewBuilder.fromCard(building);
 

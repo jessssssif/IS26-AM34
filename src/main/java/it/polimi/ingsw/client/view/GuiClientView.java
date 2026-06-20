@@ -6,7 +6,6 @@ import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.view.gui.controller.GameNotificationService;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
-
 import java.util.logging.Level;
 import java.util.logging.Logger;
 

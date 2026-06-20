@@ -96,7 +96,7 @@ class PickableRefreshTest {
 
     @Test
     void affordableBuildingPickableIfPicks() {
-        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
+        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 3);
         Dashboard d = dashboardWith(List.of(b), List.of());
         Player p = new Player("p", Color.RED);
         p.addFood(5);
@@ -108,7 +108,7 @@ class PickableRefreshTest {
 
     @Test
     void unaffordableBuildingHidesFromPickable() {
-        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 5);
+        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.EXTRA_TURN, 5);
         Dashboard d = dashboardWith(List.of(b), List.of());
         Player p = new Player("p", Color.RED);
         p.addFood(2);
@@ -120,8 +120,8 @@ class PickableRefreshTest {
 
     @Test
     void buildingUnaffordableAfterFoodSpent() {
-        BuildingCard cheap = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
-        BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 4);
+        BuildingCard cheap = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 3);
+        BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.EXTRA_TURN, 4);
         Dashboard d = dashboardWith(List.of(expensive), List.of());
         Player p = new Player("p", Color.RED);
         p.addFood(5);
@@ -151,7 +151,7 @@ class PickableRefreshTest {
 
     @Test
     void discountUnlocksUnaffordableBuilding() {
-        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 4);
+        BuildingCard building = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.EXTRA_TURN, 4);
         Dashboard d = dashboardWith(List.of(building), List.of());
         Player p = new Player("p", Color.RED);
         p.addFood(3); // building costs 4 → not affordable yet
@@ -171,8 +171,8 @@ class PickableRefreshTest {
     void mixedRowShowsOnlyPickableSubset() {
         Card hunter = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         Card event = new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1);
-        BuildingCard cheap = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 2);
-        BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 10);
+        BuildingCard cheap = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 2);
+        BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.EXTRA_TURN, 10);
 
         Dashboard d = dashboardWith(List.of(hunter, event, cheap, expensive), List.of());
         Player p = new Player("p", Color.RED);
@@ -218,7 +218,7 @@ class PickableRefreshTest {
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
 
-        assertDoesNotThrow(() -> d.refreshPickableCards(p, (OfferCard) null));
+        assertDoesNotThrow(() -> d.refreshPickableCards(p, null));
         verify(listener, never()).onRefreshPickableCard(any(), anyInt(), anyInt(), any(), any());
     }
 

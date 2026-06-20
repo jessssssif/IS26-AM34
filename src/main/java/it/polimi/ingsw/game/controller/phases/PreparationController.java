@@ -1,7 +1,7 @@
 package it.polimi.ingsw.game.controller.phases;
 
-import it.polimi.ingsw.game.controller.listener.EventHandler;
-import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
+import it.polimi.ingsw.game.controller.listener.EventSender;
+import it.polimi.ingsw.game.controller.listener.EventSenderImpl;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.Card;
@@ -30,33 +30,33 @@ public class PreparationController {
 
     private final int playerCount;
     private final CardFactory cardFactory;
-    private final EventHandler eventHandler;
+    private final EventSender eventSender;
     private final List<String> playerNicknames;
 
     /**
      * @param playerCount number of connected players (2–5)
      */
     public PreparationController(int playerCount) {
-        this(playerCount, null, new EventHandlerImpl());
+        this(playerCount, null, new EventSenderImpl());
     }
 
     /**
      * @param playerCount  number of connected players (2–5)
-     * @param eventHandler handler used to broadcast the preparation result
+     * @param eventSender handler used to broadcast the preparation result
      */
-    public PreparationController(int playerCount, EventHandler eventHandler) {
-        this(playerCount, null, eventHandler);
+    public PreparationController(int playerCount, EventSender eventSender) {
+        this(playerCount, null, eventSender);
     }
 
     /**
      * @param playerCount      number of connected players (2–5)
      * @param playerNicknames  optional ordered nicknames to assign before broadcasting setup
-     * @param eventHandler     handler used to broadcast the preparation result
+     * @param eventSender     handler used to broadcast the preparation result
      */
-    public PreparationController(int playerCount, List<String> playerNicknames, EventHandler eventHandler) {
+    public PreparationController(int playerCount, List<String> playerNicknames, EventSender eventSender) {
         this.playerCount = playerCount;
         this.cardFactory = new CardFactory();
-        this.eventHandler = eventHandler;
+        this.eventSender = eventSender;
         this.playerNicknames = playerNicknames == null ? List.of() : List.copyOf(playerNicknames);
     }
 
@@ -126,12 +126,12 @@ public class PreparationController {
             playerList.add(entry);
         }
 
-        eventHandler.addEvent("event", "PREPARATION_COMPLETE");
-        eventHandler.addEvent("playerCount", playerCount);
-        eventHandler.addEvent("players", playerList);
-        eventHandler.addEvent("upperRow", dashboard.getUpperRowTotal().size());
-        eventHandler.addEvent("lowerRow", dashboard.getLowerRowTotal().size());
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "PREPARATION_COMPLETE");
+        eventSender.addEvent("playerCount", playerCount);
+        eventSender.addEvent("players", playerList);
+        eventSender.addEvent("upperRow", dashboard.getUpperRowTotal().size());
+        eventSender.addEvent("lowerRow", dashboard.getLowerRowTotal().size());
+        eventSender.sendAllEvents();
 
         // Push the full row snapshot so every client can render the
         // physical board (events, buildings, characters) right away,
@@ -144,10 +144,10 @@ public class PreparationController {
         for (Card c : dashboard.getLowerRowTotal()) {
             lower.add(CardViewBuilder.fromCard(c));
         }
-        eventHandler.addEvent("event", "BOARD_ROWS_UPDATED");
-        eventHandler.addEvent("upper", upper);
-        eventHandler.addEvent("lower", lower);
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "BOARD_ROWS_UPDATED");
+        eventSender.addEvent("upper", upper);
+        eventSender.addEvent("lower", lower);
+        eventSender.sendAllEvents();
         LOGGER.info(() -> "[Preparation] BOARD_ROWS_UPDATED emitted: upper="
                 + upper.size() + " lower=" + lower.size());
     }

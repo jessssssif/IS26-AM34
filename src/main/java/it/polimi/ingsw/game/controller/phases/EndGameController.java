@@ -1,8 +1,8 @@
 package it.polimi.ingsw.game.controller.phases;
 
+import it.polimi.ingsw.game.controller.listener.EventSenderImpl;
 import it.polimi.ingsw.game.model.listener.DashBoardListener;
-import it.polimi.ingsw.game.controller.listener.EventHandler;
-import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
+import it.polimi.ingsw.game.controller.listener.EventSender;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.server.db.GameResult;
 import it.polimi.ingsw.server.db.ResultRepository;
@@ -26,29 +26,29 @@ public class EndGameController {
 
     private final List<Player> players;
     private final DashBoardListener listener;
-    private final EventHandler eventHandler;
+    private final EventSender eventSender;
     private final ResultRepository resultRepository;
 
     private RoomId roomId;
     private Runnable onComplete = () -> {};
 
-    /** Convenience constructor without database persistence; wires a default EventHandler. */
+    /** Convenience constructor without database persistence; wires a default EventSender. */
     public EndGameController(List<Player> players, DashBoardListener listener) {
-        this(players, listener, new EventHandlerImpl(), new NoOpResultRepository());
+        this(players, listener, new EventSenderImpl(), new NoOpResultRepository());
     }
 
     /** Convenience constructor for runs without database persistence. */
     public EndGameController(List<Player> players, DashBoardListener listener,
-                             EventHandler eventHandler) {
-        this(players, listener, eventHandler, new NoOpResultRepository());
+                             EventSender eventSender) {
+        this(players, listener, eventSender, new NoOpResultRepository());
     }
 
     /** Full constructor. */
     public EndGameController(List<Player> players, DashBoardListener listener,
-                             EventHandler eventHandler, ResultRepository resultRepository) {
+                             EventSender eventSender, ResultRepository resultRepository) {
         this.players = players;
         this.listener = listener;
-        this.eventHandler = eventHandler;
+        this.eventSender = eventSender;
         this.resultRepository = resultRepository;
     }
 
@@ -123,11 +123,11 @@ public class EndGameController {
                         .ifPresent(e -> myPositions.put(p.getNickname(), e.rank()));
             }
 
-            eventHandler.addEvent("event", "LEADERBOARD_RESULT");
-            eventHandler.addEvent("playerCount", playerCount);
-            eventHandler.addEvent("entries", ranking);
-            eventHandler.addEvent("myPositions", myPositions);
-            eventHandler.sendAllEvents();
+            eventSender.addEvent("event", "LEADERBOARD_RESULT");
+            eventSender.addEvent("playerCount", playerCount);
+            eventSender.addEvent("entries", ranking);
+            eventSender.addEvent("myPositions", myPositions);
+            eventSender.sendAllEvents();
         }
 
         List<Map<String, Object>> scoreList = new ArrayList<>();
@@ -139,10 +139,10 @@ public class EndGameController {
             scoreList.add(entry);
         }
 
-        eventHandler.addEvent("event", "GAME_ENDED");
-        eventHandler.addEvent("winners", winners);
-        eventHandler.addEvent("scores", scoreList);
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "GAME_ENDED");
+        eventSender.addEvent("winners", winners);
+        eventSender.addEvent("scores", scoreList);
+        eventSender.sendAllEvents();
 
         onComplete.run();
     }

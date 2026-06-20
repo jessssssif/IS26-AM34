@@ -34,13 +34,13 @@ class ServerControllerApiTest {
         }
 
         @Override public void handleColorChoice(String nickname, Color color) { record("handleColorChoice", nickname, color); }
-        @Override public void handleTotemPlacement(String nickname, OfferCard chosenOffer) { record("handleTotemPlacement", nickname, chosenOffer); }
+        @Override public void handlePlaceTotem(String nickname, OfferCard chosenOffer) { record("handlePlaceTotem", nickname, chosenOffer); }
         @Override public void handleExtraCardPick(String nickname, Card card) { record("handleExtraCardPick", nickname, card); }
         @Override public void handleExtraCardPickByPosition(String nickname, int position) { record("handleExtraCardPickByPosition", nickname, position); }
-        @Override public void handleExtraTurnSkip(String nickname) { record("handleExtraTurnSkip", nickname); }
-        @Override public void handleCardPick(String nickname, Card card, boolean fromUpperRow) { record("handleCardPick", nickname, card, fromUpperRow); }
-        @Override public void handleCardPickByPosition(String nickname, boolean fromUpperRow, int position) { record("handleCardPickByPosition", nickname, fromUpperRow, position); }
-        @Override public void handleTurnEnd(String nickname) { record("handleTurnEnd", nickname); }
+        @Override public void handleSkipExtraTurn(String nickname) { record("handleSkipExtraTurn", nickname); }
+        @Override public void handlePickCard(String nickname, Card card, boolean fromUpperRow) { record("handlePickCard", nickname, card, fromUpperRow); }
+        @Override public void handlePickCardByPosition(String nickname, boolean fromUpperRow, int position) { record("handlePickCardByPosition", nickname, fromUpperRow, position); }
+        @Override public void handleEndTurn(String nickname) { record("handleEndTurn", nickname); }
         @Override public void handleNextRoundAck(String nickname) { record("handleNextRoundAck", nickname); }
 
         Object[] last() {
@@ -58,12 +58,12 @@ class ServerControllerApiTest {
     }
 
     @Test
-    void handleTotemPlacementRecordsNicknameAndOffer() {
+    void handlePlaceTotemRecordsNicknameAndOffer() {
         OfferCard offer = new OfferCard(null, 1, 0, 0, 1);
-        api.handleTotemPlacement("Alice", offer);
+        api.handlePlaceTotem("Alice", offer);
 
         Object[] last = api.last();
-        assertEquals("handleTotemPlacement", last[0]);
+        assertEquals("handlePlaceTotem", last[0]);
         assertEquals("Alice", last[1]);
         assertEquals(offer, last[2]);
     }
@@ -80,18 +80,18 @@ class ServerControllerApiTest {
     }
 
     @Test
-    void handleCardPickByPositionRecordsNicknameRowAndPosition() {
-        api.handleCardPickByPosition("Alice", true, 2);
+    void handlePickCardByPositionRecordsNicknameRowAndPosition() {
+        api.handlePickCardByPosition("Alice", true, 2);
 
-        assertArrayEquals(new Object[] { "handleCardPickByPosition", "Alice", true, 2 }, api.last());
+        assertArrayEquals(new Object[] { "handlePickCardByPosition", "Alice", true, 2 }, api.last());
     }
 
     @Test
-    void handleTurnEndAndNextRoundAckRecordNicknameOnly() {
-        api.handleTurnEnd("Alice");
+    void handleEndTurnAndNextRoundAckRecordNicknameOnly() {
+        api.handleEndTurn("Alice");
         api.handleNextRoundAck("Alice");
 
-        assertArrayEquals(new Object[] { "handleTurnEnd", "Alice" }, api.calls.get(0));
+        assertArrayEquals(new Object[] { "handleEndTurn", "Alice" }, api.calls.get(0));
         assertArrayEquals(new Object[] { "handleNextRoundAck", "Alice" }, api.calls.get(1));
     }
 }

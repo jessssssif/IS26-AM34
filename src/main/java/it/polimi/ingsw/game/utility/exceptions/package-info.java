@@ -10,7 +10,7 @@
  * {@code NULL_ARGUMENT}) describing why. Callers in
  * {@link it.polimi.ingsw.game.controller.phases} catch this exception and
  * forward an {@code ERROR} event to the requesting player via
- * {@link it.polimi.ingsw.game.controller.listener.EventHandler} instead of
+ * {@link it.polimi.ingsw.game.controller.listener.EventSender} instead of
  * propagating it further.
  * <h2>Why a checked exception with a Reason enum</h2>
  * {@code CardPickException} is checked, not a boolean return or a

@@ -1,7 +1,7 @@
 package it.polimi.ingsw.game.controller.phases;
 
+import it.polimi.ingsw.game.controller.listener.EventSender;
 import it.polimi.ingsw.game.model.listener.DashBoardListener;
-import it.polimi.ingsw.game.controller.listener.EventHandler;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.Card;
@@ -77,7 +77,7 @@ class EndGameControllerTest {
     @SuppressWarnings("unchecked")
     private List<String> runAndGetWinners(Player... players) {
         List<String> captured = new ArrayList<>();
-        EventHandler capturingEH = new EventHandler() {
+        EventSender capturingEH = new EventSender() {
             private final Map<String, Object> buf = new LinkedHashMap<>();
             @Override public void addEvent(String key, Object value) { buf.put(key, value); }
             @Override public void sendAllEvents() {

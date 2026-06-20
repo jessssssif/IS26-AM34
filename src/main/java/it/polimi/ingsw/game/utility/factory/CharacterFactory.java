@@ -11,7 +11,6 @@ import it.polimi.ingsw.game.model.enums.InventorIcon;
 public class CharacterFactory {
     private CharacterFactory() { throw new AssertionError("utility class — do not instantiate"); }
 
-
     public static CharacterCard create(CharacterType type, Era era, int playersNumber, JsonNode node) {
         return switch (type) {
             case HUNTER -> new Hunter(era, CardType.CHARACTER, type, playersNumber,

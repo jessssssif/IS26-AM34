@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.buildings.*;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +34,7 @@ class BuildingFactoryBasePrestigeTest {
     @Test
     void buildingWithoutBasePPDefaultsToZero() {
         JsonNode node = parse("{ \"name\": \"TOTEM_BONUS\", \"era\": \"I\", \"cost\": 2 }");
-        BuildingCard b = BuildingFactory.create(BuildingName.TOTEM_BONUS, Era.I, node);
+        BuildingCard b = BuildingFactory.create(BuildingCardType.TOTEM_BONUS, Era.I, node);
         assertEquals(0, b.getBasePrestige());
         assertInstanceOf(TotemBonus.class, b);
     }
@@ -42,7 +42,7 @@ class BuildingFactoryBasePrestigeTest {
     @Test
     void buildingWithBasePrestigeJsonHonoursValue() {
         JsonNode node = parse("{ \"name\": \"TOTEM_BONUS\", \"era\": \"I\", \"cost\": 2, \"basePrestige\": 4 }");
-        BuildingCard b = BuildingFactory.create(BuildingName.TOTEM_BONUS, Era.I, node);
+        BuildingCard b = BuildingFactory.create(BuildingCardType.TOTEM_BONUS, Era.I, node);
         assertEquals(4, b.getBasePrestige());
     }
 
@@ -52,7 +52,7 @@ class BuildingFactoryBasePrestigeTest {
         JsonNode node = parse(
             "{ \"name\": \"ENDING_CHARACTERS\", \"era\": \"III\", \"cost\": 4, " +
             "  \"targetType\": \"HUNTER\", \"ppPerCharacter\": 3, \"basePrestige\": 8 }");
-        BuildingCard b = BuildingFactory.create(BuildingName.ENDING_CHARACTERS, Era.III, node);
+        BuildingCard b = BuildingFactory.create(BuildingCardType.ENDING_CHARACTERS, Era.III, node);
         assertEquals(8, b.getBasePrestige());
         assertInstanceOf(EndingCharacters.class, b);
         EndingCharacters ec = (EndingCharacters) b;
@@ -64,7 +64,7 @@ class BuildingFactoryBasePrestigeTest {
     void explicitBasePrestigeWins() {
         JsonNode node = parse(
             "{ \"name\": \"SET_ENDING_POINTS\", \"era\": \"III\", \"cost\": 6, \"basePrestige\": 25 }");
-        BuildingCard b = BuildingFactory.create(BuildingName.SET_ENDING_POINTS, Era.III, node);
+        BuildingCard b = BuildingFactory.create(BuildingCardType.SET_ENDING_POINTS, Era.III, node);
         assertEquals(25, b.getBasePrestige());
     }
 
@@ -74,7 +74,7 @@ class BuildingFactoryBasePrestigeTest {
         // constructor — which reads the value from ConfigLoader (defaulting to 25).
         JsonNode node = parse(
             "{ \"name\": \"SET_ENDING_POINTS\", \"era\": \"III\", \"cost\": 6 }");
-        BuildingCard b = BuildingFactory.create(BuildingName.SET_ENDING_POINTS, Era.III, node);
+        BuildingCard b = BuildingFactory.create(BuildingCardType.SET_ENDING_POINTS, Era.III, node);
         assertEquals(25, b.getBasePrestige());
     }
 
@@ -83,7 +83,7 @@ class BuildingFactoryBasePrestigeTest {
         JsonNode node = parse(
             "{ \"name\": \"DISCOUNT_SUSTENTANCE\", \"era\": \"I\", \"cost\": 2, " +
             "  \"targetType\": \"ARTIST\", \"basePrestige\": 1 }");
-        BuildingCard b = BuildingFactory.create(BuildingName.DISCOUNT_SUSTENTANCE, Era.I, node);
+        BuildingCard b = BuildingFactory.create(BuildingCardType.DISCOUNT_SUSTENTANCE, Era.I, node);
         assertInstanceOf(DiscountSustentance.class, b);
         assertEquals(1, b.getBasePrestige());
         assertEquals("ARTIST", ((DiscountSustentance) b).getTargetType());

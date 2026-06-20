@@ -12,7 +12,6 @@ import it.polimi.ingsw.client.middleware.ServerProxyImpl;
 import it.polimi.ingsw.client.transport.rmi.RmiClientTransport;
 import it.polimi.ingsw.client.transport.tcp.TcpClientTransport;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
-
 import java.rmi.RemoteException;
 import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.transport.ClientEventRouter;
@@ -23,7 +22,6 @@ import it.polimi.ingsw.shared.protocol.ServerProxy;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
-
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.NetworkInterface;

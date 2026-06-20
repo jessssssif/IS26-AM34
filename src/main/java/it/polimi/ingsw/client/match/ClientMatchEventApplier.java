@@ -13,7 +13,6 @@ import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
 import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -591,7 +590,7 @@ public class ClientMatchEventApplier implements VirtualView {
             ps.setPrestige(snap.prestige());
             ps.clearCollectedCards();
             for (CardView c : snap.characters()) ps.addCollectedCard(c);
-            for (CardView c : snap.buildings())  ps.addCollectedCard(c);
+            for (CardView c : snap.buildings()) ps.addCollectedCard(c);
 
             if (model.getNickname().equals(snap.nickname())) {
                 model.setFood(snap.food());

@@ -12,7 +12,7 @@ import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.shared.match.view.EndGameScoreView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
-import it.polimi.ingsw.testutil.RecordingEventHandler;
+import it.polimi.ingsw.testutil.RecordingEventSender;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -57,7 +57,7 @@ class FullGameCliScenarioTest {
         List<Player> players = setup.players;
         String me = players.get(0).getNickname();
 
-        RecordingEventHandler rec = new RecordingEventHandler();
+        RecordingEventSender rec = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(players, dashboard, rec);
 
         for (int i = 0; i < playerCount; i++) {
@@ -88,7 +88,7 @@ class FullGameCliScenarioTest {
                 String nick = (String) prompt.get("recipient");
                 dashboard.getOfferTrace().getOfferCards().stream()
                         .filter(dashboard::isOfferCardFree).findFirst()
-                        .ifPresent(tile -> ctrl.handleTotemPlacement(nick, tile));
+                        .ifPresent(tile -> ctrl.handlePlaceTotem(nick, tile));
             }
             // Phase 2 — actions in offer-track order
             for (int i = 0; i < playerCount; i++) {
@@ -102,14 +102,14 @@ class FullGameCliScenarioTest {
                 for (int u = 0; u < tile.getPicksFromUpper(); u++) {
                     dashboard.getUpperRowTotal().stream()
                             .filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> ctrl.handleCardPick(nick, c, true));
+                            .ifPresent(c -> ctrl.handlePickCard(nick, c, true));
                 }
                 for (int l = 0; l < tile.getPicksFromLower(); l++) {
                     dashboard.getLowerRowTotal().stream()
                             .filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> ctrl.handleCardPick(nick, c, false));
+                            .ifPresent(c -> ctrl.handlePickCard(nick, c, false));
                 }
-                ctrl.handleTurnEnd(nick);
+                ctrl.handleEndTurn(nick);
             }
 
             // Round resolution is now gated behind per-player acks.

@@ -1,7 +1,7 @@
 /**
  * JSON resource loading for card configuration.
  *
- * <p>{@link it.polimi.ingsw.game.utility.json.JsonLoader} reads the
+ * <p>{@link it.polimi.ingsw.game.utility.json.JsonParser} reads the
  * classpath resources {@code /cards/characters.json},
  * {@code /cards/buildings.json} and {@code /cards/events.json} with a
  * Jackson {@code ObjectMapper}, and for each entry reads the common fields

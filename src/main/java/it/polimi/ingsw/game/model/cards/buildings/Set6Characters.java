@@ -3,7 +3,7 @@ package it.polimi.ingsw.game.model.cards.buildings;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
@@ -31,13 +31,13 @@ public class Set6Characters extends BuildingCard {
     /** How many complete sets have been rewarded so far. */
     private int setsCompleted = 0;
 
-    public Set6Characters(Era era, CardType cardType, BuildingName name, int cost, int food) {
+    public Set6Characters(Era era, CardType cardType, BuildingCardType name, int cost, int food) {
         super(era, cardType, name, cost);
         this.food = food;
         initialiseCounters();
     }
 
-    public Set6Characters(Era era, CardType cardType, BuildingName name, int cost, int food, int basePrestige) {
+    public Set6Characters(Era era, CardType cardType, BuildingCardType name, int cost, int food, int basePrestige) {
         super(era, cardType, name, cost, basePrestige);
         this.food = food;
         initialiseCounters();

@@ -32,7 +32,7 @@
  * small synchronous callback used to hand control back to
  * {@link it.polimi.ingsw.game.controller.GameStateController} when a phase
  * controller finishes its work. Every phase controller is constructed with
- * the shared {@link it.polimi.ingsw.game.controller.listener.EventHandler}
+ * the shared {@link it.polimi.ingsw.game.controller.listener.EventSender}
  * and {@link it.polimi.ingsw.game.model.dashboard.Dashboard}/
  * {@link it.polimi.ingsw.game.model.Player} references owned by
  * {@code GameStateController}, and emits its own subset of events (e.g.
@@ -58,7 +58,7 @@
  * {@code RoundController.startExtraTurnAction} is invoked via
  * {@link it.polimi.ingsw.game.model.cards.ExtraPickCallback} once every totem
  * has returned (the rulebook's trigger condition), and the existing turn
- * machinery (refreshed pickable state, {@code handleExtraTurnSkip}) handles
+ * machinery (refreshed pickable state, {@code handleSkipExtraTurn}) handles
  * it inline before {@code onRoundEnded} fires. This keeps the building's
  * effect &mdash; "you may take one more upper-row card" &mdash; expressed as
  * a single hook call from the model into the controller it already talks to,

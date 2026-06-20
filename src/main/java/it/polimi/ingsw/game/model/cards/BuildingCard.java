@@ -1,7 +1,7 @@
 package it.polimi.ingsw.game.model.cards;
 
 import it.polimi.ingsw.game.model.Player;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 
@@ -17,12 +17,12 @@ import java.util.Map;
  */
 public class BuildingCard extends Card {
 
-    private final BuildingName name;
+    private final BuildingCardType name;
     private final int cost;
     /** Printed prestige (laurel wreath); default 0. */
     private final int basePrestige;
 
-    public BuildingCard(Era era, CardType cardType, BuildingName name, int cost, int basePrestige) {
+    public BuildingCard(Era era, CardType cardType, BuildingCardType name, int cost, int basePrestige) {
         super(era, cardType);
         this.name = name;
         this.cost = cost;
@@ -33,7 +33,7 @@ public class BuildingCard extends Card {
      * Convenience constructor for buildings with no printed PP. Equivalent
      * to {@code new BuildingCard(era, cardType, name, cost, 0)}.
      */
-    public BuildingCard(Era era, CardType cardType, BuildingName name, int cost) {
+    public BuildingCard(Era era, CardType cardType, BuildingCardType name, int cost) {
         this(era, cardType, name, cost, 0);
     }
 
@@ -124,7 +124,7 @@ public class BuildingCard extends Card {
 
     // ── Getters ──────────────────────────────────────────────────────────────
 
-    public BuildingName getName() {
+    public BuildingCardType getName() {
         return name;
     }
 

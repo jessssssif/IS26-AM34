@@ -15,7 +15,6 @@ import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 import it.polimi.ingsw.shared.protocol.RoomId;
-
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -52,13 +51,8 @@ public class CliCommandRouter {
      * @param lobbyController dispatch target for lobby commands
      *                         (create/join/leave/ready/start/refresh)
      */
-    public CliCommandRouter(
-            InfoListener info,
-            ClientView view,
-            ClientLobbyModel lobbyModel,
-            ClientMatchModel gameModel,
-            ClientLobbyController lobbyController
-    ) {
+    public CliCommandRouter(InfoListener info, ClientView view, ClientLobbyModel lobbyModel,
+                            ClientMatchModel gameModel, ClientLobbyController lobbyController) {
         this.info = info;
         this.view = view;
         this.lobbyModel = lobbyModel;

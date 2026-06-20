@@ -6,14 +6,14 @@ import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
-
 import java.util.List;
 import java.util.Objects;
+import it.polimi.ingsw.client.match.ClientMatchEventApplier;
 
 /**
  * Translates inbound lobby events into mutations on the
  * {@link ClientLobbyModel} and info lines via {@link InfoListener}
- * (mirror of {@link it.polimi.ingsw.client.match.ClientMatchEventApplier}).
+ * (mirror of {@link ClientMatchEventApplier}).
  * The match model is wiped on leave so the next render doesn't flash
  * the previous game.
  */

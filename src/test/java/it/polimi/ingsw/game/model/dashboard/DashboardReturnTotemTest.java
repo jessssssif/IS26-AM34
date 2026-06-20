@@ -155,7 +155,7 @@ class DashboardReturnTotemTest {
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
-        p.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 0));
+        p.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingCardType.TOTEM_BONUS, 0));
         d.returnTotem(p);
 
         assertEquals(3, p.getFood()); // 2 slot bonus + 1 building
@@ -182,7 +182,7 @@ class DashboardReturnTotemTest {
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
         p.addFood(1);
-        p.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 0));
+        p.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingCardType.TOTEM_BONUS, 0));
         d.returnTotem(p);
 
         assertEquals(0, p.getFood());
@@ -207,7 +207,7 @@ class DashboardReturnTotemTest {
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
-        p.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 0));
+        p.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingCardType.TOTEM_BONUS, 0));
         d.returnTotem(p);
 
         assertEquals(0, p.getFood());

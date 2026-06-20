@@ -1,13 +1,13 @@
 /**
  * Factories that construct model objects from the JSON resources loaded by
- * {@link it.polimi.ingsw.game.utility.json.JsonLoader}.
+ * {@link it.polimi.ingsw.game.utility.json.JsonParser}.
  *
  * <p>{@link it.polimi.ingsw.game.utility.factory.CharacterFactory},
  * {@link it.polimi.ingsw.game.utility.factory.BuildingFactory} and
  * {@link it.polimi.ingsw.game.utility.factory.EventFactory} are stateless
  * dispatchers: each takes a type enum
  * ({@link it.polimi.ingsw.game.model.enums.CharacterType},
- * {@link it.polimi.ingsw.game.model.enums.BuildingName} or
+ * {@link it.polimi.ingsw.game.model.enums.BuildingCardType} or
  * {@link it.polimi.ingsw.game.model.enums.EventCardType}), the card's
  * {@link it.polimi.ingsw.game.model.enums.Era}, and the corresponding
  * {@code JsonNode}, and {@code switch} on the type to construct the matching
@@ -41,7 +41,7 @@
  * variant with a different deck-assembly order would only touch
  * {@code CardFactory}, not the per-type factories or the JSON resources.
  *
- * @see it.polimi.ingsw.game.utility.json.JsonLoader
+ * @see it.polimi.ingsw.game.utility.json.JsonParser
  * @see it.polimi.ingsw.game.controller.phases.PreparationController
  */
 package it.polimi.ingsw.game.utility.factory;

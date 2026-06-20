@@ -5,11 +5,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.cards.EventCard;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
-import it.polimi.ingsw.game.utility.json.JsonLoader;
+import it.polimi.ingsw.game.utility.json.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * Cross-cutting dispatch-table and error-path coverage for
  * {@link EventFactory}, {@link CharacterFactory}, {@link BuildingFactory},
- * {@link DashboardFactory} and {@link JsonLoader}.
+ * {@link DashboardFactory} and {@link JsonParser}.
  *
  * <p>Each {@code *Factory.create(...)} method dispatches on an enum
  * argument; this class exercises every branch of that dispatch (one call
@@ -66,20 +66,20 @@ class FactoryDispatchAndErrorPathTest {
 
     @Test
     void buildingFactoryCoversAllPublicBranches() throws Exception {
-        BuildingCard b1 = BuildingFactory.create(BuildingName.SET6CHARACTER, Era.I, mapper.readTree("{\"food\":5,\"cost\":2}"));
-        BuildingCard b2 = BuildingFactory.create(BuildingName.DISCOUNT_SUSTENTANCE, Era.I, mapper.readTree("{\"cost\":2,\"targetType\":\"ARTIST\"}"));
-        BuildingCard b3 = BuildingFactory.create(BuildingName.ENDING6CHARACTER, Era.I, mapper.readTree("{\"cost\":2}"));
-        BuildingCard b4 = BuildingFactory.create(BuildingName.ENDING_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
-        BuildingCard b5 = BuildingFactory.create(BuildingName.ENDING_CHARACTERS, Era.I, mapper.readTree("{\"cost\":2,\"targetType\":\"HUNTER\",\"ppPerCharacter\":2}"));
-        BuildingCard b6 = BuildingFactory.create(BuildingName.EXTRA_TURN, Era.I, mapper.readTree("{\"cost\":2}"));
-        BuildingCard b7 = BuildingFactory.create(BuildingName.HUNT_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
-        BuildingCard b8 = BuildingFactory.create(BuildingName.INVENTOR_PAIR, Era.I, mapper.readTree("{\"cost\":2,\"food\":3}"));
-        BuildingCard b9 = BuildingFactory.create(BuildingName.PAINTING_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
-        BuildingCard b10 = BuildingFactory.create(BuildingName.RITUAL_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
-        BuildingCard b11 = BuildingFactory.create(BuildingName.RITUAL_SHIELD, Era.I, mapper.readTree("{\"cost\":2}"));
-        BuildingCard b12 = BuildingFactory.create(BuildingName.SET_ENDING_POINTS, Era.I, mapper.readTree("{\"cost\":2}"));
-        BuildingCard b13 = BuildingFactory.create(BuildingName.SHAMAN_DOMINANCE, Era.I, mapper.readTree("{\"cost\":2}"));
-        BuildingCard b14 = BuildingFactory.create(BuildingName.TOTEM_BONUS, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b1 = BuildingFactory.create(BuildingCardType.SET6CHARACTER, Era.I, mapper.readTree("{\"food\":5,\"cost\":2}"));
+        BuildingCard b2 = BuildingFactory.create(BuildingCardType.DISCOUNT_SUSTENTANCE, Era.I, mapper.readTree("{\"cost\":2,\"targetType\":\"ARTIST\"}"));
+        BuildingCard b3 = BuildingFactory.create(BuildingCardType.ENDING6CHARACTER, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b4 = BuildingFactory.create(BuildingCardType.ENDING_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b5 = BuildingFactory.create(BuildingCardType.ENDING_CHARACTERS, Era.I, mapper.readTree("{\"cost\":2,\"targetType\":\"HUNTER\",\"ppPerCharacter\":2}"));
+        BuildingCard b6 = BuildingFactory.create(BuildingCardType.EXTRA_TURN, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b7 = BuildingFactory.create(BuildingCardType.HUNT_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b8 = BuildingFactory.create(BuildingCardType.INVENTOR_PAIR, Era.I, mapper.readTree("{\"cost\":2,\"food\":3}"));
+        BuildingCard b9 = BuildingFactory.create(BuildingCardType.PAINTING_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b10 = BuildingFactory.create(BuildingCardType.RITUAL_BOOST, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b11 = BuildingFactory.create(BuildingCardType.RITUAL_SHIELD, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b12 = BuildingFactory.create(BuildingCardType.SET_ENDING_POINTS, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b13 = BuildingFactory.create(BuildingCardType.SHAMAN_DOMINANCE, Era.I, mapper.readTree("{\"cost\":2}"));
+        BuildingCard b14 = BuildingFactory.create(BuildingCardType.TOTEM_BONUS, Era.I, mapper.readTree("{\"cost\":2}"));
 
         assertNotNull(b1); assertNotNull(b2); assertNotNull(b3); assertNotNull(b4); assertNotNull(b5);
         assertNotNull(b6); assertNotNull(b7); assertNotNull(b8); assertNotNull(b9); assertNotNull(b10);
@@ -97,7 +97,7 @@ class FactoryDispatchAndErrorPathTest {
         assertThrows(NullPointerException.class, () -> CharacterFactory.create(null, Era.I, 2, mapper.readTree("{}")));
         assertThrows(NullPointerException.class, () -> BuildingFactory.create(null, Era.I, mapper.readTree("{}")));
 
-        assertThrows(IllegalArgumentException.class, () -> BuildingFactory.create(BuildingName.DISCOUNT_SUSTENTANCE, Era.I, mapper.readTree("{\"cost\":1, \"targetType\":\"UNKNOWN\"}")));
+        assertThrows(IllegalArgumentException.class, () -> BuildingFactory.create(BuildingCardType.DISCOUNT_SUSTENTANCE, Era.I, mapper.readTree("{\"cost\":1, \"targetType\":\"UNKNOWN\"}")));
     }
 
     @Test
@@ -105,7 +105,7 @@ class FactoryDispatchAndErrorPathTest {
         String[] types = {"HUNTER", "ARTIST", "CONSTRUCTOR", "INVENTOR", "PICKER", "SHAMAN"};
         for (String t : types) {
             JsonNode mNode = mapper.readTree("{\"cost\":1, \"targetType\":\"" + t + "\"}");
-            assertNotNull(BuildingFactory.create(BuildingName.DISCOUNT_SUSTENTANCE, Era.I, mNode));
+            assertNotNull(BuildingFactory.create(BuildingCardType.DISCOUNT_SUSTENTANCE, Era.I, mNode));
         }
     }
 
@@ -121,7 +121,7 @@ class FactoryDispatchAndErrorPathTest {
 
     @Test
     void jsonLoaderThrowsOnMissingResource() {
-        JsonLoader loader = new JsonLoader();
+        JsonParser loader = new JsonParser();
         assertThrows(Exception.class, () -> loader.loadCharacters("does/not/exist.json"));
     }
 }

@@ -495,21 +495,21 @@ public class LobbyServiceImpl implements LobbyService {
         List<String> nicks = room.getPlayers();
 
         try {
-            // Wire the EventHandler to the network so setup and game events reach clients.
+            // Wire the EventSender to the network so setup and game events reach clients.
             ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
-            GameEventAccumulator eventHandler =
+            GameEventAccumulator eventSender =
                     new GameEventAccumulator(virtualView, roomId);
 
             // Build dashboard and deck. Do NOT broadcast yet — the controller
             // must be stored before PREPARATION_COMPLETE reaches clients so that
             // the very first response (COLOR_CHOICE) can be routed correctly.
-            PreparationController prep = new PreparationController(nicks.size(), nicks, eventHandler);
+            PreparationController prep = new PreparationController(nicks.size(), nicks, eventSender);
             PreparationController.GameSetup setup = prep.prepareState();
             List<Player> players = new ArrayList<>(setup.players);
 
             // Create, wire and store the controller BEFORE broadcasting.
             GameStateController ctrl =
-                    new GameStateController(players, setup.dashboard, eventHandler, resultRepository);
+                    new GameStateController(players, setup.dashboard, eventSender, resultRepository);
             ctrl.setRoomId(roomId);
             ctrl.setOnGameCompletedCallback(() -> {
                 for (String nick : nicks) {

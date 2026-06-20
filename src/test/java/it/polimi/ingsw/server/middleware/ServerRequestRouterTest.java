@@ -73,7 +73,7 @@ class ServerRequestRouterTest {
         assertTrue(ex.getMessage().contains("unknown action"),
                 () -> "Got: " + ex.getMessage());
         verify(lobbyService, never()).createRoom(any());
-        verify(controllerApi, never()).handleTurnEnd(any());
+        verify(controllerApi, never()).handleEndTurn(any());
     }
 
     @Test
@@ -104,7 +104,7 @@ class ServerRequestRouterTest {
                 () -> dispatcher.dispatch(bobConn, "Bob", bad));
         assertTrue(ex.getMessage().contains("position"),
                 () -> "Got: " + ex.getMessage());
-        verify(controllerApi, never()).handleCardPickByPosition(any(), anyBool(), anyInt());
+        verify(controllerApi, never()).handlePickCardByPosition(any(), anyBool(), anyInt());
     }
 
     @Test
@@ -125,7 +125,7 @@ class ServerRequestRouterTest {
 
         dispatcher.dispatch(bobConn, "Bob", good);
 
-        verify(controllerApi).handleTurnEnd("Bob");
+        verify(controllerApi).handleEndTurn("Bob");
     }
 
     @Test

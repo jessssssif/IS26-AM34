@@ -1,7 +1,7 @@
 package it.polimi.ingsw.server.middleware;
 
 import it.polimi.ingsw.game.controller.GameStateController;
-import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
+import it.polimi.ingsw.game.controller.listener.EventSenderImpl;
 import it.polimi.ingsw.game.controller.phases.PreparationController;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
@@ -192,7 +192,7 @@ class MiddlewareConcurrencyTest {
 
     private static ProbeGameStateController newProbe(List<String> nicknames) {
         PreparationController prep = new PreparationController(
-                nicknames.size(), nicknames, new EventHandlerImpl());
+                nicknames.size(), nicknames, new EventSenderImpl());
         PreparationController.GameSetup setup = prep.prepare();
         return new ProbeGameStateController(setup.players, setup.dashboard);
     }

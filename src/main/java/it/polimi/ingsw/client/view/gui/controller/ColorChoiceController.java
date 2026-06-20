@@ -11,7 +11,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
-
 import java.util.List;
 import java.util.Set;
 

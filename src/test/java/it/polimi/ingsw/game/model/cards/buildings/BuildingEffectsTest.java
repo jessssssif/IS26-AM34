@@ -11,7 +11,7 @@ import it.polimi.ingsw.game.model.cards.events.Hunt;
 import it.polimi.ingsw.game.model.cards.events.Paintings;
 import it.polimi.ingsw.game.model.cards.events.Ritual;
 import it.polimi.ingsw.game.model.cards.events.Sustentance;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Color;
@@ -55,7 +55,7 @@ class BuildingEffectsTest {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        p.addBuildingCard(new HuntBoost(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 0));
+        p.addBuildingCard(new HuntBoost(Era.I, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 0));
 
         new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1)
                 .activateEffect(List.of(p), List.of());
@@ -71,7 +71,7 @@ class BuildingEffectsTest {
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2));
-        p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingName.PAINTING_BOOST, 0));
+        p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingCardType.PAINTING_BOOST, 0));
 
         new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2)
                 .activateEffect(List.of(p), List.of());
@@ -84,7 +84,7 @@ class BuildingEffectsTest {
     void paintingBoostSilentOnLoss() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Artist(Era.I, CardType.CHARACTER, CharacterType.ARTIST, 2)); // 1 = at penalty threshold
-        p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingName.PAINTING_BOOST, 0));
+        p.addBuildingCard(new PaintingBoost(Era.I, CardType.BUILDING, BuildingCardType.PAINTING_BOOST, 0));
 
         new Paintings(Era.I, CardType.EVENT, EventCardType.PAINTINGS, 1, 3, 2)
                 .activateEffect(List.of(p), List.of());
@@ -98,7 +98,7 @@ class BuildingEffectsTest {
         Player winner = new Player("w", Color.RED);
         Player loser = new Player("l", Color.BLUE);
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
-        loser.addBuildingCard(new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0));
+        loser.addBuildingCard(new RitualShield(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 0));
 
         new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 5, 4)
                 .activateEffect(List.of(winner, loser), List.of());
@@ -112,7 +112,7 @@ class BuildingEffectsTest {
         Player winner = new Player("w", Color.RED);
         Player loser = new Player("l", Color.BLUE);
         winner.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 3));
-        winner.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0));
+        winner.addBuildingCard(new RitualBoost(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_BOOST, 0));
 
         new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 4, 1)
                 .activateEffect(List.of(winner, loser), List.of());
@@ -126,7 +126,7 @@ class BuildingEffectsTest {
         Player boosted = new Player("b", Color.RED);
         Player plain = new Player("p", Color.BLUE);
         boosted.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1)); // 1 real star
-        boosted.addBuildingCard(new ShamanDominance(Era.I, CardType.BUILDING, BuildingName.SHAMAN_DOMINANCE, 0));
+        boosted.addBuildingCard(new ShamanDominance(Era.I, CardType.BUILDING, BuildingCardType.SHAMAN_DOMINANCE, 0));
         // boosted has 1+3=4 stars; plain has 0 → boosted wins
 
         new Ritual(Era.I, CardType.EVENT, EventCardType.RITUAL, 3, 2)
@@ -144,7 +144,7 @@ class BuildingEffectsTest {
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         // 3 characters; 2 artists → discount = 2 → net cost = 1 food
         p.addBuildingCard(new DiscountSustentance(Era.I, CardType.BUILDING,
-                BuildingName.DISCOUNT_SUSTENTANCE, 0, CharacterCard::isArtist));
+                BuildingCardType.DISCOUNT_SUSTENTANCE, 0, CharacterCard::isArtist));
         // p has 0 food: 1 still unfed
 
         new Sustentance(Era.I, CardType.EVENT, EventCardType.SUSTENANCE, 2)
@@ -162,7 +162,7 @@ class BuildingEffectsTest {
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 0));
 
         DiscountSustentance b = new DiscountSustentance(Era.I, CardType.BUILDING,
-                BuildingName.DISCOUNT_SUSTENTANCE, 0, CharacterCard::isConstructor);
+                BuildingCardType.DISCOUNT_SUSTENTANCE, 0, CharacterCard::isConstructor);
         assertEquals(2, b.getSustentanceDiscount(p.getCharacterDeque()));
     }
 
@@ -173,7 +173,7 @@ class BuildingEffectsTest {
     @Test
     void inventorPairFoodOnPairCompletion() {
         Player p = new Player("p", Color.RED);
-        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
+        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingCardType.INVENTOR_PAIR, 0, 3));
 
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
         assertEquals(0, p.getFood()); // first of icon, no pair yet
@@ -185,7 +185,7 @@ class BuildingEffectsTest {
     @Test
     void inventorPairIgnoresDifferentIcons() {
         Player p = new Player("p", Color.RED);
-        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
+        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingCardType.INVENTOR_PAIR, 0, 3));
 
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.DOLL));
@@ -198,14 +198,14 @@ class BuildingEffectsTest {
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOWL));
 
-        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
+        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingCardType.INVENTOR_PAIR, 0, 3));
         assertEquals(0, p.getFood());
     }
 
     @Test
     void inventorPairFreeForThirdSameIcon() {
         Player p = new Player("p", Color.RED);
-        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
+        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingCardType.INVENTOR_PAIR, 0, 3));
 
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BREAD));
         p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BREAD));
@@ -218,7 +218,7 @@ class BuildingEffectsTest {
         // Every even-numbered Inventor of the same icon completes a new
         // pair (2nd → 1st pair, 4th → 2nd pair).
         Player p = new Player("p", Color.RED);
-        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingName.INVENTOR_PAIR, 0, 3));
+        p.addBuildingCard(new InventorPair(Era.I, CardType.BUILDING, BuildingCardType.INVENTOR_PAIR, 0, 3));
 
         for (int i = 0; i < 4; i++) {
             p.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BOAT));
@@ -233,7 +233,7 @@ class BuildingEffectsTest {
     @Test
     void set6CharsFoodOnFullSet() {
         Player p = new Player("p", Color.RED);
-        p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5));
+        p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingCardType.SET6CHARACTER, 0, 5));
 
         for (CharacterType t : CharacterType.values()) {
             p.addCharacterCard(new GenericCharacter(t));
@@ -246,14 +246,14 @@ class BuildingEffectsTest {
         Player p = new Player("p", Color.RED);
         addFullSet(p);
 
-        p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5));
+        p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingCardType.SET6CHARACTER, 0, 5));
         assertEquals(0, p.getFood());
     }
 
     @Test
     void set6CharsFoodPerCompletedSet() {
         Player p = new Player("p", Color.RED);
-        p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5));
+        p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingCardType.SET6CHARACTER, 0, 5));
 
         addFullSet(p);
         addFullSet(p);
@@ -263,7 +263,7 @@ class BuildingEffectsTest {
     @Test
     void set6CharactersIgnoresPartialSet() {
         Player p = new Player("p", Color.RED);
-        p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5));
+        p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingCardType.SET6CHARACTER, 0, 5));
 
         // 5 different types, missing PICKER → not a set
         for (CharacterType t : new CharacterType[]{
@@ -285,7 +285,7 @@ class BuildingEffectsTest {
                 CharacterType.CONSTRUCTOR, CharacterType.INVENTOR}) {
             p.addCharacterCard(new GenericCharacter(t));
         }
-        p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingName.SET6CHARACTER, 0, 5));
+        p.addBuildingCard(new Set6Characters(Era.I, CardType.BUILDING, BuildingCardType.SET6CHARACTER, 0, 5));
         assertEquals(0, p.getFood()); // pre-existing set is partial, no pre-reward
 
         p.addCharacterCard(new GenericCharacter(CharacterType.PICKER));

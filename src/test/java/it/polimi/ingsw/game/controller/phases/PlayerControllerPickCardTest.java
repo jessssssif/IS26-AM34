@@ -81,7 +81,7 @@ class PlayerControllerPickCardTest {
 
     @Test
     void affordableBuildingAcquiredAndFoodSpent() throws Exception {
-        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
+        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 3);
         PlayerController c = new PlayerController(dashboardWithBuilding(b));
         player.addFood(5);
 
@@ -93,7 +93,7 @@ class PlayerControllerPickCardTest {
 
     @Test
     void unaffordableBuildingThrowsInsufficientFood() {
-        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 5);
+        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.EXTRA_TURN, 5);
         PlayerController c = new PlayerController(dashboardWithBuilding(b));
         player.addFood(2);
 

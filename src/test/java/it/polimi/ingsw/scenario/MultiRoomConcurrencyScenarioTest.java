@@ -200,7 +200,7 @@ class MultiRoomConcurrencyScenarioTest {
         carolSink.reset();
         daveSink.reset();
 
-        ctrl1.handleTotemPlacement(firstPlacer, new OfferCard(null, 0, 0, 0, 0));
+        ctrl1.handlePlaceTotem(firstPlacer, new OfferCard(null, 0, 0, 0, 0));
 
         // Room 2 must observe absolutely nothing from room 1's placement.
         assertTrue(carolSink.events().isEmpty(),

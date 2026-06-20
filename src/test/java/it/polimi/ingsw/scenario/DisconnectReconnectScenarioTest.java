@@ -255,7 +255,7 @@ class DisconnectReconnectScenarioTest {
         // so a stub OfferCard is sufficient — mirroring how the TCP handler
         // resolves placements sent by clients.
         GameStateController ctrl = controller();
-        ctrl.handleTotemPlacement(firstPlacer, new OfferCard(null, 0, 0, 0, 0));
+        ctrl.handlePlaceTotem(firstPlacer, new OfferCard(null, 0, 0, 0, 0));
 
         // No ERROR event should have been sent to either player: the round
         // controller must still be in a valid state after the suspend/resume
@@ -277,7 +277,7 @@ class DisconnectReconnectScenarioTest {
                         + " must be prompted to place (or placement phase must be complete).");
 
         // 4. The second player's placement must also be accepted cleanly.
-        ctrl.handleTotemPlacement(secondPlacer, new OfferCard(null, 0, 1, 0, 0));
+        ctrl.handlePlaceTotem(secondPlacer, new OfferCard(null, 0, 1, 0, 0));
         assertFalse(aliceSink.has("ERROR"), "No ERROR for alice after " + secondPlacer + "'s placement.");
         assertFalse(bobSink.has("ERROR") || bobNewSink.has("ERROR"),
                 "No ERROR for bob after " + secondPlacer + "'s placement.");

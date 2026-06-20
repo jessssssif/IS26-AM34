@@ -1,6 +1,6 @@
 package it.polimi.ingsw.game.model.enums;
 
-public enum BuildingName {
+public enum BuildingCardType {
     SET6CHARACTER,
     DISCOUNT_SUSTENTANCE,
     ENDING6CHARACTER,

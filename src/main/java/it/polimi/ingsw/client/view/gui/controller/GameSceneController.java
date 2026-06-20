@@ -22,10 +22,8 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
-
 import java.net.URL;
 import javafx.util.Duration;
-
 import java.util.List;
 
 /**
@@ -281,10 +279,6 @@ public class GameSceneController implements ModelListener {
         }
     }
 
-
-
-
-
     /**
      * Configures a vertical ScrollPane for the player panels container.
      *
@@ -333,8 +327,6 @@ public class GameSceneController implements ModelListener {
             parent.getChildren().set(idx, resultsScroll);
         }
     }
-
-
 
     /**
      * Shows or hides the round-end resolution overlay

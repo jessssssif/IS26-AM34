@@ -348,12 +348,12 @@ tracks cross-cutting match state that no single phase controller owns:
 ### 5.2 `EventHandler` — accumulator pattern
 
 ```java
-eventHandler.addEvent("event", "CARD_PICKED");
-eventHandler.addEvent("recipient", nickname);
-eventHandler.addEvent("scope", "ROOM");
-eventHandler.addEvent("card", card.getNormalName());
-eventHandler.addEvent("cardView", CardViewBuilder.fromCard(card));
-eventHandler.sendAllEvents();   // serialise + flush + clear
+eventSender.addEvent("event", "CARD_PICKED");
+eventSender.addEvent("recipient", nickname);
+eventSender.addEvent("scope", "ROOM");
+eventSender.addEvent("card", card.getNormalName());
+eventSender.addEvent("cardView", CardViewBuilder.fromCard(card));
+eventSender.sendAllEvents();   // serialise + flush + clear
 ```
 
 Convention: every event has an `"event"` field; directed events add

@@ -12,7 +12,7 @@ import it.polimi.ingsw.game.model.cards.events.Hunt;
 import it.polimi.ingsw.game.model.cards.character.Constructor;
 import org.junit.jupiter.api.Test;
 import it.polimi.ingsw.game.model.cards.buildings.TotemBonus;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import java.util.*;
 
@@ -86,7 +86,7 @@ public class DashboardAdvancedTest {
         // Slot with bonus
         PositionCard slotWithBonus = dashboard.getLeaderboard().stream().filter(s -> s.getFoodBonus() > 0).findFirst().orElse(null);
         if (slotWithBonus != null) {
-            p1.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingName.TOTEM_BONUS, 2));
+            p1.addBuildingCard(new TotemBonus(Era.I, CardType.BUILDING, BuildingCardType.TOTEM_BONUS, 2));
             dashboard.placeTotem(p1, dashboard.getOfferTrace().getOfferCards().get(0));
             dashboard.returnTotem(p1);
         }
@@ -161,7 +161,7 @@ public class DashboardAdvancedTest {
         OfferCard oc = dashboard.getOfferTrace().getOfferCards().get(0);
         dashboard.placeTotem(p1, oc);
 
-        BuildingCard building = new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0);
+        BuildingCard building = new RitualShield(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 0);
         Card character = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         Card constructor = new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 1, 1);
 
@@ -182,7 +182,7 @@ public class DashboardAdvancedTest {
         Dashboard dashboard = new Dashboard(new ArrayList<>(), new ArrayList<>(), new OfferTrace(new ArrayList<>()), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), null, new ArrayList<>(), new ArrayList<>(), Era.I);
 
         Map<Era, List<BuildingCard>> decks = new HashMap<>();
-        decks.put(Era.I, List.of(new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0)));
+        decks.put(Era.I, List.of(new RitualShield(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 0)));
         dashboard.setBuildingDecks(decks);
         assertEquals(1, dashboard.getUpperBuildingCard().size());
 

@@ -45,7 +45,7 @@ public interface ServerControllerApi {
      * @param nickname    the requesting player
      * @param chosenOffer the offer-trace tile the player chose
      */
-    void handleTotemPlacement(String nickname, OfferCard chosenOffer);
+    void handlePlaceTotem(String nickname, OfferCard chosenOffer);
 
     /**
      * Handles an {@code EXTRA_CARD_PICK} request by card reference: the
@@ -75,7 +75,7 @@ public interface ServerControllerApi {
      *
      * @param nickname the requesting player
      */
-    void handleExtraTurnSkip(String nickname);
+    void handleSkipExtraTurn(String nickname);
 
     /**
      * Handles a {@code PICK_CARD} request by card reference: the player
@@ -87,11 +87,11 @@ public interface ServerControllerApi {
      * @param fromUpperRow {@code true} if {@code card} is in the upper row,
      *                     {@code false} if in the lower row
      */
-    void handleCardPick(String nickname, Card card, boolean fromUpperRow);
+    void handlePickCard(String nickname, Card card, boolean fromUpperRow);
 
     /**
      * Handles a {@code PICK_CARD} request by board position: same as
-     * {@link #handleCardPick(String, Card, boolean)} but the card is
+     * {@link #handlePickCard(String, Card, boolean)} but the card is
      * identified by its 1-based {@code position} in the chosen row as
      * displayed to the player.
      *
@@ -100,7 +100,7 @@ public interface ServerControllerApi {
      *                     {@code false} for the lower row
      * @param position     1-based index of the card in that row
      */
-    void handleCardPickByPosition(String nickname, boolean fromUpperRow, int position);
+    void handlePickCardByPosition(String nickname, boolean fromUpperRow, int position);
 
     /**
      * Handles an {@code END_TURN} request: the player's pick-action turn
@@ -112,7 +112,7 @@ public interface ServerControllerApi {
      *
      * @param nickname the player ending their turn
      */
-    void handleTurnEnd(String nickname);
+    void handleEndTurn(String nickname);
 
     /**
      * Handles a {@code NEXT_ROUND_ACK} request: the player has reviewed the

@@ -1,7 +1,6 @@
 package it.polimi.ingsw.shared.protocol;
 
 import java.io.Serializable;
-
 import java.io.Serial;
 import java.util.Map;
 
@@ -32,13 +31,7 @@ import java.util.Map;
  *                   Identity fields ({@code recipientNickname}, {@code roomId})
  *                   are never duplicated here
  */
-public record NetworkResponse(
-        String eventType,
-        String recipientNickname,
-        RoomId roomId,
-        Map<String, Object> payload
-) implements Serializable {
+public record NetworkResponse(String eventType, String recipientNickname, RoomId roomId, Map<String, Object> payload) implements Serializable {
     @Serial
-
     private static final long serialVersionUID = 1L;
 }

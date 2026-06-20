@@ -4,7 +4,7 @@ import it.polimi.ingsw.game.model.cards.character.Artist;
 import it.polimi.ingsw.game.model.cards.character.Constructor;
 import it.polimi.ingsw.game.model.cards.character.Inventor;
 import it.polimi.ingsw.game.model.cards.buildings.SetEndingPoints;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
@@ -41,7 +41,7 @@ public class PlayerScoringTest {
 
         // 4. Buildings
         p.addFood(10); // allow adding building
-        p.addBuildingCard(new SetEndingPoints(Era.III, CardType.BUILDING, BuildingName.SET_ENDING_POINTS, 6));
+        p.addBuildingCard(new SetEndingPoints(Era.III, CardType.BUILDING, BuildingCardType.SET_ENDING_POINTS, 6));
         // 21 + 25 = 46
         assertEquals(46, p.calculateEndGamePrestige());
     }

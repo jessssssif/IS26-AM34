@@ -2,7 +2,7 @@ package it.polimi.ingsw.game.utility.json;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.EventCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
@@ -16,8 +16,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-public class JsonLoader {
-
+public class JsonParser {
     private final ObjectMapper mapper = new ObjectMapper();
 
     public List<CharacterCard> loadCharacters(String path) throws Exception {
@@ -36,7 +35,7 @@ public class JsonLoader {
         List<BuildingCard> list = new ArrayList<>();
         JsonNode root = load(path);
         for (JsonNode node : root) {
-            BuildingName name = BuildingName.valueOf(node.get("name").asText());
+            BuildingCardType name = BuildingCardType.valueOf(node.get("name").asText());
             Era era = Era.valueOf(node.get("era").asText());
             list.add(BuildingFactory.create(name, era, node));
         }

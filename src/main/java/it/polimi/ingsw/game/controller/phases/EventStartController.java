@@ -1,7 +1,7 @@
 package it.polimi.ingsw.game.controller.phases;
 
-import it.polimi.ingsw.game.controller.listener.EventHandler;
-import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
+import it.polimi.ingsw.game.controller.listener.EventSender;
+import it.polimi.ingsw.game.controller.listener.EventSenderImpl;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 
@@ -18,30 +18,30 @@ public class EventStartController {
     private final List<Player> players;
     private final Dashboard dashboard;
     private final ChangeDashboardController dashboardRefresh;
-    private final EventHandler eventHandler;
+    private final EventSender eventSender;
 
     private RoundController roundController;
 
     // ── Constructors ──────────────────────────────────────────────────────
 
-    /** Convenience constructor that wires a default {@link EventHandlerImpl}. */
+    /** Convenience constructor that wires a default {@link EventSenderImpl}. */
     public EventStartController(List<Player> players,
                                 Dashboard dashboard,
                                 RoundController roundController,
                                 ChangeDashboardController dashboardRefresh) {
-        this(players, dashboard, roundController, dashboardRefresh, new EventHandlerImpl());
+        this(players, dashboard, roundController, dashboardRefresh, new EventSenderImpl());
     }
 
     public EventStartController(List<Player> players,
                                 Dashboard dashboard,
                                 RoundController roundController,
                                 ChangeDashboardController dashboardRefresh,
-                                EventHandler eventHandler) {
+                                EventSender eventSender) {
         this.players = players;
         this.dashboard = dashboard;
         this.roundController = roundController;
         this.dashboardRefresh = dashboardRefresh;
-        this.eventHandler = eventHandler;
+        this.eventSender = eventSender;
     }
 
     /**
@@ -60,8 +60,8 @@ public class EventStartController {
      *  the round. The caller waits for client acks before invoking
      *  {@link #proceedToNextRound()}. */
     public void resolveAndPause() {
-        eventHandler.addEvent("event", "RESOLVING_ROUND_EVENTS");
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "RESOLVING_ROUND_EVENTS");
+        eventSender.sendAllEvents();
 
         if (!dashboard.isDeckEmpty()) {
             dashboard.resolveEvents(players);

@@ -6,7 +6,7 @@ import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.cards.buildings.SetEndingPoints;
 import it.polimi.ingsw.game.model.cards.character.Constructor;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Color;
@@ -22,8 +22,8 @@ class PlayerCoreRulesTest {
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 2, 1));
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 3, 1));
 
-        BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 4);
-        BuildingCard cheap = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 2);
+        BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.EXTRA_TURN, 4);
+        BuildingCard cheap = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.EXTRA_TURN, 2);
 
         assertEquals(5, p.getTotalConstructorDiscount());
         assertEquals(0, p.getEffectiveCost(expensive));
@@ -36,7 +36,7 @@ class PlayerCoreRulesTest {
         p.addFood(1);
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 1, 0));
 
-        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 2);
+        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 2);
         assertTrue(p.canAfford(b));  // effective cost = 2 - 1 = 1
 
         Player q = new Player("q", Color.BLACK);
@@ -49,8 +49,8 @@ class PlayerCoreRulesTest {
         Player p = new Player("p", Color.RED);
         p.addFood(4);
 
-        BuildingCard first = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
-        BuildingCard second = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 2);
+        BuildingCard first = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 3);
+        BuildingCard second = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 2);
 
         assertTrue(p.canAfford(first));
         assertTrue(p.canAfford(second));
@@ -69,7 +69,7 @@ class PlayerCoreRulesTest {
 
         p.addFood(5);
         p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
-        p.addBuildingCard(new SetEndingPoints(Era.I, CardType.BUILDING, BuildingName.SET_ENDING_POINTS, 2));
+        p.addBuildingCard(new SetEndingPoints(Era.I, CardType.BUILDING, BuildingCardType.SET_ENDING_POINTS, 2));
         p.removeFood(1);
         p.addPrestige(2);
         p.removePrestige(1);

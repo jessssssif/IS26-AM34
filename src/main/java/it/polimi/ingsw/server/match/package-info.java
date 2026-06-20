@@ -14,7 +14,7 @@
  * {@code ServerConnectionRegistry} sinks.
  *
  * <p>{@link it.polimi.ingsw.server.match.GameEventAccumulator} adapts the
- * {@link it.polimi.ingsw.game.controller.listener.EventHandler} accumulator
+ * {@link it.polimi.ingsw.game.controller.listener.EventSender} accumulator
  * API used by the phase controllers: each {@code addEvent(key, value)} call
  * fills a working map, and {@code sendAllEvents} builds one
  * {@code NetworkResponse} from it and hands it to the broadcaster, choosing
@@ -40,7 +40,7 @@
  * a time".
  *
  * @see it.polimi.ingsw.shared.match.VirtualView
- * @see it.polimi.ingsw.game.controller.listener.EventHandler
+ * @see it.polimi.ingsw.game.controller.listener.EventSender
  * @see it.polimi.ingsw.server.network
  */
 package it.polimi.ingsw.server.match;

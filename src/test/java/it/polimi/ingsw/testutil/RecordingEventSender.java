@@ -1,6 +1,6 @@
 package it.polimi.ingsw.testutil;
 
-import it.polimi.ingsw.game.controller.listener.EventHandler;
+import it.polimi.ingsw.game.controller.listener.EventSender;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Test double for {@link EventHandler} that records every flushed event for
+ * Test double for {@link EventSender} that records every flushed event for
  * later inspection.
  *
  * <p>Two views of the recorded events are kept:
@@ -28,7 +28,7 @@ import java.util.Map;
  * {@link #events()}, and reading {@link #events()} does not affect what
  * {@link #consume} returns next.
  */
-public final class RecordingEventHandler implements EventHandler {
+public final class RecordingEventSender implements EventSender {
 
     private final List<Map<String, Object>> history = new ArrayList<>();
     private final List<Map<String, Object>> pending = new ArrayList<>();

@@ -8,7 +8,8 @@ package it.polimi.ingsw.game.controller.listener;
  * events carry a {@code "recipient"} (omitted for broadcast).
  * {@link #sendAllEvents} clears the accumulator.
  */
-public interface EventHandler {
+
+public interface EventSender {
 
     /**
      * Adds (or replaces) a field in the event under construction.

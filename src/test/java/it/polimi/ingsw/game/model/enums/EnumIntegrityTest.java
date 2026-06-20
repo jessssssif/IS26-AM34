@@ -11,7 +11,7 @@ public class EnumIntegrityTest {
         for (CharacterType ct : CharacterType.values()) assertNotNull(CharacterType.valueOf(ct.name()));
         for (Color c : Color.values()) assertNotNull(Color.valueOf(c.name()));
         for (EventCardType ect : EventCardType.values()) assertNotNull(EventCardType.valueOf(ect.name()));
-        for (BuildingName bn : BuildingName.values()) assertNotNull(BuildingName.valueOf(bn.name()));
+        for (BuildingCardType bn : BuildingCardType.values()) assertNotNull(BuildingCardType.valueOf(bn.name()));
         for (InventorIcon ii : InventorIcon.values()) assertNotNull(InventorIcon.valueOf(ii.name()));
         for (CardChoice cc : CardChoice.values()) assertNotNull(CardChoice.valueOf(cc.name()));
     }

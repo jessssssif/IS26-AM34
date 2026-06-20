@@ -51,9 +51,9 @@ public class ServerControllerRouter implements ServerControllerApi {
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
      */
-    @Override public void handleTotemPlacement(String nickname, OfferCard chosenOffer) {
+    @Override public void handlePlaceTotem(String nickname, OfferCard chosenOffer) {
         GameStateController c = route(nickname, "PLACE_TOTEM");
-        synchronized (c) { c.handleTotemPlacement(nickname, chosenOffer); }
+        synchronized (c) { c.handlePlaceTotem(nickname, chosenOffer); }
     }
     /**
      * Routes a {@code PICK_CARD} (by card reference) request to
@@ -62,9 +62,9 @@ public class ServerControllerRouter implements ServerControllerApi {
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
      */
-    @Override public void handleCardPick(String nickname, Card card, boolean fromUpperRow) {
+    @Override public void handlePickCard(String nickname, Card card, boolean fromUpperRow) {
         GameStateController c = route(nickname, "PICK_CARD");
-        synchronized (c) { c.handleCardPick(nickname, card, fromUpperRow); }
+        synchronized (c) { c.handlePickCard(nickname, card, fromUpperRow); }
     }
     /**
      * Routes a {@code PICK_CARD} (by board position) request to
@@ -73,9 +73,9 @@ public class ServerControllerRouter implements ServerControllerApi {
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
      */
-    @Override public void handleCardPickByPosition(String nickname, boolean fromUpperRow, int position) {
+    @Override public void handlePickCardByPosition(String nickname, boolean fromUpperRow, int position) {
         GameStateController c = route(nickname, "PICK_CARD");
-        synchronized (c) { c.handleCardPickByPosition(nickname, fromUpperRow, position); }
+        synchronized (c) { c.handlePickCardByPosition(nickname, fromUpperRow, position); }
     }
     /**
      * Routes an {@code EXTRA_CARD_PICK} (by card reference) request to
@@ -106,9 +106,9 @@ public class ServerControllerRouter implements ServerControllerApi {
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
      */
-    @Override public void handleExtraTurnSkip(String nickname) {
+    @Override public void handleSkipExtraTurn(String nickname) {
         GameStateController c = route(nickname, "SKIP_EXTRA_TURN");
-        synchronized (c) { c.handleExtraTurnSkip(nickname); }
+        synchronized (c) { c.handleSkipExtraTurn(nickname); }
     }
     /**
      * Routes an {@code END_TURN} request to {@code nickname}'s room
@@ -117,9 +117,9 @@ public class ServerControllerRouter implements ServerControllerApi {
      * @throws IllegalStateException if {@code nickname} is not currently in
      *         an in-game room
      */
-    @Override public void handleTurnEnd(String nickname) {
+    @Override public void handleEndTurn(String nickname) {
         GameStateController c = route(nickname, "END_TURN");
-        synchronized (c) { c.handleTurnEnd(nickname); }
+        synchronized (c) { c.handleEndTurn(nickname); }
     }
     /**
      * Routes a {@code NEXT_ROUND_ACK} request to {@code nickname}'s room

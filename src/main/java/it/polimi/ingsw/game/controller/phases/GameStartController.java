@@ -1,7 +1,7 @@
 package it.polimi.ingsw.game.controller.phases;
 
-import it.polimi.ingsw.game.controller.listener.EventHandler;
-import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
+import it.polimi.ingsw.game.controller.listener.EventSender;
+import it.polimi.ingsw.game.controller.listener.EventSenderImpl;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.enums.Color;
@@ -32,25 +32,25 @@ public class GameStartController {
     private final List<Player> players;
     private final Dashboard dashboard;
     private final Runnable onGameStarted;
-    private final EventHandler eventHandler;
+    private final EventSender eventSender;
 
     private static final List<Integer> STARTING_FOOD = List.of(2, 3, 3, 4, 4);
     private final Set<Color> assignedColors = new HashSet<>();
 
     // ── Constructors ──────────────────────────────────────────────────────
 
-    /** Convenience constructor that wires a default {@link EventHandlerImpl}. */
+    /** Convenience constructor that wires a default {@link EventSenderImpl}. */
     public GameStartController(List<Player> players, Dashboard dashboard,
                                Runnable onGameStarted) {
-        this(players, dashboard, onGameStarted, new EventHandlerImpl());
+        this(players, dashboard, onGameStarted, new EventSenderImpl());
     }
 
     public GameStartController(List<Player> players, Dashboard dashboard,
-                               Runnable onGameStarted, EventHandler eventHandler) {
+                               Runnable onGameStarted, EventSender eventSender) {
         this.players = players;
         this.dashboard = dashboard;
         this.onGameStarted = onGameStarted;
-        this.eventHandler = eventHandler;
+        this.eventSender = eventSender;
     }
 
     // ── Public entry point ────────────────────────────────────────────────
@@ -63,10 +63,10 @@ public class GameStartController {
      */
     public synchronized void handleColorChoice(String nickname, Color color) {
         if (assignedColors.contains(color)) {
-            eventHandler.addEvent("event", "ERROR");
-            eventHandler.addEvent("recipient", nickname);
-            eventHandler.addEvent("message", "Color " + color.name() + " is already taken.");
-            eventHandler.sendAllEvents();
+            eventSender.addEvent("event", "ERROR");
+            eventSender.addEvent("recipient", nickname);
+            eventSender.addEvent("message", "Color " + color.name() + " is already taken.");
+            eventSender.sendAllEvents();
             return;
         }
 
@@ -77,18 +77,18 @@ public class GameStartController {
         assignedColors.add(color);
 
         // Notify the choosing player that their color was accepted
-        eventHandler.addEvent("event", "COLOR_ASSIGNED");
-        eventHandler.addEvent("recipient", nickname);
-        eventHandler.addEvent("color", color.name());
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "COLOR_ASSIGNED");
+        eventSender.addEvent("recipient", nickname);
+        eventSender.addEvent("color", color.name());
+        eventSender.sendAllEvents();
 
         // Broadcast to all so every client can update the color picker
-        eventHandler.addEvent("event", "COLOR_TAKEN");
-        eventHandler.addEvent("color", color.name());
-        eventHandler.addEvent("assignedColors", assignedColors.stream()
+        eventSender.addEvent("event", "COLOR_TAKEN");
+        eventSender.addEvent("color", color.name());
+        eventSender.addEvent("assignedColors", assignedColors.stream()
                 .map(Color::name)
                 .collect(Collectors.toList()));
-        eventHandler.sendAllEvents();
+        eventSender.sendAllEvents();
 
         if (assignedColors.size() == players.size()) {
             placeTotemRandomly();
@@ -132,19 +132,19 @@ public class GameStartController {
             broadcastRowsSnapshot();
         }
 
-        eventHandler.addEvent("event", "GAME_STARTED");
-        eventHandler.addEvent("turnOrder", turnOrder);
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "GAME_STARTED");
+        eventSender.addEvent("turnOrder", turnOrder);
+        eventSender.sendAllEvents();
 
         // Prompt the first player to place their totem
         if (!shuffled.isEmpty()) {
             Player first = shuffled.get(0);
-            eventHandler.addEvent("event", "PLACE_YOUR_TOTEM");
-            eventHandler.addEvent("recipient", first.getNickname());
-            eventHandler.addEvent("scope", "ROOM");
-            eventHandler.addEvent("food", first.getFood());
-            eventHandler.addEvent("prestige", first.getPrestige());
-            eventHandler.sendAllEvents();
+            eventSender.addEvent("event", "PLACE_YOUR_TOTEM");
+            eventSender.addEvent("recipient", first.getNickname());
+            eventSender.addEvent("scope", "ROOM");
+            eventSender.addEvent("food", first.getFood());
+            eventSender.addEvent("prestige", first.getPrestige());
+            eventSender.sendAllEvents();
         }
 
         onGameStarted.run();
@@ -165,10 +165,10 @@ public class GameStartController {
         for (Card c : dashboard.getLowerRowTotal()) {
             lower.add(CardViewBuilder.fromCard(c));
         }
-        eventHandler.addEvent("event", "BOARD_ROWS_UPDATED");
-        eventHandler.addEvent("upper", upper);
-        eventHandler.addEvent("lower", lower);
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "BOARD_ROWS_UPDATED");
+        eventSender.addEvent("upper", upper);
+        eventSender.addEvent("lower", lower);
+        eventSender.sendAllEvents();
     }
 
     /**
@@ -195,11 +195,11 @@ public class GameStartController {
                         oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
             }
         }
-        eventHandler.addEvent("event", "OFFER_TILES_AVAILABLE");
-        eventHandler.addEvent("recipient", recipientNickname);
-        eventHandler.addEvent("scope", "ROOM");
-        eventHandler.addEvent("tiles", tiles);
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "OFFER_TILES_AVAILABLE");
+        eventSender.addEvent("recipient", recipientNickname);
+        eventSender.addEvent("scope", "ROOM");
+        eventSender.addEvent("tiles", tiles);
+        eventSender.sendAllEvents();
     }
 
     private static String letterLabelFor(int letterOrder) {

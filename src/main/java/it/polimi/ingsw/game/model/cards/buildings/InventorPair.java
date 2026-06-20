@@ -19,12 +19,12 @@ public class InventorPair extends BuildingCard {
     private final int food;
     private final Map<InventorIcon, Integer> iconCount = new EnumMap<>(InventorIcon.class);
 
-    public InventorPair(Era era, CardType cardType, BuildingName name, int cost, int food) {
+    public InventorPair(Era era, CardType cardType, BuildingCardType name, int cost, int food) {
         super(era, cardType, name, cost);
         this.food = food;
     }
 
-    public InventorPair(Era era, CardType cardType, BuildingName name, int cost, int food, int basePrestige) {
+    public InventorPair(Era era, CardType cardType, BuildingCardType name, int cost, int food, int basePrestige) {
         super(era, cardType, name, cost, basePrestige);
         this.food = food;
     }

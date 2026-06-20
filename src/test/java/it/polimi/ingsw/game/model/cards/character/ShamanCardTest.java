@@ -30,7 +30,7 @@ class ShamanCardTest {
     void shamanDominanceBuildingAddsThreeBonusStars() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Shaman(Era.I, CardType.CHARACTER, CharacterType.SHAMAN, 2, 1));
-        p.addBuildingCard(new ShamanDominance(Era.I, CardType.BUILDING, BuildingName.SHAMAN_DOMINANCE, 0));
+        p.addBuildingCard(new ShamanDominance(Era.I, CardType.BUILDING, BuildingCardType.SHAMAN_DOMINANCE, 0));
         // 1 star from shaman + 3 bonus from building = 4
         assertEquals(4, p.countShamanStars());
     }

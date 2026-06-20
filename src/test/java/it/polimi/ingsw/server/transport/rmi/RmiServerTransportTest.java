@@ -260,7 +260,7 @@ class RmiServerTransportTest {
         transport.submitRoomRequest(roomId,
                 new NetworkRequest("END_TURN", "Grace", null, Map.of()));
 
-        verify(controllerApi, timeout(1_000)).handleTurnEnd("grace");
+        verify(controllerApi, timeout(1_000)).handleEndTurn("grace");
     }
 
     @Test
@@ -271,7 +271,7 @@ class RmiServerTransportTest {
         transport.submitRoomRequest(new RoomId("room-other"),
                 new NetworkRequest("END_TURN", "Heidi", requestRoom, Map.of()));
 
-        verify(controllerApi, timeout(1_000)).handleTurnEnd("heidi");
+        verify(controllerApi, timeout(1_000)).handleEndTurn("heidi");
     }
 
     // ── listOpenRoomIds ──────────────────────────────────────────────────
@@ -362,7 +362,7 @@ class RmiServerTransportTest {
 
         transport.handleRoomRequest(connId, roomId, new NetworkRequest("END_TURN", null, null, Map.of()));
 
-        verify(controllerApi, timeout(1_000)).handleTurnEnd("liam");
+        verify(controllerApi, timeout(1_000)).handleEndTurn("liam");
     }
 
     // ── sendError (push ERROR event on dispatch failure) ─────────────────
@@ -377,7 +377,7 @@ class RmiServerTransportTest {
         // An action that requires controller routing but the controller mock
         // throws, so submitAsync's error path fires sendError.
         org.mockito.Mockito.doThrow(new IllegalStateException("boom"))
-                .when(controllerApi).handleTurnEnd("mallory");
+                .when(controllerApi).handleEndTurn("mallory");
 
         transport.handleRoomRequest(connId, new RoomId("room-y"), new NetworkRequest("END_TURN", null, null, Map.of()));
 

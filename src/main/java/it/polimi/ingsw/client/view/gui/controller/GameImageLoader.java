@@ -3,7 +3,6 @@ package it.polimi.ingsw.client.view.gui.controller;
 import it.polimi.ingsw.shared.match.view.CardView;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-
 import java.net.URL;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;

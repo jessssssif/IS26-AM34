@@ -7,7 +7,7 @@ import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.Color;
-import it.polimi.ingsw.testutil.RecordingEventHandler;
+import it.polimi.ingsw.testutil.RecordingEventSender;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -52,7 +52,7 @@ class GamePropertyScenarioTest {
 
     private record FinalScore(String nickname, int prestige, int food) {}
 
-    private record SimulationResult(RecordingEventHandler recorder, List<Player> players) {}
+    private record SimulationResult(RecordingEventSender recorder, List<Player> players) {}
 
     private static Stream<Arguments> deterministicProfiles() {
         return Stream.of(
@@ -92,7 +92,7 @@ class GamePropertyScenarioTest {
         Dashboard dashboard = setup.dashboard;
         List<Player> players = setup.players;
 
-        RecordingEventHandler recorder = new RecordingEventHandler();
+        RecordingEventSender recorder = new RecordingEventSender();
         GameStateController controller = new GameStateController(players, dashboard, recorder);
         for (int i = 0; i < profile.players(); i++) {
             controller.handleColorChoice(players.get(i).getNickname(), COLORS[i]);
@@ -107,7 +107,7 @@ class GamePropertyScenarioTest {
             GameStateController controller,
             Dashboard dashboard,
             List<Player> players,
-            RecordingEventHandler recorder,
+            RecordingEventSender recorder,
             SimulationProfile profile,
             Random random
     ) {
@@ -126,7 +126,7 @@ class GamePropertyScenarioTest {
     private static void runPlacementPhase(
             GameStateController controller,
             Dashboard dashboard,
-            RecordingEventHandler recorder,
+            RecordingEventSender recorder,
             SimulationProfile profile,
             Random random
     ) {
@@ -141,7 +141,7 @@ class GamePropertyScenarioTest {
             if (freeTiles.isEmpty()) break;
 
             OfferCard chosenTile = chooseOfferTile(freeTiles, profile.totemStrategy(), random);
-            controller.handleTotemPlacement(nickname, chosenTile);
+            controller.handlePlaceTotem(nickname, chosenTile);
         }
     }
 
@@ -149,7 +149,7 @@ class GamePropertyScenarioTest {
             GameStateController controller,
             Dashboard dashboard,
             List<Player> players,
-            RecordingEventHandler recorder,
+            RecordingEventSender recorder,
             SimulationProfile profile,
             Random random
     ) {
@@ -171,7 +171,7 @@ class GamePropertyScenarioTest {
                     selectedTile.getPicksFromLower(), profile.cardStrategy(), random);
 
             if (dashboard.getOfferCardForPlayer(player) != null) {
-                controller.handleTurnEnd(nickname);
+                controller.handleEndTurn(nickname);
             }
         }
     }
@@ -180,7 +180,7 @@ class GamePropertyScenarioTest {
             GameStateController controller,
             Dashboard dashboard,
             List<Player> players,
-            RecordingEventHandler recorder,
+            RecordingEventSender recorder,
             SimulationProfile profile,
             Random random
     ) {
@@ -198,7 +198,7 @@ class GamePropertyScenarioTest {
                     .toList();
 
             if (pickable.isEmpty()) {
-                controller.handleExtraTurnSkip(nickname);
+                controller.handleSkipExtraTurn(nickname);
                 continue;
             }
 
@@ -223,7 +223,7 @@ class GamePropertyScenarioTest {
             if (pickable.isEmpty()) break;
 
             Card chosen = chooseCard(pickable, strategy, random);
-            controller.handleCardPick(nickname, chosen, fromUpperRow);
+            controller.handlePickCard(nickname, chosen, fromUpperRow);
         }
     }
 
@@ -254,7 +254,7 @@ class GamePropertyScenarioTest {
 
     @SuppressWarnings("unchecked")
     private static void assertEndGameConsistency(SimulationProfile profile, SimulationResult result) {
-        RecordingEventHandler recorder = result.recorder();
+        RecordingEventSender recorder = result.recorder();
         List<Player> players = result.players();
 
         assertEquals(1, recorder.count("GAME_STARTED"),

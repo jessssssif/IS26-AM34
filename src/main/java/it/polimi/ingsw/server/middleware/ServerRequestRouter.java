@@ -38,7 +38,6 @@ import java.util.function.Consumer;
 public class ServerRequestRouter {
 
     private static final Logger LOGGER = Logger.getLogger(ServerRequestRouter.class.getName());
-
     private final ServerConnectionRegistry connectionRegistry;
     private final LobbyService lobbyService;
     private final ServerControllerApi controllerApi;
@@ -294,16 +293,16 @@ public class ServerRequestRouter {
             case COLOR_CHOICE -> controllerApi.handleColorChoice(
                     nickname,
                     Color.valueOf(requireString(payload, "color").toUpperCase(Locale.ROOT)));
-            case PLACE_TOTEM -> controllerApi.handleTotemPlacement(
+            case PLACE_TOTEM -> controllerApi.handlePlaceTotem(
                     nickname, asOfferCardStub(requireInt(payload, "tileIndex")));
-            case PICK_CARD -> controllerApi.handleCardPickByPosition(
+            case PICK_CARD -> controllerApi.handlePickCardByPosition(
                     nickname,
                     requireBoolean(payload, "fromUpperRow"),
                     requireInt(payload, "position"));
             case EXTRA_CARD_PICK -> controllerApi.handleExtraCardPickByPosition(
                     nickname, requireInt(payload, "position"));
-            case END_TURN -> controllerApi.handleTurnEnd(nickname);
-            case SKIP_EXTRA_TURN -> controllerApi.handleExtraTurnSkip(nickname);
+            case END_TURN -> controllerApi.handleEndTurn(nickname);
+            case SKIP_EXTRA_TURN -> controllerApi.handleSkipExtraTurn(nickname);
             case NEXT_ROUND_ACK -> controllerApi.handleNextRoundAck(nickname);
             case RECONNECT -> {
                 boolean success = lobbyService.reconnect(nickname, request.roomId());

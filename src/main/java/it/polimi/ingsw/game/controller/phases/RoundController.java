@@ -1,9 +1,9 @@
 package it.polimi.ingsw.game.controller.phases;
 
+import it.polimi.ingsw.game.controller.listener.EventSender;
+import it.polimi.ingsw.game.controller.listener.EventSenderImpl;
 import it.polimi.ingsw.game.utility.exceptions.CardPickException;
 
-import it.polimi.ingsw.game.controller.listener.EventHandler;
-import it.polimi.ingsw.game.controller.listener.EventHandlerImpl;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
@@ -37,7 +37,7 @@ public class RoundController {
     private final Dashboard dashboard;
     private final PlayerController playerTurn;
     private final PhaseCallback onRoundEnded;
-    private final EventHandler eventHandler;
+    private final EventSender eventSender;
 
     private Player extraTurnPlayer = null;
 
@@ -62,21 +62,21 @@ public class RoundController {
 
     // ── Constructors ──────────────────────────────────────────────────────
 
-    /** Convenience constructor that wires a default {@link EventHandlerImpl}. */
+    /** Convenience constructor that wires a default {@link EventSenderImpl}. */
     public RoundController(List<Player> players,
                            Dashboard dashboard,
                            PhaseCallback onRoundEnded) {
-        this(players, dashboard, onRoundEnded, new EventHandlerImpl());
+        this(players, dashboard, onRoundEnded, new EventSenderImpl());
     }
 
     public RoundController(List<Player> players,
                            Dashboard dashboard,
                            PhaseCallback onRoundEnded,
-                           EventHandler eventHandler) {
+                           EventSender eventSender) {
         this.players = players;
         this.dashboard = dashboard;
         this.onRoundEnded = onRoundEnded;
-        this.eventHandler = eventHandler;
+        this.eventSender = eventSender;
         this.playerTurn = new PlayerController(dashboard);
     }
 
@@ -88,10 +88,10 @@ public class RoundController {
      */
     public void startExtraTurnAction(Player player) {
         extraTurnPlayer = player;
-        eventHandler.addEvent("event", "EXTRA_TURN_ACTION");
-        eventHandler.addEvent("recipient", player.getNickname());
-        eventHandler.addEvent("scope", "ROOM");
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "EXTRA_TURN_ACTION");
+        eventSender.addEvent("recipient", player.getNickname());
+        eventSender.addEvent("scope", "ROOM");
+        eventSender.sendAllEvents();
 
         // Refresh: extra turn grants 1 upper pick from the upper row.
         dashboard.refreshPickableCards(player, 1, 0);
@@ -113,16 +113,16 @@ public class RoundController {
     }
 
     /** Called by client when they skip the optional extra turn. */
-    public void handleExtraTurnSkip(String nickname) {
+    public void handleSkipExtraTurn(String nickname) {
         if (extraTurnPlayer == null || !extraTurnPlayer.getNickname().equals(nickname)) {
             sendError(nickname, "Not your extra turn.");
             return;
         }
         extraTurnPlayer = null;
-        eventHandler.addEvent("event", "EXTRA_TURN_SKIPPED");
-        eventHandler.addEvent("recipient", nickname);
-        eventHandler.addEvent("scope", "ROOM");
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "EXTRA_TURN_SKIPPED");
+        eventSender.addEvent("recipient", nickname);
+        eventSender.addEvent("scope", "ROOM");
+        eventSender.sendAllEvents();
         onRoundEnded.execute();
     }
 
@@ -130,7 +130,7 @@ public class RoundController {
      * Phase 1: handles totem placement.
      * Order: leaderboard (top → bottom).
      */
-    public void handleTotemPlacement(String nickname, OfferCard chosenOffer) {
+    public void handlePlaceTotem(String nickname, OfferCard chosenOffer) {
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
 
@@ -163,12 +163,12 @@ public class RoundController {
             if (next.isOnline()) {
                 broadcastOfferTilesAvailable(next.getNickname());
                 broadcastRowsSnapshot();
-                eventHandler.addEvent("event", "PLACE_YOUR_TOTEM");
-                eventHandler.addEvent("recipient", next.getNickname());
-                eventHandler.addEvent("scope", "ROOM");
-                eventHandler.addEvent("food", next.getFood());
-                eventHandler.addEvent("prestige", next.getPrestige());
-                eventHandler.sendAllEvents();
+                eventSender.addEvent("event", "PLACE_YOUR_TOTEM");
+                eventSender.addEvent("recipient", next.getNickname());
+                eventSender.addEvent("scope", "ROOM");
+                eventSender.addEvent("food", next.getFood());
+                eventSender.addEvent("prestige", next.getPrestige());
+                eventSender.sendAllEvents();
                 return;
             }
 
@@ -178,10 +178,10 @@ public class RoundController {
             playerTurn.placeTotem(next, freeTile);
             autoPlacedThisRound.add(next);
             placementsThisRound++;
-            eventHandler.addEvent("event", "TURN_SKIPPED");
-            eventHandler.addEvent("nickname", next.getNickname());
-            eventHandler.addEvent("reason", "disconnected");
-            eventHandler.sendAllEvents();
+            eventSender.addEvent("event", "TURN_SKIPPED");
+            eventSender.addEvent("nickname", next.getNickname());
+            eventSender.addEvent("reason", "disconnected");
+            eventSender.sendAllEvents();
         }
         if (placementsThisRound >= players.size()) {
             startPhase2();
@@ -216,11 +216,11 @@ public class RoundController {
                         oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
             }
         }
-        eventHandler.addEvent("event", "OFFER_TILES_AVAILABLE");
-        eventHandler.addEvent("recipient", recipientNickname);
-        eventHandler.addEvent("scope", "ROOM");
-        eventHandler.addEvent("tiles", tiles);
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "OFFER_TILES_AVAILABLE");
+        eventSender.addEvent("recipient", recipientNickname);
+        eventSender.addEvent("scope", "ROOM");
+        eventSender.addEvent("tiles", tiles);
+        eventSender.sendAllEvents();
     }
 
     /**
@@ -240,10 +240,10 @@ public class RoundController {
         for (Card c : dashboard.getLowerRowTotal()) {
             lower.add(CardViewBuilder.fromCard(c));
         }
-        eventHandler.addEvent("event", "BOARD_ROWS_UPDATED");
-        eventHandler.addEvent("upper", upper);
-        eventHandler.addEvent("lower", lower);
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "BOARD_ROWS_UPDATED");
+        eventSender.addEvent("upper", upper);
+        eventSender.addEvent("lower", lower);
+        eventSender.sendAllEvents();
     }
 
     private static String letterLabelFor(int letterOrder) {
@@ -258,7 +258,7 @@ public class RoundController {
      * Order: offer-track order (left → right).
      * Enforces pick limits per tile.
      */
-    public void handleCardPick(String nickname, Card card, boolean fromUpperRow) {
+    public void handlePickCard(String nickname, Card card, boolean fromUpperRow) {
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
 
@@ -266,7 +266,7 @@ public class RoundController {
             sendError(nickname, "No card selected.");
             return;
         }
-        LOGGER.info(() -> "[RoundController] handleCardPick: " + nickname
+        LOGGER.info(() -> "[RoundController] handlePickCard: " + nickname
                 + " " + card + " from " + (fromUpperRow ? "upper" : "lower"));
 
         if (isNotCurrentActionPlayer(player)) {
@@ -309,14 +309,14 @@ public class RoundController {
             // ("CONSTRUCTOR", "HUNT", "WALL"). The {@code cardView}
             // payload carries the full {@link CardView} so the client
             // can render kind / era / per-kind extras inline.
-            eventHandler.addEvent("event", "CARD_PICKED");
-            eventHandler.addEvent("recipient", nickname);
-            eventHandler.addEvent("scope", "ROOM");
-            eventHandler.addEvent("card", card.getNormalName());
-            eventHandler.addEvent("cardView", CardViewBuilder.fromCard(card));
-            eventHandler.addEvent("food", player.getFood());
-            eventHandler.addEvent("prestige", player.getPrestige());
-            eventHandler.sendAllEvents();
+            eventSender.addEvent("event", "CARD_PICKED");
+            eventSender.addEvent("recipient", nickname);
+            eventSender.addEvent("scope", "ROOM");
+            eventSender.addEvent("card", card.getNormalName());
+            eventSender.addEvent("cardView", CardViewBuilder.fromCard(card));
+            eventSender.addEvent("food", player.getFood());
+            eventSender.addEvent("prestige", player.getPrestige());
+            eventSender.sendAllEvents();
 
             // Refresh pickability: a pick was consumed (remaining count changed)
             // or food changed (buying a building may make others unaffordable).
@@ -334,7 +334,7 @@ public class RoundController {
 
             // Character picks are mandatory (rulebook p.4); buildings optional.
             if (shouldAutoEndTurn(tile2, player)) {
-                handleTurnEnd(nickname);
+                handleEndTurn(nickname);
             }
 
         } catch (CardPickException e) {
@@ -371,7 +371,7 @@ public class RoundController {
      * Phase 2: signals end of this player's action turn.
      * Returns the totem and advances to the next player (or ends the round).
      */
-    public void handleTurnEnd(String nickname) {
+    public void handleEndTurn(String nickname) {
         Player player = findByNickname(nickname);
         if (player == null) { sendError(nickname, "Unknown player."); return; }
 
@@ -395,11 +395,11 @@ public class RoundController {
 
         playerTurn.returnTotem(player);
 
-        eventHandler.addEvent("event", "TURN_ENDED");
-        eventHandler.addEvent("recipient", nickname);
-        eventHandler.addEvent("scope", "ROOM");
-        eventHandler.addEvent("food", player.getFood());
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "TURN_ENDED");
+        eventSender.addEvent("recipient", nickname);
+        eventSender.addEvent("scope", "ROOM");
+        eventSender.addEvent("food", player.getFood());
+        eventSender.sendAllEvents();
 
         advanceAction();
     }
@@ -445,10 +445,10 @@ public class RoundController {
         // so the round ends instead of waiting for a pick that never arrives.
         if (extraTurnPlayer != null && extraTurnPlayer.getNickname().equals(nickname)) {
             extraTurnPlayer = null;
-            eventHandler.addEvent("event", "TURN_SKIPPED");
-            eventHandler.addEvent("nickname", nickname);
-            eventHandler.addEvent("reason", "disconnected");
-            eventHandler.sendAllEvents();
+            eventSender.addEvent("event", "TURN_SKIPPED");
+            eventSender.addEvent("nickname", nickname);
+            eventSender.addEvent("reason", "disconnected");
+            eventSender.sendAllEvents();
             onRoundEnded.execute();
             return;
         }
@@ -463,10 +463,10 @@ public class RoundController {
                 playerTurn.placeTotem(player, free);
                 autoPlacedThisRound.add(player);
                 placementsThisRound++;
-                eventHandler.addEvent("event", "TURN_SKIPPED");
-                eventHandler.addEvent("nickname", nickname);
-                eventHandler.addEvent("reason", "disconnected");
-                eventHandler.sendAllEvents();
+                eventSender.addEvent("event", "TURN_SKIPPED");
+                eventSender.addEvent("nickname", nickname);
+                eventSender.addEvent("reason", "disconnected");
+                eventSender.sendAllEvents();
                 advancePlacement();
             }
             return;
@@ -475,10 +475,10 @@ public class RoundController {
             // It is currently their action turn — return totem to the last
             // (malus) slot so the disconnected player does not keep a good one.
             playerTurn.returnTotemToLastSlot(player);
-            eventHandler.addEvent("event", "TURN_SKIPPED");
-            eventHandler.addEvent("nickname", nickname);
-            eventHandler.addEvent("reason", "disconnected");
-            eventHandler.sendAllEvents();
+            eventSender.addEvent("event", "TURN_SKIPPED");
+            eventSender.addEvent("nickname", nickname);
+            eventSender.addEvent("reason", "disconnected");
+            eventSender.sendAllEvents();
             advanceAction();
         }
     }
@@ -487,8 +487,8 @@ public class RoundController {
 
     /** Transition from Phase 1 to Phase 2. */
     private void startPhase2() {
-        eventHandler.addEvent("event", "ALL_TOTEMS_PLACED");
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "ALL_TOTEMS_PLACED");
+        eventSender.sendAllEvents();
         // Push a fresh row snapshot at the boundary: every client gets
         // a coherent picture of the board (including buildings) before
         // the first action prompt fires.
@@ -528,10 +528,10 @@ public class RoundController {
         while (actionsResolvedThisRound < actionOrder.size()) {
             Player next = actionOrder.get(actionsResolvedThisRound);
             if (isSkippedThisRound(next)) {
-                eventHandler.addEvent("event", "TURN_SKIPPED");
-                eventHandler.addEvent("nickname", next.getNickname());
-                eventHandler.addEvent("reason", "disconnected");
-                eventHandler.sendAllEvents();
+                eventSender.addEvent("event", "TURN_SKIPPED");
+                eventSender.addEvent("nickname", next.getNickname());
+                eventSender.addEvent("reason", "disconnected");
+                eventSender.sendAllEvents();
                 actionsResolvedThisRound++;
                 currentPlayerUpperPicks = 0;
                 currentPlayerLowerPicks = 0;
@@ -542,7 +542,7 @@ public class RoundController {
             notifyYourTurn(next);
             OfferCard tile = dashboard.getOfferCardForPlayer(next);
             if (shouldAutoEndTurn(tile, next)) {
-                handleTurnEnd(next.getNickname());
+                handleEndTurn(next.getNickname());
             }
             return;
         }
@@ -615,15 +615,15 @@ public class RoundController {
                 ? String.valueOf((char) ('A' + tile.getLetterOrder()))
                 : String.valueOf(tile.getLetterOrder()));
 
-        eventHandler.addEvent("event", "YOUR_TURN");
-        eventHandler.addEvent("recipient", player.getNickname());
-        eventHandler.addEvent("scope", "ROOM");
-        eventHandler.addEvent("food", player.getFood());
-        eventHandler.addEvent("prestige", player.getPrestige());
-        eventHandler.addEvent("picksUpper", picksUpper);
-        eventHandler.addEvent("picksLower", picksLower);
-        eventHandler.addEvent("tileLabel", tileLabel);
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "YOUR_TURN");
+        eventSender.addEvent("recipient", player.getNickname());
+        eventSender.addEvent("scope", "ROOM");
+        eventSender.addEvent("food", player.getFood());
+        eventSender.addEvent("prestige", player.getPrestige());
+        eventSender.addEvent("picksUpper", picksUpper);
+        eventSender.addEvent("picksLower", picksLower);
+        eventSender.addEvent("tileLabel", tileLabel);
+        eventSender.sendAllEvents();
 
         // Refresh pickable state at the start of every action turn so the client
         // knows which cards are enabled/disabled before the player acts.
@@ -647,9 +647,9 @@ public class RoundController {
                     p.getFood()
             ));
         }
-        eventHandler.addEvent("event", "TURN_ORDER_REFRESH");
-        eventHandler.addEvent("turnOrder", turnOrder);
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "TURN_ORDER_REFRESH");
+        eventSender.addEvent("turnOrder", turnOrder);
+        eventSender.sendAllEvents();
     }
 
     /**
@@ -697,12 +697,12 @@ public class RoundController {
             Player next = placement.get(0);
             if (next.isOnline()) {
                 broadcastOfferTilesAvailable(next.getNickname());
-                eventHandler.addEvent("event", "PLACE_YOUR_TOTEM");
-                eventHandler.addEvent("recipient", next.getNickname());
-                eventHandler.addEvent("scope", "ROOM");
-                eventHandler.addEvent("food", next.getFood());
-                eventHandler.addEvent("prestige", next.getPrestige());
-                eventHandler.sendAllEvents();
+                eventSender.addEvent("event", "PLACE_YOUR_TOTEM");
+                eventSender.addEvent("recipient", next.getNickname());
+                eventSender.addEvent("scope", "ROOM");
+                eventSender.addEvent("food", next.getFood());
+                eventSender.addEvent("prestige", next.getPrestige());
+                eventSender.sendAllEvents();
             }
         }
     }
@@ -734,9 +734,9 @@ public class RoundController {
 
     private void sendError(String nickname, String message) {
         LOGGER.info(() -> "[RoundController] sendError to " + nickname + ": " + message);
-        eventHandler.addEvent("event", "ERROR");
-        eventHandler.addEvent("recipient", nickname);
-        eventHandler.addEvent("message", message);
-        eventHandler.sendAllEvents();
+        eventSender.addEvent("event", "ERROR");
+        eventSender.addEvent("recipient", nickname);
+        eventSender.addEvent("message", message);
+        eventSender.sendAllEvents();
     }
 }

@@ -8,7 +8,6 @@ import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.ServerProxy;
-
 import java.util.Map;
 import java.util.Objects;
 

@@ -1,7 +1,6 @@
 package it.polimi.ingsw.client.match;
 
 import it.polimi.ingsw.shared.match.view.CardView;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

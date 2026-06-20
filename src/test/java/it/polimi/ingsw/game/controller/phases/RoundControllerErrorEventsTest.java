@@ -9,7 +9,7 @@ import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
-import it.polimi.ingsw.testutil.RecordingEventHandler;
+import it.polimi.ingsw.testutil.RecordingEventSender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +23,7 @@ public class RoundControllerErrorEventsTest {
     private RoundController roundController;
     private Dashboard dashboard;
     private List<Player> players;
-    private RecordingEventHandler eventHandler;
+    private RecordingEventSender eventSender;
 
     @BeforeEach
     public void setup() {
@@ -44,8 +44,8 @@ public class RoundControllerErrorEventsTest {
         dashboard.placeOnUpperRow(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         dashboard.placeOnLowerRow(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
-        eventHandler = new RecordingEventHandler();
-        roundController = new RoundController(players, dashboard, () -> {}, eventHandler);
+        eventSender = new RecordingEventSender();
+        roundController = new RoundController(players, dashboard, () -> {}, eventSender);
     }
 
     private OfferCard findOfferTile(Predicate<OfferCard> predicate) {
@@ -57,18 +57,18 @@ public class RoundControllerErrorEventsTest {
 
     private void startPhase2(OfferCard firstTile, OfferCard secondTile) {
         List<Player> turnOrder = dashboard.getPlayersInTurnOrder(players);
-        roundController.handleTotemPlacement(turnOrder.get(0).getNickname(), firstTile);
-        roundController.handleTotemPlacement(turnOrder.get(1).getNickname(), secondTile);
+        roundController.handlePlaceTotem(turnOrder.get(0).getNickname(), firstTile);
+        roundController.handlePlaceTotem(turnOrder.get(1).getNickname(), secondTile);
     }
 
     private void assertErrorMessage(String expected) {
-        assertTrue(eventHandler.events().stream().anyMatch(e ->
+        assertTrue(eventSender.events().stream().anyMatch(e ->
                         "ERROR".equals(e.get("event")) && expected.equals(e.get("message"))),
                 "Expected error message: " + expected);
     }
 
     private void assertErrorContains(String fragment) {
-        assertTrue(eventHandler.events().stream().anyMatch(e -> {
+        assertTrue(eventSender.events().stream().anyMatch(e -> {
                     Object message = e.get("message");
                     if (!"ERROR".equals(e.get("event"))) return false;
                     try {
@@ -81,26 +81,26 @@ public class RoundControllerErrorEventsTest {
     }
 
     @Test
-    public void testHandleTotemPlacementErrors() {
-        roundController.handleTotemPlacement("Unknown", null);
+    public void testhandlePlaceTotemErrors() {
+        roundController.handlePlaceTotem("Unknown", null);
         assertErrorMessage("Unknown player.");
 
-        eventHandler.reset();
+        eventSender.reset();
         List<Player> turnOrder = dashboard.getPlayersInTurnOrder(players);
         Player notFirst = turnOrder.get(1);
-        roundController.handleTotemPlacement(notFirst.getNickname(), dashboard.getOfferTrace().getOfferCards().get(0));
+        roundController.handlePlaceTotem(notFirst.getNickname(), dashboard.getOfferTrace().getOfferCards().get(0));
         assertErrorContains("Not your turn to place");
     }
 
     @Test
-    public void testHandleCardPickUnknownPlayer() {
-        roundController.handleCardPick("Unknown", null, true);
+    public void testhandlePickCardUnknownPlayer() {
+        roundController.handlePickCard("Unknown", null, true);
         assertErrorMessage("Unknown player.");
     }
 
     @Test
-    public void testHandleCardPickNotYourTurn() {
-        eventHandler.reset();
+    public void testhandlePickCardNotYourTurn() {
+        eventSender.reset();
         OfferCard lowerOnly = findOfferTile(tile -> tile.getPicksFromUpper() == 0 && tile.getPicksFromLower() > 0);
         OfferCard upperOnly = findOfferTile(tile -> tile.getPicksFromUpper() > 0 && tile != lowerOnly);
         startPhase2(lowerOnly, upperOnly);
@@ -108,12 +108,12 @@ public class RoundControllerErrorEventsTest {
         List<Player> actionOrder = dashboard.getPlayersInOfferOrder(players);
         Player second = actionOrder.get(1);
 
-        roundController.handleCardPick(second.getNickname(), dashboard.getUpperRowTotal().get(0), true);
+        roundController.handlePickCard(second.getNickname(), dashboard.getUpperRowTotal().get(0), true);
         assertErrorMessage("Not your turn to pick cards.");
     }
 
     @Test
-    public void testHandleCardPickLimitErrors() {
+    public void testhandlePickCardLimitErrors() {
         OfferCard lowerOnly = findOfferTile(tile -> tile.getPicksFromUpper() == 0 && tile.getPicksFromLower() > 0);
         OfferCard upperOnly = findOfferTile(tile -> tile.getPicksFromUpper() > 0 && tile != lowerOnly);
         startPhase2(lowerOnly, upperOnly);
@@ -122,20 +122,20 @@ public class RoundControllerErrorEventsTest {
         Player first = actionOrder.get(0);
         OfferCard firstTile = dashboard.getOfferCardForPlayer(first);
 
-        eventHandler.reset();
+        eventSender.reset();
         if (firstTile.getPicksFromUpper() == 0) {
-            roundController.handleCardPick(first.getNickname(), dashboard.getUpperRowTotal().get(0), true);
+            roundController.handlePickCard(first.getNickname(), dashboard.getUpperRowTotal().get(0), true);
             assertErrorContains("maximum");
             assertErrorContains("upper row");
         } else {
-            roundController.handleCardPick(first.getNickname(), dashboard.getLowerRowTotal().get(0), false);
+            roundController.handlePickCard(first.getNickname(), dashboard.getLowerRowTotal().get(0), false);
             assertErrorContains("maximum");
             assertErrorContains("lower row");
         }
     }
 
     @Test
-    public void testHandleCardPickUnavailableCard() {
+    public void testhandlePickCardUnavailableCard() {
         OfferCard upperOnly = findOfferTile(tile -> tile.getPicksFromUpper() > 0 && tile.getPicksFromLower() == 0);
         OfferCard otherTile = findOfferTile(tile -> tile != upperOnly);
         startPhase2(upperOnly, otherTile);
@@ -144,10 +144,10 @@ public class RoundControllerErrorEventsTest {
         Player first = actionOrder.get(0);
         OfferCard firstTile = dashboard.getOfferCardForPlayer(first);
 
-        eventHandler.reset();
+        eventSender.reset();
         Card fakeCard = new Hunter(Era.III, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         boolean fromUpper = firstTile.getPicksFromUpper() > 0;
-        roundController.handleCardPick(first.getNickname(), fakeCard, fromUpper);
+        roundController.handlePickCard(first.getNickname(), fakeCard, fromUpper);
         assertErrorContains("Selected card is not available");
         assertErrorContains(fromUpper ? "upper row" : "lower row");
     }
@@ -156,14 +156,14 @@ public class RoundControllerErrorEventsTest {
     public void testMandatoryPickViolation() {
         // Advance to Phase 2
         List<Player> turnOrder = dashboard.getPlayersInTurnOrder(players);
-        roundController.handleTotemPlacement(turnOrder.get(0).getNickname(), dashboard.getOfferTrace().getOfferCards().get(0));
-        roundController.handleTotemPlacement(turnOrder.get(1).getNickname(), dashboard.getOfferTrace().getOfferCards().get(1));
+        roundController.handlePlaceTotem(turnOrder.get(0).getNickname(), dashboard.getOfferTrace().getOfferCards().get(0));
+        roundController.handlePlaceTotem(turnOrder.get(1).getNickname(), dashboard.getOfferTrace().getOfferCards().get(1));
 
         Player first = dashboard.getPlayersInOfferOrder(players).get(0);
 
-        eventHandler.reset();
+        eventSender.reset();
         // Attempt to end turn without picking characters if available
-        roundController.handleTurnEnd(first.getNickname());
+        roundController.handleEndTurn(first.getNickname());
         assertErrorContains("must pick all available Character cards");
     }
 
@@ -172,18 +172,18 @@ public class RoundControllerErrorEventsTest {
         roundController.handleExtraCardPick(players.get(0).getNickname(), null);
         assertErrorMessage("Not your extra turn.");
 
-        eventHandler.reset();
-        roundController.handleExtraTurnSkip(players.get(0).getNickname());
+        eventSender.reset();
+        roundController.handleSkipExtraTurn(players.get(0).getNickname());
         assertErrorMessage("Not your extra turn.");
     }
 
     @Test
-    public void testHandleTurnEndErrors() {
-        roundController.handleTurnEnd("Unknown");
+    public void testhandleEndTurnErrors() {
+        roundController.handleEndTurn("Unknown");
         assertErrorMessage("Unknown player.");
 
-        eventHandler.reset();
-        roundController.handleTurnEnd(players.get(0).getNickname());
+        eventSender.reset();
+        roundController.handleEndTurn(players.get(0).getNickname());
         // It's placement phase, so it's not Phase 2 turn yet
         assertErrorMessage("Not your turn.");
     }

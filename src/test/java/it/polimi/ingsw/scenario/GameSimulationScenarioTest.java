@@ -7,7 +7,7 @@ import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.Color;
-import it.polimi.ingsw.testutil.RecordingEventHandler;
+import it.polimi.ingsw.testutil.RecordingEventSender;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
@@ -39,14 +39,14 @@ public class GameSimulationScenarioTest {
      * Drives a game to completion from a freshly prepared state.
      * Returns the recorder containing the full event log.
      */
-    private RecordingEventHandler playGame(int playerCount) {
+    private RecordingEventSender playGame(int playerCount) {
         PreparationController prep = new PreparationController(playerCount);
         PreparationController.GameSetup setup = prep.prepare();
         return playGame(playerCount, setup.dashboard, setup.players);
     }
 
-    private RecordingEventHandler playGame(int playerCount, Dashboard dashboard, List<Player> players) {
-        RecordingEventHandler rec = new RecordingEventHandler();
+    private RecordingEventSender playGame(int playerCount, Dashboard dashboard, List<Player> players) {
+        RecordingEventSender rec = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(players, dashboard, rec);
 
         for (int i = 0; i < playerCount; i++) {
@@ -61,7 +61,7 @@ public class GameSimulationScenarioTest {
                 String nick = (String) prompt.get("recipient");
                 dashboard.getOfferTrace().getOfferCards().stream()
                         .filter(dashboard::isOfferCardFree).findFirst()
-                        .ifPresent(tile -> ctrl.handleTotemPlacement(nick, tile));
+                        .ifPresent(tile -> ctrl.handlePlaceTotem(nick, tile));
             }
 
             // Phase 2: action turns in offer-track order
@@ -75,13 +75,13 @@ public class GameSimulationScenarioTest {
 
                 for (int u = 0; u < tile.getPicksFromUpper(); u++) {
                     dashboard.getUpperRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> ctrl.handleCardPick(nick, c, true));
+                            .ifPresent(c -> ctrl.handlePickCard(nick, c, true));
                 }
                 for (int l = 0; l < tile.getPicksFromLower(); l++) {
                     dashboard.getLowerRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> ctrl.handleCardPick(nick, c, false));
+                            .ifPresent(c -> ctrl.handlePickCard(nick, c, false));
                 }
-                if (dashboard.getOfferCardForPlayer(p) != null) ctrl.handleTurnEnd(nick);
+                if (dashboard.getOfferCardForPlayer(p) != null) ctrl.handleEndTurn(nick);
             }
 
             // Extra-turn building picks (optional)
@@ -93,7 +93,7 @@ public class GameSimulationScenarioTest {
                 dashboard.getUpperRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
                         .ifPresentOrElse(
                                 c -> ctrl.handleExtraCardPick(nick, c),
-                                () -> ctrl.handleExtraTurnSkip(nick));
+                                () -> ctrl.handleSkipExtraTurn(nick));
             }
 
             // Round resolution is now gated behind per-player acks:
@@ -116,7 +116,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: GAME_ENDED fires for all supported player counts")
     void gameEndsForAllPlayerCounts(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         assertTrue(rec.has("GAME_ENDED"), count + "-player game must end");
     }
 
@@ -124,7 +124,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: exactly one GAME_ENDED event emitted")
     void exactlyOneGameEndedEvent(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         assertEquals(1, rec.count("GAME_ENDED"),
                 "GAME_ENDED must fire exactly once; got " + rec.count("GAME_ENDED"));
     }
@@ -133,7 +133,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: GAME_STARTED fires exactly once")
     void exactlyOneGameStartedEvent(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         assertEquals(1, rec.count("GAME_STARTED"),
                 "GAME_STARTED must fire exactly once");
     }
@@ -142,7 +142,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: GAME_ENDED payload contains winners list and scores")
     void gameEndedHasCompletePayload(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         Map<String, Object> ended = rec.allOf("GAME_ENDED").get(0);
         assertNotNull(ended.get("winners"), "winners must be present");
         assertNotNull(ended.get("scores"), "scores must be present");
@@ -156,7 +156,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: GAME_ENDED scores list has one entry per player")
     void gameEndedScoresCountMatchesPlayers(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> scores =
                 (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
@@ -169,7 +169,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: all scores entries have nickname, prestige, and food")
     void gameEndedScoresHaveRequiredFields(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> scores =
                 (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
@@ -187,7 +187,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: DASHBOARD_REFRESH fires at least once per game")
     void dashboardRefreshFiresAtLeastOnce(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         assertTrue(rec.count("DASHBOARD_REFRESH") >= 1,
                 "DASHBOARD_REFRESH must fire at least once");
     }
@@ -196,7 +196,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: ALL_TOTEMS_PLACED fires at least once per game")
     void allTotemPlacedFiresAtLeastOnce(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         assertTrue(rec.count("ALL_TOTEMS_PLACED") >= 1,
                 "ALL_TOTEMS_PLACED must fire at least once");
     }
@@ -205,7 +205,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: TOTEM_PLACED fires playerCount times per round (at least)")
     void totemPlacedFiresPerPlayerPerRound(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         int totemPlaced = rec.count("TOTEM_PLACED");
         // At least one full round happened: count placements per round
         assertTrue(totemPlaced >= count,
@@ -216,7 +216,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: TURN_ENDED fires at least once per player")
     void turnEndedFiresAtLeastOncePerPlayer(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         assertTrue(rec.count("TURN_ENDED") >= count,
                 "TURN_ENDED must fire at least once per player across the whole game");
     }
@@ -225,7 +225,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: RESOLVING_ROUND_EVENTS fires at least once")
     void roundEventsResolvingFiresAtLeastOnce(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         assertTrue(rec.count("RESOLVING_ROUND_EVENTS") >= 1,
                 "RESOLVING_ROUND_EVENTS must fire at least once per game");
     }
@@ -238,7 +238,7 @@ public class GameSimulationScenarioTest {
     void sustentanceResolvedFiresWhenPresent(int count) {
         // Run two games; at least one should see a Sustentance event
         // (deck contains one per era, so statistically this will fire)
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         // We can only assert the relationship: if sustenance resolves, the event fires.
         // SUSTENTANCE_RESOLVED may be 0 if the event never reached the lower row.
         // Assert non-negative (always true) but also that the game still ends cleanly.
@@ -249,7 +249,7 @@ public class GameSimulationScenarioTest {
     @Test
     @DisplayName("Complete 2-player game: winner prestige >= all other players' prestige")
     void winnersHaveHighestPrestige() {
-        RecordingEventHandler rec = playGame(2);
+        RecordingEventSender rec = playGame(2);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> scores =
                 (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
@@ -273,7 +273,7 @@ public class GameSimulationScenarioTest {
     @Test
     @DisplayName("Complete 3-player game: winner prestige >= all other players' prestige")
     void winnersHaveHighestPrestige3Player() {
-        RecordingEventHandler rec = playGame(3);
+        RecordingEventSender rec = playGame(3);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> scores =
                 (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
@@ -301,7 +301,7 @@ public class GameSimulationScenarioTest {
     void duplicateColorRejected() {
         PreparationController prep = new PreparationController(2);
         PreparationController.GameSetup setup = prep.prepare();
-        RecordingEventHandler rec = new RecordingEventHandler();
+        RecordingEventSender rec = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(setup.players, setup.dashboard, rec);
 
         ctrl.handleColorChoice(setup.players.get(0).getNickname(), Color.RED);
@@ -317,7 +317,7 @@ public class GameSimulationScenarioTest {
     void uniqueColorsStartGame() {
         PreparationController prep = new PreparationController(3);
         PreparationController.GameSetup setup = prep.prepare();
-        RecordingEventHandler rec = new RecordingEventHandler();
+        RecordingEventSender rec = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(setup.players, setup.dashboard, rec);
 
         ctrl.handleColorChoice(setup.players.get(0).getNickname(), Color.RED);
@@ -334,7 +334,7 @@ public class GameSimulationScenarioTest {
     void wrongPlayerPlacementRejected() {
         PreparationController prep = new PreparationController(2);
         PreparationController.GameSetup setup = prep.prepare();
-        RecordingEventHandler rec = new RecordingEventHandler();
+        RecordingEventSender rec = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(setup.players, setup.dashboard, rec);
 
         ctrl.handleColorChoice(setup.players.get(0).getNickname(), Color.RED);
@@ -350,7 +350,7 @@ public class GameSimulationScenarioTest {
                 .findFirst().orElseThrow();
 
         OfferCard tile = setup.dashboard.getOfferTrace().getOfferCards().get(0);
-        ctrl.handleTotemPlacement(secondNick, tile); // wrong player
+        ctrl.handlePlaceTotem(secondNick, tile); // wrong player
 
         assertTrue(rec.has("ERROR"), "Out-of-order placement must produce ERROR");
         assertNull(setup.dashboard.getOfferCardForPlayer(findPlayer(setup.players, secondNick)),
@@ -362,7 +362,7 @@ public class GameSimulationScenarioTest {
     void pickBeforeTotemRejected() {
         PreparationController prep = new PreparationController(2);
         PreparationController.GameSetup setup = prep.prepare();
-        RecordingEventHandler rec = new RecordingEventHandler();
+        RecordingEventSender rec = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(setup.players, setup.dashboard, rec);
 
         ctrl.handleColorChoice(setup.players.get(0).getNickname(), Color.RED);
@@ -371,7 +371,7 @@ public class GameSimulationScenarioTest {
         // Neither player has placed a totem yet — any card pick should fail
         Card anyCard = setup.dashboard.getUpperRowTotal().stream()
                 .filter(Card::isCharacterCard).findFirst().orElseThrow();
-        ctrl.handleCardPick(setup.players.get(0).getNickname(), anyCard, true);
+        ctrl.handlePickCard(setup.players.get(0).getNickname(), anyCard, true);
 
         assertTrue(rec.has("ERROR"), "Card pick before totem placement must produce ERROR");
     }
@@ -382,7 +382,7 @@ public class GameSimulationScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Complete game: TOTEM_RETURNED fires for every player each round")
     void totemReturnedFiresPerPlayerPerRound(int count) {
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         // At minimum one full round → count totem-returns
         int totemReturned = rec.count("TOTEM_RETURNED");
         // LAST_POSITION_PENALTY replaces TOTEM_RETURNED for the last slot when no food
@@ -399,7 +399,7 @@ public class GameSimulationScenarioTest {
         PreparationController prep = new PreparationController(2);
         PreparationController.GameSetup setup = prep.prepare();
         List<Player> players = setup.players;
-        RecordingEventHandler rec = new RecordingEventHandler();
+        RecordingEventSender rec = new RecordingEventSender();
         new GameStateController(players, setup.dashboard, rec);
 
         new GameStateController(players, setup.dashboard, rec)
@@ -410,7 +410,7 @@ public class GameSimulationScenarioTest {
         PreparationController prep2 = new PreparationController(2);
         PreparationController.GameSetup setup2 = prep2.prepare();
         List<Player> p2 = setup2.players;
-        RecordingEventHandler rec2 = new RecordingEventHandler();
+        RecordingEventSender rec2 = new RecordingEventSender();
         GameStateController ctrl2 = new GameStateController(p2, setup2.dashboard, rec2);
         ctrl2.handleColorChoice(p2.get(0).getNickname(), Color.RED);
         ctrl2.handleColorChoice(p2.get(1).getNickname(), Color.BLUE);
@@ -430,7 +430,7 @@ public class GameSimulationScenarioTest {
         PreparationController prep = new PreparationController(5);
         PreparationController.GameSetup setup = prep.prepare();
         List<Player> players = setup.players;
-        RecordingEventHandler rec = new RecordingEventHandler();
+        RecordingEventSender rec = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(players, setup.dashboard, rec);
         for (int i = 0; i < 5; i++) ctrl.handleColorChoice(players.get(i).getNickname(), COLORS[i]);
 
@@ -449,21 +449,21 @@ public class GameSimulationScenarioTest {
     @RepeatedTest(3)
     @DisplayName("Repeated 2-player game always completes (randomised turn order)")
     void twoPlayerGameAlwaysCompletes() {
-        RecordingEventHandler rec = playGame(2);
+        RecordingEventSender rec = playGame(2);
         assertTrue(rec.has("GAME_ENDED"), "Every run of a 2-player game must complete");
     }
 
     @RepeatedTest(3)
     @DisplayName("Repeated 3-player game always completes")
     void threePlayerGameAlwaysCompletes() {
-        RecordingEventHandler rec = playGame(3);
+        RecordingEventSender rec = playGame(3);
         assertTrue(rec.has("GAME_ENDED"), "Every run of a 3-player game must complete");
     }
 
     @RepeatedTest(3)
     @DisplayName("Repeated 4-player game always completes")
     void fourPlayerGameAlwaysCompletes() {
-        RecordingEventHandler rec = playGame(4);
+        RecordingEventSender rec = playGame(4);
         assertTrue(rec.has("GAME_ENDED"), "Every run of a 4-player game must complete");
     }
 
@@ -476,7 +476,7 @@ public class GameSimulationScenarioTest {
         // The tribal deck contains Era II and III cards so era transitions
         // should happen in a full game; if the deck exhausts before Era II
         // this assertion may be relaxed in theory, but statistically it fires.
-        RecordingEventHandler rec = playGame(count);
+        RecordingEventSender rec = playGame(count);
         // A game must end regardless of whether new eras are reached
         assertTrue(rec.has("GAME_ENDED"), "Game must end");
         // NEW_ERA fires only when a new era card is drawn — non-zero in a full game
@@ -490,8 +490,8 @@ public class GameSimulationScenarioTest {
     @Test
     @DisplayName("Two sequential 2-player games both complete independently")
     void twoSequentialGamesComplete() {
-        RecordingEventHandler rec1 = playGame(2);
-        RecordingEventHandler rec2 = playGame(2);
+        RecordingEventSender rec1 = playGame(2);
+        RecordingEventSender rec2 = playGame(2);
         assertTrue(rec1.has("GAME_ENDED"), "First game must end");
         assertTrue(rec2.has("GAME_ENDED"), "Second game must end");
     }
@@ -503,7 +503,7 @@ public class GameSimulationScenarioTest {
     void twoPlayersPickLowerRowTilesAndGameCompletes() {
         PreparationController prep = new PreparationController(2);
         PreparationController.GameSetup setup = prep.prepare();
-        RecordingEventHandler rec = new RecordingEventHandler();
+        RecordingEventSender rec = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(setup.players, setup.dashboard, rec);
 
         setup.players.get(0).setColor(Color.RED);
@@ -522,7 +522,7 @@ public class GameSimulationScenarioTest {
                 dash.getOfferTrace().getOfferCards().stream()
                         .filter(dash::isOfferCardFree)
                         .max(Comparator.comparingInt(OfferCard::getPicksFromLower))
-                        .ifPresent(tile -> ctrl.handleTotemPlacement(nick, tile));
+                        .ifPresent(tile -> ctrl.handlePlaceTotem(nick, tile));
             }
             for (int i = 0; i < 2; i++) {
                 Map<String, Object> turn = rec.consume("YOUR_TURN");
@@ -533,13 +533,13 @@ public class GameSimulationScenarioTest {
                 if (tile == null) continue;
                 for (int u = 0; u < tile.getPicksFromUpper(); u++) {
                     dash.getUpperRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> ctrl.handleCardPick(nick, c, true));
+                            .ifPresent(c -> ctrl.handlePickCard(nick, c, true));
                 }
                 for (int l = 0; l < tile.getPicksFromLower(); l++) {
                     dash.getLowerRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> ctrl.handleCardPick(nick, c, false));
+                            .ifPresent(c -> ctrl.handlePickCard(nick, c, false));
                 }
-                if (dash.getOfferCardForPlayer(p) != null) ctrl.handleTurnEnd(nick);
+                if (dash.getOfferCardForPlayer(p) != null) ctrl.handleEndTurn(nick);
             }
             for (int e = 0; e < 2; e++) {
                 Map<String, Object> extra = rec.consume("EXTRA_TURN_ACTION");
@@ -548,7 +548,7 @@ public class GameSimulationScenarioTest {
                 Player p = findPlayer(players, nick);
                 dash.getUpperRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
                         .ifPresentOrElse(c -> ctrl.handleExtraCardPick(nick, c),
-                                         () -> ctrl.handleExtraTurnSkip(nick));
+                                         () -> ctrl.handleSkipExtraTurn(nick));
             }
             for (Player p : players) {
                 ctrl.handleNextRoundAck(p.getNickname());
@@ -565,7 +565,7 @@ public class GameSimulationScenarioTest {
     void prestigeDoesNotOverflow(int count) {
         PreparationController prep = new PreparationController(count);
         PreparationController.GameSetup setup = prep.prepare();
-        RecordingEventHandler rec = playGame(count, setup.dashboard, setup.players);
+        RecordingEventSender rec = playGame(count, setup.dashboard, setup.players);
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> scores =

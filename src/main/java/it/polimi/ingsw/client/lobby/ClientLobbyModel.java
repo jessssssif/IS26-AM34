@@ -4,7 +4,6 @@ import it.polimi.ingsw.client.observer.ModelListener;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.lobby.RoomState;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

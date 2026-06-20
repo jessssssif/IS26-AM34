@@ -1,6 +1,6 @@
 package it.polimi.ingsw.server.match;
 
-import it.polimi.ingsw.game.controller.listener.EventHandler;
+import it.polimi.ingsw.game.controller.listener.EventSender;
 import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 
@@ -10,14 +10,14 @@ import java.util.Objects;
 import java.util.logging.Logger;
 
 /**
- * Adapts the {@link EventHandler} accumulator API used by the game
+ * Adapts the {@link EventSender} accumulator API used by the game
  * controllers into a room-scoped dispatch through
  * {@link ServerMatchEventBroadcaster}. Each {@code sendAllEvents} call
  * builds a {@link NetworkResponse} and
  * routes it: per-player ({@code recipient} set), per-room
  * ({@code roomId} set), or broadcast (neither set).
  */
-public class GameEventAccumulator implements EventHandler {
+public class GameEventAccumulator implements EventSender {
 
     private static final Logger LOGGER = Logger.getLogger(GameEventAccumulator.class.getName());
 

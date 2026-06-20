@@ -20,6 +20,7 @@ import it.polimi.ingsw.game.model.cards.events.Sustentance;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.*;
+import it.polimi.ingsw.testutil.RecordingEventSender;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,7 +29,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
 import java.util.Map;
 import it.polimi.ingsw.game.controller.phases.EndGameController;
-import it.polimi.ingsw.testutil.RecordingEventHandler;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -52,13 +52,13 @@ public class GameRulesScenarioTest {
     // ── Test infrastructure ───────────────────────────────────────────────────
 
     /** Runs a complete game with the given player count; returns the handler with all events. */
-    private RecordingEventHandler runFullGame(int playerCount) {
+    private RecordingEventSender runFullGame(int playerCount) {
         PreparationController prep = new PreparationController(playerCount);
         PreparationController.GameSetup setup = prep.prepare();
         Dashboard dashboard = setup.dashboard;
         List<Player> players = setup.players;
 
-        RecordingEventHandler eh = new RecordingEventHandler();
+        RecordingEventSender eh = new RecordingEventSender();
         GameStateController controller = new GameStateController(players, dashboard, eh);
 
         // Assign colours
@@ -79,7 +79,7 @@ public class GameRulesScenarioTest {
                 dashboard.getOfferTrace().getOfferCards().stream()
                         .filter(dashboard::isOfferCardFree)
                         .findFirst()
-                        .ifPresent(tile -> controller.handleTotemPlacement(nick, tile));
+                        .ifPresent(tile -> controller.handlePlaceTotem(nick, tile));
             }
 
             // Phase 2: actions in offer-track order
@@ -94,19 +94,19 @@ public class GameRulesScenarioTest {
                 for (int j = 0; j < tile.getPicksFromUpper(); j++) {
                     dashboard.getUpperRowTotal().stream()
                             .filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> controller.handleCardPick(nick, c, true));
+                            .ifPresent(c -> controller.handlePickCard(nick, c, true));
                 }
                 for (int j = 0; j < tile.getPicksFromLower(); j++) {
                     dashboard.getLowerRowTotal().stream()
                             .filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> controller.handleCardPick(nick, c, false));
+                            .ifPresent(c -> controller.handlePickCard(nick, c, false));
                 }
-                // Only call handleTurnEnd if the server has NOT already auto-ended the
-                // turn (auto-end fires inside handleCardPick when no mandatory picks remain).
+                // Only call handleEndTurn if the server has NOT already auto-ended the
+                // turn (auto-end fires inside handlePickCard when no mandatory picks remain).
                 // Checking the offer card is the simplest proxy: once the totem is returned
                 // the offer card slot is cleared (returns null).
                 if (dashboard.getOfferCardForPlayer(p) != null) {
-                    controller.handleTurnEnd(nick);
+                    controller.handleEndTurn(nick);
                 }
             }
 
@@ -120,7 +120,7 @@ public class GameRulesScenarioTest {
                         .filter(c -> c.isPickable(p)).findFirst()
                         .ifPresentOrElse(
                                 c -> controller.handleExtraCardPick(nick, c),
-                                () -> controller.handleExtraTurnSkip(nick));
+                                () -> controller.handleSkipExtraTurn(nick));
             }
 
             // Server is now paused on NEXT_ROUND_ACK_PENDING; simulate
@@ -138,7 +138,7 @@ public class GameRulesScenarioTest {
     @ValueSource(ints = {2, 3, 4, 5})
     @DisplayName("Full game completes and GAME_ENDED fires for 2–5 players")
     void fullGameCompletesForAllPlayerCounts(int playerCount) {
-        RecordingEventHandler eh = runFullGame(playerCount);
+        RecordingEventSender eh = runFullGame(playerCount);
         assertTrue(eh.has("GAME_ENDED"),
                 "GAME_ENDED must be emitted for " + playerCount + "-player game");
     }
@@ -146,7 +146,7 @@ public class GameRulesScenarioTest {
     @Test
     @DisplayName("GAME_ENDED payload contains winners and scores list")
     void gameEndedPayloadContainsWinnersAndScores() {
-        RecordingEventHandler eh = runFullGame(2);
+        RecordingEventSender eh = runFullGame(2);
         Map<String, Object> ended = eh.allOf("GAME_ENDED").get(0);
         assertNotNull(ended.get("winners"), "winners must be present in GAME_ENDED");
         assertNotNull(ended.get("scores"), "scores must be present in GAME_ENDED");
@@ -155,14 +155,14 @@ public class GameRulesScenarioTest {
     @Test
     @DisplayName("GAME_STARTED fires after all players choose colours")
     void gameStartedFiresAfterColours() {
-        RecordingEventHandler eh = runFullGame(2);
+        RecordingEventSender eh = runFullGame(2);
         assertTrue(eh.has("GAME_STARTED"), "GAME_STARTED must fire once colours are set");
     }
 
     @Test
     @DisplayName("DASHBOARD_REFRESH fires at least once per game (round transitions)")
     void dashboardRefreshFiresEachRound() {
-        RecordingEventHandler eh = runFullGame(2);
+        RecordingEventSender eh = runFullGame(2);
         assertFalse(eh.allOf("DASHBOARD_REFRESH").isEmpty(),
                 "DASHBOARD_REFRESH must fire at least once");
     }
@@ -267,7 +267,7 @@ public class GameRulesScenarioTest {
         p.addCharacterCard(hunter());
         p.addCharacterCard(hunter()); // 2 hunters
         // Give player enough food to acquire HuntBoost (cost=0 for test simplicity)
-        HuntBoost boost = new HuntBoost(Era.II, CardType.BUILDING, BuildingName.HUNT_BOOST, 0);
+        HuntBoost boost = new HuntBoost(Era.II, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 0);
         p.addFood(10);
         p.addBuildingCard(boost);
 
@@ -326,7 +326,7 @@ public class GameRulesScenarioTest {
         shielded.setColor(Color.BLUE);
         winner.addCharacterCard(shaman(3)); // wins
         // shielded has 0 stars but has a RitualShield
-        RitualShield shield = new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0);
+        RitualShield shield = new RitualShield(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 0);
         shielded.addFood(5); // can afford
         shielded.addBuildingCard(shield);
 
@@ -429,7 +429,7 @@ public class GameRulesScenarioTest {
         PreparationController.GameSetup setup = prep.prepare();
         Dashboard dash = setup.dashboard;
         List<Player> players = setup.players;
-        RecordingEventHandler eh = new RecordingEventHandler();
+        RecordingEventSender eh = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(players, dashboard(dash), eh);
 
         ctrl.handleColorChoice(players.get(0).getNickname(), Color.RED);
@@ -445,7 +445,7 @@ public class GameRulesScenarioTest {
             String nick = (String) prompt.get("recipient");
             OfferCard tile = dash.getOfferTrace().getOfferCards().stream()
                     .filter(dash::isOfferCardFree).findFirst().orElseThrow();
-            ctrl.handleTotemPlacement(nick, tile);
+            ctrl.handlePlaceTotem(nick, tile);
         }
 
         // Phase 2: resolve each player's action turn
@@ -458,14 +458,14 @@ public class GameRulesScenarioTest {
             if (tile == null) continue;
             for (int j = 0; j < tile.getPicksFromUpper(); j++) {
                 dash.getUpperRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
-                        .ifPresent(c -> ctrl.handleCardPick(nick, c, true));
+                        .ifPresent(c -> ctrl.handlePickCard(nick, c, true));
             }
             for (int j = 0; j < tile.getPicksFromLower(); j++) {
                 dash.getLowerRowTotal().stream().filter(c -> c.isPickable(p)).findFirst()
-                        .ifPresent(c -> ctrl.handleCardPick(nick, c, false));
+                        .ifPresent(c -> ctrl.handlePickCard(nick, c, false));
             }
             if (dash.getOfferCardForPlayer(p) != null) {
-                ctrl.handleTurnEnd(nick);
+                ctrl.handleEndTurn(nick);
             }
         }
 
@@ -523,7 +523,7 @@ public class GameRulesScenarioTest {
         PreparationController.GameSetup setup = prep.prepare();
         Dashboard dash = setup.dashboard;
         List<Player> players = setup.players;
-        RecordingEventHandler eh = new RecordingEventHandler();
+        RecordingEventSender eh = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(players, dashboard(dash), eh);
 
         ctrl.handleColorChoice(players.get(0).getNickname(), Color.RED);
@@ -531,19 +531,21 @@ public class GameRulesScenarioTest {
 
         // Phase 1: place totems
         Map<String, Object> p1Prompt = eh.consume("PLACE_YOUR_TOTEM");
+        assertNotNull(p1Prompt);
         String firstNick = (String) p1Prompt.get("recipient");
 
         // Find a tile with at least 1 upper pick
         OfferCard upperPickTile = dash.getOfferTrace().getOfferCards().stream()
                 .filter(t -> t.getPicksFromUpper() > 0)
                 .findFirst().orElseThrow(() -> new AssertionError("No tile with upper picks"));
-        ctrl.handleTotemPlacement(firstNick, upperPickTile);
+        ctrl.handlePlaceTotem(firstNick, upperPickTile);
 
         Map<String, Object> p2Prompt = eh.consume("PLACE_YOUR_TOTEM");
+        assertNotNull(p2Prompt);
         String secondNick = (String) p2Prompt.get("recipient");
         OfferCard freeTile = dash.getOfferTrace().getOfferCards().stream()
                 .filter(dash::isOfferCardFree).findFirst().orElseThrow();
-        ctrl.handleTotemPlacement(secondNick, freeTile);
+        ctrl.handlePlaceTotem(secondNick, freeTile);
 
         // Phase 2: first player's turn — immediately try to end without picking
         // Upper row has character cards (prep fills it), so ending should send an error
@@ -555,7 +557,7 @@ public class GameRulesScenarioTest {
         if (turnPrompt != null && firstNick.equals(turnPrompt.get("recipient"))) {
             boolean upperHasChars = dash.getUpperRowTotal().stream().anyMatch(Card::isCharacterCard);
             if (upperHasChars && upperPickTile.getPicksFromUpper() > 0) {
-                ctrl.handleTurnEnd(firstNick);
+                ctrl.handleEndTurn(firstNick);
                 assertTrue(eh.has("ERROR"),
                         "ERROR must fire when ending turn with available characters and picks");
             }
@@ -573,7 +575,7 @@ public class GameRulesScenarioTest {
         p.addCharacterCard(constructor(2, 3));
         p.addFood(3); // can afford a 5-cost building after 2-discount = 3
 
-        BuildingCard building = new RitualShield(Era.II, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 5);
+        BuildingCard building = new RitualShield(Era.II, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 5);
         assertTrue(p.canAfford(building), "Player with 2 discount and 3 food can afford 5-cost building");
 
         int foodBefore = p.getFood();
@@ -589,7 +591,7 @@ public class GameRulesScenarioTest {
         p.addCharacterCard(constructor(10, 0)); // huge discount
         p.addFood(5);
 
-        BuildingCard building = new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 2);
+        BuildingCard building = new RitualShield(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 2);
         assertEquals(0, p.getEffectiveCost(building), "Effective cost must never go below 0");
 
         int foodBefore = p.getFood();
@@ -609,7 +611,7 @@ public class GameRulesScenarioTest {
         PreparationController.GameSetup setup = prep.prepare();
         Dashboard dash = setup.dashboard;
         List<Player> players = setup.players;
-        RecordingEventHandler eh = new RecordingEventHandler();
+        RecordingEventSender eh = new RecordingEventSender();
         GameStateController ctrl = new GameStateController(players, dashboard(dash), eh);
 
         ctrl.handleColorChoice(players.get(0).getNickname(), Color.RED);
@@ -751,7 +753,7 @@ public class GameRulesScenarioTest {
     @Test
     @DisplayName("2-player full game: round events fire in sequence")
     void twoPlayerGameRoundEventsInSequence() {
-        RecordingEventHandler eh = runFullGame(2);
+        RecordingEventSender eh = runFullGame(2);
 
         assertTrue(eh.has("GAME_STARTED"), "GAME_STARTED must fire");
         assertTrue(eh.has("ALL_TOTEMS_PLACED"), "ALL_TOTEMS_PLACED must fire every round");
@@ -762,7 +764,7 @@ public class GameRulesScenarioTest {
     @Test
     @DisplayName("2-player full game: TURN_ENDED fires for each player each round")
     void twoPlayerGameTurnEndedFiresPerPlayer() {
-        RecordingEventHandler eh = runFullGame(2);
+        RecordingEventSender eh = runFullGame(2);
 
         int turnEndedCount = eh.allOf("TURN_ENDED").size();
         // At minimum 2 players × some rounds → at least 2 TURN_ENDED events
@@ -773,7 +775,7 @@ public class GameRulesScenarioTest {
     @Test
     @DisplayName("3-player full game: GAME_ENDED fires with valid winner")
     void threePlayerGameEndedHasWinner() {
-        RecordingEventHandler eh = runFullGame(3);
+        RecordingEventSender eh = runFullGame(3);
         assertTrue(eh.has("GAME_ENDED"));
         @SuppressWarnings("unchecked")
         List<String> winners = (List<String>) eh.allOf("GAME_ENDED").get(0).get("winners");
@@ -784,7 +786,7 @@ public class GameRulesScenarioTest {
     @Test
     @DisplayName("Full game: no ERROR events during normal play")
     void fullGameNormalPlayHasNoErrors() {
-        RecordingEventHandler eh = runFullGame(2);
+        RecordingEventSender eh = runFullGame(2);
         List<Map<String, Object>> errors = eh.allOf("ERROR");
         // Filter out expected auto-end errors (none should fire in normal play)
         assertTrue(errors.isEmpty(),

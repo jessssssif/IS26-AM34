@@ -147,7 +147,7 @@ class TcpServerTransportTest {
         );
 
         verify(controllerApi, timeout(1_000)).handleColorChoice("bob", Color.BLUE);
-        verify(controllerApi, timeout(1_000)).handleTurnEnd("bob");
+        verify(controllerApi, timeout(1_000)).handleEndTurn("bob");
         verify(controllerApi).handleColorChoice(eq("bob"), eq(Color.BLUE));
         awaitTermination(executor);
     }

@@ -28,7 +28,7 @@
  * <ul>
  *   <li><b>Domain/transport decoupling.</b> {@code game} never serialises
  *       JSON or knows about sockets/RMI. It reports every state change
- *       through an {@code EventHandler} accumulator
+ *       through an {@code EventSender} accumulator
  *       ({@code addEvent}/{@code sendAllEvents}); {@code server.match}
  *       translates those flushed maps into {@code shared.protocol.NetworkResponse}s.
  *       The same domain code therefore runs identically in a standalone CLI
@@ -42,7 +42,7 @@
  *       on transport type.</li>
  *   <li><b>Observer everywhere.</b> The domain model (`Player`, `Dashboard`)
  *       fires listener callbacks on every mutation; the server's
- *       {@code EventHandler} accumulator and the client's
+ *       {@code EventSender} accumulator and the client's
  *       {@code ClientLobbyModel}/{@code ClientMatchModel} are themselves
  *       observable, so each layer re-renders in response to the layer below
  *       it changing — no layer polls another for state.</li>

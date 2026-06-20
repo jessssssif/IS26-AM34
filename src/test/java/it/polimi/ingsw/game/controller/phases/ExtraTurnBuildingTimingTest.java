@@ -58,7 +58,7 @@ class ExtraTurnBuildingTimingTest {
         dashboard.initializeTurnOrderTile(List.of(a, b));
 
         // Player A owns ExtraTurn building
-        a.addBuildingCard(new ExtraTurn(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 0));
+        a.addBuildingCard(new ExtraTurn(Era.I, CardType.BUILDING, BuildingCardType.EXTRA_TURN, 0));
 
         AtomicInteger roundEnded = new AtomicInteger();
         RoundController ctrl = new RoundController(
@@ -67,15 +67,15 @@ class ExtraTurnBuildingTimingTest {
         );
 
         // Phase 1: both place totems
-        ctrl.handleTotemPlacement("a", tileB);
-        ctrl.handleTotemPlacement("b", tileC);
+        ctrl.handlePlaceTotem("a", tileB);
+        ctrl.handlePlaceTotem("b", tileC);
 
         // Phase 2: both complete normal actions
-        ctrl.handleCardPick("a", lowerCard, false);
-        ctrl.handleTurnEnd("a");
+        ctrl.handlePickCard("a", lowerCard, false);
+        ctrl.handleEndTurn("a");
 
-        ctrl.handleCardPick("b", upperCard, true);
-        ctrl.handleTurnEnd("b");
+        ctrl.handlePickCard("b", upperCard, true);
+        ctrl.handleEndTurn("b");
 
         // All actions done — ExtraTurn should have fired, round must NOT end yet
         assertEquals(0, roundEnded.get());
@@ -119,12 +119,12 @@ class ExtraTurnBuildingTimingTest {
                 roundEnded::incrementAndGet
         );
 
-        ctrl.handleTotemPlacement("a", tileB);
-        ctrl.handleTotemPlacement("b", tileC);
-        ctrl.handleCardPick("a", lower, false);
-        ctrl.handleTurnEnd("a");
-        ctrl.handleCardPick("b", upper, true);
-        ctrl.handleTurnEnd("b");
+        ctrl.handlePlaceTotem("a", tileB);
+        ctrl.handlePlaceTotem("b", tileC);
+        ctrl.handlePickCard("a", lower, false);
+        ctrl.handleEndTurn("a");
+        ctrl.handlePickCard("b", upper, true);
+        ctrl.handleEndTurn("b");
 
         assertEquals(1, roundEnded.get()); // ends immediately, no ExtraTurn
     }
@@ -155,7 +155,7 @@ class ExtraTurnBuildingTimingTest {
         b.setColor(Color.BLUE);
         dashboard.initializeTurnOrderTile(List.of(a, b));
 
-        a.addBuildingCard(new ExtraTurn(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 0));
+        a.addBuildingCard(new ExtraTurn(Era.I, CardType.BUILDING, BuildingCardType.EXTRA_TURN, 0));
 
         AtomicInteger roundEnded = new AtomicInteger();
         RoundController ctrl = new RoundController(
@@ -163,18 +163,18 @@ class ExtraTurnBuildingTimingTest {
                 roundEnded::incrementAndGet
         );
 
-        ctrl.handleTotemPlacement("a", tileB);
-        ctrl.handleTotemPlacement("b", tileC);
+        ctrl.handlePlaceTotem("a", tileB);
+        ctrl.handlePlaceTotem("b", tileC);
 
-        ctrl.handleCardPick("a", lowerCard, false);
-        ctrl.handleTurnEnd("a");
+        ctrl.handlePickCard("a", lowerCard, false);
+        ctrl.handleEndTurn("a");
 
-        ctrl.handleCardPick("b", upperCard, true);
-        ctrl.handleTurnEnd("b");
+        ctrl.handlePickCard("b", upperCard, true);
+        ctrl.handleEndTurn("b");
 
         assertEquals(0, roundEnded.get());
 
-        ctrl.handleExtraTurnSkip("a");
+        ctrl.handleSkipExtraTurn("a");
 
         assertEquals(1, roundEnded.get());
     }

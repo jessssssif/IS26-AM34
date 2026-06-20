@@ -63,7 +63,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link PreparationController} builds the {@link Dashboard} and
  * {@link Player} list, a {@link ServerMatchEventBroadcaster} +
  * {@link GameEventAccumulator} pair adapts {@link GameStateController}'s
- * {@code EventHandler} events onto the network layer, and one
+ * {@code EventSender} events onto the network layer, and one
  * {@link RecordingClientEventSink} per player is registered and bound to the
  * room so {@code sendToRoom} has somewhere to deliver.
  *
@@ -161,9 +161,9 @@ class GameResultPersistenceScenarioTest {
         RoomId roomId = new RoomId("persistence-test-room");
         ServerConnectionRegistry registry = new ServerConnectionRegistry();
         ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(registry, roomId);
-        GameEventAccumulator eventHandler = new GameEventAccumulator(virtualView, roomId);
+        GameEventAccumulator eventSender = new GameEventAccumulator(virtualView, roomId);
 
-        GameStateController controller = new GameStateController(players, dashboard, eventHandler, repo);
+        GameStateController controller = new GameStateController(players, dashboard, eventSender, repo);
         controller.setRoomId(roomId);
 
         Map<String, RecordingClientEventSink> sinks = new LinkedHashMap<>();
@@ -212,7 +212,7 @@ class GameResultPersistenceScenarioTest {
                 dashboard.getOfferTrace().getOfferCards().stream()
                         .filter(dashboard::isOfferCardFree)
                         .findFirst()
-                        .ifPresent(tile -> controller.handleTotemPlacement(nick, tile));
+                        .ifPresent(tile -> controller.handlePlaceTotem(nick, tile));
             }
 
             // Phase 2: actions in offer-track order
@@ -227,19 +227,19 @@ class GameResultPersistenceScenarioTest {
                 for (int j = 0; j < tile.getPicksFromUpper(); j++) {
                     dashboard.getUpperRowTotal().stream()
                             .filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> controller.handleCardPick(nick, c, true));
+                            .ifPresent(c -> controller.handlePickCard(nick, c, true));
                 }
                 for (int j = 0; j < tile.getPicksFromLower(); j++) {
                     dashboard.getLowerRowTotal().stream()
                             .filter(c -> c.isPickable(p)).findFirst()
-                            .ifPresent(c -> controller.handleCardPick(nick, c, false));
+                            .ifPresent(c -> controller.handlePickCard(nick, c, false));
                 }
-                // Only call handleTurnEnd if the server has NOT already auto-ended the
-                // turn (auto-end fires inside handleCardPick when no mandatory picks remain).
+                // Only call handleEndTurn if the server has NOT already auto-ended the
+                // turn (auto-end fires inside handlePickCard when no mandatory picks remain).
                 // Checking the offer card is the simplest proxy: once the totem is returned
                 // the offer card slot is cleared (returns null).
                 if (dashboard.getOfferCardForPlayer(p) != null) {
-                    controller.handleTurnEnd(nick);
+                    controller.handleEndTurn(nick);
                 }
             }
 
@@ -253,7 +253,7 @@ class GameResultPersistenceScenarioTest {
                         .filter(c -> c.isPickable(p)).findFirst()
                         .ifPresentOrElse(
                                 c -> controller.handleExtraCardPick(nick, c),
-                                () -> controller.handleExtraTurnSkip(nick));
+                                () -> controller.handleSkipExtraTurn(nick));
             }
 
             // Server is now paused on NEXT_ROUND_ACK_PENDING; simulate

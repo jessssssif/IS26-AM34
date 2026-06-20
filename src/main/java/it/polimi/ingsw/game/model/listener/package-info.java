@@ -20,7 +20,7 @@
  * purely to report what changed, and
  * {@link it.polimi.ingsw.game.controller.GameStateController} translates each
  * call into one or more outgoing messages via
- * {@link it.polimi.ingsw.game.controller.listener.EventHandler}. This keeps
+ * {@link it.polimi.ingsw.game.controller.listener.EventSender}. This keeps
  * {@link it.polimi.ingsw.game.model} free of any controller or transport
  * dependency.
  * <h2>Why two interfaces instead of one</h2>
@@ -37,7 +37,7 @@
  * directly.
  * <h2>One callback, one network event — but the shape varies</h2>
  * Each listener method maps to exactly one
- * {@code eventHandler.addEvent(...)}/{@code sendAllEvents()} batch in
+ * {@code eventSender.addEvent(...)}/{@code sendAllEvents()} batch in
  * {@code GameStateController}, but the payload follows the rulebook concept,
  * not a fixed envelope: {@code onFoodChanged} addresses a single
  * {@code recipient} with a {@code ROOM}-scoped value, while
@@ -45,10 +45,10 @@
  * per-player results list. The listener interfaces stay rulebook-shaped —
  * one method per kind of thing that can happen to a player or to the board —
  * while {@code GameStateController} and
- * {@link it.polimi.ingsw.game.controller.listener.EventHandler} own the
+ * {@link it.polimi.ingsw.game.controller.listener.EventSender} own the
  * wire-format decision for each one.
  *
  * @see it.polimi.ingsw.game.controller.GameStateController
- * @see it.polimi.ingsw.game.controller.listener.EventHandler
+ * @see it.polimi.ingsw.game.controller.listener.EventSender
  */
 package it.polimi.ingsw.game.model.listener;

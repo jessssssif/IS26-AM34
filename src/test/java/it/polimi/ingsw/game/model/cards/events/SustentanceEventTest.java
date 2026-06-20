@@ -93,7 +93,7 @@ class SustentanceEventTest {
         p.addCharacterCard(new Hunter(
                 Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         p.addBuildingCard(new DiscountSustentance(
-                Era.I, CardType.BUILDING, BuildingName.DISCOUNT_SUSTENTANCE, 0, CharacterCard::isArtist));
+                Era.I, CardType.BUILDING, BuildingCardType.DISCOUNT_SUSTENTANCE, 0, CharacterCard::isArtist));
 
         SUSTENTANCE.activateEffect(List.of(p), java.util.List.of());
 

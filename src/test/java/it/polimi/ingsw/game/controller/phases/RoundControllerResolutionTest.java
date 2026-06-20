@@ -87,14 +87,14 @@ class RoundControllerResolutionTest {
         AtomicInteger roundEnded = new AtomicInteger();
         RoundController round = controller(dashboard, roundEnded);
 
-        round.handleTotemPlacement("a", tileB); // a picks lower
-        round.handleTotemPlacement("b", tileC); // b picks upper
+        round.handlePlaceTotem("a", tileB); // a picks lower
+        round.handlePlaceTotem("b", tileC); // b picks upper
 
-        round.handleCardPick("a", lowerCard, false);
-        round.handleTurnEnd("a");
+        round.handlePickCard("a", lowerCard, false);
+        round.handleEndTurn("a");
 
-        round.handleCardPick("b", upperCard, true);
-        round.handleTurnEnd("b");
+        round.handlePickCard("b", upperCard, true);
+        round.handleEndTurn("b");
 
         assertEquals(1, roundEnded.get(), "onRoundEnded must fire exactly once");
     }
@@ -104,8 +104,8 @@ class RoundControllerResolutionTest {
         dashboard = dashboardWithCards(hunter(), null);
         RoundController round = new RoundController(List.of(a, b), dashboard, () -> {});
 
-        round.handleTotemPlacement("a", tileA); // a gets +3 food on action start
-        round.handleTotemPlacement("b", tileB);
+        round.handlePlaceTotem("a", tileA); // a gets +3 food on action start
+        round.handlePlaceTotem("b", tileB);
 
         // After both placements, Phase 2 starts. Player a is first
         // in offer order (tile A precedes tile B), so:

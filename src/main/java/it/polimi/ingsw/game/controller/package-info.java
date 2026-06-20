@@ -9,7 +9,7 @@
  * {@link it.polimi.ingsw.game.model.listener.PlayerListener} to receive
  * mutation notifications from the model. It owns the {@link it.polimi.ingsw.game.model.Player}
  * list, the {@link it.polimi.ingsw.game.model.dashboard.Dashboard}, and a shared
- * {@link it.polimi.ingsw.game.controller.listener.EventHandler}, and wires
+ * {@link it.polimi.ingsw.game.controller.listener.EventSender}, and wires
  * itself as a listener on both before constructing the phase controllers in
  * {@link it.polimi.ingsw.game.controller.phases} so that no mutation during
  * setup is missed.
@@ -25,10 +25,10 @@
  * that let each phase controller hand control back once it is done.
  *
  * <p>Every model callback is translated into one or more outgoing events
- * using the {@link it.polimi.ingsw.game.controller.listener.EventHandler}
+ * using the {@link it.polimi.ingsw.game.controller.listener.EventSender}
  * accumulator pattern: each handler calls
- * {@code eventHandler.addEvent(key, value)} for every field of the event,
- * then a single {@code eventHandler.sendAllEvents()} flushes and clears the
+ * {@code eventSender.addEvent(key, value)} for every field of the event,
+ * then a single {@code eventSender.sendAllEvents()} flushes and clears the
  * accumulator. This keeps every logical game action (a pick, a totem
  * placement, an event resolution, ...) as one self-contained outgoing
  * message. The controller also tracks connection state

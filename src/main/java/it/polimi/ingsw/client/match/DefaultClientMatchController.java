@@ -5,7 +5,6 @@ import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.protocol.ServerProxy;
 import it.polimi.ingsw.shared.protocol.RoomId;
-
 import java.util.List;
 import java.util.Objects;
 

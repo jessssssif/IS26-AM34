@@ -10,7 +10,7 @@ import it.polimi.ingsw.game.model.cards.character.Hunter;
 import it.polimi.ingsw.game.model.cards.character.Inventor;
 import it.polimi.ingsw.game.model.cards.character.Picker;
 import it.polimi.ingsw.game.model.cards.character.Shaman;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Color;
@@ -55,7 +55,7 @@ class BuildingEndGameScoringTest {
     void setEndingPointsAlwaysGives25PP() {
         Player p = new Player("p", Color.RED);
         SetEndingPoints b = new SetEndingPoints(Era.I, CardType.BUILDING,
-                BuildingName.SET_ENDING_POINTS, 0);
+                BuildingCardType.SET_ENDING_POINTS, 0);
         assertEquals(25, b.calculateEndGamePrestige(p));
     }
 
@@ -63,7 +63,7 @@ class BuildingEndGameScoringTest {
     void setEndingPointsContributes25() {
         Player p = new Player("p", Color.RED);
         p.addBuildingCard(new SetEndingPoints(Era.I, CardType.BUILDING,
-                BuildingName.SET_ENDING_POINTS, 0));
+                BuildingCardType.SET_ENDING_POINTS, 0));
 
         assertEquals(25, p.calculateEndGamePrestige());
     }
@@ -75,7 +75,7 @@ class BuildingEndGameScoringTest {
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 0));
 
         EndingCharacters b = new EndingCharacters(Era.I, CardType.BUILDING,
-                BuildingName.ENDING_CHARACTERS, 0,
+                BuildingCardType.ENDING_CHARACTERS, 0,
                 3, CharacterCard::isConstructor, "CONSTRUCTOR");
         assertEquals(6, b.calculateEndGamePrestige(p));
     }
@@ -84,7 +84,7 @@ class BuildingEndGameScoringTest {
     void endingCharsZeroWhenNoMatch() {
         Player p = new Player("p", Color.RED);
         EndingCharacters b = new EndingCharacters(Era.I, CardType.BUILDING,
-                BuildingName.ENDING_CHARACTERS, 0,
+                BuildingCardType.ENDING_CHARACTERS, 0,
                 5, CharacterCard::isHunter, "HUNTER");
         assertEquals(0, b.calculateEndGamePrestige(p));
     }
@@ -96,7 +96,7 @@ class BuildingEndGameScoringTest {
             p.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         }
         p.addBuildingCard(new EndingCharacters(Era.I, CardType.BUILDING,
-                BuildingName.ENDING_CHARACTERS, 0, 2, CharacterCard::isHunter, "HUNTER"));
+                BuildingCardType.ENDING_CHARACTERS, 0, 2, CharacterCard::isHunter, "HUNTER"));
 
         // 3 hunters × 2 PP each = 6 PP from EndingCharacters
         assertEquals(6, p.calculateEndGamePrestige());
@@ -108,14 +108,14 @@ class BuildingEndGameScoringTest {
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 3));
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 4));
 
-        EndingBoost b = new EndingBoost(Era.I, CardType.BUILDING, BuildingName.ENDING_BOOST, 0);
+        EndingBoost b = new EndingBoost(Era.I, CardType.BUILDING, BuildingCardType.ENDING_BOOST, 0);
         assertEquals(7, b.calculateEndGamePrestige(p));
     }
 
     @Test
     void endingBoostIsZeroWithNoConstructors() {
         Player p = new Player("p", Color.RED);
-        EndingBoost b = new EndingBoost(Era.I, CardType.BUILDING, BuildingName.ENDING_BOOST, 0);
+        EndingBoost b = new EndingBoost(Era.I, CardType.BUILDING, BuildingCardType.ENDING_BOOST, 0);
         assertEquals(0, b.calculateEndGamePrestige(p));
     }
 
@@ -123,7 +123,7 @@ class BuildingEndGameScoringTest {
     void endingBoostDoublesConstructorPP() {
         Player p = new Player("p", Color.RED);
         p.addCharacterCard(new Constructor(Era.I, CardType.CHARACTER, CharacterType.CONSTRUCTOR, 2, 0, 4));
-        p.addBuildingCard(new EndingBoost(Era.I, CardType.BUILDING, BuildingName.ENDING_BOOST, 0));
+        p.addBuildingCard(new EndingBoost(Era.I, CardType.BUILDING, BuildingCardType.ENDING_BOOST, 0));
 
         // Constructor: 4 PP via getEndGamePrestige + EndingBoost: 4 (mirrors) = 8
         assertEquals(8, p.calculateEndGamePrestige());
@@ -131,20 +131,20 @@ class BuildingEndGameScoringTest {
 
     @Test
     void ritualShieldIdentifiesItself() {
-        RitualShield b = new RitualShield(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 0);
+        RitualShield b = new RitualShield(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 0);
         assertTrue(b.isRitualShield());
     }
 
     @Test
     void genericBuildingIsNotARitualShield() {
         SetEndingPoints b = new SetEndingPoints(Era.I, CardType.BUILDING,
-                BuildingName.SET_ENDING_POINTS, 0);
+                BuildingCardType.SET_ENDING_POINTS, 0);
         assertFalse(b.isRitualShield());
     }
 
     @Test
     void ritualBoostDoublesOnlyForSoleWinner() {
-        RitualBoost b = new RitualBoost(Era.I, CardType.BUILDING, BuildingName.RITUAL_BOOST, 0);
+        RitualBoost b = new RitualBoost(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_BOOST, 0);
         assertEquals(6, b.applyRitualBoost(3, true));
         assertEquals(3, b.applyRitualBoost(3, false));
     }
@@ -160,7 +160,7 @@ class BuildingEndGameScoringTest {
         addFullCharacterSet(player); // 6 chars: 1 of each type
 
         Ending6Character ending6 = new Ending6Character(Era.I, CardType.BUILDING,
-                BuildingName.ENDING6CHARACTER, 0);
+                BuildingCardType.ENDING6CHARACTER, 0);
         player.addBuildingCard(ending6);
 
         // 1 set already present → 6 PP
@@ -187,7 +187,7 @@ class BuildingEndGameScoringTest {
         player.addCharacterCard(new Inventor(Era.I, CardType.CHARACTER, CharacterType.INVENTOR, 2, InventorIcon.BREAD));
 
         Ending6Character ending6 = new Ending6Character(Era.I, CardType.BUILDING,
-                BuildingName.ENDING6CHARACTER, 0);
+                BuildingCardType.ENDING6CHARACTER, 0);
         player.addBuildingCard(ending6);
 
         assertEquals(0, ending6.calculateEndGamePrestige(player));
@@ -224,12 +224,12 @@ class BuildingEndGameScoringTest {
         player.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
         player.addCharacterCard(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false));
 
-        player.addBuildingCard(new EndingBoost(Era.I, CardType.BUILDING, BuildingName.ENDING_BOOST, 0));
+        player.addBuildingCard(new EndingBoost(Era.I, CardType.BUILDING, BuildingCardType.ENDING_BOOST, 0));
         player.addBuildingCard(new EndingCharacters(Era.I, CardType.BUILDING,
-                BuildingName.ENDING_CHARACTERS, 0,
+                BuildingCardType.ENDING_CHARACTERS, 0,
                 2, CharacterCard::isHunter, "HUNTER"));
         player.addBuildingCard(new SetEndingPoints(Era.I, CardType.BUILDING,
-                BuildingName.SET_ENDING_POINTS, 0));
+                BuildingCardType.SET_ENDING_POINTS, 0));
 
         int total = player.calculateEndGamePrestige();
 

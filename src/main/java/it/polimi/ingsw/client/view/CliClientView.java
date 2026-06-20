@@ -9,7 +9,6 @@ import it.polimi.ingsw.shared.lobby.RoomState;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.lobby.RoomPlayerView;
 import it.polimi.ingsw.shared.match.view.*;
-
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -230,8 +229,6 @@ public class CliClientView implements ClientView {
         appendLeaderboard(sb, gameModel);
         appendInstruction(sb, gameModel);
 
-
-
         // For final position in a game
         if (gameModel.getInteractionState() == ClientMatchModel.InteractionState.GAME_ENDED && !gameModel.getFinalScores().isEmpty()) {
 
@@ -253,10 +250,7 @@ public class CliClientView implements ClientView {
 
         }
 
-
-
         appendPlayerFooter(sb, gameModel);
-
         sb.append(Printer.label("Commands: ")).append(String.join(", ", gameCommands(gameModel))).append('\n');
         sb.append(Printer.label("Global: ")).append("help, quit\n");
     }

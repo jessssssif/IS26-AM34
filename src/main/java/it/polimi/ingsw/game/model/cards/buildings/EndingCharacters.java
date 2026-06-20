@@ -3,7 +3,7 @@ package it.polimi.ingsw.game.model.cards.buildings;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
-import it.polimi.ingsw.game.model.enums.BuildingName;
+import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 
@@ -24,7 +24,7 @@ public class EndingCharacters extends BuildingCard {
     /** Original character-type label from the JSON, exposed in {@link #getViewExtras}. */
     private final String targetType;
 
-    public EndingCharacters(Era era, CardType cardType, BuildingName name, int cost,
+    public EndingCharacters(Era era, CardType cardType, BuildingCardType name, int cost,
                             int prestigePerCharacter, Predicate<CharacterCard> matcher,
                             String targetType) {
         super(era, cardType, name, cost);
@@ -33,7 +33,7 @@ public class EndingCharacters extends BuildingCard {
         this.targetType = targetType;
     }
 
-    public EndingCharacters(Era era, CardType cardType, BuildingName name, int cost,
+    public EndingCharacters(Era era, CardType cardType, BuildingCardType name, int cost,
                             int prestigePerCharacter, Predicate<CharacterCard> matcher,
                             String targetType, int basePrestige) {
         super(era, cardType, name, cost, basePrestige);

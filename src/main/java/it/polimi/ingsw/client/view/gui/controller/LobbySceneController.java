@@ -27,7 +27,6 @@ import javafx.stage.StageStyle;
 import javafx.util.Duration;
 import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 import it.polimi.ingsw.shared.protocol.RoomId;
-
 import java.util.List;
 import java.util.Optional;
 

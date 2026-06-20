@@ -54,7 +54,7 @@ class CharacterCardPickabilityTest {
     @Test
     void buildingNotPickableWhenPlayerCannotAfford() {
         Player p = new Player("p", Color.RED); // food = 0
-        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 3);
+        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 3);
         assertFalse(b.isPickable(p));
     }
 
@@ -62,7 +62,7 @@ class CharacterCardPickabilityTest {
     void buildingPickableWhenPlayerCanAfford() {
         Player p = new Player("p", Color.RED);
         p.addFood(3);
-        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.HUNT_BOOST, 3);
+        BuildingCard b = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 3);
         assertTrue(b.isPickable(p));
     }
 
@@ -86,8 +86,8 @@ class CharacterCardPickabilityTest {
         Player p = new Player("p", Color.RED);
         p.addFood(3);
 
-        BuildingCard affordable = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.RITUAL_SHIELD, 3);
-        BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingName.EXTRA_TURN, 2);
+        BuildingCard affordable = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.RITUAL_SHIELD, 3);
+        BuildingCard expensive = new BuildingCard(Era.I, CardType.BUILDING, BuildingCardType.EXTRA_TURN, 2);
 
         assertTrue(affordable.isPickable(p));
         assertTrue(expensive.isPickable(p));

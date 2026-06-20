@@ -19,8 +19,8 @@ import javafx.animation.SequentialTransition;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
-
 import java.net.URL;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -93,7 +93,7 @@ class OfferTrackRenderer {
      * @param totemHandler     invoked with the chosen tile's
      *                         {@link OfferTileView#letterOrder()} when the player
      *                         clicks a free, placeable tile; delegates back to
-     *                         {@link GameSceneController#handlePlaceTotem}
+     *                         {@code GameSceneController#handlePlaceTotem}
      */
     void renderOfferTrack(HBox offerTrackRow, Pane leaderboardPane,
                           HBox offerTilesBox, int playerCount,
@@ -195,7 +195,7 @@ class OfferTrackRenderer {
                 toRender.add(new TotemEntry(ps.getColor(), slot, displayH * yPcts[slot] / 100.0));
             }
             // Add bottom slots first so top slots render on top of them
-            toRender.sort((a, b) -> Integer.compare(a.slot(), b.slot()));
+            toRender.sort(Comparator.comparingInt(TotemEntry::slot));
             for (TotemEntry e : toRender)
                 addLeaderboardTotem(pane, e.color(), e.slot(), cx, e.cy());
         } else {
@@ -212,7 +212,7 @@ class OfferTrackRenderer {
                 toRender.add(new TotemEntry(ps.getColor(), slot, displayH * yPcts[slot] / 100.0));
             }
             // Add bottom slots first so top slots render on top of them
-            toRender.sort((a, b) -> Integer.compare(a.slot(), b.slot()));
+            toRender.sort(Comparator.comparingInt(TotemEntry::slot));
             for (TotemEntry e : toRender)
                 addLeaderboardTotem(pane, e.color(), e.slot(), cx, e.cy());
         }

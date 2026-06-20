@@ -17,7 +17,6 @@ import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
 import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
-
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,9 +45,7 @@ public class ClientEventRouter {
      *                            ({@link #dispatchLobbyEvent})
      * @throws NullPointerException if either adapter is {@code null}
      */
-    public ClientEventRouter(
-            ClientMatchEventApplier virtualViewAdapter,
-            ClientLobbyEventApplier lobbyViewAdapter) {
+    public ClientEventRouter(ClientMatchEventApplier virtualViewAdapter, ClientLobbyEventApplier lobbyViewAdapter) {
         this.virtualViewAdapter = Objects.requireNonNull(
                 virtualViewAdapter, "virtualViewAdapter cannot be null");
         this.lobbyViewAdapter = Objects.requireNonNull(
@@ -81,8 +78,6 @@ public class ClientEventRouter {
         String eventType = event.eventType() == null
                 ? ""
                 : event.eventType().trim().toUpperCase(Locale.ROOT);
-
-        //TODO è ok?
         try {
             // First handler that recognises the event wins.
             // Unknown event types fall through and are ignored.
@@ -397,8 +392,7 @@ public class ClientEventRouter {
      * Jackson, so element-shape can be either a record (RMI) or a
      * map (TCP) — uniformly.
      */
-    private static <T> List<T> recordList(
-            Map<String, Object> payload, String key, Class<T> elementType) {
+    private static <T> List<T> recordList(Map<String, Object> payload, String key, Class<T> elementType) {
         Object raw = payload.get(key);
         if (raw == null) return List.of();
         CollectionType collectionType = JACKSON.getTypeFactory()

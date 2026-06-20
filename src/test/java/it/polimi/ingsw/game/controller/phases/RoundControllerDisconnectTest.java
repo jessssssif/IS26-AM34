@@ -11,7 +11,7 @@ import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.game.model.enums.Era;
-import it.polimi.ingsw.testutil.RecordingEventHandler;
+import it.polimi.ingsw.testutil.RecordingEventSender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +35,7 @@ class RoundControllerDisconnectTest {
     private OfferCard tileA;
     private OfferCard tileB;
     private OfferCard tileC;
-    private RecordingEventHandler rec;
+    private RecordingEventSender rec;
 
     @BeforeEach
     void setUp() {
@@ -46,7 +46,7 @@ class RoundControllerDisconnectTest {
         tileA = new OfferCard(null, 0, 0, 0, 1); // letterOrder 0 → first
         tileB = new OfferCard(null, 0, 1, 1, 0);
         tileC = new OfferCard(null, 0, 2, 0, 1);
-        rec = new RecordingEventHandler();
+        rec = new RecordingEventSender();
     }
 
     private Dashboard dashboardWith(Card upper, Card lower) {
@@ -75,7 +75,7 @@ class RoundControllerDisconnectTest {
         RoundController round = new RoundController(List.of(a, b), d, () -> {}, rec);
 
         a.setOnline(false);
-        round.handleTotemPlacement("b", tileB); // b plays first, then a is auto-placed
+        round.handlePlaceTotem("b", tileB); // b plays first, then a is auto-placed
         round.onPlayerDisconnected("a"); // safety hook (no-op since a is not current)
 
         // a must end up on the first FREE tile in letter order, which is tile A
@@ -94,8 +94,8 @@ class RoundControllerDisconnectTest {
         Dashboard d = dashboardWith(hunter(), hunter());
         RoundController round = new RoundController(List.of(a, b), d, () -> {}, rec);
 
-        round.handleTotemPlacement("a", tileB); // a → B (1 lower pick)
-        round.handleTotemPlacement("b", tileC); // b → C (1 upper pick)
+        round.handlePlaceTotem("a", tileB); // a → B (1 lower pick)
+        round.handlePlaceTotem("b", tileC); // b → C (1 upper pick)
         // Action phase starts: a is first in offer order (tileB precedes tileC).
 
         a.setOnline(false);
@@ -117,7 +117,7 @@ class RoundControllerDisconnectTest {
 
         // Round 1 on the real dashboard: a is auto-placed, b plays and ends.
         round.startPlacementRound();
-        round.handleTotemPlacement("b", tileB);
+        round.handlePlaceTotem("b", tileB);
 
         assertTrue(d.getPlayersInTurnOrder(List.of(a, b)).contains(a),
                 "Offline player must rejoin the turn order tile at round end.");
@@ -126,7 +126,7 @@ class RoundControllerDisconnectTest {
         a.setOnline(true);
         rec.reset();
         round.startPlacementRound();
-        round.handleTotemPlacement("b", tileA);
+        round.handlePlaceTotem("b", tileA);
 
         rec.consume("PLACE_YOUR_TOTEM");
         Map<String, Object> prompt = rec.consume("PLACE_YOUR_TOTEM");

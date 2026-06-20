@@ -10,7 +10,7 @@
  * and {@code X} marks the two Final Event cards stacked at the bottom of the
  * deck. {@link it.polimi.ingsw.game.model.enums.CharacterType},
  * {@link it.polimi.ingsw.game.model.enums.EventCardType} and
- * {@link it.polimi.ingsw.game.model.enums.BuildingName} enumerate the
+ * {@link it.polimi.ingsw.game.model.enums.BuildingCardType} enumerate the
  * concrete subclasses in {@link it.polimi.ingsw.game.model.cards.character},
  * {@link it.polimi.ingsw.game.model.cards.events} and
  * {@link it.polimi.ingsw.game.model.cards.buildings} respectively, and are

@@ -25,7 +25,7 @@ class EraTransitionTest {
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private BuildingCard building(Era era) {
-        return new BuildingCard(era, CardType.BUILDING, BuildingName.HUNT_BOOST, 3);
+        return new BuildingCard(era, CardType.BUILDING, BuildingCardType.HUNT_BOOST, 3);
     }
 
     private Dashboard dashboardWithBuildings(

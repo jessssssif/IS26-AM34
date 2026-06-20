@@ -2,7 +2,6 @@ package it.polimi.ingsw.client.lobby;
 
 import it.polimi.ingsw.shared.protocol.ServerProxy;
 import it.polimi.ingsw.shared.protocol.RoomId;
-
 import java.util.Objects;
 
 /**
