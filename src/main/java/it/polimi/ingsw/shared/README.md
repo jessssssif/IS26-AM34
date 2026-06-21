@@ -9,7 +9,7 @@ DTOs, wire formats.
   identifiers (`RoomId`, `ConnectionId`, `TransportType`,
   `ClientEventSink`), `Action` enum (legal verbs catalogue),
   `IdentityNormalizer` (case-insensitive rules for nickname/roomId).
-- **`middleware`** — `ServerProxy` interface.
+- **`middleware`** — `VirtualServer` interface.
 - **`lobby`** / **`match`** — service interfaces and DTOs.
 - **`transport`** — `tcp/TcpMessageCodec`, `rmi/{RemoteServerApi,
   RemoteClientCallback, RmiHeartbeatManager}`.
