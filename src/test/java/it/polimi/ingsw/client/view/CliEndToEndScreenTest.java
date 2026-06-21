@@ -101,9 +101,9 @@ class CliEndToEndScreenTest {
     @Test
     void inRoomLobbyStartOnlyWhenHostReady() {
         ClientLobbyModel lobby = inRoomLobby(true /* host */, true /* ready */);
-        // Add a second ready player so canHostStartNow ≥ minimum
+        // Fill the room (2/2) with both players ready so the host can start
         RoomSummaryView withTwoReady = new RoomSummaryView(
-                new RoomId("r-test"), ME, 3, 2, 2, RoomState.OPEN,
+                new RoomId("r-test"), ME, 2, 2, 2, RoomState.OPEN,
                 List.of(
                         new RoomPlayerView(ME, true, true),
                         new RoomPlayerView("ben", false, true)));

@@ -231,9 +231,8 @@ public class ClientLobbyModel {
 
     /**
      * Returns {@code true} if this client is the host of an
-     * {@link RoomState#OPEN} room and at least
-     * {@link RoomSummaryView#minimumPlayersToStart()} players are ready —
-     * i.e. the "Start" button should be enabled.
+     * {@link RoomState#OPEN} room that is full and in which every player is
+     * ready — i.e. the "Start" button should be enabled.
      */
     public boolean canCurrentHostStartRoom() {
         RoomSummaryView room = getCurrentRoomSummary();
@@ -243,7 +242,7 @@ public class ClientLobbyModel {
         long readyPlayers = room.players().stream()
                 .filter(RoomPlayerView::ready)
                 .count();
-        return readyPlayers >= room.minimumPlayersToStart();
+        return readyPlayers >= room.targetPlayers();
     }
 
     /** Returns {@code true} if {@link #getCurrentRoomSummary()} exists and is in {@link RoomState#IN_GAME}. */

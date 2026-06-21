@@ -92,19 +92,18 @@ public class GameRoomContext {
     /**
      * Whether the host can start the match right now.
      *
-     * @return {@code true} if the room is {@link #isOpen()}, has at least
-     *         {@code minimumPlayersToStart} members, and <em>every</em>
-     *         current member (not just the minimum) has flipped their
-     *         ready flag to {@code true}
+     * @return {@code true} if the room is {@link #isOpen()}, is full
+     *         ({@code targetPlayers} members), and <em>every</em> member
+     *         has flipped their ready flag to {@code true}
      */
     public synchronized boolean canHostStartNow() {
         if (!isOpen()) {
             return false;
         }
-        if (playersReady.size() < minimumPlayersToStart) {
+        if (playersReady.size() < targetPlayers) {
             return false;
         }
-        // Every player currently in the room must have flipped ready=true.
+        // Room is full here; every player must have flipped ready=true.
         long readyCount = playersReady.values().stream().filter(Boolean::booleanValue).count();
         return readyCount == playersReady.size();
     }

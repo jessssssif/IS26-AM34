@@ -51,7 +51,7 @@ class CliClientViewTest {
         RoomSummaryView room = new RoomSummaryView(
                 new RoomId("room-1"),
                 "alice",
-                3,
+                2,
                 2,
                 2,
                 RoomState.OPEN,

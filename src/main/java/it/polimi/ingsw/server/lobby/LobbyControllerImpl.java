@@ -296,7 +296,7 @@ public class LobbyControllerImpl implements LobbyController {
      * <p>Validates, in order: the room exists; {@code nickname} (normalised)
      * is the room's owner ({@code "Only the host can start the room."} if
      * not); and {@link GameRoomContext#canHostStartNow()} is satisfied
-     * ({@code "Not enough ready players to start."} if not). Any failed
+     * ({@code "All seats must be filled and every player ready to start."} if not). Any failed
      * check sends a {@code LOBBY_ERROR} and returns without starting the
      * game. If all checks pass, delegates to {@link #launchGame}, which
      * performs the actual lobby&rarr;in-game transition.
@@ -314,7 +314,7 @@ public class LobbyControllerImpl implements LobbyController {
             return;
         }
         if (!room.canHostStartNow()) {
-            lobbyView.notifyLobbyError(normalised, "Not enough ready players to start.");
+            lobbyView.notifyLobbyError(normalised, "All seats must be filled and every player ready to start.");
             return;
         }
 
