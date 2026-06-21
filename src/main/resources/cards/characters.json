@@ -1,103 +1,505 @@
 [
-  { "type": "HUNTER",      "era": "I",   "playersNumber": 2, "meal": false },
-  { "type": "HUNTER",      "era": "I",   "playersNumber": 2, "meal": false },
-  { "type": "HUNTER",      "era": "I",   "playersNumber": 2, "meal": true  },
-  { "type": "HUNTER",      "era": "I",   "playersNumber": 3, "meal": false },
-  { "type": "HUNTER",      "era": "I",   "playersNumber": 4, "meal": true  },
-  { "type": "HUNTER",      "era": "I",   "playersNumber": 5, "meal": false },
-
-  { "type": "SHAMAN",      "era": "I",   "playersNumber": 2, "stars": 1 },
-  { "type": "SHAMAN",      "era": "I",   "playersNumber": 2, "stars": 1 },
-  { "type": "SHAMAN",      "era": "I",   "playersNumber": 3, "stars": 2 },
-  { "type": "SHAMAN",      "era": "I",   "playersNumber": 4, "stars": 2 },
-  { "type": "SHAMAN",      "era": "I",   "playersNumber": 5, "stars": 3 },
-
-  { "type": "ARTIST",      "era": "I",   "playersNumber": 2 },
-  { "type": "ARTIST",      "era": "I",   "playersNumber": 2 },
-  { "type": "ARTIST",      "era": "I",   "playersNumber": 3 },
-  { "type": "ARTIST",      "era": "I",   "playersNumber": 4 },
-  { "type": "ARTIST",      "era": "I",   "playersNumber": 5 },
-
-  { "type": "CONSTRUCTOR", "era": "I",   "playersNumber": 2, "discount": 1, "prestige": 2 },
-  { "type": "CONSTRUCTOR", "era": "I",   "playersNumber": 2, "discount": 1, "prestige": 3 },
-  { "type": "CONSTRUCTOR", "era": "I",   "playersNumber": 3, "discount": 2, "prestige": 1 },
-  { "type": "CONSTRUCTOR", "era": "I",   "playersNumber": 4, "discount": 1, "prestige": 4 },
-  { "type": "CONSTRUCTOR", "era": "I",   "playersNumber": 5, "discount": 2, "prestige": 2 },
-
-  { "type": "INVENTOR",    "era": "I",   "playersNumber": 2, "icon": "BREAD"   },
-  { "type": "INVENTOR",    "era": "I",   "playersNumber": 2, "icon": "BOAT"    },
-  { "type": "INVENTOR",    "era": "I",   "playersNumber": 3, "icon": "WEAPON"  },
-  { "type": "INVENTOR",    "era": "I",   "playersNumber": 4, "icon": "HOOK"    },
-  { "type": "INVENTOR",    "era": "I",   "playersNumber": 5, "icon": "ROPE"    },
-
-  { "type": "PICKER",      "era": "I",   "playersNumber": 2, "discountOnFeedEvent": 3 },
-  { "type": "PICKER",      "era": "I",   "playersNumber": 3, "discountOnFeedEvent": 3 },
-  { "type": "PICKER",      "era": "I",   "playersNumber": 4, "discountOnFeedEvent": 3 },
-
-  { "type": "HUNTER",      "era": "II",  "playersNumber": 2, "meal": false },
-  { "type": "HUNTER",      "era": "II",  "playersNumber": 2, "meal": true  },
-  { "type": "HUNTER",      "era": "II",  "playersNumber": 3, "meal": false },
-  { "type": "HUNTER",      "era": "II",  "playersNumber": 4, "meal": true  },
-  { "type": "HUNTER",      "era": "II",  "playersNumber": 5, "meal": false },
-
-  { "type": "SHAMAN",      "era": "II",  "playersNumber": 2, "stars": 1 },
-  { "type": "SHAMAN",      "era": "II",  "playersNumber": 2, "stars": 2 },
-  { "type": "SHAMAN",      "era": "II",  "playersNumber": 3, "stars": 2 },
-  { "type": "SHAMAN",      "era": "II",  "playersNumber": 4, "stars": 3 },
-  { "type": "SHAMAN",      "era": "II",  "playersNumber": 5, "stars": 3 },
-
-  { "type": "ARTIST",      "era": "II",  "playersNumber": 2 },
-  { "type": "ARTIST",      "era": "II",  "playersNumber": 2 },
-  { "type": "ARTIST",      "era": "II",  "playersNumber": 3 },
-  { "type": "ARTIST",      "era": "II",  "playersNumber": 4 },
-  { "type": "ARTIST",      "era": "II",  "playersNumber": 5 },
-
-  { "type": "CONSTRUCTOR", "era": "II",  "playersNumber": 2, "discount": 2, "prestige": 3 },
-  { "type": "CONSTRUCTOR", "era": "II",  "playersNumber": 2, "discount": 1, "prestige": 5 },
-  { "type": "CONSTRUCTOR", "era": "II",  "playersNumber": 3, "discount": 2, "prestige": 4 },
-  { "type": "CONSTRUCTOR", "era": "II",  "playersNumber": 4, "discount": 3, "prestige": 2 },
-  { "type": "CONSTRUCTOR", "era": "II",  "playersNumber": 5, "discount": 2, "prestige": 5 },
-
-  { "type": "INVENTOR",    "era": "II",  "playersNumber": 2, "icon": "WEAPON"   },
-  { "type": "INVENTOR",    "era": "II",  "playersNumber": 2, "icon": "HOOK"     },
-  { "type": "INVENTOR",    "era": "II",  "playersNumber": 3, "icon": "NECKLACE" },
-  { "type": "INVENTOR",    "era": "II",  "playersNumber": 4, "icon": "BOWL"     },
-  { "type": "INVENTOR",    "era": "II",  "playersNumber": 5, "icon": "DOLL"     },
-
-  { "type": "PICKER",      "era": "II",  "playersNumber": 2, "discountOnFeedEvent": 3 },
-  { "type": "PICKER",      "era": "II",  "playersNumber": 3, "discountOnFeedEvent": 3 },
-  { "type": "PICKER",      "era": "II",  "playersNumber": 4, "discountOnFeedEvent": 3 },
-
-  { "type": "HUNTER",      "era": "III", "playersNumber": 2, "meal": false },
-  { "type": "HUNTER",      "era": "III", "playersNumber": 2, "meal": true  },
-  { "type": "HUNTER",      "era": "III", "playersNumber": 3, "meal": false },
-  { "type": "HUNTER",      "era": "III", "playersNumber": 4, "meal": true  },
-  { "type": "HUNTER",      "era": "III", "playersNumber": 5, "meal": true  },
-
-  { "type": "SHAMAN",      "era": "III", "playersNumber": 2, "stars": 2 },
-  { "type": "SHAMAN",      "era": "III", "playersNumber": 2, "stars": 3 },
-  { "type": "SHAMAN",      "era": "III", "playersNumber": 3, "stars": 2 },
-  { "type": "SHAMAN",      "era": "III", "playersNumber": 4, "stars": 3 },
-  { "type": "SHAMAN",      "era": "III", "playersNumber": 5, "stars": 3 },
-
-  { "type": "ARTIST",      "era": "III", "playersNumber": 2 },
-  { "type": "ARTIST",      "era": "III", "playersNumber": 2 },
-  { "type": "ARTIST",      "era": "III", "playersNumber": 3 },
-  { "type": "ARTIST",      "era": "III", "playersNumber": 4 },
-  { "type": "ARTIST",      "era": "III", "playersNumber": 5 },
-
-  { "type": "CONSTRUCTOR", "era": "III", "playersNumber": 2, "discount": 2, "prestige": 4 },
-  { "type": "CONSTRUCTOR", "era": "III", "playersNumber": 2, "discount": 3, "prestige": 3 },
-  { "type": "CONSTRUCTOR", "era": "III", "playersNumber": 3, "discount": 2, "prestige": 5 },
-  { "type": "CONSTRUCTOR", "era": "III", "playersNumber": 4, "discount": 3, "prestige": 4 },
-  { "type": "CONSTRUCTOR", "era": "III", "playersNumber": 5, "discount": 3, "prestige": 5 },
-
-  { "type": "INVENTOR",    "era": "III", "playersNumber": 2, "icon": "ROPE"    },
-  { "type": "INVENTOR",    "era": "III", "playersNumber": 2, "icon": "DOLL"    },
-  { "type": "INVENTOR",    "era": "III", "playersNumber": 3, "icon": "FLUTE"   },
-  { "type": "INVENTOR",    "era": "III", "playersNumber": 4, "icon": "LEATHER" },
-
-  { "type": "PICKER",      "era": "III", "playersNumber": 2, "discountOnFeedEvent": 3 },
-  { "type": "PICKER",      "era": "III", "playersNumber": 3, "discountOnFeedEvent": 3 },
-  { "type": "PICKER",      "era": "III", "playersNumber": 4, "discountOnFeedEvent": 3 }
+  {
+    "type": "HUNTER",
+    "era": "I",
+    "playersNumber": 2,
+    "meal": true
+  },
+  {
+    "type": "HUNTER",
+    "era": "I",
+    "playersNumber": 2,
+    "meal": true
+  },
+  {
+    "type": "HUNTER",
+    "era": "I",
+    "playersNumber": 2,
+    "meal": false
+  },
+  {
+    "type": "HUNTER",
+    "era": "I",
+    "playersNumber": 3,
+    "meal": false
+  },
+  {
+    "type": "HUNTER",
+    "era": "I",
+    "playersNumber": 3,
+    "meal": false
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "I",
+    "playersNumber": 2,
+    "discount": 1,
+    "prestige": 3
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "I",
+    "playersNumber": 2,
+    "discount": 2,
+    "prestige": 0
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "I",
+    "playersNumber": 5,
+    "discount": 2,
+    "prestige": 1
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "I",
+    "playersNumber": 2,
+    "discount": 1,
+    "prestige": 2
+  },
+  {
+    "type": "PICKER",
+    "era": "I",
+    "playersNumber": 2,
+    "discountOnFeedEvent": 3
+  },
+  {
+    "type": "PICKER",
+    "era": "I",
+    "playersNumber": 2,
+    "discountOnFeedEvent": 3
+  },
+  {
+    "type": "PICKER",
+    "era": "I",
+    "playersNumber": 3,
+    "discountOnFeedEvent": 3
+  },
+  {
+    "type": "PICKER",
+    "era": "I",
+    "playersNumber": 5,
+    "discountOnFeedEvent": 3
+  },
+  {
+    "type": "ARTIST",
+    "era": "I",
+    "playersNumber": 2
+  },
+  {
+    "type": "ARTIST",
+    "era": "I",
+    "playersNumber": 2
+  },
+  {
+    "type": "ARTIST",
+    "era": "I",
+    "playersNumber": 2
+  },
+  {
+    "type": "ARTIST",
+    "era": "I",
+    "playersNumber": 3
+  },
+  {
+    "type": "ARTIST",
+    "era": "I",
+    "playersNumber": 4
+  },
+  {
+    "type": "INVENTOR",
+    "era": "I",
+    "playersNumber": 2,
+    "icon": "LEATHER"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "I",
+    "playersNumber": 2,
+    "icon": "BOAT"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "I",
+    "playersNumber": 2,
+    "icon": "WEAPON"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "I",
+    "playersNumber": 2,
+    "icon": "BREAD"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "I",
+    "playersNumber": 4,
+    "icon": "ROPE"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "I",
+    "playersNumber": 4,
+    "icon": "FLUTE"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "I",
+    "playersNumber": 4,
+    "icon": "BOWL"
+  },
+  {
+    "type": "SHAMAN",
+    "era": "I",
+    "playersNumber": 5,
+    "stars": 2
+  },
+  {
+    "type": "SHAMAN",
+    "era": "I",
+    "playersNumber": 2,
+    "stars": 2
+  },
+  {
+    "type": "SHAMAN",
+    "era": "I",
+    "playersNumber": 2,
+    "stars": 1
+  },
+  {
+    "type": "SHAMAN",
+    "era": "I",
+    "playersNumber": 4,
+    "stars": 1
+  },
+  {
+    "type": "HUNTER",
+    "era": "II",
+    "playersNumber": 2,
+    "meal": false
+  },
+  {
+    "type": "HUNTER",
+    "era": "II",
+    "playersNumber": 2,
+    "meal": false
+  },
+  {
+    "type": "HUNTER",
+    "era": "II",
+    "playersNumber": 3,
+    "meal": true
+  },
+  {
+    "type": "HUNTER",
+    "era": "II",
+    "playersNumber": 2,
+    "meal": true
+  },
+  {
+    "type": "HUNTER",
+    "era": "II",
+    "playersNumber": 4,
+    "meal": true
+  },
+  {
+    "type": "HUNTER",
+    "era": "II",
+    "playersNumber": 5,
+    "meal": false
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "II",
+    "playersNumber": 2,
+    "discount": 1,
+    "prestige": 4
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "II",
+    "playersNumber": 2,
+    "discount": 2,
+    "prestige": 1
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "II",
+    "playersNumber": 3,
+    "discount": 1,
+    "prestige": 2
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "II",
+    "playersNumber": 2,
+    "discount": 2,
+    "prestige": 3
+  },
+  {
+    "type": "PICKER",
+    "era": "II",
+    "playersNumber": 2,
+    "discountOnFeedEvent": 3
+  },
+  {
+    "type": "PICKER",
+    "era": "II",
+    "playersNumber": 3,
+    "discountOnFeedEvent": 3
+  },
+  {
+    "type": "PICKER",
+    "era": "II",
+    "playersNumber": 4,
+    "discountOnFeedEvent": 3
+  },
+  {
+    "type": "PICKER",
+    "era": "II",
+    "playersNumber": 5,
+    "discountOnFeedEvent": 3
+  },
+  {
+    "type": "ARTIST",
+    "era": "II",
+    "playersNumber": 3
+  },
+  {
+    "type": "ARTIST",
+    "era": "II",
+    "playersNumber": 2
+  },
+  {
+    "type": "ARTIST",
+    "era": "II",
+    "playersNumber": 2
+  },
+  {
+    "type": "ARTIST",
+    "era": "II",
+    "playersNumber": 2
+  },
+  {
+    "type": "INVENTOR",
+    "era": "II",
+    "playersNumber": 2,
+    "icon": "DOLL"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "II",
+    "playersNumber": 4,
+    "icon": "HOOK"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "II",
+    "playersNumber": 2,
+    "icon": "ROPE"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "II",
+    "playersNumber": 2,
+    "icon": "FLUTE"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "II",
+    "playersNumber": 2,
+    "icon": "BOWL"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "II",
+    "playersNumber": 2,
+    "icon": "LEATHER"
+  },
+  {
+    "type": "SHAMAN",
+    "era": "II",
+    "playersNumber": 2,
+    "stars": 2
+  },
+  {
+    "type": "SHAMAN",
+    "era": "II",
+    "playersNumber": 2,
+    "stars": 2
+  },
+  {
+    "type": "SHAMAN",
+    "era": "II",
+    "playersNumber": 5,
+    "stars": 1
+  },
+  {
+    "type": "SHAMAN",
+    "era": "II",
+    "playersNumber": 5,
+    "stars": 2
+  },
+  {
+    "type": "HUNTER",
+    "era": "III",
+    "playersNumber": 5,
+    "meal": true
+  },
+  {
+    "type": "HUNTER",
+    "era": "III",
+    "playersNumber": 2,
+    "meal": false
+  },
+  {
+    "type": "HUNTER",
+    "era": "III",
+    "playersNumber": 2,
+    "meal": false
+  },
+  {
+    "type": "HUNTER",
+    "era": "III",
+    "playersNumber": 2,
+    "meal": true
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "III",
+    "playersNumber": 2,
+    "discount": 1,
+    "prestige": 5
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "III",
+    "playersNumber": 2,
+    "discount": 2,
+    "prestige": 3
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "III",
+    "playersNumber": 5,
+    "discount": 1,
+    "prestige": 4
+  },
+  {
+    "type": "CONSTRUCTOR",
+    "era": "III",
+    "playersNumber": 2,
+    "discount": 2,
+    "prestige": 2
+  },
+  {
+    "type": "PICKER",
+    "era": "III",
+    "playersNumber": 5,
+    "discountOnFeedEvent": 3
+  },
+  {
+    "type": "PICKER",
+    "era": "III",
+    "playersNumber": 4,
+    "discountOnFeedEvent": 3
+  },
+  {
+    "type": "PICKER",
+    "era": "III",
+    "playersNumber": 2,
+    "discountOnFeedEvent": 3
+  },
+  {
+    "type": "ARTIST",
+    "era": "III",
+    "playersNumber": 5
+  },
+  {
+    "type": "ARTIST",
+    "era": "III",
+    "playersNumber": 2
+  },
+  {
+    "type": "ARTIST",
+    "era": "III",
+    "playersNumber": 2
+  },
+  {
+    "type": "ARTIST",
+    "era": "III",
+    "playersNumber": 2
+  },
+  {
+    "type": "INVENTOR",
+    "era": "III",
+    "playersNumber": 4,
+    "icon": "NECKLACE"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "III",
+    "playersNumber": 3,
+    "icon": "BOAT"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "III",
+    "playersNumber": 3,
+    "icon": "WEAPON"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "III",
+    "playersNumber": 2,
+    "icon": "DOLL"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "III",
+    "playersNumber": 2,
+    "icon": "HOOK"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "III",
+    "playersNumber": 2,
+    "icon": "NECKLACE"
+  },
+  {
+    "type": "INVENTOR",
+    "era": "III",
+    "playersNumber": 2,
+    "icon": "BREAD"
+  },
+  {
+    "type": "SHAMAN",
+    "era": "III",
+    "playersNumber": 3,
+    "stars": 2
+  },
+  {
+    "type": "SHAMAN",
+    "era": "III",
+    "playersNumber": 2,
+    "stars": 3
+  },
+  {
+    "type": "SHAMAN",
+    "era": "III",
+    "playersNumber": 2,
+    "stars": 2
+  },
+  {
+    "type": "SHAMAN",
+    "era": "III",
+    "playersNumber": 2,
+    "stars": 3
+  },
+  {
+    "type": "SHAMAN",
+    "era": "III",
+    "playersNumber": 4,
+    "stars": 2
+  }
 ]

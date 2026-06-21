@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+           fx:controller="it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController">
+
+    <ImageView fitWidth="1024" fitHeight="768">
+        <Image url="@/images/mesos.loading.jpg"/>
+    </ImageView>
+
+    <VBox alignment="CENTER" spacing="20" maxWidth="500" maxHeight="450"
+          style="-fx-background-color: rgba(0, 0, 0, 0.6); -fx-padding: 50;">
+
+        <Label text="MESOS CONNECTION"
+               style="-fx-text-fill: #ffffff; -fx-font-family: Impact; -fx-font-weight: bold; -fx-font-size: 36;"/>
+
+        <Label text="Server IP Address:"
+               style="-fx-text-fill: #cccccc; -fx-font-size: 14px;"/>
+        <TextField fx:id="ipField" promptText="localhost" maxWidth="300"/>
+
+        <Label text="Connection Protocol:"
+               style="-fx-text-fill: #cccccc; -fx-font-size: 14px;"/>
+        <ComboBox fx:id="protocolBox" maxWidth="300"
+                  style="-fx-font-size: 14px; -fx-cursor: hand;"/>
+
+        <Label text="Player Nickname:"
+               style="-fx-text-fill: #cccccc; -fx-font-size: 14px;"/>
+        <TextField fx:id="nicknameField" promptText="Enter your name" maxWidth="300"/>
+
+        <Label fx:id="errorLabel" visible="false"
+               style="-fx-text-fill: #ff4d4d; -fx-font-weight: bold;"/>
+
+        <Button fx:id="connectButton" text="CONNECT TO SERVER"
+                onAction="#handleConnect" disable="true"
+                style="-fx-background-color: #555555; -fx-text-fill: #999999; -fx-font-weight: bold; -fx-padding: 12 24; -fx-font-size: 14px;"/>
+    </VBox>
+</StackPane>

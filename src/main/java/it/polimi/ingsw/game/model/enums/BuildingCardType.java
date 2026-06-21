@@ -1,0 +1,18 @@
+package it.polimi.ingsw.game.model.enums;
+
+public enum BuildingCardType {
+    SET6CHARACTER,
+    DISCOUNT_SUSTENTANCE,
+    ENDING6CHARACTER,
+    ENDING_BOOST,
+    ENDING_CHARACTERS,
+    EXTRA_TURN,
+    HUNT_BOOST,
+    INVENTOR_PAIR,
+    PAINTING_BOOST,
+    RITUAL_BOOST,
+    RITUAL_SHIELD,
+    SET_ENDING_POINTS,
+    SHAMAN_DOMINANCE,
+    TOTEM_BONUS
+}

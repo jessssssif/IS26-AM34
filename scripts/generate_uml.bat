@@ -1,15 +1,17 @@
 @echo off
-REM Generating PlantUML file from source
-java -jar .\lib\java2plantuml.jar ..\src
+REM Renders the curated PlantUML diagrams in deliverables/ into PNG.
+REM The diagrams are hand-curated (not auto-generated from source).
+REM To update them, edit the .puml files directly in deliverables/.
 
-REM Converting PlantUML to image
-java -jar .\lib\plantuml.jar .\output.puml
+cd /d "%~dp0..\deliverables"
 
-echo Diagram generation complete!
-echo Moving the generated diagram to the deliverable folder...
+for %%P in (uml_model.puml uml_controller.puml uml_view.puml uml_network.puml sequence_fase0_connessione.puml sequence_fase1_colore.puml sequence_fase2_totem.puml sequence_fase3_turno.puml sequence_fase4_eventi.puml sequence_fase5_fine_partita.puml) do (
+    echo Rendering %%P
+    java -DPLANTUML_LIMIT_SIZE=48000 -jar ..\scripts\lib\plantuml.jar -theme carbon-gray -Sscale=1.8 "%%P"
+)
 
-move .\output.png ..\deliverables\uml_diagram.png
-del .\output.puml
+echo.
+echo Done. Generated PNGs:
+dir /b *.png
 
-echo Generated UML diagram saved in ..\deliverables\uml_diagram.png
 pause

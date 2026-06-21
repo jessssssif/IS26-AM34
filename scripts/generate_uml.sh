@@ -1,19 +1,44 @@
 #!/bin/bash
-# Generating PlantUML file from source
-java -jar ./lib/java2plantuml.jar ../src
+# Renders the curated PlantUML diagrams in deliverables/ into PNG.
+#
+# The diagrams are hand-curated (not auto-generated from source) so they
+# show only the classes and relations that matter for each concern.
+# To update them, edit the .puml files directly in deliverables/.
+#
+# Diagrams rendered:
+#   model.png             — game.model.* (Player, Card hierarchy, Dashboard, enums)
+#   controller.png        — game.controller.* + client.lobby + client.match
+#   view.png              — CLI + JavaFX scene controllers + observer hooks
+#   network.png           — shared.protocol + transport + middleware (client + server)
+#   sequence_connect.png  — client connect + lobby load
+#   sequence_turn.png     — pick card + end turn
+#   sequence_event_push.png — server event fan-out to TCP + RMI clients
 
-# Converting PlantUML to image
-java -DPLANTUML_LIMIT_SIZE=48000  -jar ./lib/plantuml.jar -theme carbon-gray  -Sscale=2.5  ./output.puml
+set -e
+cd "$(dirname "$0")/../deliverables"
 
+PUMLS=(
+  uml_model.puml
+  uml_controller.puml
+  uml_view.puml
+  uml_network.puml
+  sequence_fase0_connessione.puml
+  sequence_fase1_colore.puml
+  sequence_fase2_totem.puml
+  sequence_fase3_turno.puml
+  sequence_fase4_eventi.puml
+  sequence_fase5_fine_partita.puml
+)
 
-echo "Diagram generation complete!"
+for puml in "${PUMLS[@]}"; do
+  echo "-> rendering $puml"
+  java -DPLANTUML_LIMIT_SIZE=48000 \
+       -jar ../scripts/lib/plantuml.jar \
+       -theme carbon-gray \
+       -Sscale=1.8 \
+       "$puml"
+done
 
-echo "Moving the generated diagram to the deliverable folder..."
-
-mv ./output.png ../deliverables/uml_diagram.png
-rm ./output.puml
-
-
-echo "Generated UML diagram saved in ../deliverables/uml_diagram.png"
-
-# The script currently lacks error handling, so if any of the commands fail, it will not be reported.
+echo ""
+echo "Done. Generated PNGs in deliverables/:"
+ls -lh *.png

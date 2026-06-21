@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="it.polimi.ingsw.client.view.gui.controller.RoomSceneController"
+      alignment="CENTER" spacing="20"
+      style="-fx-background-color: #2b2b2b; -fx-padding: 20;">
+
+    <Label text="WAITING ROOM"
+           style="-fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 28;"/>
+
+    <Label fx:id="roomTitle" text="Room: -"
+           style="-fx-text-fill: #cccccc; -fx-font-size: 14;"/>
+
+    <Label text="Players:"
+           style="-fx-text-fill: #cccccc; -fx-font-size: 14;"/>
+
+    <ListView fx:id="playerList" prefWidth="500" prefHeight="350"
+              style="-fx-control-inner-background: #3c3f41;"/>
+
+    <HBox alignment="CENTER" spacing="10">
+        <padding><Insets top="10"/></padding>
+        <Button fx:id="readyButton" text="Ready" onAction="#handleReady"
+                style="-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 16;"/>
+        <Button fx:id="startButton" text="Start Game" onAction="#handleStartGame" disable="true"
+                style="-fx-background-color: #007ACC; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 16;"/>
+        <Button text="Leave" onAction="#handleLeave"
+                style="-fx-background-color: #f44336; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 16;"/>
+    </HBox>
+
+    <!-- Notification bar (transparent, only visible when messages are present) -->
+    <VBox fx:id="notificationBox" spacing="2" minHeight="0"/>
+</VBox>

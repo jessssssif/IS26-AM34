@@ -1,0 +1,217 @@
+package it.polimi.ingsw.game.controller.phases;
+
+import it.polimi.ingsw.game.controller.listener.EventSender;
+import it.polimi.ingsw.game.controller.listener.EventSenderImpl;
+import it.polimi.ingsw.game.model.Player;
+import it.polimi.ingsw.game.model.dashboard.Dashboard;
+import it.polimi.ingsw.game.model.enums.Color;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import it.polimi.ingsw.game.model.cards.Card;
+import it.polimi.ingsw.game.model.dashboard.OfferCard;
+import it.polimi.ingsw.game.model.dashboard.OfferTrace;
+import it.polimi.ingsw.shared.match.view.CardView;
+import it.polimi.ingsw.shared.match.view.CardViewBuilder;
+import it.polimi.ingsw.shared.match.view.OfferTileView;
+
+/**
+ * Handles the game-start phase: color/totem assignment and random placement
+ * on the turn order tile. Each player picks a color from the client; once
+ * all players have chosen, all totems are placed randomly on the turn order
+ * tile, defining the first round's turn order.
+ */
+public class GameStartController {
+
+    private final List<Player> players;
+    private final Dashboard dashboard;
+    private final Runnable onGameStarted;
+    private final EventSender eventSender;
+
+    private static final List<Integer> STARTING_FOOD = List.of(2, 3, 3, 4, 4);
+    private final Set<Color> assignedColors = new HashSet<>();
+
+    // ── Constructors ──────────────────────────────────────────────────────
+
+    /** Convenience constructor that wires a default {@link EventSenderImpl}. */
+    public GameStartController(List<Player> players, Dashboard dashboard,
+                               Runnable onGameStarted) {
+        this(players, dashboard, onGameStarted, new EventSenderImpl());
+    }
+
+    public GameStartController(List<Player> players, Dashboard dashboard,
+                               Runnable onGameStarted, EventSender eventSender) {
+        this.players = players;
+        this.dashboard = dashboard;
+        this.onGameStarted = onGameStarted;
+        this.eventSender = eventSender;
+    }
+
+    // ── Public entry point ────────────────────────────────────────────────
+
+    /**
+     * Called when a player chooses their color.
+     * Rejects already-taken colors silently.
+     * Once all players have chosen, totems are randomly placed on the turn
+     * order tile and starting food is distributed.
+     */
+    public synchronized void handleColorChoice(String nickname, Color color) {
+        if (assignedColors.contains(color)) {
+            eventSender.addEvent("event", "ERROR");
+            eventSender.addEvent("recipient", nickname);
+            eventSender.addEvent("message", "Color " + color.name() + " is already taken.");
+            eventSender.sendAllEvents();
+            return;
+        }
+
+        Player player = findByNickname(nickname);
+        if (player == null) return;
+
+        player.setColor(color);
+        assignedColors.add(color);
+
+        // Notify the choosing player that their color was accepted
+        eventSender.addEvent("event", "COLOR_ASSIGNED");
+        eventSender.addEvent("recipient", nickname);
+        eventSender.addEvent("color", color.name());
+        eventSender.sendAllEvents();
+
+        // Broadcast to all so every client can update the color picker
+        eventSender.addEvent("event", "COLOR_TAKEN");
+        eventSender.addEvent("color", color.name());
+        eventSender.addEvent("assignedColors", assignedColors.stream()
+                .map(Color::name)
+                .collect(Collectors.toList()));
+        eventSender.sendAllEvents();
+        if (assignedColors.size() == players.size()) {
+            placeTotemRandomly();
+        }
+    }
+
+    // ── Private helpers ───────────────────────────────────────────────────
+
+    private void placeTotemRandomly() {
+        List<Player> shuffled = new ArrayList<>(players);
+        Collections.shuffle(shuffled);
+        dashboard.initializeTurnOrderTile(shuffled);
+
+        // Distribute starting food: 1st→2, 2nd&3rd→3, 4th&5th→4
+        for (int i = 0; i < shuffled.size(); i++) {
+            shuffled.get(i).addFood(STARTING_FOOD.get(i));
+        }
+
+        // Broadcast the final turn order with starting food to all clients
+        List<Map<String, Object>> turnOrder = new ArrayList<>();
+        for (int i = 0; i < shuffled.size(); i++) {
+            Player p = shuffled.get(i);
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("position", i + 1);
+            entry.put("nickname", p.getNickname());
+            entry.put("color", p.getColor().name());
+            entry.put("food", p.getFood());
+            turnOrder.add(entry);
+        }
+
+        // Send OFFER_TILES_AVAILABLE + BOARD_ROWS_UPDATED before
+        // GAME_STARTED so that when the GuiClientView reacts to the
+        // state change (WAITING → switch to GAME scene) the model
+        // already has the offer tiles + board cards populated. Race
+        // condition fix: non-actor clients used to see an empty offer
+        // track at first because the GAME_STARTED event triggered the
+        // scene swap before OFFER_TILES_AVAILABLE had updated the model.
+        if (!shuffled.isEmpty()) {
+            Player first = shuffled.get(0);
+            broadcastOfferTilesAvailable(first.getNickname());
+            broadcastRowsSnapshot();
+        }
+
+        eventSender.addEvent("event", "GAME_STARTED");
+        eventSender.addEvent("turnOrder", turnOrder);
+        eventSender.sendAllEvents();
+
+        // Prompt the first player to place their totem
+        if (!shuffled.isEmpty()) {
+            Player first = shuffled.get(0);
+            eventSender.addEvent("event", "PLACE_YOUR_TOTEM");
+            eventSender.addEvent("recipient", first.getNickname());
+            eventSender.addEvent("scope", "ROOM");
+            eventSender.addEvent("food", first.getFood());
+            eventSender.addEvent("prestige", first.getPrestige());
+            eventSender.sendAllEvents();
+        }
+
+        onGameStarted.run();
+    }
+
+    /**
+     * Emits a {@code BOARD_ROWS_UPDATED} event with the full visible
+     * row contents — broadcast to the whole room so every player can
+     * render the board with all cards visible.
+     */
+    private void broadcastRowsSnapshot() {
+        if (dashboard == null) return;
+        List<CardView> upper = new ArrayList<>();
+        List<CardView> lower = new ArrayList<>();
+        for (Card c : dashboard.getUpperRowTotal()) {
+            upper.add(CardViewBuilder.fromCard(c));
+        }
+        for (Card c : dashboard.getLowerRowTotal()) {
+            lower.add(CardViewBuilder.fromCard(c));
+        }
+        eventSender.addEvent("event", "BOARD_ROWS_UPDATED");
+        eventSender.addEvent("upper", upper);
+        eventSender.addEvent("lower", lower);
+        eventSender.sendAllEvents();
+    }
+
+    /**
+     * Builds and broadcasts the {@code OFFER_TILES_AVAILABLE} event,
+     * carrying a snapshot of every offer tile (free or occupied) so the
+     * recipient client can render its placement options. Sent right
+     * before {@code PLACE_YOUR_TOTEM}.
+     */
+    private void broadcastOfferTilesAvailable(String recipientNickname) {
+        List<OfferTileView> tiles = new ArrayList<>();
+        // Defensive: in unit tests Dashboard may be a mock without a
+        // wired OfferTrace. Skip the snapshot in that case — the
+        // broadcast becomes empty but does not NPE.
+        OfferTrace trace = dashboard == null ? null : dashboard.getOfferTrace();
+        if (trace != null) {
+            for (OfferCard oc : trace.getOfferCards()) {
+                String label = letterLabelFor(oc.getLetterOrder());
+                String occupiedColor = oc.getColor() == null ? null : oc.getColor().name();
+                boolean free = oc.getColor() == null;
+                tiles.add(new OfferTileView(
+                        oc.getLetterOrder(), label, free, occupiedColor,
+                        oc.getPicksFromUpper(), oc.getPicksFromLower(), oc.getFood()));
+            }
+        }
+        eventSender.addEvent("event", "OFFER_TILES_AVAILABLE");
+        eventSender.addEvent("recipient", recipientNickname);
+        eventSender.addEvent("scope", "ROOM");
+        eventSender.addEvent("tiles", tiles);
+        eventSender.sendAllEvents();
+    }
+
+    private static String letterLabelFor(int letterOrder) {
+        // 0 → A, 1 → B, ... — must match the OFFER_TILE_DEFS order in
+        // DashboardFactory. Any value out of A..Z falls back to the
+        // numeric form.
+        if (letterOrder >= 0 && letterOrder <= 25) {
+            return String.valueOf((char) ('A' + letterOrder));
+        }
+        return String.valueOf(letterOrder);
+    }
+
+    private Player findByNickname(String nickname) {
+        return players.stream()
+                .filter(p -> p.getNickname().equals(nickname))
+                .findFirst()
+                .orElse(null);
+    }
+}
