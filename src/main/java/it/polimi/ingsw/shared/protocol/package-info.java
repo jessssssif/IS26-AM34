@@ -41,16 +41,16 @@
  * {@code RoomId}'s constructor, by
  * {@link it.polimi.ingsw.server.network.ServerConnectionRegistry}, by
  * {@link it.polimi.ingsw.server.network.GameRoomContext}, and by
- * {@link it.polimi.ingsw.client.middleware.ServerProxyImpl#connect} on the
+ * {@link it.polimi.ingsw.client.middleware.VirtualServerImpl#connect} on the
  * client side. {@link it.polimi.ingsw.shared.protocol.TransportType}
  * distinguishes TCP from RMI connections in the connection registry.
  *
  * <p>{@link it.polimi.ingsw.shared.protocol.ClientEventSink} is the generic
  * "push one event to one client endpoint" contract implemented by both
  * transports' per-connection session objects, and
- * {@link it.polimi.ingsw.shared.protocol.ServerProxy} is the client-side
+ * {@link it.polimi.ingsw.shared.protocol.VirtualServer} is the client-side
  * facade interface — one method per {@code Action} — implemented by
- * {@link it.polimi.ingsw.client.middleware.ServerProxyImpl}.
+ * {@link it.polimi.ingsw.client.middleware.VirtualServerImpl}.
  * <h2>Typed envelope, untyped payload</h2>
  * {@code NetworkRequest}/{@code NetworkResponse} are deliberately asymmetric:
  * the envelope fields (action/eventType, nickname/recipientNickname, roomId)
@@ -67,6 +67,6 @@
  * envelope they receive already satisfies its {@code Action}'s contract.
  *
  * @see it.polimi.ingsw.server.middleware.ServerRequestRouter
- * @see it.polimi.ingsw.client.middleware.ServerProxyImpl
+ * @see it.polimi.ingsw.client.middleware.VirtualServerImpl
  */
 package it.polimi.ingsw.shared.protocol;

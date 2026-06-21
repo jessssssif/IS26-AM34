@@ -4,7 +4,7 @@ import it.polimi.ingsw.server.middleware.ServerExecutor;
 import it.polimi.ingsw.server.middleware.ServerRequestRouter;
 import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
-import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.lobby.LobbyController;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.shared.lobby.RoomState;
@@ -18,13 +18,11 @@ import it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import java.rmi.RemoteException;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,6 +33,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import it.polimi.ingsw.shared.protocol.ClientEventSink;
 
 /**
  * Tests for {@link RmiServerTransport}: registration / unregistration of RMI
@@ -52,7 +51,7 @@ import static org.mockito.Mockito.when;
 class RmiServerTransportTest {
 
     private ServerConnectionRegistry registry;
-    private LobbyService lobbyService;
+    private LobbyController lobbyController;
     private ConnectionLifecycleHandler lifecycle;
     private LobbyView lobbyView;
     private ServerExecutor executor;
@@ -63,13 +62,13 @@ class RmiServerTransportTest {
     @BeforeEach
     void setUp() throws Exception {
         registry = new ServerConnectionRegistry();
-        lobbyService = mock(LobbyService.class);
+        lobbyController = mock(LobbyController.class);
         lifecycle = mock(ConnectionLifecycleHandler.class);
         lobbyView = mock(LobbyView.class);
         controllerApi = mock(ServerControllerApi.class);
         executor = new ServerExecutor(1);
-        dispatcher = new ServerRequestRouter(registry, lobbyService, controllerApi, executor);
-        transport = new RmiServerTransport(registry, dispatcher, lobbyService, lifecycle, lobbyView);
+        dispatcher = new ServerRequestRouter(registry, lobbyController, controllerApi, executor);
+        transport = new RmiServerTransport(registry, dispatcher, lobbyController, lifecycle, lobbyView);
     }
 
     @AfterEach
@@ -93,15 +92,15 @@ class RmiServerTransportTest {
     @Test
     void constructorRejectsNullDependencies() {
         assertThrows(NullPointerException.class,
-                () -> new RmiServerTransport(null, dispatcher, lobbyService, lifecycle, lobbyView));
+                () -> new RmiServerTransport(null, dispatcher, lobbyController, lifecycle, lobbyView));
         assertThrows(NullPointerException.class,
-                () -> new RmiServerTransport(registry, null, lobbyService, lifecycle, lobbyView));
+                () -> new RmiServerTransport(registry, null, lobbyController, lifecycle, lobbyView));
         assertThrows(NullPointerException.class,
                 () -> new RmiServerTransport(registry, dispatcher, null, lifecycle, lobbyView));
         assertThrows(NullPointerException.class,
-                () -> new RmiServerTransport(registry, dispatcher, lobbyService, null, lobbyView));
+                () -> new RmiServerTransport(registry, dispatcher, lobbyController, null, lobbyView));
         assertThrows(NullPointerException.class,
-                () -> new RmiServerTransport(registry, dispatcher, lobbyService, lifecycle, null));
+                () -> new RmiServerTransport(registry, dispatcher, lobbyController, lifecycle, null));
     }
 
     // ── registerClient(nickname, callback) ──────────────────────────────
@@ -136,7 +135,7 @@ class RmiServerTransportTest {
         // zombie room behind.
         ConnectionId oldConn = new ConnectionId("old-conn");
         RoomId zombieRoom = new RoomId("room-z");
-        registry.register(oldConn, "carol", mock(it.polimi.ingsw.shared.protocol.ClientEventSink.class), TransportType.TCP);
+        registry.register(oldConn, "carol", mock(ClientEventSink.class), TransportType.TCP);
         registry.bindRoom(oldConn, zombieRoom);
         registry.unregister(oldConn); // moves "carol" -> zombieRooms
 
@@ -153,7 +152,7 @@ class RmiServerTransportTest {
     void registerClientWithZombieRoomThatNoLongerExistsClearsItAndReportsMatchEnded() throws Exception {
         ConnectionId oldConn = new ConnectionId("old-conn");
         RoomId zombieRoom = new RoomId("room-z");
-        registry.register(oldConn, "dave", mock(it.polimi.ingsw.shared.protocol.ClientEventSink.class), TransportType.TCP);
+        registry.register(oldConn, "dave", mock(ClientEventSink.class), TransportType.TCP);
         registry.bindRoom(oldConn, zombieRoom);
         registry.unregister(oldConn);
 
@@ -213,11 +212,11 @@ class RmiServerTransportTest {
     @Test
     void submitLobbyRequestDispatchesToLobbyService() throws Exception {
         transport.registerClient("Frank", noopCallback());
-        when(lobbyService.listOpenRooms()).thenReturn(List.of());
+        when(lobbyController.listOpenRooms()).thenReturn(List.of());
 
         transport.submitLobbyRequest(new NetworkRequest("LIST_OPEN_ROOMS", "Frank", null, Map.of()));
 
-        verify(lobbyService, timeout(1_000)).listOpenRooms();
+        verify(lobbyController, timeout(1_000)).listOpenRooms();
     }
 
     @Test
@@ -237,7 +236,7 @@ class RmiServerTransportTest {
         registry.unregister(id);
         registry.register(id, "oscar", pushed::set, TransportType.RMI);
 
-        when(lobbyService.listOpenRooms()).thenReturn(List.of());
+        when(lobbyController.listOpenRooms()).thenReturn(List.of());
 
         transport.submitLobbyRequest(new NetworkRequest("LIST_OPEN_ROOMS", "Oscar", null, Map.of()));
 
@@ -282,7 +281,7 @@ class RmiServerTransportTest {
         RoomId roomB = new RoomId("room-b");
         RoomSummaryView summaryA = new RoomSummaryView(roomA, "alice", 3, 1, 2, RoomState.OPEN, List.of());
         RoomSummaryView summaryB = new RoomSummaryView(roomB, "bob", 3, 1, 2, RoomState.OPEN, List.of());
-        when(lobbyService.listOpenRooms()).thenReturn(List.of(summaryA, summaryB));
+        when(lobbyController.listOpenRooms()).thenReturn(List.of(summaryA, summaryB));
 
         List<String> ids = transport.listOpenRoomIds();
 
@@ -339,11 +338,11 @@ class RmiServerTransportTest {
     void handleLobbyRequestDispatchesUsingRegisteredNickname() {
         ConnectionId connId = new ConnectionId("conn-3");
         transport.registerClient(connId, "Karl", event -> { }, TransportType.RMI);
-        when(lobbyService.listOpenRooms()).thenReturn(List.of());
+        when(lobbyController.listOpenRooms()).thenReturn(List.of());
 
         transport.handleLobbyRequest(connId, new NetworkRequest("LIST_OPEN_ROOMS", null, null, Map.of()));
 
-        verify(lobbyService, timeout(1_000)).listOpenRooms();
+        verify(lobbyController, timeout(1_000)).listOpenRooms();
     }
 
     @Test

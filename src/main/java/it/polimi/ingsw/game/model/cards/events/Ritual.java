@@ -4,11 +4,9 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.listener.DashBoardListener;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.EventCard;
-
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

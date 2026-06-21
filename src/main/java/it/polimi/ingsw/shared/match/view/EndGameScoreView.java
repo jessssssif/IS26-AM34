@@ -1,7 +1,6 @@
 package it.polimi.ingsw.shared.match.view;
 
 import java.io.Serializable;
-
 import java.io.Serial;
 /**
  * Final score entry for one player, carried by the {@code "GAME_ENDED"}

@@ -2,7 +2,6 @@ package it.polimi.ingsw.server.network;
 
 import it.polimi.ingsw.game.controller.GameStateController;
 import it.polimi.ingsw.shared.protocol.RoomId;
-
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -91,7 +90,7 @@ public class ServerRoomDirectory {
     /**
      * Stores the {@link GameStateController} that was created when this room
      * transitioned to in-game state.
-     * Called by {@link it.polimi.ingsw.server.lobby.LobbyServiceImpl} after
+     * Called by {@link it.polimi.ingsw.server.lobby.LobbyControllerImpl} after
      * building the initial game state.
      */
     public void storeController(RoomId roomId, GameStateController controller) {

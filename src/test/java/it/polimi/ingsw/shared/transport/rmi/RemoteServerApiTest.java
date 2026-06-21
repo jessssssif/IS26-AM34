@@ -3,12 +3,10 @@ package it.polimi.ingsw.shared.transport.rmi;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import org.junit.jupiter.api.Test;
-
 import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

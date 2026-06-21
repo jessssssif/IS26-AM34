@@ -69,4 +69,3 @@ public interface ServerTransport {
      */
     void handleRoomRequest(ConnectionId connectionId, RoomId roomId, NetworkRequest request);
 }
-

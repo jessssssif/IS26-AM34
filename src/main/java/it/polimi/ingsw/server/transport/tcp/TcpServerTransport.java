@@ -12,7 +12,6 @@ import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
-
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;

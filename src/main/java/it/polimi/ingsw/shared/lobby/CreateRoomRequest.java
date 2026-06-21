@@ -1,15 +1,14 @@
 package it.polimi.ingsw.shared.lobby;
 
 import java.io.Serializable;
-
 import java.io.Serial;
 
 /**
  * Client request to create a room, the parameter object for
- * {@link LobbyService#createRoom(CreateRoomRequest)}, sent for a
+ * {@link LobbyController#createRoom(CreateRoomRequest)}, sent for a
  * {@code CREATE_ROOM} action.
  *
- * <p>Carries only what {@code LobbyService.createRoom} needs — the
+ * <p>Carries only what {@code LobbyController.createRoom} needs — the
  * transport that delivered it is already known to the registry by
  * {@code ConnectionId}. On success the server replies with a
  * {@code "ROOM_CREATED"} event carrying the generated

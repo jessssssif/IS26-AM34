@@ -4,13 +4,11 @@ import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.protocol.ServerProxy;
+import it.polimi.ingsw.shared.protocol.VirtualServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -22,13 +20,13 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 /**
  * Tests for {@link DefaultClientMatchController}, the in-game command
  * controller that validates user intent against the local
- * {@link ClientMatchModel} snapshot before forwarding to {@link ServerProxy}.
+ * {@link ClientMatchModel} snapshot before forwarding to {@link VirtualServer}.
  *
  * <p>Two kinds of behaviour are covered:
  * <ul>
  *   <li>Simple forwarders ({@code chooseColor}, {@code endTurn},
  *       {@code skipExtraTurn}, {@code sendNextRoundAck}) — verify the
- *       exact {@link ServerProxy} call and arguments, including the
+ *       exact {@link VirtualServer} call and arguments, including the
  *       constructor-bound {@link RoomId}.</li>
  *   <li>Validated commands ({@code placeTotem}, {@code pickCardByPosition},
  *       {@code pickExtraCardByPosition}) — verify both the "happy path"
@@ -41,15 +39,15 @@ class DefaultClientMatchControllerTest {
 
     private static final RoomId ROOM_ID = new RoomId("room-1");
 
-    private ServerProxy serverProxy;
+    private VirtualServer virtualServer;
     private ClientMatchModel model;
     private DefaultClientMatchController controller;
 
     @BeforeEach
     void setUp() {
-        serverProxy = mock(ServerProxy.class);
+        virtualServer = mock(VirtualServer.class);
         model = new ClientMatchModel("alice");
-        controller = new DefaultClientMatchController(serverProxy, model, ROOM_ID);
+        controller = new DefaultClientMatchController(virtualServer, model, ROOM_ID);
     }
 
     // ── Constructor null-checks ─────────────────────────────────────────
@@ -63,13 +61,13 @@ class DefaultClientMatchControllerTest {
     @Test
     void constructorRejectsNullModel() {
         assertThrows(NullPointerException.class,
-                () -> new DefaultClientMatchController(serverProxy, null, ROOM_ID));
+                () -> new DefaultClientMatchController(virtualServer, null, ROOM_ID));
     }
 
     @Test
     void constructorRejectsNullRoomId() {
         assertThrows(NullPointerException.class,
-                () -> new DefaultClientMatchController(serverProxy, model, null));
+                () -> new DefaultClientMatchController(virtualServer, model, null));
     }
 
     // ── chooseColor ──────────────────────────────────────────────────────
@@ -78,14 +76,14 @@ class DefaultClientMatchControllerTest {
     void chooseColorForwardsRoomIdAndColorToProxy() {
         controller.chooseColor(Color.RED);
 
-        verify(serverProxy).chooseColor(ROOM_ID, Color.RED);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).chooseColor(ROOM_ID, Color.RED);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
     void chooseColorRejectsNullColorWithoutCallingProxy() {
         assertThrows(NullPointerException.class, () -> controller.chooseColor(null));
-        verifyNoInteractions(serverProxy);
+        verifyNoInteractions(virtualServer);
     }
 
     // ── placeTotem ───────────────────────────────────────────────────────
@@ -96,8 +94,8 @@ class DefaultClientMatchControllerTest {
         // so the controller lets the server reject it instead of validating locally.
         controller.placeTotem(2);
 
-        verify(serverProxy).placeTotem(ROOM_ID, 2);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).placeTotem(ROOM_ID, 2);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
@@ -109,8 +107,8 @@ class DefaultClientMatchControllerTest {
 
         controller.placeTotem(2);
 
-        verify(serverProxy).placeTotem(ROOM_ID, 2);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).placeTotem(ROOM_ID, 2);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
@@ -123,7 +121,7 @@ class DefaultClientMatchControllerTest {
                 () -> controller.placeTotem(99));
 
         assertTrue(ex.getMessage().contains("Unknown tile letterOrder: 99"));
-        verifyNoInteractions(serverProxy);
+        verifyNoInteractions(virtualServer);
     }
 
     @Test
@@ -136,7 +134,7 @@ class DefaultClientMatchControllerTest {
                 () -> controller.placeTotem(1));
 
         assertTrue(ex.getMessage().contains("Tile A is already occupied by RED"));
-        verifyNoInteractions(serverProxy);
+        verifyNoInteractions(virtualServer);
     }
 
     // ── pickCardByPosition ───────────────────────────────────────────────
@@ -149,8 +147,8 @@ class DefaultClientMatchControllerTest {
 
         controller.pickCardByPosition(true, 1);
 
-        verify(serverProxy).pickCard(ROOM_ID, true, 1);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).pickCard(ROOM_ID, true, 1);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
@@ -161,7 +159,7 @@ class DefaultClientMatchControllerTest {
                 () -> controller.pickCardByPosition(true, 1));
 
         assertTrue(ex.getMessage().contains("Invalid position 1 for upper row"));
-        verifyNoInteractions(serverProxy);
+        verifyNoInteractions(virtualServer);
     }
 
     @Test
@@ -173,7 +171,7 @@ class DefaultClientMatchControllerTest {
                 () -> controller.pickCardByPosition(true, 0));
 
         assertTrue(ex.getMessage().contains("Invalid position 0"));
-        verifyNoInteractions(serverProxy);
+        verifyNoInteractions(virtualServer);
     }
 
     @Test
@@ -185,7 +183,7 @@ class DefaultClientMatchControllerTest {
                 () -> controller.pickCardByPosition(true, 1));
 
         assertTrue(ex.getMessage().contains("Event cards (FAMINE) are never pickable"));
-        verifyNoInteractions(serverProxy);
+        verifyNoInteractions(virtualServer);
     }
 
     @Test
@@ -198,7 +196,7 @@ class DefaultClientMatchControllerTest {
                 () -> controller.pickCardByPosition(true, 1));
 
         assertTrue(ex.getMessage().contains("Cannot pick HUT right now"));
-        verifyNoInteractions(serverProxy);
+        verifyNoInteractions(virtualServer);
     }
 
     @Test
@@ -209,8 +207,8 @@ class DefaultClientMatchControllerTest {
 
         controller.pickCardByPosition(false, 1);
 
-        verify(serverProxy).pickCard(ROOM_ID, false, 1);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).pickCard(ROOM_ID, false, 1);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
@@ -222,7 +220,7 @@ class DefaultClientMatchControllerTest {
 
         assertTrue(ex.getMessage().contains("lower row"));
         assertTrue(ex.getMessage().contains("show lower"));
-        verifyNoInteractions(serverProxy);
+        verifyNoInteractions(virtualServer);
     }
 
     // ── pickExtraCardByPosition ──────────────────────────────────────────
@@ -235,8 +233,8 @@ class DefaultClientMatchControllerTest {
 
         controller.pickExtraCardByPosition(true, 1);
 
-        verify(serverProxy).pickExtraCard(ROOM_ID, 1);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).pickExtraCard(ROOM_ID, 1);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
@@ -246,7 +244,7 @@ class DefaultClientMatchControllerTest {
         assertThrows(IllegalArgumentException.class,
                 () -> controller.pickExtraCardByPosition(true, 5));
 
-        verifyNoInteractions(serverProxy);
+        verifyNoInteractions(virtualServer);
     }
 
     // ── Simple forwarders ────────────────────────────────────────────────
@@ -255,32 +253,32 @@ class DefaultClientMatchControllerTest {
     void endTurnForwardsRoomIdToProxy() {
         controller.endTurn();
 
-        verify(serverProxy).endTurn(ROOM_ID);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).endTurn(ROOM_ID);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
     void skipExtraTurnForwardsRoomIdToProxy() {
         controller.skipExtraTurn();
 
-        verify(serverProxy).skipExtraTurn(ROOM_ID);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).skipExtraTurn(ROOM_ID);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
     void sendNextRoundAckForwardsRoomIdToProxy() {
         controller.sendNextRoundAck();
 
-        verify(serverProxy).sendNextRoundAck(ROOM_ID);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).sendNextRoundAck(ROOM_ID);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
     void differentMethodsDoNotCrossCallProxyMethods() {
         controller.endTurn();
 
-        verify(serverProxy).endTurn(ROOM_ID);
-        verify(serverProxy, org.mockito.Mockito.never()).skipExtraTurn(any());
-        verify(serverProxy, org.mockito.Mockito.never()).chooseColor(any(), any());
+        verify(virtualServer).endTurn(ROOM_ID);
+        verify(virtualServer, org.mockito.Mockito.never()).skipExtraTurn(any());
+        verify(virtualServer, org.mockito.Mockito.never()).chooseColor(any(), any());
     }
 }

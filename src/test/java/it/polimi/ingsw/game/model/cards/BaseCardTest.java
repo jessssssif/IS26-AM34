@@ -12,10 +12,8 @@ import it.polimi.ingsw.game.model.cards.events.Paintings;
 import it.polimi.ingsw.game.model.cards.events.Ritual;
 import it.polimi.ingsw.game.model.cards.events.Sustentance;
 import it.polimi.ingsw.game.model.enums.Color;
-
 import java.util.ArrayList;
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 public class BaseCardTest {

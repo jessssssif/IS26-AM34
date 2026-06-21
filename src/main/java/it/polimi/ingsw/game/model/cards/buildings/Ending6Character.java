@@ -7,7 +7,6 @@ import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
-
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;

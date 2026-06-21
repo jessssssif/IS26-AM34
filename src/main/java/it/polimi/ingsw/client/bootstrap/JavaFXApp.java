@@ -7,7 +7,7 @@ import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.observer.ModelListener;
 import it.polimi.ingsw.client.view.GuiClientView;
-import it.polimi.ingsw.shared.protocol.ServerProxy;
+import it.polimi.ingsw.shared.protocol.VirtualServer;
 import it.polimi.ingsw.client.view.gui.controller.ColorChoiceController;
 import it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController;
 import it.polimi.ingsw.client.view.gui.controller.GameSceneController;
@@ -22,7 +22,6 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-
 import java.net.URL;
 
 /**
@@ -52,7 +51,7 @@ public class JavaFXApp extends Application {
     private static ClientLobbyModel lobbyModel;
     private static GuiClientView guiView;
     private static GameSceneController gameController;
-    private static ServerProxy serverProxy;
+    private static VirtualServer virtualServer;
 
     /** Bootstrap injection: stores controllers/models and registers a GuiClientView Observer. */
     @SuppressWarnings("unused") // public injection seam — called by bootstrap when wiring the GUI to the live backend
@@ -61,12 +60,12 @@ public class JavaFXApp extends Application {
                                             ClientLobbyController lc,
                                             ClientMatchModel gm,
                                             ClientLobbyModel lm,
-                                            ServerProxy sp) {
+                                            VirtualServer sp) {
         matchController = mc;
         lobbyController = lc;
         gameModel = gm;
         lobbyModel = lm;
-        serverProxy = sp;
+        virtualServer = sp;
 
         // Same instance used as InfoListener (onError/onInfo) and as model
         // observer, so its current-scene field stays consistent: errors during
@@ -150,8 +149,8 @@ public class JavaFXApp extends Application {
         // closing the window alone leaves the client hung and still connected;
         // disconnect() is the shared teardown (RMI unregister / TCP close) and
         // System.exit forces the JVM down regardless of lingering threads.
-        if (serverProxy != null) {
-            try { serverProxy.disconnect(); }
+        if (virtualServer != null) {
+            try { virtualServer.disconnect(); }
             catch (Exception ex) {
                 System.err.println("[GUI] disconnect on close failed: " + ex.getMessage());
             }
@@ -224,17 +223,6 @@ public class JavaFXApp extends Application {
     // + controller references held statically by this class), and swaps the
     // primary stage's scene root via updateScene. All require a live JavaFX
     // toolkit and are not covered by headless unit tests.
-
-    /** Disconnects from the server and returns to the connection scene. */
-    public static void disconnectAndShowConnectionScene() {
-        if (serverProxy != null) {
-            try { serverProxy.disconnect(); }
-            catch (Exception ex) {
-                System.err.println("[GUI] disconnect failed: " + ex.getMessage());
-            }
-        }
-        showConnectionScene();
-    }
 
     /** Loads and shows the connection scene (transport/host/nickname form). */
     public static void showConnectionScene() {

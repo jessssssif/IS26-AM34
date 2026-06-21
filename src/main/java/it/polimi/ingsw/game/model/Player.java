@@ -5,7 +5,6 @@ import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.game.utility.ConfigLoader;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -192,7 +191,6 @@ public class Player {
         }
         return false;
     }
-
 
     /**
      * Returns total extra food from PaintingBoost buildings during the Paintings event.

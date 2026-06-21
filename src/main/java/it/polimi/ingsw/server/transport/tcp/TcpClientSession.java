@@ -6,7 +6,6 @@ import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.game.utility.ConfigLoader;
-
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -29,10 +28,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class TcpClientSession implements ClientEventSink {
 
-    private static final long PING_INTERVAL_MS =
-            ConfigLoader.getLong("hb.ping.ms", 15_000);
-    private static final long PONG_TIMEOUT_MS =
-            ConfigLoader.getLong("hb.timeout.ms", 30_000);
+    private static final long PING_INTERVAL_MS = ConfigLoader.getLong("hb.ping.ms", 15_000);
+    private static final long PONG_TIMEOUT_MS = ConfigLoader.getLong("hb.timeout.ms", 30_000);
 
     private final ConnectionId connectionId;
     private final TcpMessageCodec codec;
@@ -48,8 +45,7 @@ public class TcpClientSession implements ClientEventSink {
 
     private final AtomicLong lastPongTime = new AtomicLong(System.currentTimeMillis());
     private ScheduledFuture<?> heartbeatTask;
-    private final ScheduledExecutorService scheduler =
-            Executors.newSingleThreadScheduledExecutor(r -> {
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "hb-" + hashCode());
                 t.setDaemon(true);
                 return t;

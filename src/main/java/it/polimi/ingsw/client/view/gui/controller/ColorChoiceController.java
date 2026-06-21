@@ -14,7 +14,6 @@ import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 import java.util.List;
 import java.util.Set;
 
-
 /**
  * Controller for the color-choice scene (FXML-driven). Delegates the
  * chosen color to {@link ClientMatchController} (injected via

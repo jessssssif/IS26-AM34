@@ -3,7 +3,6 @@ package it.polimi.ingsw.shared.transport.rmi;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
-
 import java.rmi.Remote;
 import java.rmi.RemoteException;
 import java.util.List;
@@ -90,4 +89,3 @@ public interface RemoteServerApi extends Remote {
     void heartbeatPong(String nickname) throws RemoteException;
 
 }
-

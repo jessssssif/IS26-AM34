@@ -3,7 +3,7 @@ package it.polimi.ingsw.scenario;
 import it.polimi.ingsw.game.controller.GameStateController;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.Color;
-import it.polimi.ingsw.server.lobby.LobbyServiceImpl;
+import it.polimi.ingsw.server.lobby.LobbyControllerImpl;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.server.network.ServerRoomDirectory;
 import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
@@ -17,20 +17,18 @@ import it.polimi.ingsw.testutil.RecordingClientEventSink;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 /**
  * Scenario verifying that two independent game rooms managed by the same
  * {@link ServerRoomDirectory}, {@link ServerConnectionRegistry} and
- * {@link LobbyServiceImpl} instances are fully isolated from one another.
+ * {@link LobbyControllerImpl} instances are fully isolated from one another.
  *
  * <p>This is the multi-room counterpart to
  * {@link DisconnectReconnectScenarioTest}: the wiring is identical (real
- * {@link LobbyServiceImpl} driving real {@link GameStateController}s, with
+ * {@link LobbyControllerImpl} driving real {@link GameStateController}s, with
  * one {@link RecordingClientEventSink} per player standing in for a network
  * connection), but here TWO rooms are created side by side — "alice"/"bob"
  * in room 1, "carol"/"dave" in room 2 — to prove that:
@@ -73,15 +71,15 @@ class MultiRoomConcurrencyScenarioTest {
         directory = new ServerRoomDirectory();
         ServerConnectionRegistry registry = new ServerConnectionRegistry();
         LobbyView lobbyView = mock(LobbyView.class);
-        LobbyServiceImpl lobbyService = new LobbyServiceImpl(directory, lobbyView, registry);
+        LobbyControllerImpl lobbyController = new LobbyControllerImpl(directory, lobbyView, registry);
 
         // Room 1: alice + bob
-        roomId1 = lobbyService.createRoom(new CreateRoomRequest("alice", 2));
-        lobbyService.joinRoom(new JoinRoomRequest("bob", roomId1));
+        roomId1 = lobbyController.createRoom(new CreateRoomRequest("alice", 2));
+        lobbyController.joinRoom(new JoinRoomRequest("bob", roomId1));
 
         // Room 2: carol + dave
-        roomId2 = lobbyService.createRoom(new CreateRoomRequest("carol", 2));
-        lobbyService.joinRoom(new JoinRoomRequest("dave", roomId2));
+        roomId2 = lobbyController.createRoom(new CreateRoomRequest("carol", 2));
+        lobbyController.joinRoom(new JoinRoomRequest("dave", roomId2));
 
         // One sink per player, each bound to ITS room.
         aliceSink = new RecordingClientEventSink();
@@ -105,13 +103,13 @@ class MultiRoomConcurrencyScenarioTest {
         registry.bindRoom(daveConn, roomId2);
 
         // Start both rooms.
-        lobbyService.markReady("alice", roomId1, true);
-        lobbyService.markReady("bob", roomId1, true);
-        lobbyService.startRoom("alice", roomId1);
+        lobbyController.markReady("alice", roomId1, true);
+        lobbyController.markReady("bob", roomId1, true);
+        lobbyController.startRoom("alice", roomId1);
 
-        lobbyService.markReady("carol", roomId2, true);
-        lobbyService.markReady("dave", roomId2, true);
-        lobbyService.startRoom("carol", roomId2);
+        lobbyController.markReady("carol", roomId2, true);
+        lobbyController.markReady("dave", roomId2, true);
+        lobbyController.startRoom("carol", roomId2);
 
         ctrl1 = directory.getController(roomId1).orElseThrow();
         ctrl2 = directory.getController(roomId2).orElseThrow();

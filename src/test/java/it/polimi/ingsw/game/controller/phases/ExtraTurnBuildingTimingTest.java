@@ -10,11 +10,9 @@ import it.polimi.ingsw.game.model.dashboard.OfferTrace;
 import it.polimi.ingsw.game.model.dashboard.PositionCard;
 import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class ExtraTurnBuildingTimingTest {

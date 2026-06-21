@@ -4,10 +4,8 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.utility.factory.DashboardFactory;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
 import it.polimi.ingsw.game.model.enums.CardType;
@@ -68,7 +66,6 @@ class ChangeDashboardControllerTest {
         assertEquals(1, newRoundCalls.get(),
                 "second handle() must NOT trigger another round");
     }
-
 
     /**
      * Ensures the controller correctly handles the scenario where a new round

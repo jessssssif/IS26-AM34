@@ -3,7 +3,7 @@ package it.polimi.ingsw.client.match;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
-import it.polimi.ingsw.shared.protocol.ServerProxy;
+import it.polimi.ingsw.shared.protocol.VirtualServer;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import java.util.List;
 import java.util.Objects;
@@ -15,12 +15,12 @@ import java.util.Objects;
  */
 public class DefaultClientMatchController implements ClientMatchController {
 
-    private final ServerProxy serverProxy;
+    private final VirtualServer virtualServer;
     private final ClientMatchModel model;
     private final RoomId roomId;
 
     /**
-     * @param serverProxy the proxy used to forward every command to the server
+     * @param virtualServer the proxy used to forward every command to the server
      * @param model       the match model, used for client-side validation
      *                     (offer-tile occupancy, pickable cards)
      * @param roomId      the room this controller's commands are scoped to;
@@ -28,23 +28,23 @@ public class DefaultClientMatchController implements ClientMatchController {
      *                     {@code IN_GAME} (see {@code JavaFXApp.setMatchController}
      *                     / {@code ClientMain.createGameController})
      */
-    public DefaultClientMatchController(ServerProxy serverProxy, ClientMatchModel model, RoomId roomId) {
-        this.serverProxy = Objects.requireNonNull(serverProxy, "serverProxy");
+    public DefaultClientMatchController(VirtualServer virtualServer, ClientMatchModel model, RoomId roomId) {
+        this.virtualServer = Objects.requireNonNull(virtualServer, "virtualServer");
         this.model = Objects.requireNonNull(model, "model");
         this.roomId = Objects.requireNonNull(roomId, "roomId");
     }
 
-    /** Forwards to {@code serverProxy.chooseColor}. */
+    /** Forwards to {@code virtualServer.chooseColor}. */
     @Override
     public void chooseColor(Color color) {
         Objects.requireNonNull(color, "color");
-        serverProxy.chooseColor(roomId, color);
+        virtualServer.chooseColor(roomId, color);
     }
 
     /**
      * Validates {@code letterOrder} against the last
      * {@code OFFER_TILES_AVAILABLE} snapshot before forwarding to
-     * {@code serverProxy.placeTotem}. If the snapshot is empty (the player
+     * {@code virtualServer.placeTotem}. If the snapshot is empty (the player
      * is acting before any snapshot arrived), validation is skipped and the
      * server is left to reject the request.
      *
@@ -74,39 +74,39 @@ public class DefaultClientMatchController implements ClientMatchController {
                         + ". Pick a free one.");
             }
         }
-        serverProxy.placeTotem(roomId, letterOrder);
+        virtualServer.placeTotem(roomId, letterOrder);
     }
 
-    /** Validates via {@link #validatePickPosition}, then forwards to {@code serverProxy.pickCard}. */
+    /** Validates via {@link #validatePickPosition}, then forwards to {@code virtualServer.pickCard}. */
     @Override
     public void pickCardByPosition(boolean fromUpperRow, int position) {
         validatePickPosition(fromUpperRow, position);
-        serverProxy.pickCard(roomId, fromUpperRow, position);
+        virtualServer.pickCard(roomId, fromUpperRow, position);
     }
 
-    /** Validates via {@link #validatePickPosition}, then forwards to {@code serverProxy.pickExtraCard}. */
+    /** Validates via {@link #validatePickPosition}, then forwards to {@code virtualServer.pickExtraCard}. */
     @Override
     public void pickExtraCardByPosition(boolean fromUpperRow, int position) {
         validatePickPosition(fromUpperRow, position);
-        serverProxy.pickExtraCard(roomId, position);
+        virtualServer.pickExtraCard(roomId, position);
     }
 
-    /** Forwards to {@code serverProxy.endTurn}. */
+    /** Forwards to {@code virtualServer.endTurn}. */
     @Override
     public void endTurn() {
-        serverProxy.endTurn(roomId);
+        virtualServer.endTurn(roomId);
     }
 
-    /** Forwards to {@code serverProxy.skipExtraTurn}. */
+    /** Forwards to {@code virtualServer.skipExtraTurn}. */
     @Override
     public void skipExtraTurn() {
-        serverProxy.skipExtraTurn(roomId);
+        virtualServer.skipExtraTurn(roomId);
     }
 
-    /** Forwards to {@code serverProxy.sendNextRoundAck}. */
+    /** Forwards to {@code virtualServer.sendNextRoundAck}. */
     @Override
     public void sendNextRoundAck() {
-        serverProxy.sendNextRoundAck(roomId);
+        virtualServer.sendNextRoundAck(roomId);
     }
 
     /**

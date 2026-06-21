@@ -10,7 +10,6 @@ import it.polimi.ingsw.shared.match.view.PlayerResourceView;
 import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 import it.polimi.ingsw.shared.protocol.NetworkResponse;
-
 import java.util.List;
 
 /**

@@ -1,7 +1,6 @@
 package it.polimi.ingsw.shared.match.view;
 
 import java.io.Serializable;
-
 import java.io.Serial;
 
 /**

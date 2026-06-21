@@ -4,7 +4,7 @@ import it.polimi.ingsw.server.middleware.ServerRequestRouter;
 import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.server.transport.ServerTransport;
-import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.lobby.LobbyController;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.NetworkResponse;
@@ -14,7 +14,6 @@ import it.polimi.ingsw.shared.protocol.TransportType;
 import it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback;
 import it.polimi.ingsw.shared.transport.rmi.RemoteServerApi;
 import it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager;
-
 import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
 import java.rmi.registry.Registry;
@@ -55,7 +54,7 @@ public class RmiServerTransport extends UnicastRemoteObject
 
     private final ServerConnectionRegistry connectionRegistry;
     private final ServerRequestRouter dispatcher;
-    private final LobbyService lobbyService;
+    private final LobbyController lobbyController;
     private final ConnectionLifecycleHandler lifecycle;
     private final LobbyView lobbyView;
 
@@ -76,7 +75,7 @@ public class RmiServerTransport extends UnicastRemoteObject
      *
      * @param connectionRegistry shared connection registry
      * @param dispatcher         shared request router every decoded request is forwarded to
-     * @param lobbyService       used to answer {@link #listOpenRoomIds()} and to
+     * @param lobbyController       used to answer {@link #listOpenRoomIds()} and to
      *                           resolve zombie-room state on (re)registration
      * @param lifecycle          connection-loss handler invoked on heartbeat timeout
      *                           or explicit {@link #unregisterClient(String)}
@@ -87,14 +86,14 @@ public class RmiServerTransport extends UnicastRemoteObject
     public RmiServerTransport(
             ServerConnectionRegistry connectionRegistry,
             ServerRequestRouter dispatcher,
-            LobbyService lobbyService,
+            LobbyController lobbyController,
             ConnectionLifecycleHandler lifecycle,
             LobbyView lobbyView
     ) throws RemoteException {
         super();
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry);
         this.dispatcher = Objects.requireNonNull(dispatcher);
-        this.lobbyService = Objects.requireNonNull(lobbyService);
+        this.lobbyController = Objects.requireNonNull(lobbyController);
         this.lifecycle = Objects.requireNonNull(lifecycle);
         this.lobbyView = Objects.requireNonNull(lobbyView);
         this.heartbeatManager = new RmiHeartbeatManager(rmiConnections, this::doUnregister);
@@ -304,11 +303,11 @@ public class RmiServerTransport extends UnicastRemoteObject
 
     /**
      * @return the room ids of every currently joinable room, as reported by
-     *         {@code LobbyService.listOpenRooms()}
+     *         {@code LobbyController.listOpenRooms()}
      */
     @Override
     public List<String> listOpenRoomIds() throws RemoteException {
-        return lobbyService.listOpenRooms().stream()
+        return lobbyController.listOpenRooms().stream()
                 .map(r -> r.roomId().value())
                 .toList();
     }

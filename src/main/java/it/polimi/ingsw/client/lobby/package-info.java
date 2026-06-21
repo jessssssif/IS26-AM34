@@ -12,7 +12,7 @@
  * UI-agnostic command contract (create/join/leave/ready/start/reconnect/
  * refresh); {@link it.polimi.ingsw.client.lobby.DefaultClientLobbyController}
  * implements it by forwarding requests to the server through the
- * {@code ServerProxy}. {@link it.polimi.ingsw.client.lobby.ClientLobbyEventApplier}
+ * {@code VirtualServer}. {@link it.polimi.ingsw.client.lobby.ClientLobbyEventApplier}
  * is the adapter that translates inbound lobby
  * {@code NetworkResponse}s (room created/updated/closed, joined/left,
  * ready-changed, started, connection-ready) into mutations on
@@ -28,7 +28,7 @@
  * Neither the controller nor the applier ever touches the other directly.
  * This makes the applier independently testable — feed it synthetic
  * {@code NetworkResponse}s and assert on the resulting model state, with no
- * {@code ServerProxy} or transport involved — and lets both CLI and GUI share
+ * {@code VirtualServer} or transport involved — and lets both CLI and GUI share
  * all three without either front end needing to know how the other renders.
  *
  * @see it.polimi.ingsw.shared.lobby

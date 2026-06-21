@@ -173,8 +173,7 @@ public class CliClientView implements ClientView {
      * replaced by the final state — visual noise. Coalescing all fires
      * within the window into one render keeps the screen stable.
      */
-    private final ScheduledExecutorService renderScheduler =
-            Executors.newSingleThreadScheduledExecutor(r -> {
+    private final ScheduledExecutorService renderScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "cli-render");
                 t.setDaemon(true);
                 return t;

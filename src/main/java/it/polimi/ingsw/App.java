@@ -2,7 +2,6 @@ package it.polimi.ingsw;
 
 import it.polimi.ingsw.client.bootstrap.ClientMain;
 import it.polimi.ingsw.server.bootstrap.ServerMain;
-
 import java.util.Arrays;
 
 /**

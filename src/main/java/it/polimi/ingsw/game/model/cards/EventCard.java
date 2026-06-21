@@ -2,14 +2,11 @@ package it.polimi.ingsw.game.model.cards;
 
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.listener.DashBoardListener;
-
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
 import java.util.LinkedHashMap;
 import java.util.Map;
-
-
 import java.util.List;
 
 /**

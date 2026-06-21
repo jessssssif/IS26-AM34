@@ -13,7 +13,6 @@ import it.polimi.ingsw.game.utility.ConfigLoader;
  */
 public class ShamanDominance extends BuildingCard {
 
-
     public ShamanDominance(Era era, CardType cardType, BuildingCardType name, int cost) {
         super(era, cardType, name, cost);
     }

@@ -5,7 +5,7 @@ import it.polimi.ingsw.shared.protocol.RoomId;
 /**
  * Client-side lobby command contract: the UI-agnostic surface shared by the
  * CLI and GUI front ends (see {@code client.lobby} package Javadoc). Every
- * method forwards to the server through {@code ServerProxy}; the resulting
+ * method forwards to the server through {@code VirtualServer}; the resulting
  * state changes arrive asynchronously as {@code NetworkResponse}s and are
  * applied to {@link ClientLobbyModel} by {@link ClientLobbyEventApplier}, not
  * by the return value of these methods (with the single exception of

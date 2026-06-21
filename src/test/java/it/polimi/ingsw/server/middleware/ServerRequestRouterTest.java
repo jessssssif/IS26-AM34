@@ -2,7 +2,7 @@ package it.polimi.ingsw.server.middleware;
 
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
-import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.lobby.LobbyController;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
@@ -11,9 +11,7 @@ import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -44,7 +42,7 @@ import it.polimi.ingsw.shared.protocol.Action;
 class ServerRequestRouterTest {
 
     private ServerConnectionRegistry registry;
-    private LobbyService lobbyService;
+    private LobbyController lobbyController;
     private ServerControllerApi controllerApi;
     private ServerRequestRouter dispatcher;
     private ConnectionId aliceConn;
@@ -53,10 +51,10 @@ class ServerRequestRouterTest {
     @BeforeEach
     void setUp() {
         registry = new ServerConnectionRegistry();
-        lobbyService = mock(LobbyService.class);
+        lobbyController = mock(LobbyController.class);
         controllerApi = mock(ServerControllerApi.class);
         dispatcher = new ServerRequestRouter(
-                registry, lobbyService, controllerApi, new ServerExecutor(1));
+                registry, lobbyController, controllerApi, new ServerExecutor(1));
         // Pre-register two connections so dispatch's bindRoom calls
         // succeed without "Unknown connection" failures.
         aliceConn = new ConnectionId("conn-alice");
@@ -72,7 +70,7 @@ class ServerRequestRouterTest {
                 () -> dispatcher.dispatch(aliceConn, "Alice", bad));
         assertTrue(ex.getMessage().contains("unknown action"),
                 () -> "Got: " + ex.getMessage());
-        verify(lobbyService, never()).createRoom(any());
+        verify(lobbyController, never()).createRoom(any());
         verify(controllerApi, never()).handleEndTurn(any());
     }
 
@@ -83,7 +81,7 @@ class ServerRequestRouterTest {
                 () -> dispatcher.dispatch(aliceConn, "Alice", bad));
         assertTrue(ex.getMessage().contains("targetPlayers"),
                 () -> "Got: " + ex.getMessage());
-        verify(lobbyService, never()).createRoom(any());
+        verify(lobbyController, never()).createRoom(any());
     }
 
     @Test
@@ -93,7 +91,7 @@ class ServerRequestRouterTest {
                 () -> dispatcher.dispatch(aliceConn, "Alice", bad));
         assertTrue(ex.getMessage().contains("roomId"),
                 () -> "Got: " + ex.getMessage());
-        verify(lobbyService, never()).joinRoom(any());
+        verify(lobbyController, never()).joinRoom(any());
     }
 
     @Test
@@ -109,13 +107,13 @@ class ServerRequestRouterTest {
 
     @Test
     void wellFormedCreateRoomReachesLobbyService() {
-        when(lobbyService.createRoom(any(CreateRoomRequest.class))).thenReturn(new RoomId("r-1"));
+        when(lobbyController.createRoom(any(CreateRoomRequest.class))).thenReturn(new RoomId("r-1"));
         NetworkRequest good = new NetworkRequest("CREATE_ROOM", "Alice", null,
                 Map.of("targetPlayers", 3));
 
         dispatcher.dispatch(aliceConn, "Alice", good);
 
-        verify(lobbyService).createRoom(new CreateRoomRequest("Alice", 3));
+        verify(lobbyController).createRoom(new CreateRoomRequest("Alice", 3));
     }
 
     @Test
@@ -131,7 +129,7 @@ class ServerRequestRouterTest {
     @Test
     void joinRoomBindsOnlyOnSuccess() {
         RoomId roomId = new RoomId("room-42");
-        when(lobbyService.joinRoom(any())).thenReturn(false).thenReturn(true);
+        when(lobbyController.joinRoom(any())).thenReturn(false).thenReturn(true);
 
         NetworkRequest join = new NetworkRequest("JOIN_ROOM", "Alice", roomId, Map.of());
 
@@ -148,7 +146,7 @@ class ServerRequestRouterTest {
     void leaveRoomUnbindsOnlyOnSuccess() {
         RoomId roomId = new RoomId("room-7");
         registry.bindRoom(aliceConn, roomId);
-        when(lobbyService.leaveRoom("Alice", roomId)).thenReturn(false).thenReturn(true);
+        when(lobbyController.leaveRoom("Alice", roomId)).thenReturn(false).thenReturn(true);
 
         NetworkRequest leave = new NetworkRequest("LEAVE_ROOM", "Alice", roomId, Map.of());
 

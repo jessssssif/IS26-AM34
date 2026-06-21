@@ -4,12 +4,10 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.listener.DashBoardListener;
 import it.polimi.ingsw.game.model.cards.EventCard;
 import it.polimi.ingsw.game.model.cards.character.Picker;
-
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.EventCardType;
 import it.polimi.ingsw.game.utility.ConfigLoader;
-
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;

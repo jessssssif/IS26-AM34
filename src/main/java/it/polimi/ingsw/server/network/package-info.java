@@ -33,7 +33,7 @@
  * connection from the registry (TCP via {@code TcpClientSession}'s close
  * hook, RMI via {@link it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager}
  * timeout). Pre-game, a lost connection is routed through
- * {@code LobbyService.leaveRoom} (re-promoting the host if needed); in-game,
+ * {@code LobbyController.leaveRoom} (re-promoting the host if needed); in-game,
  * the player is marked offline via {@code markDisconnected}, the match is
  * suspended if only one player remains (with a configurable timeout after
  * which the survivor wins), and a later {@code onPlayerReconnected} call

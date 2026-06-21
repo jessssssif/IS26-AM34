@@ -7,7 +7,6 @@ import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.dashboard.OfferTrace;
 import it.polimi.ingsw.game.model.dashboard.PositionCard;
 import it.polimi.ingsw.game.model.enums.Era;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,7 +17,6 @@ import java.util.List;
  */
 public class DashboardFactory {
     private DashboardFactory() { throw new AssertionError("utility class — do not instantiate"); }
-
 
     // ── Offer tile definitions ─────────────────────────────────────────────
     //   Each row: { letterOrder, minPlayers, picksFromUpper, picksFromLower, foodAction }
@@ -110,7 +108,6 @@ public class DashboardFactory {
         if (index == 4 && playerCount == 5) {
             return new PositionCard(-1, -2, null);
         }
-
 
         if (playerCount >= 2 && playerCount <= 5) {
             System.err.println("[DashboardFactory] Unexpected state: no PositionCard matched for index=" + index + ", playerCount=" + playerCount);

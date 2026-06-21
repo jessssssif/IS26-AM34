@@ -11,7 +11,7 @@ import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.transport.ClientEventRouter;
 import it.polimi.ingsw.client.view.GuiClientView;
 import it.polimi.ingsw.game.utility.ConfigLoader;
-import it.polimi.ingsw.shared.protocol.ServerProxy;
+import it.polimi.ingsw.shared.protocol.VirtualServer;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import javafx.application.Platform;
@@ -21,7 +21,6 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
-
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -147,13 +146,13 @@ public class ConnectionSceneController {
             ClientLobbyEventApplier lobbyAdapter = ClientMain.createLobbyAdapter(lobbyModel, gameModel, guiView);
             ClientEventRouter dispatcher = ClientMain.createDispatcher(gameAdapter, lobbyAdapter);
 
-            ServerProxy serverProxy = ClientMain.createServerProxy(transport);
-            serverProxy.setEventSink(dispatcher::dispatchEvent);
-            if (!serverProxy.connect(host, port, nickname)) {
+            VirtualServer virtualServer = ClientMain.createServerProxy(transport);
+            virtualServer.setEventSink(dispatcher::dispatchEvent);
+            if (!virtualServer.connect(host, port, nickname)) {
                 // Nickname refused by the server: the explicit reason was already
                 // delivered through the standard error channel. Unlock the form so
                 // the user can pick a different nickname and retry.
-                serverProxy.disconnect();
+                virtualServer.disconnect();
                 Platform.runLater(() -> {
                     connectButton.setDisable(false);
                     connectButton.setStyle(STYLE_ENABLED);
@@ -161,7 +160,7 @@ public class ConnectionSceneController {
                 return;
             }
 
-            ClientLobbyController lobbyController = ClientMain.createLobbyController(serverProxy, lobbyModel);
+            ClientLobbyController lobbyController = ClientMain.createLobbyController(virtualServer, lobbyModel);
 
             // matchController needs a RoomId → create when the room goes IN_GAME.
             AtomicBoolean matchControllerCreated = new AtomicBoolean(false);
@@ -170,7 +169,7 @@ public class ConnectionSceneController {
                 if (lobbyModel.getCurrentRoom() != null && lobbyModel.isCurrentRoomInGame()) {
                     if (matchControllerCreated.compareAndSet(false, true)) {
                         ClientMatchController mc = ClientMain.createGameController(
-                                serverProxy, gameModel, lobbyModel.getCurrentRoom());
+                                virtualServer, gameModel, lobbyModel.getCurrentRoom());
                         Platform.runLater(() -> JavaFXApp.setMatchController(mc));
                     }
                 }
@@ -181,7 +180,7 @@ public class ConnectionSceneController {
             // showLobbyScene call is needed here (calling it here AND via the
             // model-listener would create two controllers and a listener leak).
             Platform.runLater(() ->
-                    JavaFXApp.setNetworkComponents(guiView, null, lobbyController, gameModel, lobbyModel, serverProxy));
+                    JavaFXApp.setNetworkComponents(guiView, null, lobbyController, gameModel, lobbyModel, virtualServer));
             // Fire-and-forget on the worker — if the server is slow,
             // ROOM_LIST will arrive after the scene is already visible
             // and the Observer pattern will refresh the list.

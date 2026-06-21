@@ -144,8 +144,7 @@ public class ClientMatchEventApplier implements VirtualView {
     @Override
     public void notifyNextRoundAckPending(List<String> pendingNicknames) {
         model.setPendingNextRoundAcks(pendingNicknames);
-        boolean iAmPending =
-                pendingNicknames != null && pendingNicknames.contains(model.getNickname());
+        boolean iAmPending = pendingNicknames != null && pendingNicknames.contains(model.getNickname());
         if (!iAmPending) {
             model.markMyAckSent();
         }
@@ -605,8 +604,7 @@ public class ClientMatchEventApplier implements VirtualView {
         model.setPendingNextRoundAcks(pendingNextRoundAcks);
         model.setDisconnectedPlayers(disconnectedPlayers);
 
-        ClientMatchModel.InteractionState state =
-                gameEnded ? ClientMatchModel.InteractionState.GAME_ENDED
+        ClientMatchModel.InteractionState state = gameEnded ? ClientMatchModel.InteractionState.GAME_ENDED
                         : (suspended ? ClientMatchModel.InteractionState.SUSPENDED
                                      : parseInteractionState(interactionState));
         model.setInteractionState(state);

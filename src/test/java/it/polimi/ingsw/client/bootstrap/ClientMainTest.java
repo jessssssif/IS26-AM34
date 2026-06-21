@@ -8,24 +8,23 @@ import it.polimi.ingsw.client.match.ClientMatchController;
 import it.polimi.ingsw.client.match.ClientMatchEventApplier;
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.match.DefaultClientMatchController;
-import it.polimi.ingsw.client.middleware.ServerProxyImpl;
+import it.polimi.ingsw.client.middleware.VirtualServerImpl;
 import it.polimi.ingsw.client.observer.InfoListener;
 import it.polimi.ingsw.client.transport.ClientEventRouter;
 import it.polimi.ingsw.client.transport.rmi.RmiClientTransport;
 import it.polimi.ingsw.client.transport.tcp.TcpClientTransport;
 import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.protocol.ServerProxy;
+import it.polimi.ingsw.shared.protocol.VirtualServer;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import org.junit.jupiter.api.Test;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -33,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>{@code main(String[])} itself is NOT exercised here: it reads
  * interactive input from {@code System.in} via {@link it.polimi.ingsw.client.view.CliClientView},
- * opens a real {@link ServerProxy} (TCP socket or RMI export) and, in
+ * opens a real {@link VirtualServer} (TCP socket or RMI export) and, in
  * the re-entrant session loop, blocks on a read-line loop until the
  * stream is exhausted. None of that is meaningfully unit-testable
  * without a live server and a controlled stdin.
@@ -69,17 +68,17 @@ class ClientMainTest {
 
     @Test
     void createServerProxyWithTcpReturnsServerProxyImplWrappingTcpTransport() throws Exception {
-        ServerProxy proxy = ClientMain.createServerProxy(TransportType.TCP);
+        VirtualServer proxy = ClientMain.createServerProxy(TransportType.TCP);
 
-        assertInstanceOf(ServerProxyImpl.class, proxy);
+        assertInstanceOf(VirtualServerImpl.class, proxy);
         assertInstanceOf(TcpClientTransport.class, transportOf(proxy));
     }
 
     @Test
     void createServerProxyWithRmiReturnsServerProxyImplWrappingRmiTransport() throws Exception {
-        ServerProxy proxy = ClientMain.createServerProxy(TransportType.RMI);
+        VirtualServer proxy = ClientMain.createServerProxy(TransportType.RMI);
         try {
-            assertInstanceOf(ServerProxyImpl.class, proxy);
+            assertInstanceOf(VirtualServerImpl.class, proxy);
             assertInstanceOf(RmiClientTransport.class, transportOf(proxy));
         } finally {
             // Best-effort cleanup of the RMI export created by the constructor.
@@ -104,7 +103,7 @@ class ClientMainTest {
         // ClientLobbyModel does not expose a getter for nickname directly in
         // every variant, but construction must not throw and must yield a
         // usable, freshly-created model with no current room.
-        assertEquals(null, model.getCurrentRoom());
+        assertNull(model.getCurrentRoom());
     }
 
     // ── createGameAdapter / createLobbyAdapter / createDispatcher ────────
@@ -147,7 +146,7 @@ class ClientMainTest {
 
     @Test
     void createLobbyControllerReturnsDefaultClientLobbyController() {
-        ServerProxy proxy = ClientMain.createServerProxy(TransportType.TCP);
+        VirtualServer proxy = ClientMain.createServerProxy(TransportType.TCP);
         ClientLobbyModel lobbyModel = ClientMain.createLobbyModel("alice");
 
         ClientLobbyController controller = ClientMain.createLobbyController(proxy, lobbyModel);
@@ -157,7 +156,7 @@ class ClientMainTest {
 
     @Test
     void createGameControllerReturnsDefaultClientMatchControllerBoundToRoomId() {
-        ServerProxy proxy = ClientMain.createServerProxy(TransportType.TCP);
+        VirtualServer proxy = ClientMain.createServerProxy(TransportType.TCP);
         ClientMatchModel matchModel = ClientMain.createGameModel("alice");
         RoomId roomId = new RoomId("room-1");
 
@@ -210,9 +209,9 @@ class ClientMainTest {
         };
     }
 
-    /** Reads the private {@code transport} field of a {@link ServerProxyImpl}. */
-    private static Object transportOf(ServerProxy proxy) throws Exception {
-        Field f = ServerProxyImpl.class.getDeclaredField("transport");
+    /** Reads the private {@code transport} field of a {@link VirtualServerImpl}. */
+    private static Object transportOf(VirtualServer proxy) throws Exception {
+        Field f = VirtualServerImpl.class.getDeclaredField("transport");
         f.setAccessible(true);
         return f.get(proxy);
     }

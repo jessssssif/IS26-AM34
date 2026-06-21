@@ -4,7 +4,6 @@ import it.polimi.ingsw.game.controller.listener.EventSender;
 import it.polimi.ingsw.game.controller.listener.EventSenderImpl;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
-
 import java.util.List;
 
 /**

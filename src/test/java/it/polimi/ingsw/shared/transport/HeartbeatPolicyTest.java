@@ -2,8 +2,8 @@ package it.polimi.ingsw.shared.transport;
 
 import it.polimi.ingsw.game.utility.ConfigLoader;
 import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Covers {@link HeartbeatPolicy}: {@link HeartbeatPolicy#isEnabled()}
@@ -23,6 +23,6 @@ class HeartbeatPolicyTest {
     @Test
     void isEnabledIsTrueByDefaultConfiguration() {
         // src/main/resources/config.properties ships with hb.enabled=true.
-        assertEquals(true, HeartbeatPolicy.isEnabled());
+        assertTrue(HeartbeatPolicy.isEnabled());
     }
 }

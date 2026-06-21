@@ -9,7 +9,7 @@ package it.polimi.ingsw.shared.protocol;
  * (e.g. {@code TcpClientSession}, or the RMI counterpart that wraps a
  * {@link it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback}).
  * Every {@code *Broadcaster} (e.g. {@code ServerMatchEventBroadcaster},
- * {@code LobbyBroadcaster}) ultimately calls
+ * {@code ServerLobbyEventBroadcaster}) ultimately calls
  * {@link #pushEvent(NetworkResponse)} on one or more sinks resolved from the
  * registry to deliver a {@link NetworkResponse}.
  */

@@ -1,7 +1,6 @@
 package it.polimi.ingsw.game.controller.listener;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
 

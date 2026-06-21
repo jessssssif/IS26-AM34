@@ -4,7 +4,6 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.ExtraPickCallback;
 import it.polimi.ingsw.game.model.enums.BuildingCardType;
-
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 

@@ -2,11 +2,9 @@ package it.polimi.ingsw.game.controller.phases;
 
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -67,18 +65,16 @@ class PreparationControllerTest {
 
                 () -> assertNotNull(dashboard.getUpperRowTotal(), "Upper row total should not be null"),
 
-
                 () -> assertTrue(dashboard.getUpperRowTotal().size() > dashboard.getUpperRow().size(),
                         "Era I building cards should have been successfully injected and moved to the upper row.")
         );
     }
 
-
     @Test
     void shouldFailFastWhenPreconditionsAreViolated() {
         int invalidPlayerCount = 99; // Clearly out of the 2-5 range
 
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(IllegalArgumentException.class, () -> {
             PreparationController controller = new PreparationController(invalidPlayerCount);
             controller.prepare();
         }, "[Precondition Violation] When passing " + invalidPlayerCount + " players, the system must throw an IllegalArgumentException to protect itself");

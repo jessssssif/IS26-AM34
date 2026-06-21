@@ -1,7 +1,6 @@
 package it.polimi.ingsw.game.model.dashboard;
 
 import java.io.Serializable;
-
 import java.io.Serial;
 import it.polimi.ingsw.game.model.enums.CardChoice;
 import it.polimi.ingsw.game.model.enums.Color;

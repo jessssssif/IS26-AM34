@@ -6,7 +6,7 @@
  * point: it parses {@code --cli}/{@code --gui}, {@code --tcp}/{@code --rmi},
  * {@code --host}, {@code --port}, and {@code --nickname}, builds the
  * transport ({@code TcpClientTransport} or {@code RmiClientTransport}) and
- * the {@code ServerProxy}, composes the
+ * the {@code VirtualServer}, composes the
  * {@link it.polimi.ingsw.client.lobby} and
  * {@link it.polimi.ingsw.client.match} model/controller/applier triples, and
  * either drives the CLI command loop via
@@ -24,7 +24,7 @@
  * both the lobby and match models so scenes follow model state.
  * <h2>One wiring, two front ends</h2>
  * {@code ClientMain} and {@code JavaFXApp} both end at the same place: a
- * connected {@code ServerProxy}, a
+ * connected {@code VirtualServer}, a
  * {@link it.polimi.ingsw.client.lobby.ClientLobbyModel}/{@code Controller}/
  * {@code EventApplier} triple, and the matching
  * {@link it.polimi.ingsw.client.match} triple, registered on the

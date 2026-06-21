@@ -9,7 +9,6 @@ import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.utility.factory.CardFactory;
 import it.polimi.ingsw.game.utility.factory.DashboardFactory;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

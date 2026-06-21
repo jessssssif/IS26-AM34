@@ -25,7 +25,6 @@ import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
 import it.polimi.ingsw.shared.match.view.PlayerSnapshotView;
 import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
-
 import java.util.*;
 
 /**

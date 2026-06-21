@@ -10,9 +10,7 @@ import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -32,14 +30,14 @@ class LobbyServiceUniquenessTest {
     private ServerConnectionRegistry registry;
     private ServerRoomDirectory roomDirectory;
     private LobbyView lobbyView;
-    private LobbyServiceImpl lobbyService;
+    private LobbyControllerImpl lobbyController;
 
     @BeforeEach
     void setUp() {
         registry = new ServerConnectionRegistry();
         roomDirectory = new ServerRoomDirectory();
         lobbyView = mock(LobbyView.class);
-        lobbyService = new LobbyServiceImpl(roomDirectory, lobbyView, registry);
+        lobbyController = new LobbyControllerImpl(roomDirectory, lobbyView, registry);
     }
 
     private ConnectionId registerConnection(String connectionLabel, String nickname) {
@@ -78,8 +76,8 @@ class LobbyServiceUniquenessTest {
         ConnectionId bob = registerConnection("conn-bob", "Bob");
         ConnectionId carol = registerConnection("conn-carol", "Carol");
 
-        RoomId bobRoom = lobbyService.createRoom(new CreateRoomRequest("Bob", 3));
-        RoomId carolRoom = lobbyService.createRoom(new CreateRoomRequest("Carol", 3));
+        RoomId bobRoom = lobbyController.createRoom(new CreateRoomRequest("Bob", 3));
+        RoomId carolRoom = lobbyController.createRoom(new CreateRoomRequest("Carol", 3));
         registry.bindRoom(bob, bobRoom);
         registry.bindRoom(carol, carolRoom);
 

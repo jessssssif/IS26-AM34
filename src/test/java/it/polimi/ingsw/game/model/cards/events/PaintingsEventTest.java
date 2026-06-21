@@ -5,9 +5,7 @@ import it.polimi.ingsw.game.model.cards.buildings.PaintingBoost;
 import it.polimi.ingsw.game.model.cards.character.Artist;
 import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class PaintingsEventTest {

@@ -13,9 +13,7 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
 import java.util.*;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -158,8 +156,7 @@ public class GameSimulationScenarioTest {
     void gameEndedScoresCountMatchesPlayers(int count) {
         RecordingEventSender rec = playGame(count);
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> scores =
-                (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
+        List<Map<String, Object>> scores = (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
         assertNotNull(scores);
         assertEquals(count, scores.size(),
                 "scores list must have exactly one entry per player");
@@ -171,8 +168,7 @@ public class GameSimulationScenarioTest {
     void gameEndedScoresHaveRequiredFields(int count) {
         RecordingEventSender rec = playGame(count);
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> scores =
-                (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
+        List<Map<String, Object>> scores = (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
         assertNotNull(scores);
         for (Map<String, Object> entry : scores) {
             assertNotNull(entry.get("nickname"), "Each score entry must have a nickname");
@@ -251,8 +247,7 @@ public class GameSimulationScenarioTest {
     void winnersHaveHighestPrestige() {
         RecordingEventSender rec = playGame(2);
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> scores =
-                (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
+        List<Map<String, Object>> scores = (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
         @SuppressWarnings("unchecked")
         List<String> winners = (List<String>) rec.allOf("GAME_ENDED").get(0).get("winners");
 
@@ -275,8 +270,7 @@ public class GameSimulationScenarioTest {
     void winnersHaveHighestPrestige3Player() {
         RecordingEventSender rec = playGame(3);
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> scores =
-                (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
+        List<Map<String, Object>> scores = (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
         @SuppressWarnings("unchecked")
         List<String> winners = (List<String>) rec.allOf("GAME_ENDED").get(0).get("winners");
 
@@ -568,8 +562,7 @@ public class GameSimulationScenarioTest {
         RecordingEventSender rec = playGame(count, setup.dashboard, setup.players);
 
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> scores =
-                (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
+        List<Map<String, Object>> scores = (List<Map<String, Object>>) rec.allOf("GAME_ENDED").get(0).get("scores");
         for (Map<String, Object> entry : scores) {
             int prestige = (int) entry.get("prestige");
             assertTrue(prestige > Integer.MIN_VALUE + 1_000,

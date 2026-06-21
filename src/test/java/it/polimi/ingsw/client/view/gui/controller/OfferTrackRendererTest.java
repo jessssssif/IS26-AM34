@@ -15,12 +15,10 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledIfSystemProperty;
-
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -40,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * rendered node's {@code onMouseClicked} property rather than dispatching
  * synthetic mouse events.
  *
- * <p>{@link PlayerState#setColor} is package-private to {@code client.match},
+ * <p>{@code PlayerState#setColor} is package-private to {@code client.match},
  * so player colors are assigned through the same public path production code
  * uses: {@link ClientMatchEventApplier#notifyColorAssigned}.
  */

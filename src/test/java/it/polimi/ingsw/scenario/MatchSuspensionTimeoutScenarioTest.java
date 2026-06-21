@@ -2,7 +2,7 @@ package it.polimi.ingsw.scenario;
 
 import it.polimi.ingsw.game.controller.GameStateController;
 import it.polimi.ingsw.game.model.enums.Color;
-import it.polimi.ingsw.server.lobby.LobbyServiceImpl;
+import it.polimi.ingsw.server.lobby.LobbyControllerImpl;
 import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.server.network.ServerRoomDirectory;
@@ -17,9 +17,7 @@ import it.polimi.ingsw.testutil.RecordingClientEventSink;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import java.lang.reflect.Method;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -28,7 +26,7 @@ import static org.mockito.Mockito.verify;
  * End-to-end scenarios for the suspend-timeout side of the "resilience to
  * disconnections" feature (FA4), exercised through the REAL production
  * wiring ({@link ServerConnectionRegistry}, {@link ServerRoomDirectory},
- * {@link LobbyServiceImpl}, {@link ConnectionLifecycleHandler}) — the only
+ * {@link LobbyControllerImpl}, {@link ConnectionLifecycleHandler}) — the only
  * mock is {@link LobbyView}.
  *
  * <p>This class deliberately does NOT use the
@@ -67,7 +65,7 @@ class MatchSuspensionTimeoutScenarioTest {
     private ServerRoomDirectory directory;
     private ServerConnectionRegistry registry;
     private LobbyView lobbyView;
-    private LobbyServiceImpl lobbyService;
+    private LobbyControllerImpl lobbyController;
     private ConnectionLifecycleHandler handler;
     private RoomId roomId;
 
@@ -79,13 +77,13 @@ class MatchSuspensionTimeoutScenarioTest {
         directory = new ServerRoomDirectory();
         registry = new ServerConnectionRegistry();
         lobbyView = mock(LobbyView.class);
-        lobbyService = new LobbyServiceImpl(directory, lobbyView, registry);
-        handler = new ConnectionLifecycleHandler(registry, directory, lobbyService);
-        lobbyService.setLifecycleHandler(handler);
+        lobbyController = new LobbyControllerImpl(directory, lobbyView, registry);
+        handler = new ConnectionLifecycleHandler(registry, directory, lobbyController);
+        lobbyController.setLifecycleHandler(handler);
         handler.setLobbyView(lobbyView);
 
-        roomId = lobbyService.createRoom(new CreateRoomRequest("alice", 2));
-        lobbyService.joinRoom(new JoinRoomRequest("bob", roomId));
+        roomId = lobbyController.createRoom(new CreateRoomRequest("alice", 2));
+        lobbyController.joinRoom(new JoinRoomRequest("bob", roomId));
 
         aliceSink = new RecordingClientEventSink();
         ConnectionId aliceConn = new ConnectionId("alice-conn-1");
@@ -97,9 +95,9 @@ class MatchSuspensionTimeoutScenarioTest {
         registry.register(bobConn, "bob", bobSink, TransportType.TCP);
         registry.bindRoom(bobConn, roomId);
 
-        lobbyService.markReady("alice", roomId, true);
-        lobbyService.markReady("bob", roomId, true);
-        lobbyService.startRoom("alice", roomId);
+        lobbyController.markReady("alice", roomId, true);
+        lobbyController.markReady("bob", roomId, true);
+        lobbyController.startRoom("alice", roomId);
 
         // Past color-choice into the placement round, same as
         // DisconnectReconnectScenarioTest — not strictly required for the
@@ -136,7 +134,7 @@ class MatchSuspensionTimeoutScenarioTest {
         ConnectionId bobConn2 = new ConnectionId("bob-conn-2");
         registry.register(bobConn2, "bob", bobNewSink, TransportType.TCP);
 
-        boolean reconnected = lobbyService.reconnect("bob", roomId);
+        boolean reconnected = lobbyController.reconnect("bob", roomId);
         assertTrue(reconnected, "Reconnect must succeed while the zombie room matches.");
 
         // 3. MATCH_RESUMED is only broadcast when cancelSuspendTimer(roomId)
@@ -208,7 +206,7 @@ class MatchSuspensionTimeoutScenarioTest {
         ServerRoomDirectory dir3 = new ServerRoomDirectory();
         ServerConnectionRegistry reg3 = new ServerConnectionRegistry();
         LobbyView view3 = mock(LobbyView.class);
-        LobbyServiceImpl lobby3 = new LobbyServiceImpl(dir3, view3, reg3);
+        LobbyControllerImpl lobby3 = new LobbyControllerImpl(dir3, view3, reg3);
         ConnectionLifecycleHandler handler3 = new ConnectionLifecycleHandler(reg3, dir3, lobby3);
         lobby3.setLifecycleHandler(handler3);
         handler3.setLobbyView(view3);

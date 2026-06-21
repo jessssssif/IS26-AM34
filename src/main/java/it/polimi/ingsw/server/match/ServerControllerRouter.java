@@ -6,7 +6,6 @@ import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.server.network.ServerRoomDirectory;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
-
 import java.util.Optional;
 
 /**

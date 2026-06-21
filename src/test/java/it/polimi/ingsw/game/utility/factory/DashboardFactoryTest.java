@@ -11,9 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -37,7 +35,6 @@ class DashboardFactoryTest {
                 () -> assertNotNull(dashboard.getOfferTrace(), "Offer track must be instantiated")
         );
     }
-
 
     @Nested
     @DisplayName("Leaderboard Bonus Distribution Rules")
@@ -98,7 +95,6 @@ class DashboardFactoryTest {
         }
     }
 
-
     @Nested
     @DisplayName("Offer Track Generation Rules")
     class OfferTrackTests {
@@ -129,15 +125,12 @@ class DashboardFactoryTest {
         @DisplayName("All Offer Cards must exactly match the game balance matrix")
         void allOfferCardsHaveCorrectAttributes(int letterOrder, int expectedFood, int expectedUpper, int expectedLower) {
 
-
             List<OfferCard> fivePlayersTrack = DashboardFactory.buildOfferTrace(5);
-
 
             OfferCard targetCard = fivePlayersTrack.stream()
                     .filter(o -> o.getLetterOrder() == letterOrder)
                     .findFirst()
                     .orElseThrow(() -> new AssertionError("Missing card with LetterOrder: " + letterOrder));
-
 
             assertAll("Attribute checks for Card " + letterOrder,
                     () -> assertEquals(expectedFood, targetCard.getFood(), "Food mismatch"),

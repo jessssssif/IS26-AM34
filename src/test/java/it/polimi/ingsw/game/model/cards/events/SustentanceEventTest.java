@@ -7,10 +7,8 @@ import it.polimi.ingsw.game.model.cards.character.Hunter;
 import it.polimi.ingsw.game.model.cards.character.Picker;
 import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import it.polimi.ingsw.game.model.cards.character.Artist;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class SustentanceEventTest {

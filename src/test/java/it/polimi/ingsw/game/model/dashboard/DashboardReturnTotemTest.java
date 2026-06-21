@@ -5,10 +5,8 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.buildings.TotemBonus;
 import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -22,8 +20,6 @@ import static org.mockito.Mockito.verify;
  *  <li>Correct removal of the player's color from the offer track.</li>
  */
 
-
-
 class DashboardReturnTotemTest {
     private Dashboard dashboardWith(List<PositionCard> leaderboard) {
         OfferCard occupied = new OfferCard(Color.RED, 0, 0, 0, 0);
@@ -33,7 +29,6 @@ class DashboardReturnTotemTest {
                 new ArrayList<>(), new ArrayList<>(), null,
                 new ArrayList<>(), new ArrayList<>(), Era.I);
     }
-
 
     /**
      * Ensures that returning a totem to the first slot with a food bonus
@@ -60,7 +55,6 @@ class DashboardReturnTotemTest {
         verify(listener).onTotemReturned(p, 0, 3);
     }
 
-
     /**
      * Ensures that returning a totem to the last slot with a food malus
      * reduces the player's food by one if they have enough food.
@@ -86,7 +80,6 @@ class DashboardReturnTotemTest {
         verify(listener).onTotemReturned(p, 0, -1);
     }
 
-
     /**
      * Ensures that returning a totem to the last slot with a food malus
      * reduces the player's prestige by two if they have no food.
@@ -110,7 +103,6 @@ class DashboardReturnTotemTest {
 
         verify(listener).onLastPositionPenalty(p);
     }
-
 
     /**
      * Ensures that returning a totem to a slot with no bonus or malus
@@ -137,7 +129,6 @@ class DashboardReturnTotemTest {
         verify(listener).onTotemReturned(p, 0, 0);
     }
 
-
     /**
      * Ensures that having a TotemBonus building card grants additional food
      * when returning a totem to a slot with a food bonus.
@@ -151,7 +142,6 @@ class DashboardReturnTotemTest {
 
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
-
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
@@ -168,7 +158,6 @@ class DashboardReturnTotemTest {
      * when returning a totem to a slot with a food malus.
      */
 
-
     @Test
     void totemBonusBuildingHasNoEffectOnLastSlot() {
         List<PositionCard> lb = new ArrayList<>();
@@ -177,7 +166,6 @@ class DashboardReturnTotemTest {
 
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
-
 
         Player p = new Player("p", Color.RED);
         p.setColor(Color.RED);
@@ -236,7 +224,6 @@ class DashboardReturnTotemTest {
         assertNull(d.getOfferTrace().getOfferCards().get(0).getColor());
 
         verify(listener).onTotemReturned(p, 0, 0);
-
 
     }
 }

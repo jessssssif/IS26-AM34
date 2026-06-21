@@ -1,16 +1,13 @@
 package it.polimi.ingsw.game.model.cards.character;
 
-
 import it.polimi.ingsw.shared.match.view.CardViewBuilder;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.shared.match.view.CardView;
 import org.junit.jupiter.api.Test;
-
 import java.util.Map;
 import it.polimi.ingsw.game.model.enums.InventorIcon;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**

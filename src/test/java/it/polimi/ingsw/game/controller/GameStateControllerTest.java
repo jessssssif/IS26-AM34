@@ -14,10 +14,8 @@ import it.polimi.ingsw.game.model.enums.*;
 import it.polimi.ingsw.testutil.RecordingEventSender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import java.lang.reflect.Method;
 import java.util.*;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 public class GameStateControllerTest {

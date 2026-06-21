@@ -3,7 +3,7 @@
  * shapes that cross the wire for room creation, joining, and lobby
  * notifications.
  *
- * <p>Service contracts: {@link it.polimi.ingsw.shared.lobby.LobbyService}
+ * <p>Service contracts: {@link it.polimi.ingsw.shared.lobby.LobbyController}
  * (client&rarr;server room-lifecycle requests — create/join/leave/ready/start/
  * reconnect/list) and {@link it.polimi.ingsw.shared.lobby.LobbyView}
  * (server&rarr;client lobby notifications). {@link it.polimi.ingsw.server.lobby}

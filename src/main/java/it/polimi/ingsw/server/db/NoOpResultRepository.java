@@ -1,7 +1,6 @@
 package it.polimi.ingsw.server.db;
 
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
-
 import java.util.List;
 
 /**

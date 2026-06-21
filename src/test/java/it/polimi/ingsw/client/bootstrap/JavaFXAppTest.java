@@ -5,14 +5,12 @@ import it.polimi.ingsw.client.lobby.ClientLobbyModel;
 import it.polimi.ingsw.client.match.ClientMatchController;
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.view.GuiClientView;
-import it.polimi.ingsw.shared.protocol.ServerProxy;
+import it.polimi.ingsw.shared.protocol.VirtualServer;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
@@ -163,9 +161,9 @@ class JavaFXAppTest {
         ClientMatchController matchController = mock(ClientMatchController.class);
         ClientLobbyModel lobbyModel = new ClientLobbyModel("alice");
         ClientMatchModel matchModel = new ClientMatchModel("alice");
-        ServerProxy serverProxy = mock(ServerProxy.class);
+        VirtualServer virtualServer = mock(VirtualServer.class);
 
-        JavaFXApp.setNetworkComponents(guiView, matchController, lobbyController, matchModel, lobbyModel, serverProxy);
+        JavaFXApp.setNetworkComponents(guiView, matchController, lobbyController, matchModel, lobbyModel, virtualServer);
 
         // Initial render call from setNetworkComponents itself.
         verify(guiView, times(1)).renderLobby(lobbyModel);
@@ -186,9 +184,9 @@ class JavaFXAppTest {
         ClientMatchController matchController = mock(ClientMatchController.class);
         ClientLobbyModel lobbyModel = new ClientLobbyModel("alice");
         ClientMatchModel matchModel = new ClientMatchModel("alice");
-        ServerProxy serverProxy = mock(ServerProxy.class);
+        VirtualServer virtualServer = mock(VirtualServer.class);
 
-        JavaFXApp.setNetworkComponents(guiView, matchController, lobbyController, matchModel, lobbyModel, serverProxy);
+        JavaFXApp.setNetworkComponents(guiView, matchController, lobbyController, matchModel, lobbyModel, virtualServer);
 
         matchModel.setFood(7);
 
@@ -212,8 +210,8 @@ class JavaFXAppTest {
         ClientLobbyController lobbyController = mock(ClientLobbyController.class);
         ClientLobbyModel lobbyModel = new ClientLobbyModel("alice");
         ClientMatchModel matchModel = new ClientMatchModel("alice");
-        ServerProxy serverProxy = mock(ServerProxy.class);
-        JavaFXApp.setNetworkComponents(guiView, controller, lobbyController, matchModel, lobbyModel, serverProxy);
+        VirtualServer virtualServer = mock(VirtualServer.class);
+        JavaFXApp.setNetworkComponents(guiView, controller, lobbyController, matchModel, lobbyModel, virtualServer);
 
         verifyNoMoreInteractions(controller);
     }

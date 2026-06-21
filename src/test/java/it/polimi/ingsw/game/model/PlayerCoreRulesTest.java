@@ -12,7 +12,6 @@ import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.game.model.enums.Era;
 import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class PlayerCoreRulesTest {

@@ -20,7 +20,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -31,7 +30,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -56,10 +54,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * than queued as {@code Map}s with a {@code "recipient"} key.
  *
  * <p><b>Wiring</b>: the game is built manually (NOT through
- * {@link it.polimi.ingsw.server.lobby.LobbyServiceImpl}, which does not
+ * {@link it.polimi.ingsw.server.lobby.LobbyControllerImpl}, which does not
  * expose the {@code players}/{@code dashboard}/{@code controller}
  * references this test needs to drive the game directly), mirroring exactly
- * what {@code LobbyServiceImpl.launchGame} does internally: a
+ * what {@code LobbyControllerImpl.launchGame} does internally: a
  * {@link PreparationController} builds the {@link Dashboard} and
  * {@link Player} list, a {@link ServerMatchEventBroadcaster} +
  * {@link GameEventAccumulator} pair adapts {@link GameStateController}'s
@@ -78,8 +76,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SuppressWarnings("SqlDialectInspection")
 class GameResultPersistenceScenarioTest {
 
-    private static final String TABLE_DDL =
-            "CREATE TABLE IF NOT EXISTS game_results ("
+    private static final String TABLE_DDL = "CREATE TABLE IF NOT EXISTS game_results ("
                     + "id INT AUTO_INCREMENT PRIMARY KEY, "
                     + "room_id VARCHAR(64), "
                     + "end_time VARCHAR(32), "
@@ -126,7 +123,7 @@ class GameResultPersistenceScenarioTest {
 
     /**
      * Container for the manually-wired game, mirroring what
-     * {@code LobbyServiceImpl.launchGame} assembles internally but keeping
+     * {@code LobbyControllerImpl.launchGame} assembles internally but keeping
      * direct references to {@code players}, {@code dashboard} and
      * {@code controller} so the test can drive the round loop.
      */
@@ -160,8 +157,8 @@ class GameResultPersistenceScenarioTest {
 
         RoomId roomId = new RoomId("persistence-test-room");
         ServerConnectionRegistry registry = new ServerConnectionRegistry();
-        ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(registry, roomId);
-        GameEventAccumulator eventSender = new GameEventAccumulator(virtualView, roomId);
+        ServerMatchEventBroadcaster broadcaster = new ServerMatchEventBroadcaster(registry, roomId);
+        GameEventAccumulator eventSender = new GameEventAccumulator(broadcaster, roomId);
 
         GameStateController controller = new GameStateController(players, dashboard, eventSender, repo);
         controller.setRoomId(roomId);

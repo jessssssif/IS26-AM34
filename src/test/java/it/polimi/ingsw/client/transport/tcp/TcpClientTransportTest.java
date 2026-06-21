@@ -7,7 +7,6 @@ import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -19,7 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -493,11 +491,8 @@ class TcpClientTransportTest {
                 boolean first = true;
                 while ((line = in.readLine()) != null) {
                     rawLinesFromClient.add(line);
-                    try {
-                        NetworkRequest request = codec.decodeRequest(line);
-                        received.add(request);
-                    } catch (RuntimeException ignored) {
-                    }
+                    NetworkRequest request = codec.decodeRequest(line);
+                    received.add(request);
                     if (first && handshakeResponse != null) {
                         out.println(codec.encodeEvent(handshakeResponse));
                         out.flush();

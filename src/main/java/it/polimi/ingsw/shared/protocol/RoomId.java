@@ -1,7 +1,6 @@
 package it.polimi.ingsw.shared.protocol;
 
 import java.io.Serializable;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import java.io.Serial;
 

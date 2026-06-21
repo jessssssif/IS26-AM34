@@ -7,18 +7,14 @@ import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.Era;
-
 import it.polimi.ingsw.game.model.enums.Color;
 import org.junit.jupiter.api.Test;
-
 import java.util.Arrays;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class EndGameControllerTest {

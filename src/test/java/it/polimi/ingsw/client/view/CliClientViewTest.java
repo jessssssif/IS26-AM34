@@ -12,14 +12,12 @@ import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import org.junit.jupiter.api.Test;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

@@ -2,7 +2,6 @@ package it.polimi.ingsw.testutil;
 
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.NetworkResponse;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

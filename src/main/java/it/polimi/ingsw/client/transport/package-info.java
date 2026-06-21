@@ -14,7 +14,7 @@
  * {@link it.polimi.ingsw.client.transport.rmi.RmiClientTransport} (RMI
  * bidirectional callbacks) are its two implementations; higher layers never
  * use this package directly — they go through
- * {@link it.polimi.ingsw.client.middleware.ServerProxyImpl}, which is where
+ * {@link it.polimi.ingsw.client.middleware.VirtualServerImpl}, which is where
  * envelope construction happens.
  *
  * <p>{@link it.polimi.ingsw.client.transport.ClientEventRouter} sits on the

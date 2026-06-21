@@ -11,7 +11,7 @@ import java.util.Optional;
  * client builds requests via {@link #wire()}, server validates via
  * {@link #fromWire(String)}.
  *
- * <p>Each action declares a {@link Scope} (LOBBY → {@code LobbyService};
+ * <p>Each action declares a {@link Scope} (LOBBY → {@code LobbyController};
  * MATCH → per-room {@code GameStateController}), whether it requires a
  * {@code roomId} on the envelope, and its required payload keys for
  * {@link #validate(NetworkRequest)}.
@@ -147,6 +147,7 @@ public enum Action {
      * the envelope and every required payload key non-null.
      * @return empty on success; non-empty = first failure description
      */
+    //TODO Optional.of cos'è?
     public Optional<String> validate(NetworkRequest request) {
         if (request == null) return Optional.of("request is null");
         if (requiresRoomId && request.roomId() == null) {

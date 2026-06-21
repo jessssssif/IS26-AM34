@@ -7,9 +7,7 @@ import it.polimi.ingsw.game.model.cards.buildings.ShamanDominance;
 import it.polimi.ingsw.game.model.cards.character.Shaman;
 import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class RitualEventTest {

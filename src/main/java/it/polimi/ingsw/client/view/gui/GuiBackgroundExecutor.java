@@ -22,7 +22,7 @@ public final class GuiBackgroundExecutor {
 
     /**
      * Submits {@code task} to the shared single-thread daemon worker. Used
-     * by scene controllers to run network calls (e.g. {@code ServerProxy}
+     * by scene controllers to run network calls (e.g. {@code VirtualServer}
      * methods) off the JavaFX Application Thread; controllers must still
      * marshal any resulting UI updates back via {@code Platform.runLater}.
      *

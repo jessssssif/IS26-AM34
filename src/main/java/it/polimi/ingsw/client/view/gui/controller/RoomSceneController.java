@@ -20,7 +20,6 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor;
 
-
 /**
  * Controller for the room scene (FXML-driven). Subscribes to
  * {@link ClientLobbyModel} as a {@link ModelListener}: players list

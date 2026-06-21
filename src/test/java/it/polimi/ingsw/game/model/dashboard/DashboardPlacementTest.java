@@ -4,17 +4,14 @@ import it.polimi.ingsw.game.model.listener.DashBoardListener;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
-
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.game.model.enums.Era;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -116,8 +113,6 @@ class DashboardPlacementTest {
         assertEquals(freeTile, d.getOfferCardForPlayer(player));
     }
 
-
-
     /**
      * Ensures {@link Dashboard#getOfferCardForPlayer(Player)} returns the correct offer tile
      * for a player who has placed their totem.
@@ -129,7 +124,6 @@ class DashboardPlacementTest {
         assertEquals(tileB, dashboard.getOfferCardForPlayer(red));
     }
 
-
     /**
      * Ensures {@link Dashboard#getOfferCardForPlayer(Player)} returns null
      * for a player who has not placed a totem.
@@ -139,7 +133,6 @@ class DashboardPlacementTest {
     void getOfferCardNullIfNotPlaced() {
         assertNull(dashboard.getOfferCardForPlayer(red));
     }
-
 
     /**
      * Checks that placing a totem on an already occupied tile has no effect.
@@ -159,7 +152,6 @@ class DashboardPlacementTest {
     }
 
     // ── discardLowerRow ───────────────────────────────────────────────────────
-
 
     /**
      * Ensures {@link Dashboard#discardLowerRow()} removes all cards from the lower row.
@@ -184,14 +176,10 @@ class DashboardPlacementTest {
 
     // ── moveUpperToLower ──────────────────────────────────────────────────────
 
-
-
     /**
      * Ensures {@link Dashboard#moveUpperToLower()} transfers cards from the upper row to
      * the lower row only when the lower row is empty.
      */
-
-
 
     @Test
     void moveUpperToLowerIfLowerEmpty() {
@@ -208,7 +196,6 @@ class DashboardPlacementTest {
 
         verify(listener).onUpperRowMovedToLower(anyList());
     }
-
 
     /**
      * Ensures {@link Dashboard#moveUpperToLower()} does nothing if the lower row is not empty.
@@ -232,7 +219,6 @@ class DashboardPlacementTest {
 
         verify(listener, never()).onUpperRowMovedToLower(anyList());
     }
-
 
     /**
      * Verifies that moveUpperToLower() does nothing when the upper row is empty.
@@ -259,7 +245,6 @@ class DashboardPlacementTest {
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
 
-
         //Attempt to move upper to lower
         d.moveUpperToLower();
 
@@ -269,10 +254,7 @@ class DashboardPlacementTest {
         verify(listener, never()).onUpperRowMovedToLower(anyList());
     }
 
-
     // ── getPlayersInTurnOrder ─────────────────────────────────────────────────
-
-
 
     /**
      * Checks that {@link Dashboard#getPlayersInTurnOrder(List)} returns players
@@ -285,11 +267,9 @@ class DashboardPlacementTest {
         assertEquals(blue, order.get(1));
     }
 
-
     /**
      * Ensures unplaced leaderboard slots are excluded from the turn order.
      */
-
 
     @Test
     void turnOrderExcludesUnplacedSlots() {

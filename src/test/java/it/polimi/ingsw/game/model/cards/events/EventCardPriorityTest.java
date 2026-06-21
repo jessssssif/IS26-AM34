@@ -2,7 +2,6 @@ package it.polimi.ingsw.game.model.cards.events;
 
 import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class EventCardPriorityTest {

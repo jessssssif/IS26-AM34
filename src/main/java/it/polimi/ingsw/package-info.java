@@ -57,9 +57,9 @@
  * {@code NetworkRequest} &rarr; {@code ClientTransport} sends it &rarr;
  * server {@code ServerTransport} decodes it &rarr;
  * {@code ServerRequestRouter} dispatches by {@code Action} to
- * {@code LobbyServiceImpl} or {@code ServerControllerRouter} &rarr; the
+ * {@code LobbyControllerImpl} or {@code ServerControllerRouter} &rarr; the
  * {@code game} domain model mutates and fires listener callbacks &rarr;
- * {@code GameEventAccumulator}/{@code LobbyBroadcaster} turn those callbacks
+ * {@code GameEventAccumulator}/{@code ServerLobbyEventBroadcaster} turn those callbacks
  * into {@code NetworkResponse}s &rarr; the server transport pushes them to one
  * or many clients &rarr; {@code ClientEventRouter} dispatches by
  * {@code eventType} to an {@code *EventApplier} &rarr; the client model

@@ -3,7 +3,6 @@ package it.polimi.ingsw.server.match;
 import it.polimi.ingsw.game.controller.listener.EventSender;
 import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -21,23 +20,23 @@ public class GameEventAccumulator implements EventSender {
 
     private static final Logger LOGGER = Logger.getLogger(GameEventAccumulator.class.getName());
 
-    private final ServerMatchEventBroadcaster virtualView;
+    private final ServerMatchEventBroadcaster broadcaster;
     private final Map<String, Object> current = new LinkedHashMap<>();
     private RoomId roomId;
 
     /**
      * Creates an accumulator bound to one room's broadcaster.
      *
-     * @param virtualView the per-room {@link ServerMatchEventBroadcaster}
+     * @param broadcaster the per-room {@link ServerMatchEventBroadcaster}
      *                     that {@link #sendAllEvents()} ultimately delegates to
      * @param roomId       the room this accumulator's events belong to by
      *                      default; may be {@code null} for a controller
      *                      that has not yet been attached to a room (see
      *                      {@link #setRoomId})
-     * @throws NullPointerException if {@code virtualView} is {@code null}
+     * @throws NullPointerException if {@code broadcaster} is {@code null}
      */
-    public GameEventAccumulator(ServerMatchEventBroadcaster virtualView, RoomId roomId) {
-        this.virtualView = Objects.requireNonNull(virtualView, "virtualView cannot be null");
+    public GameEventAccumulator(ServerMatchEventBroadcaster broadcaster, RoomId roomId) {
+        this.broadcaster = Objects.requireNonNull(broadcaster, "broadcaster cannot be null");
         this.roomId = roomId;
     }
 
@@ -152,13 +151,13 @@ public class GameEventAccumulator implements EventSender {
             if (forceRoom && scopedRoomId != null) {
                 // recipient stays in the envelope as the event's subject,
                 // but the message reaches every member of the room.
-                virtualView.sendToRoom(scopedRoomId, event);
+                broadcaster.sendToRoom(scopedRoomId, event);
             } else if (recipient != null) {
-                virtualView.sendTo(recipient, event);
+                broadcaster.sendTo(recipient, event);
             } else if (scopedRoomId != null) {
-                virtualView.sendToRoom(scopedRoomId, event);
+                broadcaster.sendToRoom(scopedRoomId, event);
             } else {
-                virtualView.broadcast(event);
+                broadcaster.broadcast(event);
             }
         } finally {
             current.clear();

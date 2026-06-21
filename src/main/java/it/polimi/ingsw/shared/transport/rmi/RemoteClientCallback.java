@@ -1,7 +1,6 @@
 package it.polimi.ingsw.shared.transport.rmi;
 
 import it.polimi.ingsw.shared.protocol.NetworkResponse;
-
 import java.rmi.Remote;
 import java.rmi.RemoteException;
 
@@ -39,4 +38,3 @@ public interface RemoteClientCallback extends Remote {
      */
     void onHeartbeatRequest() throws RemoteException;
 }
-

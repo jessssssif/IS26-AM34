@@ -3,12 +3,10 @@ package it.polimi.ingsw.game.controller.phases;
 import it.polimi.ingsw.game.controller.listener.EventSender;
 import it.polimi.ingsw.game.controller.listener.EventSenderImpl;
 import it.polimi.ingsw.game.utility.exceptions.CardPickException;
-
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
-
 import java.util.List;
 import java.util.Set;
 import java.util.HashSet;
@@ -18,7 +16,6 @@ import it.polimi.ingsw.shared.match.view.CardView;
 import it.polimi.ingsw.shared.match.view.CardViewBuilder;
 import it.polimi.ingsw.shared.match.view.OfferTileView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
-
 import java.util.ArrayList;
 
 /**
@@ -202,10 +199,8 @@ public class RoundController {
      * before {@code PLACE_YOUR_TOTEM}.
      */
     private void broadcastOfferTilesAvailable(String recipientNickname) {
-        List<OfferTileView> tiles =
-                new ArrayList<>();
-        OfferTrace trace =
-                dashboard == null ? null : dashboard.getOfferTrace();
+        List<OfferTileView> tiles = new ArrayList<>();
+        OfferTrace trace = dashboard == null ? null : dashboard.getOfferTrace();
         if (trace != null) {
             for (OfferCard oc : trace.getOfferCards()) {
                 String label = letterLabelFor(oc.getLetterOrder());

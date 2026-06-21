@@ -1,11 +1,9 @@
 package it.polimi.ingsw.game.model.cards.character;
 
 import it.polimi.ingsw.game.model.cards.CharacterCard;
-
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
-
 import java.util.List;
 
 /**

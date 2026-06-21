@@ -3,11 +3,10 @@ package it.polimi.ingsw.server.network;
 import it.polimi.ingsw.game.controller.GameStateController;
 import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.server.match.ServerMatchEventBroadcaster;
-import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.lobby.LobbyController;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.RoomId;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -20,7 +19,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Reacts to a connection loss (TCP close / RMI heartbeat timeout):
- * pre-game → {@link LobbyService#leaveRoom} (auto re-promotes host);
+ * pre-game → {@link LobbyController#leaveRoom} (auto re-promotes host);
  * in-game → marks the player offline so the round controller skips
  * their slots, suspends the match if only one player remains, and
  * arms a victory timer that declares the survivor winner on timeout.
@@ -33,16 +32,14 @@ public final class ConnectionLifecycleHandler {
 
     /** Seconds to wait while the match is suspended before declaring
      *  the lone survivor winner by timeout. */
-    private static final long SUSPEND_TIMEOUT_SECONDS =
-            ConfigLoader.getLong("match.suspend.timeout.seconds", 60);
+    private static final long SUSPEND_TIMEOUT_SECONDS = ConfigLoader.getLong("match.suspend.timeout.seconds", 60);
 
     private final ServerConnectionRegistry connectionRegistry;
     private final ServerRoomDirectory roomDirectory;
-    private final LobbyService lobbyService;
+    private final LobbyController lobbyController;
     private LobbyView lobbyView;
 
-    private final ScheduledExecutorService suspendScheduler =
-            Executors.newSingleThreadScheduledExecutor(r -> {
+    private final ScheduledExecutorService suspendScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "suspend-timer");
                 t.setDaemon(true);
                 return t;
@@ -54,18 +51,18 @@ public final class ConnectionLifecycleHandler {
      *                           nicknames, room bindings, and live-replacement checks
      * @param roomDirectory      shared room directory used to look up room
      *                           contexts and in-game controllers
-     * @param lobbyService       used for the pre-game disconnect path
-     *                           ({@link LobbyService#leaveRoom})
+     * @param lobbyController       used for the pre-game disconnect path
+     *                           ({@link LobbyController#leaveRoom})
      * @throws NullPointerException if any argument is {@code null}
      */
     public ConnectionLifecycleHandler(
             ServerConnectionRegistry connectionRegistry,
             ServerRoomDirectory roomDirectory,
-            LobbyService lobbyService
+            LobbyController lobbyController
     ) {
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry, "connectionRegistry");
         this.roomDirectory = Objects.requireNonNull(roomDirectory, "roomDirectory");
-        this.lobbyService = Objects.requireNonNull(lobbyService, "lobbyService");
+        this.lobbyController = Objects.requireNonNull(lobbyController, "lobbyController");
     }
 
     /** Optional injection of a {@link LobbyView} so the handler can
@@ -112,7 +109,7 @@ public final class ConnectionLifecycleHandler {
      *       is called so subsequent rounds skip the disconnected player's
      *       turn slots.</li>
      *   <li><b>Pre-game</b> (no controller yet): delegates to
-     *       {@link LobbyService#leaveRoom}, then — if the room still exists
+     *       {@link LobbyController#leaveRoom}, then — if the room still exists
      *       afterwards — broadcasts {@code MATCH_TERMINATED} ("A player
      *       disconnected during setup."), closes the room, and sends
      *       {@code ROOM_CLOSED}. (If the leaving player was not the last one,
@@ -150,9 +147,8 @@ public final class ConnectionLifecycleHandler {
 
         try {
             if (activeController.isPresent()) {
-                ServerMatchEventBroadcaster virtualView =
-                        new ServerMatchEventBroadcaster(connectionRegistry, roomId);
-                virtualView.notifyPlayerDisconnected(nickname);
+                ServerMatchEventBroadcaster broadcaster = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
+                broadcaster.notifyPlayerDisconnected(nickname);
 
                 // Count members still connected to this room, excluding
                 // the dying connection (which is still registered here).
@@ -165,7 +161,7 @@ public final class ConnectionLifecycleHandler {
                     if (lobbyView != null) lobbyView.notifyRoomClosed(roomId);
                 } else if (activeCount == 1) {
                     activeController.get().setSuspended(true);
-                    virtualView.notifyMatchSuspended();
+                    broadcaster.notifyMatchSuspended();
                     startSuspendTimer(roomId);
                 }
 
@@ -173,11 +169,11 @@ public final class ConnectionLifecycleHandler {
                 activeController.get().markDisconnected(nickname);
             } else {
                 // Pre-game: terminate the room if anyone drops during setup.
-                lobbyService.leaveRoom(nickname, roomId);
+                lobbyController.leaveRoom(nickname, roomId);
                 if (roomDirectory.getRoom(roomId).isPresent()) {
-                    ServerMatchEventBroadcaster virtualView =
+                    ServerMatchEventBroadcaster broadcaster =
                             new ServerMatchEventBroadcaster(connectionRegistry, roomId);
-                    virtualView.notifyMatchTerminated("A player disconnected during setup.");
+                    broadcaster.notifyMatchTerminated("A player disconnected during setup.");
                     roomDirectory.closeRoom(roomId);
                     if (lobbyView != null) lobbyView.notifyRoomClosed(roomId);
                 }
@@ -190,7 +186,7 @@ public final class ConnectionLifecycleHandler {
     }
 
     /**
-     * Called by {@link it.polimi.ingsw.server.lobby.LobbyServiceImpl#reconnect}
+     * Called by {@link it.polimi.ingsw.server.lobby.LobbyControllerImpl#reconnect}
      * (while holding the
      * controller's monitor — see that method's Javadoc) once the returning
      * player's connection is bound to {@code roomId}. Unconditionally marks
@@ -224,9 +220,8 @@ public final class ConnectionLifecycleHandler {
 
         boolean hadSuspendTimer = cancelSuspendTimer(roomId);
         if (hadSuspendTimer) {
-            ServerMatchEventBroadcaster virtualView =
-                    new ServerMatchEventBroadcaster(connectionRegistry, roomId);
-            virtualView.notifyMatchResumed();
+            ServerMatchEventBroadcaster broadcaster = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
+            broadcaster.notifyMatchResumed();
             // Re-send the pending prompt so the waiting player is never left
             // hanging if they missed their original PLACE_YOUR_TOTEM / YOUR_TURN.
             ctrl.get().resendCurrentPrompt();

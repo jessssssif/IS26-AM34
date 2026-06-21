@@ -5,10 +5,10 @@ import it.polimi.ingsw.server.db.NoOpResultRepository;
 import it.polimi.ingsw.server.db.SqlResultRepository;
 import it.polimi.ingsw.server.transport.rmi.RmiServerTransport;
 import it.polimi.ingsw.server.transport.tcp.TcpServerTransport;
-import it.polimi.ingsw.server.lobby.LobbyServiceImpl;
+import it.polimi.ingsw.server.lobby.LobbyControllerImpl;
 import it.polimi.ingsw.server.network.*;
 import it.polimi.ingsw.server.transport.ServerTransport;
-import it.polimi.ingsw.server.lobby.LobbyBroadcaster;
+import it.polimi.ingsw.server.lobby.ServerLobbyEventBroadcaster;
 import it.polimi.ingsw.server.match.ServerControllerRouter;
 import it.polimi.ingsw.server.middleware.ServerExecutor;
 import it.polimi.ingsw.server.middleware.ServerRequestRouter;
@@ -16,7 +16,6 @@ import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
 import it.polimi.ingsw.shared.lobby.*;
 import it.polimi.ingsw.shared.match.*;
 import it.polimi.ingsw.game.utility.ConfigLoader;
-
 import java.io.*;
 import java.net.*;
 import java.rmi.RemoteException;
@@ -54,7 +53,7 @@ public final class ServerMain {
      * {@link ServerExecutor}/{@link ServerRequestRouter} pair is the single
      * shared dispatch path used by both transports; and the
      * {@link ConnectionLifecycleHandler} is wired back into
-     * {@code lobbyService} via a setter to break the cyclic dependency
+     * {@code lobbyController} via a setter to break the cyclic dependency
      * between the two (the lobby service needs to cancel a pending suspend
      * timer on reconnect).
      *
@@ -90,22 +89,21 @@ public final class ServerMain {
 
         ResultRepository resultRepository = createResultRepository(dbUrl, dbUser, dbPass);
 
-        LobbyView lobbyView = new LobbyBroadcaster(registry);
-        LobbyServiceImpl lobbyService = createLobbyService(roomDir, lobbyView, registry, resultRepository);
+        LobbyView lobbyView = new ServerLobbyEventBroadcaster(registry);
+        LobbyControllerImpl lobbyController = createLobbyService(roomDir, lobbyView, registry, resultRepository);
         ServerControllerApi ctrl = createControllerApi(roomDir);
 
         // Shared executor + single dispatcher used by every transport.
         ServerExecutor executor = new ServerExecutor();
         ServerRequestRouter dispatcher = new ServerRequestRouter(
-                registry, lobbyService, ctrl, executor);
+                registry, lobbyController, ctrl, executor);
 
         // Maps transport disconnect → server reaction (leaveRoom pre-game, mark offline + suspend timer in-game).
-        ConnectionLifecycleHandler lifecycle =
-                new ConnectionLifecycleHandler(registry, roomDir, lobbyService);
+        ConnectionLifecycleHandler lifecycle = new ConnectionLifecycleHandler(registry, roomDir, lobbyController);
         lifecycle.setLobbyView(lobbyView);
         // The lobby service needs to call the handler back on reconnect
         // to cancel the suspend timer (cyclic dependency, resolved via setter).
-        lobbyService.setLifecycleHandler(lifecycle);
+        lobbyController.setLifecycleHandler(lifecycle);
 
         if (!noTcp) {
             createTcpHandler(registry, dispatcher, lifecycle, lobbyView).start(tcpPort);
@@ -115,7 +113,7 @@ public final class ServerMain {
             String hostname = selectRmiAddress(rmiHost);
             System.setProperty("java.rmi.server.hostname", hostname);
             System.out.println("[Server] RMI hostname: " + hostname);
-            createRmiHandler(registry, dispatcher, lobbyService, lifecycle, lobbyView).start(rmiPort);
+            createRmiHandler(registry, dispatcher, lobbyController, lifecycle, lobbyView).start(rmiPort);
             System.out.println("[Server] RMI port " + rmiPort);
         }
 
@@ -202,15 +200,15 @@ public final class ServerMain {
      * @param lobbyView          push surface for lobby lifecycle notifications
      * @param connectionRegistry shared connection registry used to resolve recipients
      * @param resultRepository   persistence target for end-game results
-     * @return a new {@link LobbyServiceImpl} wired to the given collaborators
+     * @return a new {@link LobbyControllerImpl} wired to the given collaborators
      */
-    public static LobbyServiceImpl createLobbyService(
+    public static LobbyControllerImpl createLobbyService(
             ServerRoomDirectory roomDirectory,
             LobbyView lobbyView,
             ServerConnectionRegistry connectionRegistry,
             ResultRepository resultRepository
     ) {
-        return new LobbyServiceImpl(roomDirectory, lobbyView, connectionRegistry, resultRepository);
+        return new LobbyControllerImpl(roomDirectory, lobbyView, connectionRegistry, resultRepository);
     }
 
     /**
@@ -251,7 +249,7 @@ public final class ServerMain {
      *
      * @param registry     connection registry the transport registers new clients with
      * @param dispatcher   shared request router every decoded request is forwarded to
-     * @param lobbyService used by the RMI reconnect path to re-attach a returning player
+     * @param lobbyController used by the RMI reconnect path to re-attach a returning player
      * @param lifecycle    connection-loss handler invoked on heartbeat timeout
      * @param lobbyView    push surface for lobby notifications
      * @return a new, unstarted {@link RmiServerTransport}
@@ -260,11 +258,11 @@ public final class ServerMain {
      */
     public static ServerTransport createRmiHandler(ServerConnectionRegistry registry,
                                                    ServerRequestRouter dispatcher,
-                                                   LobbyService lobbyService,
+                                                   LobbyController lobbyController,
                                                    ConnectionLifecycleHandler lifecycle,
                                                    LobbyView lobbyView) {
         try {
-            return new RmiServerTransport(registry, dispatcher, lobbyService, lifecycle, lobbyView);
+            return new RmiServerTransport(registry, dispatcher, lobbyController, lifecycle, lobbyView);
         } catch (RemoteException ex) {
             throw new IllegalStateException("Cannot create RMI transport", ex);
         }

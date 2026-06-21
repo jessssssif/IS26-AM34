@@ -7,7 +7,6 @@ import it.polimi.ingsw.game.model.cards.buildings.*;
 import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**

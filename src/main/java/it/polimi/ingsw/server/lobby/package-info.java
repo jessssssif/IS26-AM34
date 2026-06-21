@@ -2,8 +2,8 @@
  * Server-side lobby logic: room creation, joining, leaving, ready
  * tracking, room start, and reconnection orchestration.
  *
- * <p>{@link it.polimi.ingsw.server.lobby.LobbyServiceImpl} is the
- * {@link it.polimi.ingsw.shared.lobby.LobbyService} implementation used by
+ * <p>{@link it.polimi.ingsw.server.lobby.LobbyControllerImpl} is the
+ * {@link it.polimi.ingsw.shared.lobby.LobbyController} implementation used by
  * the transport handlers. It mutates the
  * {@code GameRoomContext}s held by {@code ServerRoomDirectory} (room
  * creation/join/leave/ready), and on {@code startRoom} makes the
@@ -15,7 +15,7 @@
  * routed to it. {@code reconnect} re-attaches a returning player to their
  * room (and, if the match is in progress, resumes it).
  *
- * <p>{@link it.polimi.ingsw.server.lobby.LobbyBroadcaster} is the
+ * <p>{@link it.polimi.ingsw.server.lobby.ServerLobbyEventBroadcaster} is the
  * server-side {@link it.polimi.ingsw.shared.lobby.LobbyView}: it pushes
  * lobby lifecycle notifications (room created/updated/closed,
  * joined/left/ready-changed/started, connection-ready) to clients through

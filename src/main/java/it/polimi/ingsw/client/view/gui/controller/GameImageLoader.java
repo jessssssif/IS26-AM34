@@ -14,9 +14,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>Card images live under {@code /images/<KindFolder>_Era_<era>/} and are
  * named from the card's identity plus a few extra parameters (player count,
  * Inventor icon, Constructor discount, ...) encoded by
- * {@link #buildImageBaseName}. Decoded {@link Image}s are cached by URL in
- * {@link #CACHE} since they are immutable and reused across
- * {@code ImageView}s as the board re-renders.
+ * {@link #buildImageBaseName}; {@link #loadCardImage} tries a small set of
+ * filename/suffix/extension variants until one resolves. Decoded
+ * {@link Image}s are cached by URL in {@link #CACHE} since they are
+ * immutable and reused across {@code ImageView}s as the board re-renders.
  */
 class GameImageLoader {
 
@@ -37,8 +38,10 @@ class GameImageLoader {
     /**
      * Resolves the artwork for {@code card}: builds the expected folder
      * ({@link #kindToFolder} + era) and filename stem
-     * ({@link #buildImageBaseName}), then looks up the matching
-     * {@code .jpg} classpath resource.
+     * ({@link #buildImageBaseName}), then probes a handful of player-count
+     * suffixes ({@code "", "_2", "_3", "_4", "_5"}) and extension casings
+     * ({@code .jpg}/{@code .Jpg}/{@code .JPG}) until a classpath resource is
+     * found.
      *
      * @param card the card to load artwork for, or {@code null}
      * @return the resolved {@link Image}, or {@code null} if {@code card} is
@@ -51,9 +54,14 @@ class GameImageLoader {
         String folder   = kindToFolder(card.kind()) + "_Era_" + card.era();
         String baseName = buildImageBaseName(card);
 
-        URL url = GameImageLoader.class.getResource(
-                "/images/" + folder + "/" + baseName + ".jpg");
-        return url != null ? image(url) : null;
+        for (String suffix : new String[]{"", "_2", "_3", "_4", "_5"}) {
+            for (String ext : new String[]{".jpg", ".Jpg", ".JPG"}) {
+                URL url = GameImageLoader.class.getResource(
+                        "/images/" + folder + "/" + baseName + suffix + ext);
+                if (url != null) return image(url);
+            }
+        }
+        return null;
     }
 
     /**
@@ -122,7 +130,7 @@ class GameImageLoader {
             case "SET_ENDING_POINTS"    -> "SetEndingPoints";
             case "SHAMAN_DOMINANCE"     -> "ShamanDominance";
             case "DISCOUNT_SUSTENTANCE" -> switch (targetType) {
-                case "PICKER"   -> "DiscountSustenanceForPicker";
+                case "PICKER"   -> "DiscoutSustentanceForPicker";
                 case "INVENTOR" -> "DiscountSustenanceForInventor";
                 default         -> "DiscountSustenanceForArtist";
             };
@@ -204,7 +212,6 @@ class GameImageLoader {
             default       -> "#888888";
         };
     }
-
 
     /** Loads a summary-overlay image from a classpath path; null if missing. */
     public static Image loadSummaryImage(String path) {

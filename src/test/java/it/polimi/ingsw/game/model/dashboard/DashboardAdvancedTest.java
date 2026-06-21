@@ -15,7 +15,6 @@ import it.polimi.ingsw.game.model.cards.buildings.TotemBonus;
 import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import java.util.*;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 public class DashboardAdvancedTest {

@@ -11,7 +11,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import it.polimi.ingsw.game.utility.factory.BuildingFactory;
 import it.polimi.ingsw.game.utility.factory.CharacterFactory;
 import it.polimi.ingsw.game.utility.factory.EventFactory;
-
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;

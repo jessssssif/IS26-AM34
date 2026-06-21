@@ -1,7 +1,6 @@
 package it.polimi.ingsw.server.middleware;
 
 import it.polimi.ingsw.game.utility.ConfigLoader;
-
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;

@@ -1,16 +1,14 @@
 package it.polimi.ingsw.server.network;
 
 import it.polimi.ingsw.game.controller.GameStateController;
-import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.lobby.LobbyController;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import java.util.Optional;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -37,15 +35,15 @@ class ConnectionLifecycleHandlerTest {
 
     private ServerConnectionRegistry registry;
     private ServerRoomDirectory roomDirectory;
-    private LobbyService lobbyService;
+    private LobbyController lobbyController;
     private ConnectionLifecycleHandler handler;
 
     @BeforeEach
     void setUp() {
         registry = new ServerConnectionRegistry();
         roomDirectory = mock(ServerRoomDirectory.class);
-        lobbyService = mock(LobbyService.class);
-        handler = new ConnectionLifecycleHandler(registry, roomDirectory, lobbyService);
+        lobbyController = mock(LobbyController.class);
+        handler = new ConnectionLifecycleHandler(registry, roomDirectory, lobbyController);
     }
 
     @Test
@@ -56,7 +54,7 @@ class ConnectionLifecycleHandlerTest {
 
         handler.onConnectionLost(id);
 
-        verifyNoInteractions(lobbyService);
+        verifyNoInteractions(lobbyController);
         verifyNoInteractions(roomDirectory);
     }
 
@@ -71,7 +69,7 @@ class ConnectionLifecycleHandlerTest {
 
         handler.onConnectionLost(id);
 
-        verify(lobbyService, times(1)).leaveRoom("alice", roomId);
+        verify(lobbyController, times(1)).leaveRoom("alice", roomId);
     }
 
     @Test
@@ -91,7 +89,7 @@ class ConnectionLifecycleHandlerTest {
         // if it was the player's current turn.
         verify(controller, times(1)).markDisconnected("alice");
         // Lobby is NOT touched in-game: the player stays in the room.
-        verify(lobbyService, never()).leaveRoom(anyString(), any());
+        verify(lobbyController, never()).leaveRoom(anyString(), any());
     }
 
     @Test
@@ -99,7 +97,7 @@ class ConnectionLifecycleHandlerTest {
         // Connection never registered.
         handler.onConnectionLost(new ConnectionId("ghost"));
 
-        verifyNoInteractions(lobbyService);
+        verifyNoInteractions(lobbyController);
         verifyNoInteractions(roomDirectory);
     }
 
@@ -111,11 +109,11 @@ class ConnectionLifecycleHandlerTest {
         registry.bindRoom(id, roomId);
         when(roomDirectory.getController(roomId)).thenReturn(Optional.empty());
         doThrow(new IllegalStateException("boom"))
-                .when(lobbyService).leaveRoom("alice", roomId);
+                .when(lobbyController).leaveRoom("alice", roomId);
 
         // Must not throw — the close-hook caller has no client to report to.
         handler.onConnectionLost(id);
 
-        verify(lobbyService, times(1)).leaveRoom("alice", roomId);
+        verify(lobbyController, times(1)).leaveRoom("alice", roomId);
     }
 }

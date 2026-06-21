@@ -15,7 +15,7 @@
  * UI-agnostic in-game command contract (choose color, place totem, pick
  * cards, end/skip turn, send next-round ack), implemented by
  * {@link it.polimi.ingsw.client.match.DefaultClientMatchController} by
- * forwarding to the server through the {@code ServerProxy}.
+ * forwarding to the server through the {@code VirtualServer}.
  * {@link it.polimi.ingsw.client.match.ClientMatchEventApplier} is the
  * {@link it.polimi.ingsw.shared.match.VirtualView}-shaped adapter that
  * translates inbound {@code NetworkResponse}s into mutations on

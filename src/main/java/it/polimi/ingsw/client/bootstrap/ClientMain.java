@@ -8,7 +8,7 @@ import it.polimi.ingsw.client.match.ClientMatchController;
 import it.polimi.ingsw.client.match.ClientMatchEventApplier;
 import it.polimi.ingsw.client.match.ClientMatchModel;
 import it.polimi.ingsw.client.match.DefaultClientMatchController;
-import it.polimi.ingsw.client.middleware.ServerProxyImpl;
+import it.polimi.ingsw.client.middleware.VirtualServerImpl;
 import it.polimi.ingsw.client.transport.rmi.RmiClientTransport;
 import it.polimi.ingsw.client.transport.tcp.TcpClientTransport;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
@@ -18,7 +18,7 @@ import it.polimi.ingsw.client.transport.ClientEventRouter;
 import it.polimi.ingsw.client.view.CliClientView;
 import it.polimi.ingsw.client.view.cli.CliCommandRouter;
 import it.polimi.ingsw.game.utility.ConfigLoader;
-import it.polimi.ingsw.shared.protocol.ServerProxy;
+import it.polimi.ingsw.shared.protocol.VirtualServer;
 import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
@@ -48,10 +48,8 @@ import java.util.Locale;
 public final class ClientMain {
 
     /** Time to wait for an asynchronous LOBBY_ERROR after create/join. */
-    private static final long JOIN_ACK_WAIT_MS =
-            ConfigLoader.getLong("client.join.ack.ms", 500);
-    private static final long CONNECTION_READY_WAIT_MS =
-            ConfigLoader.getLong("client.connection.ready.wait.ms", 300);
+    private static final long JOIN_ACK_WAIT_MS = ConfigLoader.getLong("client.join.ack.ms", 500);
+    private static final long CONNECTION_READY_WAIT_MS = ConfigLoader.getLong("client.connection.ready.wait.ms", 300);
 
     private ClientMain() {}
 
@@ -146,7 +144,7 @@ public final class ClientMain {
     }
 
     /**
-     * Single session lifecycle: builds the {@code ServerProxy} for
+     * Single session lifecycle: builds the {@code VirtualServer} for
      * {@code transport}, creates the lobby/match models and event appliers,
      * wires the Observer pattern so the CLI view re-renders on model
      * mutations, connects to the server, handles the FA4 zombie-room
@@ -154,7 +152,7 @@ public final class ClientMain {
      *
      * <p>If the server refuses the nickname (already in use), the user is
      * prompted for a different one and the returned value signals the outer loop in
-     * {@link #main} to retry. The {@code ServerProxy} is always disconnected
+     * {@link #main} to retry. The {@code VirtualServer} is always disconnected
      * before returning.
      *
      * @param cli       CLI view used for prompts and info/error output
@@ -168,7 +166,7 @@ public final class ClientMain {
             CliClientView cli, String host, int port,
             TransportType transport, String nickname
     ) {
-        ServerProxy serverProxy = createServerProxy(transport);
+        VirtualServer virtualServer = createServerProxy(transport);
 
         ClientLobbyModel lobbyModel = createLobbyModel(nickname);
         ClientMatchModel gameModel = createGameModel(nickname);
@@ -186,19 +184,19 @@ public final class ClientMain {
         ClientEventRouter dispatcher = createDispatcher(gameAdapter, lobbyAdapter);
 
         // Wire: network → dispatcher → adapters → model → Observer → view.
-        serverProxy.setEventSink(dispatcher::dispatchEvent);
-        if (!serverProxy.connect(host, port, nickname)) {
+        virtualServer.setEventSink(dispatcher::dispatchEvent);
+        if (!virtualServer.connect(host, port, nickname)) {
             // Nickname refused by the server: the explicit reason was already
             // printed through the standard error channel. Prompt for a different
             // nickname and reconnect (null quits the re-entrant outer loop).
-            serverProxy.disconnect();
+            virtualServer.disconnect();
             String retry = cli.readLine("Choose a different nickname (blank to quit): ");
             return (retry == null || retry.isBlank()) ? null : retry;
         }
 
         cli.onInfo("Connected as " + nickname + " via " + transport);
 
-        ClientLobbyController lobbyController = createLobbyController(serverProxy, lobbyModel);
+        ClientLobbyController lobbyController = createLobbyController(virtualServer, lobbyModel);
 
         // Send the first request so the server binds our nickname and fires
         // CONNECTION_READY (carrying the zombie room ID if we were mid-game).
@@ -230,9 +228,9 @@ public final class ClientMain {
         }
 
         try {
-            return runCommandLoop(cli, serverProxy, lobbyModel, gameModel, lobbyController);
+            return runCommandLoop(cli, virtualServer, lobbyModel, gameModel, lobbyController);
         } finally {
-            serverProxy.disconnect();
+            virtualServer.disconnect();
         }
     }
 
@@ -242,7 +240,7 @@ public final class ClientMain {
      */
     private static String runCommandLoop(
             CliClientView cli,
-            ServerProxy serverProxy,
+            VirtualServer virtualServer,
             ClientLobbyModel lobbyModel,
             ClientMatchModel gameModel,
             ClientLobbyController lobbyController
@@ -267,7 +265,7 @@ public final class ClientMain {
             if (lobbyModel.getCurrentRoom() == null) {
                 gameController = null;
             } else if (lobbyModel.isCurrentRoomInGame() && gameController == null) {
-                gameController = createGameController(serverProxy, gameModel, lobbyModel.getCurrentRoom());
+                gameController = createGameController(virtualServer, gameModel, lobbyModel.getCurrentRoom());
             }
 
             switch (router.handle(line, gameController)) {
@@ -311,23 +309,23 @@ public final class ClientMain {
     // ── Factory methods (kept package-public so tests can substitute) ──
 
     /**
-     * Builds the concrete {@link ServerProxy} for {@code transportType}:
-     * a {@link TcpClientTransport} wrapped in {@link ServerProxyImpl} for
+     * Builds the concrete {@link VirtualServer} for {@code transportType}:
+     * a {@link TcpClientTransport} wrapped in {@link VirtualServerImpl} for
      * {@link TransportType#TCP}, or an {@link RmiClientTransport} for
      * {@link TransportType#RMI}. Both transports implement
      * {@link it.polimi.ingsw.client.transport.ClientTransport}, so the
      * returned proxy behaves identically regardless of which branch built it.
      *
      * @param transportType which transport to build
-     * @return a {@code ServerProxy} ready to {@code connect()}
+     * @return a {@code VirtualServer} ready to {@code connect()}
      * @throws IllegalStateException if the RMI transport's stub export fails
      */
-    public static ServerProxy createServerProxy(TransportType transportType) {
+    public static VirtualServer createServerProxy(TransportType transportType) {
         return switch (transportType) {
-            case TCP -> new ServerProxyImpl(new TcpClientTransport(new TcpMessageCodec()));
+            case TCP -> new VirtualServerImpl(new TcpClientTransport(new TcpMessageCodec()));
             case RMI -> {
                 try {
-                    yield new ServerProxyImpl(new RmiClientTransport());
+                    yield new VirtualServerImpl(new RmiClientTransport());
                 } catch (RemoteException ex) {
                     throw new IllegalStateException("Cannot create RMI client", ex);
                 }
@@ -385,7 +383,7 @@ public final class ClientMain {
      * {@code m}.
      */
     public static ClientLobbyController createLobbyController(
-            ServerProxy proxy, ClientLobbyModel m
+            VirtualServer proxy, ClientLobbyModel m
     ) {
         return new DefaultClientLobbyController(proxy, m);
     }
@@ -396,7 +394,7 @@ public final class ClientMain {
      * room transitions to {@code IN_GAME} (see {@link #runCommandLoop}).
      */
     public static ClientMatchController createGameController(
-            ServerProxy proxy, ClientMatchModel m, RoomId roomId
+            VirtualServer proxy, ClientMatchModel m, RoomId roomId
     ) {
         return new DefaultClientMatchController(proxy, m, roomId);
     }

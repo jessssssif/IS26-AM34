@@ -9,7 +9,7 @@ import java.util.Map;
  * (TCP and RMI) encode and decode this same shape.
  *
  * <p>Built by every {@code *Broadcaster} (e.g.
- * {@code ServerMatchEventBroadcaster}, {@code LobbyBroadcaster})
+ * {@code ServerMatchEventBroadcaster}, {@code ServerLobbyEventBroadcaster})
  * and pushed to one or more {@link ClientEventSink}s via
  * {@code ServerConnectionRegistry}. On the receiving side,
  * {@link it.polimi.ingsw.client.transport.ClientEventRouter} dispatches on

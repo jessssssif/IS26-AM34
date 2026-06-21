@@ -8,8 +8,8 @@
  * {@code config.properties} via {@code ConfigLoader}), then constructs the
  * shared {@code ServerConnectionRegistry} and {@code ServerRoomDirectory}
  * ({@link it.polimi.ingsw.server.network}), a
- * {@link it.polimi.ingsw.server.lobby.LobbyServiceImpl} backed by a
- * {@link it.polimi.ingsw.server.lobby.LobbyBroadcaster}, the
+ * {@link it.polimi.ingsw.server.lobby.LobbyControllerImpl} backed by a
+ * {@link it.polimi.ingsw.server.lobby.ServerLobbyEventBroadcaster}, the
  * {@link it.polimi.ingsw.server.match.ServerControllerRouter}, and a
  * {@link it.polimi.ingsw.server.db.ResultRepository} &mdash; either
  * {@link it.polimi.ingsw.server.db.SqlResultRepository} or

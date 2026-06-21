@@ -187,8 +187,6 @@ public class ClientMatchModel {
         fireChanged();
     }
 
-
-
     public void addEventBlock(String title, List<String> lines) {
         this.eventOverlayBlocks.add(new EventBlock(title, lines));
         fireChanged();

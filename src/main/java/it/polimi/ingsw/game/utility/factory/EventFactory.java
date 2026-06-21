@@ -10,7 +10,6 @@ import it.polimi.ingsw.game.model.enums.EventCardType;
 public class EventFactory {
     private EventFactory() { throw new AssertionError("utility class — do not instantiate"); }
 
-
     public static EventCard create(EventCardType type, Era era, JsonNode node) {
         return switch (type) {
             case HUNT -> new Hunt(era, CardType.EVENT, type,

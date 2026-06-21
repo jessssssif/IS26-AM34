@@ -7,7 +7,6 @@ import it.polimi.ingsw.game.model.cards.buildings.*;
 import it.polimi.ingsw.game.model.enums.BuildingCardType;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
-
 import java.util.function.Predicate;
 
 /**
@@ -20,7 +19,6 @@ import java.util.function.Predicate;
  */
 public class BuildingFactory {
     private BuildingFactory() { throw new AssertionError("utility class — do not instantiate"); }
-
 
     public static BuildingCard create(BuildingCardType name, Era era, JsonNode node) {
         int cost = node.get("cost").asInt();

@@ -6,10 +6,8 @@ import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.cards.character.Hunter;
 import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -114,8 +112,6 @@ class EraTransitionTest {
         verify(listener, never()).onNewEraStarted(any(), anyList()); // not call
     }
 
-
-
     /**
      * Checks that an era transition does not fire twice for the same Era.
      */
@@ -131,7 +127,6 @@ class EraTransitionTest {
                 List.of(eraIIBuilding),
                 Era.I
         );
-
 
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
@@ -150,7 +145,6 @@ class EraTransitionTest {
     }
 
     // ── Era II → Era III ──────────────────────────────────────────────────────
-
 
     /**
      * Tests that at the start of Era III:

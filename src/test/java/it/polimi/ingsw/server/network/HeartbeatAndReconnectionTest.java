@@ -1,7 +1,7 @@
 package it.polimi.ingsw.server.network;
 
 import it.polimi.ingsw.game.utility.ConfigLoader;
-import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.lobby.LobbyController;
 import it.polimi.ingsw.shared.protocol.ClientEventSink;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.NetworkResponse;
@@ -12,7 +12,6 @@ import it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
 import java.lang.reflect.Field;
 import java.rmi.RemoteException;
 import java.util.Properties;
@@ -23,8 +22,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.junit.jupiter.api.Assertions.*;
+import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
+import it.polimi.ingsw.shared.lobby.JoinRoomRequest;
+import it.polimi.ingsw.shared.lobby.RoomSummaryView;
+import java.util.List;
 
 /**
  * Tests for the heartbeat / disconnect / reconnection mechanism.
@@ -167,7 +169,7 @@ class HeartbeatAndReconnectionTest {
         handler.onConnectionLost(connId);
 
         assertEquals(1, lobby.leaveCalls,
-                "Pre-game disconnect must call LobbyService.leaveRoom exactly once");
+                "Pre-game disconnect must call LobbyController.leaveRoom exactly once");
         assertEquals("eve", lobby.lastLeftNickname);
     }
 
@@ -340,14 +342,14 @@ class HeartbeatAndReconnectionTest {
         @Override public void pushEvent(NetworkResponse event) { /* no-op */ }
     }
 
-    private static final class FakeLobbyService implements LobbyService {
+    private static final class FakeLobbyService implements LobbyController {
         int leaveCalls = 0;
         String lastLeftNickname;
 
-        @Override public RoomId createRoom(it.polimi.ingsw.shared.lobby.CreateRoomRequest req) {
+        @Override public RoomId createRoom(CreateRoomRequest req) {
             return new RoomId("fake-created");
         }
-        @Override public boolean joinRoom(it.polimi.ingsw.shared.lobby.JoinRoomRequest req) {
+        @Override public boolean joinRoom(JoinRoomRequest req) {
             return true;
         }
         @Override public boolean leaveRoom(String nickname, RoomId roomId) {
@@ -358,7 +360,7 @@ class HeartbeatAndReconnectionTest {
         @Override public void markReady(String nickname, RoomId roomId, boolean ready) { }
         @Override public void startRoom(String nickname, RoomId roomId) { }
         @Override public boolean reconnect(String nickname, RoomId roomId) { return true; }
-        @Override public java.util.List<it.polimi.ingsw.shared.lobby.RoomSummaryView> listOpenRooms() {
+        @Override public List<RoomSummaryView> listOpenRooms() {
             return java.util.List.of();
         }
     }

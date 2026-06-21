@@ -4,7 +4,6 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.buildings.ShamanDominance;
 import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShamanCardTest {

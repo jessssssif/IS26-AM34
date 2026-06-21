@@ -12,7 +12,7 @@ import it.polimi.ingsw.game.model.enums.Color;
  * the server also enforces (see
  * {@code DefaultClientMatchController.validatePickPosition}).
  *
- * <p>Every method forwards the corresponding {@code ServerProxy} call;
+ * <p>Every method forwards the corresponding {@code VirtualServer} call;
  * resulting state changes arrive asynchronously as {@code NetworkResponse}s and
  * are applied to {@link ClientMatchModel} by {@link ClientMatchEventApplier}.
  */

@@ -17,7 +17,7 @@
  * {@code GuiBackgroundExecutor} pairs with the constraint in
  * {@link it.polimi.ingsw.client.observer} that {@code ModelListener}
  * implementations must be cheap: a scene controller's button handler runs on
- * the JavaFX Application Thread, so any {@code ServerProxy} call (network
+ * the JavaFX Application Thread, so any {@code VirtualServer} call (network
  * I/O) must leave that thread via {@code GuiBackgroundExecutor.submit}, and
  * any resulting UI update must return to it via {@code Platform.runLater}. A
  * single shared daemon worker — rather than one thread per controller — keeps

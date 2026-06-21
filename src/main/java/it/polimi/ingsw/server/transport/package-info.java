@@ -32,7 +32,7 @@
  * {@link it.polimi.ingsw.shared.protocol.ClientEventSink} each transport
  * registers per connection in {@code ServerConnectionRegistry} — so anything
  * that wants to notify a client ({@code ServerMatchEventBroadcaster},
- * {@code LobbyBroadcaster}) depends only on the registry, never on which
+ * {@code ServerLobbyEventBroadcaster}) depends only on the registry, never on which
  * transport a client is using. This is what lets one room mix a TCP player
  * and an RMI player transparently: the broadcaster sends to both sinks
  * identically.

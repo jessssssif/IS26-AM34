@@ -11,7 +11,7 @@ import it.polimi.ingsw.shared.protocol.RoomId;
  * <p>Implemented symmetrically by
  * {@code it.polimi.ingsw.client.transport.rmi.RmiClientTransport} and
  * {@code it.polimi.ingsw.client.transport.tcp.TcpClientTransport}.
- * {@link it.polimi.ingsw.client.middleware.ServerProxyImpl}
+ * {@link it.polimi.ingsw.client.middleware.VirtualServerImpl}
  * is the sole caller: it validates each outgoing command, builds a
  * {@link NetworkRequest}, and delegates to {@link #sendLobbyRequest} or
  * {@link #sendRoomRequest} depending on whether the action targets the

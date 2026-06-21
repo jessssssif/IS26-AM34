@@ -1,10 +1,8 @@
 package it.polimi.ingsw.shared.lobby;
 
 import java.io.Serializable;
-
 import java.io.Serial;
 import it.polimi.ingsw.shared.protocol.RoomId;
-
 import java.util.List;
 
 /**
@@ -12,7 +10,7 @@ import java.util.List;
  * capacity, lifecycle state, and members. Carried by
  * {@code "ROOM_CREATED"}, {@code "ROOM_UPDATED"}, and {@code "ROOM_LIST"}
  * events via {@link LobbyView}, and returned by
- * {@link LobbyService#listOpenRooms()}.
+ * {@link LobbyController#listOpenRooms()}.
  *
  * @param roomId                the room's id (case-insensitive, see {@link RoomId})
  * @param ownerNickname         the current host's (normalised) nickname;
@@ -39,4 +37,3 @@ public record RoomSummaryView(
 
     private static final long serialVersionUID = 1L;
 }
-

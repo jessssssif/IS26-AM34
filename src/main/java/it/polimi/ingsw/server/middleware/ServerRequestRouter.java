@@ -5,14 +5,13 @@ import it.polimi.ingsw.game.model.enums.Color;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
 import it.polimi.ingsw.shared.lobby.JoinRoomRequest;
-import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.lobby.LobbyController;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
 import it.polimi.ingsw.shared.protocol.Action;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
 import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.NetworkRequest;
 import it.polimi.ingsw.shared.protocol.RoomId;
-
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -39,7 +38,7 @@ public class ServerRequestRouter {
 
     private static final Logger LOGGER = Logger.getLogger(ServerRequestRouter.class.getName());
     private final ServerConnectionRegistry connectionRegistry;
-    private final LobbyService lobbyService;
+    private final LobbyController lobbyController;
     private final ServerControllerApi controllerApi;
     private final ServerExecutor executor;
 
@@ -47,19 +46,19 @@ public class ServerRequestRouter {
      * @param connectionRegistry shared connection registry, used to resolve
      *                           sinks for {@code LIST_OPEN_ROOMS} replies and
      *                           {@code LOBBY_ERROR}s, and to track room bindings
-     * @param lobbyService       handles {@link Action.Scope#LOBBY} verbs
+     * @param lobbyController       handles {@link Action.Scope#LOBBY} verbs
      * @param controllerApi      handles {@link Action.Scope#MATCH} verbs
      * @param executor           shared pool {@link #submitAsync} submits work to
      * @throws NullPointerException if any argument is {@code null}
      */
     public ServerRequestRouter(
             ServerConnectionRegistry connectionRegistry,
-            LobbyService lobbyService,
+            LobbyController lobbyController,
             ServerControllerApi controllerApi,
             ServerExecutor executor
     ) {
         this.connectionRegistry = Objects.requireNonNull(connectionRegistry, "connectionRegistry");
-        this.lobbyService = Objects.requireNonNull(lobbyService, "lobbyService");
+        this.lobbyController = Objects.requireNonNull(lobbyController, "lobbyController");
         this.controllerApi = Objects.requireNonNull(controllerApi, "controllerApi");
         this.executor = Objects.requireNonNull(executor, "executor");
     }
@@ -199,7 +198,7 @@ public class ServerRequestRouter {
 
     /**
      * Handles a {@link Action.Scope#LOBBY}-scoped verb by delegating to
-     * {@link LobbyService} and, for the room-membership verbs
+     * {@link LobbyController} and, for the room-membership verbs
      * ({@code CREATE_ROOM}, {@code JOIN_ROOM}, {@code LEAVE_ROOM}),
      * additionally updating this connection's room binding in
      * {@link ServerConnectionRegistry} on success.
@@ -208,7 +207,7 @@ public class ServerRequestRouter {
      * {@code LOBBY_ERROR} (not an exception) if
      * {@link #isInLiveRoom(ConnectionId)} — a connection already in an open
      * room must leave it first. {@code LIST_OPEN_ROOMS} does not go through
-     * {@code lobbyService}'s {@link it.polimi.ingsw.shared.lobby.LobbyView}; it replies directly on this
+     * {@code lobbyController}'s {@link it.polimi.ingsw.shared.lobby.LobbyView}; it replies directly on this
      * connection's sink with a {@code ROOM_LIST} event, since the request
      * is inherently a unicast query.
      *
@@ -226,7 +225,7 @@ public class ServerRequestRouter {
                             "You are already in a room. Leave it before creating another.");
                 } else {
                     int target = requireInt(payload, "targetPlayers");
-                    RoomId roomId = lobbyService.createRoom(
+                    RoomId roomId = lobbyController.createRoom(
                             new CreateRoomRequest(nickname, target));
                     if (roomId != null) {
                         connectionRegistry.bindRoom(connectionId, roomId);
@@ -239,7 +238,7 @@ public class ServerRequestRouter {
                             "You are already in a room. Leave it before joining another.");
                 } else {
                     RoomId roomId = request.roomId();
-                    boolean joined = lobbyService.joinRoom(new JoinRoomRequest(nickname, roomId));
+                    boolean joined = lobbyController.joinRoom(new JoinRoomRequest(nickname, roomId));
                     if (joined) {
                         connectionRegistry.bindRoom(connectionId, roomId);
                     }
@@ -247,18 +246,18 @@ public class ServerRequestRouter {
             }
             case LEAVE_ROOM -> {
                 RoomId roomId = request.roomId();
-                boolean left = lobbyService.leaveRoom(nickname, roomId);
+                boolean left = lobbyController.leaveRoom(nickname, roomId);
                 if (left) {
                     connectionRegistry.unbindRoom(connectionId, roomId);
                 }
             }
-            case MARK_READY -> lobbyService.markReady(
+            case MARK_READY -> lobbyController.markReady(
                     nickname, request.roomId(), requireBoolean(payload, "ready"));
-            case START_ROOM -> lobbyService.startRoom(nickname, request.roomId());
+            case START_ROOM -> lobbyController.startRoom(nickname, request.roomId());
             case LIST_OPEN_ROOMS -> connectionRegistry.getSink(connectionId).ifPresent(sink ->
                     sink.pushEvent(new NetworkResponse(
                             "ROOM_LIST", nickname, null,
-                            Map.of("rooms", lobbyService.listOpenRooms()))));
+                            Map.of("rooms", lobbyController.listOpenRooms()))));
             default -> throw new IllegalArgumentException(
                     "Protocol error: action " + action + " is not lobby-scoped");
         }
@@ -275,7 +274,7 @@ public class ServerRequestRouter {
      * passed to the controller.
      *
      * <p>{@code RECONNECT} is the one verb not forwarded to
-     * {@code controllerApi}: it goes through {@link LobbyService#reconnect},
+     * {@code controllerApi}: it goes through {@link LobbyController#reconnect},
      * and a {@code false} result is turned into an
      * {@link IllegalStateException} ("Reconnection failed: no disconnected
      * session found.") so the caller receives an {@code ERROR} event.
@@ -305,7 +304,7 @@ public class ServerRequestRouter {
             case SKIP_EXTRA_TURN -> controllerApi.handleSkipExtraTurn(nickname);
             case NEXT_ROUND_ACK -> controllerApi.handleNextRoundAck(nickname);
             case RECONNECT -> {
-                boolean success = lobbyService.reconnect(nickname, request.roomId());
+                boolean success = lobbyController.reconnect(nickname, request.roomId());
                 if (!success) {
                     throw new IllegalStateException("Reconnection failed: no disconnected session found.");
                 }
@@ -346,7 +345,7 @@ public class ServerRequestRouter {
     private boolean isInLiveRoom(ConnectionId connectionId) {
         RoomId bound = connectionRegistry.getRoomOf(connectionId).orElse(null);
         if (bound == null) return false;
-        return lobbyService.listOpenRooms().stream()
+        return lobbyController.listOpenRooms().stream()
                 .anyMatch(room -> room.roomId().equals(bound));
     }
 

@@ -13,10 +13,8 @@ import it.polimi.ingsw.game.model.enums.*;
 import it.polimi.ingsw.game.utility.exceptions.CardPickException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class PlayerControllerPickCardTest {

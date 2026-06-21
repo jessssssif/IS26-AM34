@@ -6,7 +6,6 @@ import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.utility.json.JsonParser;
-
 import java.util.*;
 
 /**
@@ -42,7 +41,6 @@ public class CardFactory {
 
             List<Card> events = new ArrayList<>(
                     loader.loadEvents("/cards/events.json"));
-
 
             List<Card> era1 = new ArrayList<>();
             List<Card> era2 = new ArrayList<>();

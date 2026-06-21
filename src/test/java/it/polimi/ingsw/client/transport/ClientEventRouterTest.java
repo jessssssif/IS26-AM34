@@ -8,10 +8,8 @@ import it.polimi.ingsw.client.view.ClientView;
 import it.polimi.ingsw.shared.protocol.NetworkResponse;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -25,7 +23,7 @@ class ClientEventRouterTest {
         ClientMatchModel gameModel = new ClientMatchModel("alice");
         CapturingView view = new CapturingView();
 
-        ClientLobbyEventApplier lobbyAdapter = new ClientLobbyEventApplier(lobbyModel, new it.polimi.ingsw.client.match.ClientMatchModel("test"), view);
+        ClientLobbyEventApplier lobbyAdapter = new ClientLobbyEventApplier(lobbyModel, new ClientMatchModel("test"), view);
         ClientMatchEventApplier gameAdapter = new ClientMatchEventApplier(gameModel, view);
         ClientEventRouter dispatcher = new ClientEventRouter(gameAdapter, lobbyAdapter);
 
@@ -99,7 +97,7 @@ class ClientEventRouterTest {
         ClientMatchModel gameModel = new ClientMatchModel("alice");
         CapturingView view = new CapturingView();
 
-        ClientLobbyEventApplier lobbyAdapter = new ClientLobbyEventApplier(lobbyModel, new it.polimi.ingsw.client.match.ClientMatchModel("test"), view);
+        ClientLobbyEventApplier lobbyAdapter = new ClientLobbyEventApplier(lobbyModel, new ClientMatchModel("test"), view);
         ClientMatchEventApplier gameAdapter = new ClientMatchEventApplier(gameModel, view);
         ClientEventRouter dispatcher = new ClientEventRouter(gameAdapter, lobbyAdapter);
 

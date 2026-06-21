@@ -3,9 +3,7 @@ package it.polimi.ingsw.game.model.dashboard;
 import it.polimi.ingsw.game.model.enums.CardChoice;
 import it.polimi.ingsw.game.model.enums.Color;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class OfferCardTest {

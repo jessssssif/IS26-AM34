@@ -20,7 +20,7 @@
  * blocks (up to a short timeout) for the server's accept/refuse verdict,
  * so this transport's {@code connect} contract mirrors the RMI transport's
  * {@code registerClient} round trip — both report success/failure
- * synchronously to {@link it.polimi.ingsw.client.middleware.ServerProxyImpl#connect}.
+ * synchronously to {@link it.polimi.ingsw.client.middleware.VirtualServerImpl#connect}.
  * <h2>Why {@code connect} blocks for a verdict</h2>
  * A bare {@link java.net.Socket} constructor succeeds as soon as the OS
  * completes the handshake — it says nothing about whether the server

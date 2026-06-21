@@ -8,7 +8,7 @@ public class SystemInfoTest {
     public void testSystemInfo() {
         assertNotNull(SystemInfo.javaVersion());
         // javafxVersion can be null
-        SystemInfo.javafxVersion();
+        assertDoesNotThrow(SystemInfo::javafxVersion);
     }
 
     @Test

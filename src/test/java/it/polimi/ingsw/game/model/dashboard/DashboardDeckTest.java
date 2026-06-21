@@ -17,11 +17,9 @@ import it.polimi.ingsw.game.model.cards.events.Hunt;
 import it.polimi.ingsw.game.model.cards.events.Sustentance;
 import it.polimi.ingsw.game.model.enums.*;
 import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
@@ -38,7 +36,6 @@ import static org.mockito.Mockito.*;
  *   <li>Era calculation from upper row cards</li>
  *   <li>End-of-round row rotation and discarding</li>
  */
-
 
 class DashboardDeckTest {
     private static Dashboard emptyDashboard() {
@@ -92,7 +89,6 @@ class DashboardDeckTest {
         newDeck.add(new Hunt(Era.I, CardType.EVENT, EventCardType.HUNT, 1));
         newDeck.add(new Sustentance(Era.X, CardType.EVENT, EventCardType.SUSTENANCE, -2));
 
-
         //Case 1 : initially empty deque
         assertTrue(d.getDeque().isEmpty(), "Deque should be empty initially");
         d.setTribalDeck(newDeck);
@@ -100,7 +96,6 @@ class DashboardDeckTest {
         List<Card> deque = d.getDeque();
         assertEquals(5, deque.size(), "Deque should contain all 5 new cards");
         assertTrue(deque.containsAll(newDeck), "Deque must contain all new cards");
-
 
         // CASE 2: deque already populated → overwrite
         List<Card> replacementDeck = new ArrayList<>();
@@ -114,8 +109,6 @@ class DashboardDeckTest {
         CharacterCard cardInDeque = (CharacterCard) d.getDeque().get(0);
         assertEquals(CharacterType.CONSTRUCTOR, cardInDeque.getCharacterType(), "The card must be the Constructor");
     }
-
-
 
     /**
      * Tests the behavior of {@link Dashboard#setBuildingDecks(Map)}.* Orders buildings by Era:
@@ -141,7 +134,6 @@ class DashboardDeckTest {
                     Era.III, List.of(b4)
             );
 
-
             d.setBuildingDecks(decks);
 
             assertEquals(2, d.getUpperBuildingCard().size(), "upperBuildingCard contains only Era I");
@@ -155,11 +147,7 @@ class DashboardDeckTest {
 
             verify(listener).onUpperRowRefilled(anyList());
 
-
     }
-
-
-
 
     // ── refillLowerRow ────────────────────────────────────────────────────────
 
@@ -227,7 +215,6 @@ class DashboardDeckTest {
 
     // ── refillUpperRow ────────────────────────────────────────────────────────
 
-
     /**
      * Tests that {@link Dashboard#refillUpperRow(int)} draws (numPlayers + 4) cards.
      */
@@ -249,7 +236,6 @@ class DashboardDeckTest {
 
     }
 
-
     /**
      * Verifies that refillUpperRow stops adding cards when the deck becomes empty,
      * even if the upper row has not reached the required size (numPlayers + 4).
@@ -264,7 +250,6 @@ class DashboardDeckTest {
         d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 3, false));
         d.addToDeque(new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 3, false));
 
-
         // numPlayers = 3 → target would be 7 cards, but deck has only 3
         d.refillUpperRow(3);
         // It should stop at 3 (deck empty), not try to reach 7
@@ -274,7 +259,6 @@ class DashboardDeckTest {
         verify(listener).onUpperRowRefilled(anyList());
 
     }
-
 
     // ── refillUpperRow: upper row has existing events ───────────────────────────
     /**
@@ -289,7 +273,6 @@ class DashboardDeckTest {
         upperRow.add(new Hunt(Era.I, CardType.EVENT,EventCardType.HUNT, 1));
         upperRow.add(new Hunt(Era.I, CardType.EVENT,EventCardType.SUSTENANCE, 1));
 
-
         Dashboard d = new Dashboard(
                 upperRow, new ArrayList<>(), null,
                 new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
@@ -298,7 +281,6 @@ class DashboardDeckTest {
 
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
-
 
         // Add 5 cards to deck
         for (int i = 0; i < 5; i++) {
@@ -315,8 +297,6 @@ class DashboardDeckTest {
 
         verify(listener, times(1)).onUpperRowRefilled(anyList());
     }
-
-
 
     /**
      * Tests that event cards are placed first in the upper row during refill.
@@ -338,7 +318,6 @@ class DashboardDeckTest {
 
     // ── removeCard ────────────────────────────────────────────────────────────
 
-
     /**
      * Tests that removing a card from the upper row decreases its size.
      */
@@ -348,7 +327,6 @@ class DashboardDeckTest {
         Dashboard d = emptyDashboard();
         DashBoardListener listener = mock(DashBoardListener.class);
         d.addListener(listener);
-
 
         Card card = new Hunter(Era.I, CardType.CHARACTER, CharacterType.HUNTER, 2, false);
         d.placeOnUpperRow(card);
@@ -362,7 +340,6 @@ class DashboardDeckTest {
 
         verify(listener).onCardRemovedFromUpper(card);
     }
-
 
     /**
      * Tests that removing a card from the lower row decreases its size.
@@ -453,7 +430,6 @@ class DashboardDeckTest {
 
     // ── getCurrentEra ─────────────────────────────────────────────────────────
 
-
 /**
  * Tests that {@link Dashboard#getCurrentEra()} correctly identifies
  * the highest era present in the upper row.
@@ -483,7 +459,6 @@ class DashboardDeckTest {
      * Tests that {@link Dashboard#discardLowerRow()} removes all Character and Event cards
      * from the lower row.
      */
-
 
     @Test
     void discardLowerRowRemovesCharsAndEvents() {
@@ -521,7 +496,6 @@ class DashboardDeckTest {
 
         assertTrue(d.getLowerRowTotal().contains(b), "Lower buildings must survive discardLowerRow");
     }
-
 
     /**
      * Tests that {@link Dashboard#moveUpperToLower()} moves Character cards from upper to lower row,

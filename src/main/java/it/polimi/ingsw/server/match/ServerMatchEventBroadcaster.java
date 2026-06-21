@@ -12,7 +12,6 @@ import it.polimi.ingsw.shared.match.view.PaintingsChangeView;
 import it.polimi.ingsw.shared.match.view.PlayerResourceView;
 import it.polimi.ingsw.shared.match.view.SustentanceResultView;
 import it.polimi.ingsw.shared.match.view.TurnOrderEntryView;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

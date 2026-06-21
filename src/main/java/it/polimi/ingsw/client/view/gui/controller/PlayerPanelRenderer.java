@@ -44,7 +44,6 @@ class PlayerPanelRenderer {
     private static final String ARROW_DOWN = "▼";
     private static final String ARROW_RIGHT = "►";
 
-
     private final ClientMatchModel model;
 
     PlayerPanelRenderer(ClientMatchModel model) {
@@ -52,7 +51,6 @@ class PlayerPanelRenderer {
     }
 
     // ── Public API ─────────────────────────────────────────────────────────────
-
 
     /**
      * Creates a custom collapsible section composed of:
@@ -144,7 +142,6 @@ class PlayerPanelRenderer {
         return section;
     }
 
-
     /**
      * Renders and refreshes all player panels shown in the sidebar.
      * Players are sorted so the local player is always displayed first.
@@ -153,7 +150,6 @@ class PlayerPanelRenderer {
      * @param me local player nickname
      * @param currentActor current active player nickname
      */
-
 
     void renderPlayerPanels(VBox playerPanelsBox, String me, String currentActor) {
         playerPanelsBox.getChildren().clear();
@@ -409,7 +405,6 @@ class PlayerPanelRenderer {
         }
         return container;
     }
-
 
     /** Returns the inline detail summary for a given character type, or empty string. */
     private static String inlineCharacterDetail(String type, List<CardView> cards) {

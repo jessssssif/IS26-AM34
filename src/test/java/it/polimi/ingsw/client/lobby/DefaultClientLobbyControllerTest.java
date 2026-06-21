@@ -1,10 +1,9 @@
 package it.polimi.ingsw.client.lobby;
 
 import it.polimi.ingsw.shared.protocol.RoomId;
-import it.polimi.ingsw.shared.protocol.ServerProxy;
+import it.polimi.ingsw.shared.protocol.VirtualServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
@@ -13,7 +12,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 /**
  * Tests for {@link DefaultClientLobbyController}, a thin wrapper that
- * forwards every lobby command to a {@link ServerProxy}.
+ * forwards every lobby command to a {@link VirtualServer}.
  *
  * <p>Each test verifies that the controller delegates to the proxy with
  * the exact arguments it received, and nothing else. {@code createRoom}
@@ -23,14 +22,14 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
  */
 class DefaultClientLobbyControllerTest {
 
-    private ServerProxy serverProxy;
+    private VirtualServer virtualServer;
     private DefaultClientLobbyController controller;
 
     @BeforeEach
     void setUp() {
-        serverProxy = mock(ServerProxy.class);
+        virtualServer = mock(VirtualServer.class);
         ClientLobbyModel lobbyModel = new ClientLobbyModel("alice");
-        controller = new DefaultClientLobbyController(serverProxy, lobbyModel);
+        controller = new DefaultClientLobbyController(virtualServer, lobbyModel);
     }
 
     @Test
@@ -42,16 +41,16 @@ class DefaultClientLobbyControllerTest {
     @Test
     void constructorRejectsNullLobbyModel() {
         assertThrows(NullPointerException.class,
-                () -> new DefaultClientLobbyController(mock(ServerProxy.class), null));
+                () -> new DefaultClientLobbyController(mock(VirtualServer.class), null));
     }
 
     @Test
     void createRoomForwardsTargetPlayersAndReturnsNull() {
         RoomId result = controller.createRoom(4);
 
-        verify(serverProxy).createRoom(4);
+        verify(virtualServer).createRoom(4);
         assertNull(result, "real RoomId arrives asynchronously via ROOM_CREATED, so createRoom returns null");
-        verifyNoMoreInteractions(serverProxy);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
@@ -60,8 +59,8 @@ class DefaultClientLobbyControllerTest {
 
         controller.joinRoom(roomId);
 
-        verify(serverProxy).joinRoom(roomId);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).joinRoom(roomId);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
@@ -70,8 +69,8 @@ class DefaultClientLobbyControllerTest {
 
         controller.leaveRoom(roomId);
 
-        verify(serverProxy).leaveRoom(roomId);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).leaveRoom(roomId);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
@@ -80,8 +79,8 @@ class DefaultClientLobbyControllerTest {
 
         controller.setReady(roomId, true);
 
-        verify(serverProxy).markReady(roomId, true);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).markReady(roomId, true);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
@@ -90,8 +89,8 @@ class DefaultClientLobbyControllerTest {
 
         controller.setReady(roomId, false);
 
-        verify(serverProxy).markReady(roomId, false);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).markReady(roomId, false);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
@@ -100,8 +99,8 @@ class DefaultClientLobbyControllerTest {
 
         controller.startRoom(roomId);
 
-        verify(serverProxy).startRoom(roomId);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).startRoom(roomId);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
@@ -110,15 +109,15 @@ class DefaultClientLobbyControllerTest {
 
         controller.reconnect(roomId);
 
-        verify(serverProxy).reconnect(roomId);
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).reconnect(roomId);
+        verifyNoMoreInteractions(virtualServer);
     }
 
     @Test
     void refreshOpenRoomsCallsListOpenRoomsWithNoArguments() {
         controller.refreshOpenRooms();
 
-        verify(serverProxy).listOpenRooms();
-        verifyNoMoreInteractions(serverProxy);
+        verify(virtualServer).listOpenRooms();
+        verifyNoMoreInteractions(virtualServer);
     }
 }

@@ -3,7 +3,6 @@ package it.polimi.ingsw.game.model.cards;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
-
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.LinkedHashMap;

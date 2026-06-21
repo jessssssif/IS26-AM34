@@ -5,7 +5,6 @@ import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.Era;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

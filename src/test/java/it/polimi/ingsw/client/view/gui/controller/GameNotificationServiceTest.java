@@ -2,12 +2,11 @@ package it.polimi.ingsw.client.view.gui.controller;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -90,7 +89,7 @@ class GameNotificationServiceTest {
         assertEquals("msg-0", received.get(0).message());
         assertEquals("msg-49", received.get(49).message());
         assertTrue(received.get(0).isError());
-        assertTrue(!received.get(49).isError());
+        assertFalse(received.get(49).isError());
     }
 
     @Test

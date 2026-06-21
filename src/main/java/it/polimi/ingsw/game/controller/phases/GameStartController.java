@@ -5,7 +5,6 @@ import it.polimi.ingsw.game.controller.listener.EventSenderImpl;
 import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.dashboard.Dashboard;
 import it.polimi.ingsw.game.model.enums.Color;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -89,7 +88,6 @@ public class GameStartController {
                 .map(Color::name)
                 .collect(Collectors.toList()));
         eventSender.sendAllEvents();
-
         if (assignedColors.size() == players.size()) {
             placeTotemRandomly();
         }
@@ -178,13 +176,11 @@ public class GameStartController {
      * before {@code PLACE_YOUR_TOTEM}.
      */
     private void broadcastOfferTilesAvailable(String recipientNickname) {
-        List<OfferTileView> tiles =
-                new ArrayList<>();
+        List<OfferTileView> tiles = new ArrayList<>();
         // Defensive: in unit tests Dashboard may be a mock without a
         // wired OfferTrace. Skip the snapshot in that case — the
         // broadcast becomes empty but does not NPE.
-        OfferTrace trace =
-                dashboard == null ? null : dashboard.getOfferTrace();
+        OfferTrace trace = dashboard == null ? null : dashboard.getOfferTrace();
         if (trace != null) {
             for (OfferCard oc : trace.getOfferCards()) {
                 String label = letterLabelFor(oc.getLetterOrder());

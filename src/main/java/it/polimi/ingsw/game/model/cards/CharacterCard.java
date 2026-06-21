@@ -5,7 +5,6 @@ import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.CharacterType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.model.enums.InventorIcon;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
 

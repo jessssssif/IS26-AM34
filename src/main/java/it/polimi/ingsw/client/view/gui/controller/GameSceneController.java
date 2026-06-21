@@ -77,7 +77,6 @@ public class GameSceneController implements ModelListener {
     @FXML private ImageView  summary_rules2;
     @FXML private Button     closeSummaryButton;
 
-
     private boolean summaryVisible = false;
     private static final int    TOTAL_ROUNDS      = 10;
     private static final int    MAX_NOTIFICATIONS = 5;
@@ -160,7 +159,6 @@ public class GameSceneController implements ModelListener {
             refreshUiFromModel();
         }
     }
-
 
     /**
      * {@link ModelListener} callback: the match model changed (e.g. a card
@@ -495,7 +493,6 @@ public class GameSceneController implements ModelListener {
         });
         ft.play();
     }
-
 
     /**
      * Builds the human-readable text for {@link #statusLabel} from the

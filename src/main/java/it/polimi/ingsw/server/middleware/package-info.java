@@ -11,7 +11,7 @@
  * via {@link it.polimi.ingsw.shared.protocol.Action#validate}, rejecting
  * malformed requests; (3) submits the dispatch to
  * {@link it.polimi.ingsw.server.middleware.ServerExecutor}; and (4)
- * dispatches to {@code LobbyService} (for
+ * dispatches to {@code LobbyController} (for
  * {@link it.polimi.ingsw.shared.protocol.Action.Scope#LOBBY} verbs) or
  * {@code ServerControllerApi} (for
  * {@link it.polimi.ingsw.shared.protocol.Action.Scope#MATCH} verbs).

@@ -7,7 +7,6 @@ import it.polimi.ingsw.game.model.cards.Card;
 import it.polimi.ingsw.game.model.cards.EventCard;
 import it.polimi.ingsw.game.model.enums.*;
 import it.polimi.ingsw.game.utility.ConfigLoader;
-
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -445,7 +444,6 @@ public class Dashboard {
     }
 
     // ── Queries ──────────────────────────────────────────────────────────────
-
 
     public boolean isDeckEmpty() {
         return deque.isEmpty();

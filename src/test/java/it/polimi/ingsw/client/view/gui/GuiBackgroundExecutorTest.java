@@ -1,7 +1,6 @@
 package it.polimi.ingsw.client.view.gui;
 
 import org.junit.jupiter.api.Test;
-
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -9,9 +8,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -51,7 +49,7 @@ class GuiBackgroundExecutorTest {
         future.get(2, TimeUnit.SECONDS);
 
         assertNotNull(executingThread.get(), "task should have recorded its executing thread");
-        assertFalse(callingThread.equals(executingThread.get()),
+        assertNotEquals(callingThread, executingThread.get(),
                 "background task must not run on the calling thread");
     }
 
@@ -101,7 +99,7 @@ class GuiBackgroundExecutorTest {
     }
 
     @Test
-    void cancellingABeforeItRunsThrowsCancellationOnGet() throws Exception {
+    void cancellingABeforeItRunsThrowsCancellationOnGet() {
         // Best-effort: schedule several tasks so there's a reasonable chance
         // a later one is still queued, then cancel it. If it already started
         // running (race), cancel() returns false and we simply skip the

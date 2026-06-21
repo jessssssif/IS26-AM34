@@ -6,7 +6,6 @@ import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
 import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.lobby.RoomSummaryView;
 import it.polimi.ingsw.game.utility.ConfigLoader;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,7 +17,7 @@ import java.util.Objects;
  * the host, and lobby/in-game/closed state.
  *
  * <p>Per-method {@code synchronized} is used for the single-step mutators
- * and queries below. {@code LobbyServiceImpl.startRoom}/{@code leaveRoom}
+ * and queries below. {@code LobbyControllerImpl.startRoom}/{@code leaveRoom}
  * additionally wrap their multi-step transitions in
  * {@code synchronized (room)} blocks so a concurrent request cannot
  * invalidate a precondition between the check and the action — this
@@ -188,7 +187,7 @@ public class GameRoomContext {
     /**
      * Transitions the room from {@code OPEN} to
      * {@link it.polimi.ingsw.shared.lobby.RoomState#IN_GAME}. Called by
-     * {@code LobbyServiceImpl.launchGame} after the
+     * {@code LobbyControllerImpl.launchGame} after the
      * {@code GameStateController} has been built and stored: a request
      * routed to this room while it is marked in-game but before the
      * controller is stored would find no controller, so the ordering

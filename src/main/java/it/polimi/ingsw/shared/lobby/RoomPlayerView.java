@@ -1,7 +1,6 @@
 package it.polimi.ingsw.shared.lobby;
 
 import java.io.Serializable;
-
 import java.io.Serial;
 /**
  * Lobby-facing snapshot of one room member, one entry in
@@ -26,4 +25,3 @@ public record RoomPlayerView(
 
     private static final long serialVersionUID = 1L;
 }
-

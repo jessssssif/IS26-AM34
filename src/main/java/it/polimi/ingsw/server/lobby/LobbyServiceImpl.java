@@ -408,8 +408,8 @@ public class LobbyServiceImpl implements LobbyService {
 
                 // Notify everyone in the room and let the lifecycle handler
                 // cancel the suspend timer and mark the player back online.
-                ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
-                virtualView.notifyPlayerReconnected(normalised);
+                ServerMatchEventBroadcaster broadcaster = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
+                broadcaster.notifyPlayerReconnected(normalised);
                 if (lifecycleHandler != null) {
                     lifecycleHandler.onPlayerReconnected(normalised, roomId);
                 }
@@ -496,9 +496,9 @@ public class LobbyServiceImpl implements LobbyService {
 
         try {
             // Wire the EventSender to the network so setup and game events reach clients.
-            ServerMatchEventBroadcaster virtualView = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
+            ServerMatchEventBroadcaster broadcaster = new ServerMatchEventBroadcaster(connectionRegistry, roomId);
             GameEventAccumulator eventSender =
-                    new GameEventAccumulator(virtualView, roomId);
+                    new GameEventAccumulator(broadcaster, roomId);
 
             // Build dashboard and deck. Do NOT broadcast yet — the controller
             // must be stored before PREPARATION_COMPLETE reaches clients so that

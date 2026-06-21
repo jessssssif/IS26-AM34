@@ -1,7 +1,6 @@
 package it.polimi.ingsw.server.network;
 
 import it.polimi.ingsw.shared.protocol.*;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -228,7 +227,7 @@ public class ServerConnectionRegistry {
      * currently bound to exactly {@code roomId} — a no-op if the connection
      * is unknown, has no room bound, or is bound to a different room. Used
      * by {@code dispatchLobby}'s {@code LEAVE_ROOM} handling after
-     * {@link it.polimi.ingsw.shared.lobby.LobbyService#leaveRoom} succeeds.
+     * {@link it.polimi.ingsw.shared.lobby.LobbyController#leaveRoom} succeeds.
      *
      * @param connectionId connection to unbind, or {@code null} (no-op)
      * @param roomId       the room it is expected to be bound to, or
@@ -353,7 +352,7 @@ public class ServerConnectionRegistry {
     /**
      * Returns the sinks of every connection that is either in the
      * global lobby (no roomId bound) or bound to the given room.
-     * Used by {@code LobbyBroadcaster} to scope lobby
+     * Used by {@code ServerLobbyEventBroadcaster} to scope lobby
      * events: clients sitting in *other* rooms (e.g. mid-match) must
      * not receive lobby chatter from rooms they are not in.
      */

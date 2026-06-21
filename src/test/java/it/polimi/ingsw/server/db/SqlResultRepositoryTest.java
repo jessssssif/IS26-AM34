@@ -239,3 +239,4 @@ class SqlResultRepositoryTest {
         assertTrue(broken.getRanking(4).isEmpty());
     }
 }
+

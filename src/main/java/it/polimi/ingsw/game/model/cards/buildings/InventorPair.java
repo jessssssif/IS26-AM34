@@ -4,7 +4,6 @@ import it.polimi.ingsw.game.model.Player;
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.cards.CharacterCard;
 import it.polimi.ingsw.game.model.enums.*;
-
 import java.util.EnumMap;
 import java.util.Map;
 

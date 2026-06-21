@@ -6,7 +6,7 @@ import it.polimi.ingsw.server.middleware.ServerRequestRouter;
 import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.shared.lobby.CreateRoomRequest;
-import it.polimi.ingsw.shared.lobby.LobbyService;
+import it.polimi.ingsw.shared.lobby.LobbyController;
 import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
 import it.polimi.ingsw.shared.protocol.ConnectionId;
@@ -16,12 +16,10 @@ import it.polimi.ingsw.shared.protocol.RoomId;
 import it.polimi.ingsw.shared.protocol.TransportType;
 import it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -43,11 +41,11 @@ import static org.mockito.Mockito.when;
 class TcpServerTransportTest {
 
     private static TcpServerTransport buildHandler(ServerConnectionRegistry registry,
-                                                   LobbyService lobbyService,
+                                                   LobbyController lobbyController,
                                                    ServerControllerApi controllerApi,
                                                    ServerExecutor executor) {
         ServerRequestRouter dispatcher = new ServerRequestRouter(
-                registry, lobbyService, controllerApi, executor);
+                registry, lobbyController, controllerApi, executor);
         ConnectionLifecycleHandler lifecycle = mock(ConnectionLifecycleHandler.class);
         LobbyView lobbyView = mock(LobbyView.class);
         return new TcpServerTransport(registry, dispatcher, new TcpMessageCodec(), lifecycle, lobbyView);
@@ -68,23 +66,23 @@ class TcpServerTransportTest {
     @Test
     void createRoomBindsNicknameAndDelegates() {
         ServerConnectionRegistry registry = new ServerConnectionRegistry();
-        LobbyService lobbyService = mock(LobbyService.class);
+        LobbyController lobbyController = mock(LobbyController.class);
         ServerControllerApi controllerApi = mock(ServerControllerApi.class);
         ServerExecutor executor = new ServerExecutor(1);
-        TcpServerTransport handler = buildHandler(registry, lobbyService, controllerApi, executor);
+        TcpServerTransport handler = buildHandler(registry, lobbyController, controllerApi, executor);
 
         ConnectionId connectionId = new ConnectionId("c1");
         AtomicReference<NetworkResponse> pushedEvent = new AtomicReference<>();
         handler.registerClient(connectionId, null, pushedEvent::set, TransportType.TCP);
 
-        when(lobbyService.createRoom(any(CreateRoomRequest.class))).thenReturn(new RoomId("room-7"));
+        when(lobbyController.createRoom(any(CreateRoomRequest.class))).thenReturn(new RoomId("room-7"));
 
         handler.handleLobbyRequest(
                 connectionId,
                 new NetworkRequest("CREATE_ROOM", "Alice", null, Map.of("targetPlayers", 3))
         );
 
-        verify(lobbyService, timeout(1_000))
+        verify(lobbyController, timeout(1_000))
                 .createRoom(new CreateRoomRequest("alice", 3));
         awaitTermination(executor);
 
@@ -96,23 +94,23 @@ class TcpServerTransportTest {
     @Test
     void listOpenRoomsPushesRoomList() {
         ServerConnectionRegistry registry = new ServerConnectionRegistry();
-        LobbyService lobbyService = mock(LobbyService.class);
+        LobbyController lobbyController = mock(LobbyController.class);
         ServerControllerApi controllerApi = mock(ServerControllerApi.class);
         ServerExecutor executor = new ServerExecutor(1);
-        TcpServerTransport handler = buildHandler(registry, lobbyService, controllerApi, executor);
+        TcpServerTransport handler = buildHandler(registry, lobbyController, controllerApi, executor);
 
         ConnectionId connectionId = new ConnectionId("c2");
         AtomicReference<NetworkResponse> pushedEvent = new AtomicReference<>();
         handler.registerClient(connectionId, "Alice", pushedEvent::set, TransportType.TCP);
 
-        when(lobbyService.listOpenRooms()).thenReturn(List.of());
+        when(lobbyController.listOpenRooms()).thenReturn(List.of());
 
         handler.handleLobbyRequest(
                 connectionId,
                 new NetworkRequest("LIST_OPEN_ROOMS", null, null, Map.of())
         );
 
-        verify(lobbyService, timeout(1_000)).listOpenRooms();
+        verify(lobbyController, timeout(1_000)).listOpenRooms();
         awaitTermination(executor);
 
         NetworkResponse event = pushedEvent.get();
@@ -125,10 +123,10 @@ class TcpServerTransportTest {
     @Test
     void roomActionsRouteToGameController() {
         ServerConnectionRegistry registry = new ServerConnectionRegistry();
-        LobbyService lobbyService = mock(LobbyService.class);
+        LobbyController lobbyController = mock(LobbyController.class);
         ServerControllerApi controllerApi = mock(ServerControllerApi.class);
         ServerExecutor executor = new ServerExecutor(1);
-        TcpServerTransport handler = buildHandler(registry, lobbyService, controllerApi, executor);
+        TcpServerTransport handler = buildHandler(registry, lobbyController, controllerApi, executor);
 
         ConnectionId connectionId = new ConnectionId("c3");
         handler.registerClient(connectionId, "Bob", event -> { /* noop */ }, TransportType.TCP);

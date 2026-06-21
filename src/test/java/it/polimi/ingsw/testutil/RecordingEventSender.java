@@ -1,7 +1,6 @@
 package it.polimi.ingsw.testutil;
 
 import it.polimi.ingsw.game.controller.listener.EventSender;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;

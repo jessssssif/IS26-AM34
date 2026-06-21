@@ -27,8 +27,7 @@ public final class Printer {
     private static final String FG_BRIGHT_WHITE = ESC + "97m";
 
     /** Player-colour names in the order shown to the user during color choice. */
-    public static final List<String> PLAYER_COLOR_NAMES =
-            List.of("RED", "BLUE", "BLACK", "YELLOW", "WHITE");
+    public static final List<String> PLAYER_COLOR_NAMES = List.of("RED", "BLUE", "BLACK", "YELLOW", "WHITE");
 
     /** Active-prompt glyph — "▶ Your turn." prefix. */
     public static final String ICON_PROMPT = "▶";

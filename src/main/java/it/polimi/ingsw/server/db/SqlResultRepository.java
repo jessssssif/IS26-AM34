@@ -1,7 +1,6 @@
 package it.polimi.ingsw.server.db;
 
 import it.polimi.ingsw.shared.match.view.LeaderboardEntryView;
-
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +51,7 @@ public class SqlResultRepository implements ResultRepository {
      * {@code result}'s fields, in column order: room id, end time,
      * nickname, prestige, food, game date, player count.
      *
-     * <p>{@code synchronized} because {@link DriverManager#getConnection}
+     * <p>{@code synchronized} because {@code DriverManager#getConnection}
      * and short-lived JDBC connections are not guaranteed safe for
      * uncoordinated concurrent use across threads from the shared executor;
      * serialising saves keeps this simple at the project's scale (results

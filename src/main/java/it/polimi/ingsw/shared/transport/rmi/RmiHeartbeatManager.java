@@ -2,7 +2,6 @@ package it.polimi.ingsw.shared.transport.rmi;
 
 import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.shared.transport.HeartbeatPolicy;
-
 import java.rmi.RemoteException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,10 +17,8 @@ import java.util.function.Consumer;
      */
     public class RmiHeartbeatManager {
 
-        // Read at construction time (not as static finals) so that tests
-        // can override config before creating an instance.
-        private final long PING_INTERVAL;
-        private final long PONG_TIMEOUT;
+        private static final long PING_INTERVAL = ConfigLoader.getLong("hb.ping.ms", 15_000);
+        private static final long PONG_TIMEOUT = ConfigLoader.getLong("hb.timeout.ms", 30_000);
 
         private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 
@@ -44,8 +41,6 @@ import java.util.function.Consumer;
          *                  {@code ConnectionLifecycleHandler.onConnectionLost}
          */
         public RmiHeartbeatManager(Map<String, RemoteClientCallback> clients, Consumer<String> onTimeout) {
-            this.PING_INTERVAL = ConfigLoader.getLong("hb.ping.ms", 15_000);
-            this.PONG_TIMEOUT = ConfigLoader.getLong("hb.timeout.ms", 30_000);
             this.clients = clients;
             this.onTimeout = onTimeout;
             startHeartbeat();

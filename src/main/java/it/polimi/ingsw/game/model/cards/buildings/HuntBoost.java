@@ -2,7 +2,6 @@ package it.polimi.ingsw.game.model.cards.buildings;
 
 import it.polimi.ingsw.game.model.cards.BuildingCard;
 import it.polimi.ingsw.game.model.enums.BuildingCardType;
-
 import it.polimi.ingsw.game.model.enums.CardType;
 import it.polimi.ingsw.game.model.enums.Era;
 import it.polimi.ingsw.game.utility.ConfigLoader;

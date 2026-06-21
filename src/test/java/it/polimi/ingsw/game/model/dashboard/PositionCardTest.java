@@ -2,7 +2,6 @@ package it.polimi.ingsw.game.model.dashboard;
 
 import it.polimi.ingsw.game.model.enums.Color;
 import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class PositionCardTest {

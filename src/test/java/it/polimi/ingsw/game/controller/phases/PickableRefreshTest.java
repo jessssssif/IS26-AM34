@@ -14,9 +14,7 @@ import it.polimi.ingsw.game.model.enums.*;
 import it.polimi.ingsw.game.utility.factory.DashboardFactory;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-
 import java.util.*;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 

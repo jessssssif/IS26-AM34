@@ -1,7 +1,6 @@
 package it.polimi.ingsw.shared.match.view;
 
 import java.io.Serializable;
-
 import java.io.Serial;
 /**
  * Turn-order entry shown to clients when the match starts. Carried by the
@@ -26,4 +25,3 @@ public record TurnOrderEntryView(
 
     private static final long serialVersionUID = 1L;
 }
-

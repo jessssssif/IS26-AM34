@@ -28,7 +28,7 @@
  * indistinguishable from calling a local controller, and receiving a
  * {@code VirtualView.onCardPicked(...)} callback is indistinguishable from a
  * local view update — the network is the only difference, and it is hidden
- * behind {@link it.polimi.ingsw.client.middleware.ServerProxyImpl} and
+ * behind {@link it.polimi.ingsw.client.middleware.VirtualServerImpl} and
  * {@link it.polimi.ingsw.client.transport.ClientEventRouter} respectively.
  * The one-to-one mapping to {@code GameStateController}'s entry points means
  * every new player action needs exactly one new method on

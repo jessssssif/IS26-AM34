@@ -7,12 +7,10 @@ import javafx.scene.image.ImageView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledIfSystemProperty;
-
 import java.net.URL;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -80,7 +78,9 @@ class GameImageLoaderTest {
 
         Image image = GameImageLoader.loadCardImage(card);
 
-        assertNotNull(image, "HUNTER_MEAL_PLAYER2.jpg is shipped under CharacterCard_Era_I");
+        assertNotNull(image,
+                "HUNTER_MEAL_PLAYER2.Jpg is shipped under CharacterCard_Era_I "
+                        + "(loadCardImage must try the .Jpg extension variant)");
     }
 
     @Test
@@ -198,7 +198,7 @@ class GameImageLoaderTest {
 
     @Test
     void buildingImageNameUsesTargetTypeForDiscountSustentanceVariants() {
-        assertEquals("DiscountSustenanceForPicker",
+        assertEquals("DiscoutSustentanceForPicker",
                 GameImageLoader.buildingImageName("DISCOUNT_SUSTENTANCE", Map.of("targetType", "PICKER")));
         assertEquals("DiscountSustenanceForInventor",
                 GameImageLoader.buildingImageName("DISCOUNT_SUSTENTANCE", Map.of("targetType", "INVENTOR")));

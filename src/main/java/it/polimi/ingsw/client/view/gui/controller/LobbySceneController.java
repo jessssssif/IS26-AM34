@@ -289,11 +289,15 @@ public class LobbySceneController implements ModelListener {
         });
     }
 
-    /** "Back" button: disconnects from the server and returns to the connection scene. */
+    /** "Back" button: unregisters from {@link GameNotificationService} and returns to the connection scene. */
     @FXML
     private void handleBack() {
         GameNotificationService.unregister();
-        JavaFXApp.disconnectAndShowConnectionScene();
+        try {
+            JavaFXApp.showConnectionScene();
+        } catch (Exception e) {
+            System.err.println("[GUI] showConnectionScene failed: " + e.getMessage());
+        }
     }
 
     /**

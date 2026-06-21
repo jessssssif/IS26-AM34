@@ -1,7 +1,6 @@
 package it.polimi.ingsw.shared.protocol;
 
 import java.io.Serializable;
-
 import java.io.Serial;
 import java.util.Map;
 
@@ -9,13 +8,13 @@ import java.util.Map;
  * Canonical incoming command envelope, client &rarr; server. Both transports
  * (TCP and RMI) encode and decode this same shape.
  *
- * <p>Built by {@code ServerProxyImpl} from typed
- * {@link ServerProxy} method calls using {@link Action#wire()} for
+ * <p>Built by {@code VirtualServerImpl} from typed
+ * {@link VirtualServer} method calls using {@link Action#wire()} for
  * {@link #action()}. On arrival, the server's
  * {@code ServerRequestRouter} parses {@link #action()} via
  * {@link Action#fromWire(String)}, validates the envelope with
  * {@link Action#validate(NetworkRequest)}, and dispatches to
- * {@code LobbyService} or {@code ServerControllerApi} depending on
+ * {@code LobbyController} or {@code ServerControllerApi} depending on
  * {@link Action.Scope}.
  *
  * @param action  the verb, one of {@link Action}'s wire names (e.g.

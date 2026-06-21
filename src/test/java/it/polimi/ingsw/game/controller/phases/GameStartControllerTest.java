@@ -9,11 +9,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -33,7 +31,6 @@ class GameStartControllerTest {
 
     private GameStartController controller;
     private List<Player> players;
-
 
     private void initGameForPlayers(int playerCount) {
         players = new ArrayList<>();
@@ -129,12 +126,10 @@ class GameStartControllerTest {
             String currentNickname = "Player" + (i + 1);
             Color chosenColor = availableColors[i];
 
-
             controller.handleColorChoice(currentNickname, chosenColor);
 
             assertEquals(chosenColor, players.get(i).getColor(),
                     currentNickname + " failed to receive assigned color " + chosenColor);
-
 
             for (int j = i + 1; j < playerCount; j++) {
                 assertNull(players.get(j).getColor(),

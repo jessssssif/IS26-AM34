@@ -4,8 +4,8 @@ import it.polimi.ingsw.game.utility.ConfigLoader;
 import it.polimi.ingsw.server.db.NoOpResultRepository;
 import it.polimi.ingsw.server.db.ResultRepository;
 import it.polimi.ingsw.server.db.SqlResultRepository;
-import it.polimi.ingsw.server.lobby.LobbyServiceImpl;
-import it.polimi.ingsw.server.lobby.LobbyBroadcaster;
+import it.polimi.ingsw.server.lobby.LobbyControllerImpl;
+import it.polimi.ingsw.server.lobby.ServerLobbyEventBroadcaster;
 import it.polimi.ingsw.server.match.ServerControllerRouter;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.server.network.ServerRoomDirectory;
@@ -13,10 +13,8 @@ import it.polimi.ingsw.shared.lobby.LobbyView;
 import it.polimi.ingsw.shared.match.ServerControllerApi;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-
 import java.lang.reflect.Field;
 import java.util.Properties;
-
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -148,13 +146,13 @@ class ServerMainTest {
     void createLobbyServiceWiresProvidedDependencies() {
         ServerRoomDirectory roomDirectory = ServerMain.createRoomDirectory();
         ServerConnectionRegistry registry = ServerMain.createConnectionRegistry();
-        LobbyView lobbyView = new LobbyBroadcaster(registry);
+        LobbyView lobbyView = new ServerLobbyEventBroadcaster(registry);
         ResultRepository resultRepository = new NoOpResultRepository();
 
-        LobbyServiceImpl lobbyService = ServerMain.createLobbyService(
+        LobbyControllerImpl lobbyController = ServerMain.createLobbyService(
                 roomDirectory, lobbyView, registry, resultRepository);
 
-        assertNotNull(lobbyService);
+        assertNotNull(lobbyController);
     }
 
     @Test

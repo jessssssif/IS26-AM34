@@ -3,7 +3,7 @@ package it.polimi.ingsw.scenario;
 import it.polimi.ingsw.game.controller.GameStateController;
 import it.polimi.ingsw.game.model.dashboard.OfferCard;
 import it.polimi.ingsw.game.model.enums.Color;
-import it.polimi.ingsw.server.lobby.LobbyServiceImpl;
+import it.polimi.ingsw.server.lobby.LobbyControllerImpl;
 import it.polimi.ingsw.server.network.ConnectionLifecycleHandler;
 import it.polimi.ingsw.server.network.ServerConnectionRegistry;
 import it.polimi.ingsw.server.network.ServerRoomDirectory;
@@ -18,16 +18,14 @@ import it.polimi.ingsw.testutil.RecordingClientEventSink;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 /**
  * End-to-end scenario for the "resilience to disconnections" feature (FA4),
  * exercised through the REAL production wiring: {@link ServerConnectionRegistry},
- * {@link ServerRoomDirectory}, {@link LobbyServiceImpl} and
+ * {@link ServerRoomDirectory}, {@link LobbyControllerImpl} and
  * {@link ConnectionLifecycleHandler} all run as real collaborators — the only
  * mock is {@link LobbyView}, a thin notification interface.
  *
@@ -38,14 +36,14 @@ import static org.mockito.Mockito.mock;
  * {@code RoundController} with no network registry or lobby service involved.
  * Here the disconnect/reconnect is driven from the network edge
  * ({@link ConnectionLifecycleHandler#onConnectionLost} and
- * {@link it.polimi.ingsw.shared.lobby.LobbyService#reconnect}), verifying that
+ * {@link it.polimi.ingsw.shared.lobby.LobbyController#reconnect}), verifying that
  * the broadcasts ({@code PLAYER_DISCONNECTED}, {@code MATCH_SUSPENDED},
  * {@code PLAYER_RECONNECTED}, {@code MATCH_RESUMED}, {@code GAME_STATE_SNAPSHOT})
  * actually reach the right {@link RecordingClientEventSink}s, and that the round
  * controller keeps working afterwards.
  *
  * <p>Setup: a 2-player room ("alice", "bob") is created, joined, marked ready
- * and started via {@link LobbyServiceImpl}, with one
+ * and started via {@link LobbyControllerImpl}, with one
  * {@link RecordingClientEventSink} registered per player so
  * {@code ServerMatchEventBroadcaster} can route events to each "connection".
  * Both players choose a color, which (for a 2-player game) immediately moves
@@ -57,7 +55,7 @@ class DisconnectReconnectScenarioTest {
 
     private ServerRoomDirectory directory;
     private ServerConnectionRegistry registry;
-    private LobbyServiceImpl lobbyService;
+    private LobbyControllerImpl lobbyController;
     private ConnectionLifecycleHandler handler;
     private RoomId roomId;
 
@@ -75,13 +73,13 @@ class DisconnectReconnectScenarioTest {
         directory = new ServerRoomDirectory();
         registry = new ServerConnectionRegistry();
         LobbyView lobbyView = mock(LobbyView.class);
-        lobbyService = new LobbyServiceImpl(directory, lobbyView, registry);
-        handler = new ConnectionLifecycleHandler(registry, directory, lobbyService);
-        lobbyService.setLifecycleHandler(handler);
+        lobbyController = new LobbyControllerImpl(directory, lobbyView, registry);
+        handler = new ConnectionLifecycleHandler(registry, directory, lobbyController);
+        lobbyController.setLifecycleHandler(handler);
         handler.setLobbyView(lobbyView);
 
-        roomId = lobbyService.createRoom(new CreateRoomRequest("alice", 2));
-        lobbyService.joinRoom(new JoinRoomRequest("bob", roomId));
+        roomId = lobbyController.createRoom(new CreateRoomRequest("alice", 2));
+        lobbyController.joinRoom(new JoinRoomRequest("bob", roomId));
 
         aliceSink = new RecordingClientEventSink();
         ConnectionId aliceConn = new ConnectionId("alice-conn-1");
@@ -93,9 +91,9 @@ class DisconnectReconnectScenarioTest {
         registry.register(bobConn, "bob", bobSink, TransportType.TCP);
         registry.bindRoom(bobConn, roomId);
 
-        lobbyService.markReady("alice", roomId, true);
-        lobbyService.markReady("bob", roomId, true);
-        lobbyService.startRoom("alice", roomId);
+        lobbyController.markReady("alice", roomId, true);
+        lobbyController.markReady("bob", roomId, true);
+        lobbyController.startRoom("alice", roomId);
 
         // Past color-choice: both players pick a color. For a 2-player game
         // this triggers placeTotemRandomly(), moving the match into the
@@ -173,12 +171,12 @@ class DisconnectReconnectScenarioTest {
         bobSink.reset();
 
         // 3. bob reconnects on a brand-new ConnectionId (not yet bound to a room
-        // — lobbyService.reconnect performs the binding).
+        // — lobbyController.reconnect performs the binding).
         RecordingClientEventSink bobNewSink = new RecordingClientEventSink();
         ConnectionId bobConn2 = new ConnectionId("bob-conn-2");
         registry.register(bobConn2, "bob", bobNewSink, TransportType.TCP);
 
-        boolean reconnected = lobbyService.reconnect("bob", roomId);
+        boolean reconnected = lobbyController.reconnect("bob", roomId);
         assertTrue(reconnected, "reconnect() must succeed when a zombie room matches the requested roomId.");
 
         // 4. PLAYER_RECONNECTED must reach everyone in the room (alice's
@@ -244,7 +242,7 @@ class DisconnectReconnectScenarioTest {
         RecordingClientEventSink bobNewSink = new RecordingClientEventSink();
         ConnectionId bobConn2 = new ConnectionId("bob-conn-2");
         registry.register(bobConn2, "bob", bobNewSink, TransportType.TCP);
-        assertTrue(lobbyService.reconnect("bob", roomId), "Reconnect must succeed.");
+        assertTrue(lobbyController.reconnect("bob", roomId), "Reconnect must succeed.");
 
         aliceSink.reset();
         bobNewSink.reset();

@@ -14,10 +14,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
-
 import java.util.List;
 import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -95,7 +93,6 @@ class CardFactoryTest {
         assertTrue(hasCharacterCards, "The deck should contain Character cards.");
     }
 
-
     @ParameterizedTest(name = "{0} players -> Era I, Era II, Era III")
     @CsvSource({"2, 1, 2, 3", "3, 2, 2, 4", "4, 2, 3, 4", "5, 2, 3, 5"})
     @DisplayName("Building deck should build by the rule based on player")
@@ -145,12 +142,10 @@ class CardFactoryTest {
 
         CardFactory faultyFactory = new CardFactory(brokenLoader);
 
-
         assertThrows(IllegalStateException.class, () -> faultyFactory.buildBuildingDecks(3));
     }
 
     // ── 4. Deck Ordering & Sequence Tests (New!) ────────────────────────────
-
 
     @ParameterizedTest(name = "Tribal deck must be strictly ordered by Era for {0} players")
     @ValueSource(ints = {2, 3, 4, 5})
