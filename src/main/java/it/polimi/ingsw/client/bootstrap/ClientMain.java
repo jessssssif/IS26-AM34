@@ -166,7 +166,7 @@ public final class ClientMain {
             CliClientView cli, String host, int port,
             TransportType transport, String nickname
     ) {
-        VirtualServer virtualServer = createServerProxy(transport);
+        VirtualServer virtualServer = createVirtualServer(transport);
 
         ClientLobbyModel lobbyModel = createLobbyModel(nickname);
         ClientMatchModel gameModel = createGameModel(nickname);
@@ -320,7 +320,7 @@ public final class ClientMain {
      * @return a {@code VirtualServer} ready to {@code connect()}
      * @throws IllegalStateException if the RMI transport's stub export fails
      */
-    public static VirtualServer createServerProxy(TransportType transportType) {
+    public static VirtualServer createVirtualServer(TransportType transportType) {
         return switch (transportType) {
             case TCP -> new VirtualServerImpl(new TcpClientTransport(new TcpMessageCodec()));
             case RMI -> {

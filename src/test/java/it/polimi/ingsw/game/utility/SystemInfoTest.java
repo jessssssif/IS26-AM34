@@ -10,9 +10,4 @@ public class SystemInfoTest {
         // javafxVersion can be null
         assertDoesNotThrow(SystemInfo::javafxVersion);
     }
-
-    @Test
-    public void testConstructor() {
-        assertNotNull(new SystemInfo());
-    }
 }

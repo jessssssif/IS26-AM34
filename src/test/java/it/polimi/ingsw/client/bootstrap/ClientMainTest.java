@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>What IS covered:
  * <ul>
- *   <li>The package-public factory methods ({@code createServerProxy},
+ *   <li>The package-public factory methods ({@code createVirtualServer},
  *       {@code createGameModel}, {@code createLobbyModel},
  *       {@code createGameAdapter}, {@code createLobbyAdapter},
  *       {@code createDispatcher}, {@code createLobbyController},
@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *       seams the bootstrap uses to build the Observer graph, and the
  *       class Javadoc explicitly says they are "kept package-public so
  *       tests can substitute".</li>
- *   <li>{@code createServerProxy} picks {@link TcpClientTransport} for
+ *   <li>{@code createVirtualServer} picks {@link TcpClientTransport} for
  *       {@link TransportType#TCP} and {@link RmiClientTransport} for
  *       {@link TransportType#RMI} (transport selection is the main
  *       "factory decision" in this class).</li>
@@ -64,19 +64,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ClientMainTest {
 
-    // ── createServerProxy: transport selection ──────────────────────────
+    // ── createVirtualServer: transport selection ──────────────────────────
 
     @Test
-    void createServerProxyWithTcpReturnsServerProxyImplWrappingTcpTransport() throws Exception {
-        VirtualServer proxy = ClientMain.createServerProxy(TransportType.TCP);
+    void createVirtualServerWithTcpReturnsVirtualServerImplWrappingTcpTransport() throws Exception {
+        VirtualServer proxy = ClientMain.createVirtualServer(TransportType.TCP);
 
         assertInstanceOf(VirtualServerImpl.class, proxy);
         assertInstanceOf(TcpClientTransport.class, transportOf(proxy));
     }
 
     @Test
-    void createServerProxyWithRmiReturnsServerProxyImplWrappingRmiTransport() throws Exception {
-        VirtualServer proxy = ClientMain.createServerProxy(TransportType.RMI);
+    void createVirtualServerWithRmiReturnsVirtualServerImplWrappingRmiTransport() throws Exception {
+        VirtualServer proxy = ClientMain.createVirtualServer(TransportType.RMI);
         try {
             assertInstanceOf(VirtualServerImpl.class, proxy);
             assertInstanceOf(RmiClientTransport.class, transportOf(proxy));
@@ -146,7 +146,7 @@ class ClientMainTest {
 
     @Test
     void createLobbyControllerReturnsDefaultClientLobbyController() {
-        VirtualServer proxy = ClientMain.createServerProxy(TransportType.TCP);
+        VirtualServer proxy = ClientMain.createVirtualServer(TransportType.TCP);
         ClientLobbyModel lobbyModel = ClientMain.createLobbyModel("alice");
 
         ClientLobbyController controller = ClientMain.createLobbyController(proxy, lobbyModel);
@@ -156,7 +156,7 @@ class ClientMainTest {
 
     @Test
     void createGameControllerReturnsDefaultClientMatchControllerBoundToRoomId() {
-        VirtualServer proxy = ClientMain.createServerProxy(TransportType.TCP);
+        VirtualServer proxy = ClientMain.createVirtualServer(TransportType.TCP);
         ClientMatchModel matchModel = ClientMain.createGameModel("alice");
         RoomId roomId = new RoomId("room-1");
 

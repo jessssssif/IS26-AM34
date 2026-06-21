@@ -66,8 +66,8 @@ class CardRowRendererTest {
         return new CardView(name, "CHARACTER", "I", null, null, Map.of("playersNumber", "2"));
     }
 
-    private static CardView eventCard(String name) {
-        return new CardView(name, "EVENT", "I", null, null, Map.of());
+    private static CardView eventCard() {
+        return new CardView("UNKNOWN_EVENT", "EVENT", "I", null, null, Map.of());
     }
 
     // ── Empty / null input ──────────────────────────────────────────────
@@ -154,7 +154,7 @@ class CardRowRendererTest {
         HBox box = new HBox();
         // Use an EVENT name with no matching image resource so the fallback
         // label (which prints the card name) lets us identify the tile.
-        List<CardView> cards = List.of(characterCard("ARTIST"), eventCard("UNKNOWN_EVENT"), characterCard("PICKER"));
+        List<CardView> cards = List.of(characterCard("ARTIST"), eventCard(), characterCard("PICKER"));
 
         runOnFxThreadAndWait(() -> renderer.renderCardRow(box, cards, Set.of(), true, true));
 

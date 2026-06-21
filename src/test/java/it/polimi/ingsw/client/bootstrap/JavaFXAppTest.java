@@ -66,9 +66,9 @@ class JavaFXAppTest {
      */
     @BeforeEach
     void resetStaticParsedArgs() throws Exception {
-        setStaticField("initialTransport", null);
-        setStaticField("initialHost", null);
-        setStaticField("initialNickname", null);
+        clearStaticField("initialTransport");
+        clearStaticField("initialHost");
+        clearStaticField("initialNickname");
     }
 
     // ── parseInitialArgs ──────────────────────────────────────────────────
@@ -226,9 +226,9 @@ class JavaFXAppTest {
         m.invoke(null, new Object[] { args });
     }
 
-    private static void setStaticField(String name, Object value) throws Exception {
+    private static void clearStaticField(String name) throws Exception {
         Field f = JavaFXApp.class.getDeclaredField(name);
         f.setAccessible(true);
-        f.set(null, value);
+        f.set(null, null);
     }
 }

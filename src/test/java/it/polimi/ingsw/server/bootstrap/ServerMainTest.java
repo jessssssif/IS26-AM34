@@ -143,13 +143,13 @@ class ServerMainTest {
     }
 
     @Test
-    void createLobbyServiceWiresProvidedDependencies() {
+    void createLobbyControllerWiresProvidedDependencies() {
         ServerRoomDirectory roomDirectory = ServerMain.createRoomDirectory();
         ServerConnectionRegistry registry = ServerMain.createConnectionRegistry();
         LobbyView lobbyView = new ServerLobbyEventBroadcaster(registry);
         ResultRepository resultRepository = new NoOpResultRepository();
 
-        LobbyControllerImpl lobbyController = ServerMain.createLobbyService(
+        LobbyControllerImpl lobbyController = ServerMain.createLobbyController(
                 roomDirectory, lobbyView, registry, resultRepository);
 
         assertNotNull(lobbyController);

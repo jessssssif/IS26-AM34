@@ -33,7 +33,7 @@ class DefaultClientLobbyControllerTest {
     }
 
     @Test
-    void constructorRejectsNullServerProxy() {
+    void constructorRejectsNullVirtualServer() {
         assertThrows(NullPointerException.class,
                 () -> new DefaultClientLobbyController(null, new ClientLobbyModel("alice")));
     }
