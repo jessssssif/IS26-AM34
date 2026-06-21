@@ -198,7 +198,7 @@ class GameImageLoaderTest {
 
     @Test
     void buildingImageNameUsesTargetTypeForDiscountSustentanceVariants() {
-        assertEquals("DiscoutSustentanceForPicker",
+        assertEquals("DiscountSustentanceForPicker",
                 GameImageLoader.buildingImageName("DISCOUNT_SUSTENTANCE", Map.of("targetType", "PICKER")));
         assertEquals("DiscountSustenanceForInventor",
                 GameImageLoader.buildingImageName("DISCOUNT_SUSTENTANCE", Map.of("targetType", "INVENTOR")));

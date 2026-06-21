@@ -130,7 +130,7 @@ class GameImageLoader {
             case "SET_ENDING_POINTS"    -> "SetEndingPoints";
             case "SHAMAN_DOMINANCE"     -> "ShamanDominance";
             case "DISCOUNT_SUSTENTANCE" -> switch (targetType) {
-                case "PICKER"   -> "DiscoutSustentanceForPicker";
+                case "PICKER"   -> "DiscountSustentanceForPicker";
                 case "INVENTOR" -> "DiscountSustenanceForInventor";
                 default         -> "DiscountSustenanceForArtist";
             };
