@@ -25,7 +25,7 @@ import static org.mockito.Mockito.mock;
  * disconnected player reconnect under the same nickname.
  */
 @SuppressWarnings("FieldCanBeLocal")
-class LobbyServiceUniquenessTest {
+class LobbyControllerUniquenessTest {
 
     private ServerConnectionRegistry registry;
     private ServerRoomDirectory roomDirectory;

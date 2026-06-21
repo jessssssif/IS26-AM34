@@ -163,7 +163,7 @@ class HeartbeatAndReconnectionTest {
         // Room is in pre-game state (no controller stored)
         dir.openRoom("eve", 2, 2);  // unrelated room object — handler only uses registry/director
 
-        FakeLobbyService lobby = new FakeLobbyService();
+        FakeLobbyController lobby = new FakeLobbyController();
         ConnectionLifecycleHandler handler = new ConnectionLifecycleHandler(reg, dir, lobby);
 
         handler.onConnectionLost(connId);
@@ -177,7 +177,7 @@ class HeartbeatAndReconnectionTest {
     void disconnectIsIdempotentForUnknownConnection() {
         ServerConnectionRegistry reg = new ServerConnectionRegistry();
         ServerRoomDirectory dir = new ServerRoomDirectory();
-        FakeLobbyService lobby = new FakeLobbyService();
+        FakeLobbyController lobby = new FakeLobbyController();
         ConnectionLifecycleHandler handler = new ConnectionLifecycleHandler(reg, dir, lobby);
 
         // Connection never existed → no exception, no lobby call
@@ -189,7 +189,7 @@ class HeartbeatAndReconnectionTest {
     void disconnectIsIdempotentWhenCalledTwice() {
         ServerConnectionRegistry reg = new ServerConnectionRegistry();
         ServerRoomDirectory dir = new ServerRoomDirectory();
-        FakeLobbyService lobby = new FakeLobbyService();
+        FakeLobbyController lobby = new FakeLobbyController();
         ConnectionLifecycleHandler handler = new ConnectionLifecycleHandler(reg, dir, lobby);
 
         ConnectionId connId = new ConnectionId("c-dup");
@@ -208,7 +208,7 @@ class HeartbeatAndReconnectionTest {
     void nullConnectionIdIsIgnored() {
         ServerConnectionRegistry reg = new ServerConnectionRegistry();
         ServerRoomDirectory dir = new ServerRoomDirectory();
-        FakeLobbyService lobby = new FakeLobbyService();
+        FakeLobbyController lobby = new FakeLobbyController();
         ConnectionLifecycleHandler handler = new ConnectionLifecycleHandler(reg, dir, lobby);
 
         assertDoesNotThrow(() -> handler.onConnectionLost(null));
@@ -342,7 +342,7 @@ class HeartbeatAndReconnectionTest {
         @Override public void pushEvent(NetworkResponse event) { /* no-op */ }
     }
 
-    private static final class FakeLobbyService implements LobbyController {
+    private static final class FakeLobbyController implements LobbyController {
         int leaveCalls = 0;
         String lastLeftNickname;
 

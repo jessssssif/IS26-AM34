@@ -102,7 +102,7 @@ class ConnectionLifecycleHandlerTest {
     }
 
     @Test
-    void exceptionsFromLobbyServiceAreSwallowed() {
+    void exceptionsFromLobbyControllerAreSwallowed() {
         ConnectionId id = new ConnectionId("c-1");
         RoomId roomId = new RoomId("room-1");
         registry.register(id, "Alice", mock(ClientEventSink.class), TransportType.TCP);

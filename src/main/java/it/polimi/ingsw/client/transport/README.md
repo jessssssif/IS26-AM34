@@ -10,5 +10,5 @@ Low-level network transports on the client side.
 - `rmi/RmiClientTransport` — Java RMI bidirectional callbacks.
 
 Higher layers never use this package directly: they go through the
-`client.middleware.ServerProxy` family, which is where envelope
+`client.middleware.VirtualServer` family, which is where envelope
 construction lives.

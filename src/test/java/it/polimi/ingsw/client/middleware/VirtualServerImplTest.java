@@ -128,7 +128,7 @@ class VirtualServerImplTest {
 
     @Test
     void createRoomSendsLobbyRequestWithTargetPlayersPayload() {
-        connectAs("alice");
+        connectAs();
 
         proxy.createRoom(4);
 
@@ -141,7 +141,7 @@ class VirtualServerImplTest {
 
     @Test
     void joinRoomSendsLobbyRequestWithRoomId() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-1");
 
         proxy.joinRoom(roomId);
@@ -161,7 +161,7 @@ class VirtualServerImplTest {
 
     @Test
     void leaveRoomSendsLobbyRequestWithRoomId() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-2");
 
         proxy.leaveRoom(roomId);
@@ -179,7 +179,7 @@ class VirtualServerImplTest {
 
     @Test
     void markReadySendsLobbyRequestWithReadyPayload() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-3");
 
         proxy.markReady(roomId, true);
@@ -192,7 +192,7 @@ class VirtualServerImplTest {
 
     @Test
     void markReadyWithFalseSendsFalsePayload() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-3");
 
         proxy.markReady(roomId, false);
@@ -209,7 +209,7 @@ class VirtualServerImplTest {
 
     @Test
     void startRoomSendsLobbyRequestWithRoomId() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-4");
 
         proxy.startRoom(roomId);
@@ -227,7 +227,7 @@ class VirtualServerImplTest {
 
     @Test
     void reconnectSendsRoomRequestWithRoomId() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-5");
 
         proxy.reconnect(roomId);
@@ -247,7 +247,7 @@ class VirtualServerImplTest {
 
     @Test
     void listOpenRoomsSendsLobbyRequestWithNoRoomIdAndEmptyPayload() {
-        connectAs("alice");
+        connectAs();
 
         proxy.listOpenRooms();
 
@@ -261,7 +261,7 @@ class VirtualServerImplTest {
 
     @Test
     void chooseColorSendsRoomRequestWithColorPayload() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-6");
 
         proxy.chooseColor(roomId, Color.RED);
@@ -286,7 +286,7 @@ class VirtualServerImplTest {
 
     @Test
     void placeTotemSendsRoomRequestWithTileIndexPayload() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-7");
 
         proxy.placeTotem(roomId, 3);
@@ -304,7 +304,7 @@ class VirtualServerImplTest {
 
     @Test
     void pickCardSendsRoomRequestWithRowAndPositionPayload() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-8");
 
         proxy.pickCard(roomId, true, 2);
@@ -323,7 +323,7 @@ class VirtualServerImplTest {
 
     @Test
     void pickExtraCardSendsRoomRequestWithPositionPayload() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-9");
 
         proxy.pickExtraCard(roomId, 1);
@@ -341,7 +341,7 @@ class VirtualServerImplTest {
 
     @Test
     void endTurnSendsRoomRequestWithEmptyPayload() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-10");
 
         proxy.endTurn(roomId);
@@ -359,7 +359,7 @@ class VirtualServerImplTest {
 
     @Test
     void skipExtraTurnSendsRoomRequestWithEmptyPayload() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-11");
 
         proxy.skipExtraTurn(roomId);
@@ -377,7 +377,7 @@ class VirtualServerImplTest {
 
     @Test
     void sendNextRoundAckSendsRoomRequestWithEmptyPayload() {
-        connectAs("alice");
+        connectAs();
         RoomId roomId = new RoomId("room-12");
 
         proxy.sendNextRoundAck(roomId);
@@ -395,9 +395,9 @@ class VirtualServerImplTest {
 
     // ── Helpers ──────────────────────────────────────────────────────────
 
-    private void connectAs(String nickname) {
-        when(transport.connect(anyString(), anyInt(), eq(nickname))).thenReturn(true);
-        proxy.connect("localhost", 12345, nickname);
+    private void connectAs() {
+        when(transport.connect(anyString(), anyInt(), eq("alice"))).thenReturn(true);
+        proxy.connect("localhost", 12345, "alice");
     }
 
     private NetworkRequest captureLobbyRequest() {

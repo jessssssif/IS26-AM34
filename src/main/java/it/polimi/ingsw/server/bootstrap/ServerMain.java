@@ -90,7 +90,7 @@ public final class ServerMain {
         ResultRepository resultRepository = createResultRepository(dbUrl, dbUser, dbPass);
 
         LobbyView lobbyView = new ServerLobbyEventBroadcaster(registry);
-        LobbyControllerImpl lobbyController = createLobbyService(roomDir, lobbyView, registry, resultRepository);
+        LobbyControllerImpl lobbyController = createLobbyController(roomDir, lobbyView, registry, resultRepository);
         ServerControllerApi ctrl = createControllerApi(roomDir);
 
         // Shared executor + single dispatcher used by every transport.
@@ -202,7 +202,7 @@ public final class ServerMain {
      * @param resultRepository   persistence target for end-game results
      * @return a new {@link LobbyControllerImpl} wired to the given collaborators
      */
-    public static LobbyControllerImpl createLobbyService(
+    public static LobbyControllerImpl createLobbyController(
             ServerRoomDirectory roomDirectory,
             LobbyView lobbyView,
             ServerConnectionRegistry connectionRegistry,

@@ -146,7 +146,7 @@ public class ConnectionSceneController {
             ClientLobbyEventApplier lobbyAdapter = ClientMain.createLobbyAdapter(lobbyModel, gameModel, guiView);
             ClientEventRouter dispatcher = ClientMain.createDispatcher(gameAdapter, lobbyAdapter);
 
-            VirtualServer virtualServer = ClientMain.createServerProxy(transport);
+            VirtualServer virtualServer = ClientMain.createVirtualServer(transport);
             virtualServer.setEventSink(dispatcher::dispatchEvent);
             if (!virtualServer.connect(host, port, nickname)) {
                 // Nickname refused by the server: the explicit reason was already

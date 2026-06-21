@@ -107,6 +107,7 @@ class GuiBackgroundExecutorTest {
         CountDownLatch blocker = new CountDownLatch(1);
         GuiBackgroundExecutor.submit(() -> {
             try {
+                //noinspection ResultOfMethodCallIgnored
                 blocker.await(500, TimeUnit.MILLISECONDS);
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();

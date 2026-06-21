@@ -106,7 +106,7 @@ class ServerRequestRouterTest {
     }
 
     @Test
-    void wellFormedCreateRoomReachesLobbyService() {
+    void wellFormedCreateRoomReachesLobbyController() {
         when(lobbyController.createRoom(any(CreateRoomRequest.class))).thenReturn(new RoomId("r-1"));
         NetworkRequest good = new NetworkRequest("CREATE_ROOM", "Alice", null,
                 Map.of("targetPlayers", 3));

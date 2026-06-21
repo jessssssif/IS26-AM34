@@ -13,7 +13,7 @@ state.
   authority), `ServerExecutor` (shared thread pool).
 - **`network`** — cross-cutting infrastructure: `ServerConnectionRegistry`,
   `ServerRoomDirectory`, `GameRoomContext`.
-- **`lobby`** — `LobbyServiceImpl` and `LobbyBroadcaster`.
+- **`lobby`** — `LobbyControllerImpl` and `ServerLobbyEventBroadcaster`.
 - **`match`** — `ServerControllerRouter` (per-room dispatch with
   monitor), `ServerMatchEventBroadcaster` (server-side `VirtualView`),
   `GameEventAccumulator` (translates internal `EventHandler` events

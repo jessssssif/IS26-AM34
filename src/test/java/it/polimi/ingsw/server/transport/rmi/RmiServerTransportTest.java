@@ -210,7 +210,7 @@ class RmiServerTransportTest {
     }
 
     @Test
-    void submitLobbyRequestDispatchesToLobbyService() throws Exception {
+    void submitLobbyRequestDispatchesToLobbyController() throws Exception {
         transport.registerClient("Frank", noopCallback());
         when(lobbyController.listOpenRooms()).thenReturn(List.of());
 

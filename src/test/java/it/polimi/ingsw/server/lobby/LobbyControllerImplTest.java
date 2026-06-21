@@ -11,7 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import it.polimi.ingsw.shared.lobby.JoinRoomRequest;
 
-class LobbyServiceImplTest {
+class LobbyControllerImplTest {
 
     @Test
     void hostCanStartRoomAfterEnoughPlayersAreReady() {

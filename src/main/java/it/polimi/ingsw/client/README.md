@@ -4,7 +4,7 @@
 
 - **`bootstrap`** — `ClientMain`, the composition root.
 - **`transport`** — low-level `ClientTransport` and `ClientEventRouter`.
-- **`middleware`** — `ServerProxy` implementations (Tcp/Rmi). The
+- **`middleware`** — `VirtualServer` implementations (Tcp/Rmi). The
   **only** place envelope construction happens client-side.
 - **`lobby`** / **`match`** — controllers, models, event appliers.
 - **`view`** — CLI / GUI views.

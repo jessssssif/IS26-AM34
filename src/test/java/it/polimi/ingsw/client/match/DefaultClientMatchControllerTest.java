@@ -53,7 +53,7 @@ class DefaultClientMatchControllerTest {
     // ── Constructor null-checks ─────────────────────────────────────────
 
     @Test
-    void constructorRejectsNullServerProxy() {
+    void constructorRejectsNullVirtualServer() {
         assertThrows(NullPointerException.class,
                 () -> new DefaultClientMatchController(null, model, ROOM_ID));
     }
