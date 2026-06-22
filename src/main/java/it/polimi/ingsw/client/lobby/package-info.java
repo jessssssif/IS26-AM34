@@ -31,6 +31,8 @@
  * {@code VirtualServer} or transport involved — and lets both CLI and GUI share
  * all three without either front end needing to know how the other renders.
  *
+ * <p><img src="doc-files/client-lobby.svg" alt="client.lobby stack" style="width:100%;">
+ *
  * @see it.polimi.ingsw.shared.lobby
  * @see it.polimi.ingsw.server.lobby
  */

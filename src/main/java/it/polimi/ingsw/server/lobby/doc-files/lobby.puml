@@ -1,0 +1,68 @@
+@startuml lobby
+!pragma layout smetana
+!theme plain
+skinparam defaultFontSize 15
+skinparam defaultFontName Arial
+skinparam ArrowColor #444444
+skinparam ArrowThickness 1.3
+skinparam ClassBorderColor #666666
+skinparam ClassBackgroundColor #F8F8F8
+skinparam ClassHeaderBackgroundColor #E0E0E0
+skinparam InterfaceBorderColor #1565C0
+skinparam InterfaceBackgroundColor #E8F4FD
+skinparam shadowing false
+
+title server.lobby — room lifecycle and event broadcasting
+
+interface LobbyController {
+  +createRoom(request) : RoomId
+  +joinRoom(request) : boolean
+  +leaveRoom(nickname, roomId) : boolean
+  +setReady(nickname, roomId, ready)
+  +startRoom(nickname, roomId)
+  +reconnect(nickname, roomId) : boolean
+  +listOpenRooms(connectionId)
+}
+
+class LobbyControllerImpl {
+  --
+  startRoom(): atomic on synchronized(room)\nbuilds GameStateController,\nwires GameEventAccumulator,\nstores in ServerRoomDirectory
+  leaveRoom(): promotes next host\nif owner disconnects
+}
+
+interface LobbyView {
+  +notifyRoomCreated(room)
+  +notifyRoomUpdated(room)
+  +notifyRoomJoined(nickname, roomId)
+  +notifyRoomLeft(nickname, roomId)
+  +notifyRoomStarted(roomId)
+  +notifyConnectionReady(nickname, zombieRoomId, prevEnded)
+  +notifyLobbyError(nickname, message)
+}
+
+class ServerLobbyEventBroadcaster {
+  -registry : ServerConnectionRegistry
+  --
+  unicast() — pushes to the connection\nbound to the given nickname
+  broadcastToLobbyAndRoom() — sends to\nglobal lobby + room members
+}
+
+LobbyControllerImpl .up.|> LobbyController
+ServerLobbyEventBroadcaster .up.|> LobbyView
+LobbyControllerImpl -[hidden]down- ServerLobbyEventBroadcaster
+
+note bottom of LobbyControllerImpl
+  External deps (server.network):
+  · mutates GameRoomContext
+  · storeController() on ServerRoomDirectory
+  startRoom() creates: PreparationController
+  → GameStateController → GameEventAccumulator
+  → ServerMatchEventBroadcaster
+end note
+
+note bottom of ServerLobbyEventBroadcaster
+  External deps (server.network):
+  · resolves ClientEventSinks
+    via ServerConnectionRegistry
+end note
+@enduml

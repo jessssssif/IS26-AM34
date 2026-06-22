@@ -1,0 +1,71 @@
+@startuml transport
+!pragma layout smetana
+!theme plain
+skinparam defaultFontSize 15
+skinparam defaultFontName Arial
+skinparam ArrowColor #444444
+skinparam ArrowThickness 1.3
+skinparam ClassBorderColor #666666
+skinparam ClassBackgroundColor #F8F8F8
+skinparam ClassHeaderBackgroundColor #E0E0E0
+skinparam InterfaceBorderColor #1565C0
+skinparam InterfaceBackgroundColor #E8F4FD
+skinparam shadowing false
+
+title server.transport — TCP and RMI transport implementations
+
+interface ServerTransport {
+  +start(port)
+  +stop()
+}
+
+class TcpServerTransport {
+  -serverSocket : ServerSocket
+  -dispatcher : ServerRequestRouter
+  --
+  Accepts connections, spawns
+  TcpClientSession per socket
+}
+
+class TcpClientSession {
+  -socket : Socket
+  -connectionId : ConnectionId
+  --
+  Read loop: decodes JSON lines
+  into NetworkRequest, calls
+  dispatcher.submitAsync()
+  Close hook → onConnectionLost()
+}
+
+class RmiServerTransport {
+  -dispatcher : ServerRequestRouter
+  --
+  Implements RemoteServerApi:
+  submitLobbyRequest /
+  submitRoomRequest called by
+  RMI client stubs directly
+  Heartbeat via RmiHeartbeatManager
+}
+
+TcpServerTransport .up.|> ServerTransport
+RmiServerTransport .up.|> ServerTransport
+TcpServerTransport "1" *-down- "0..*" TcpClientSession : one per\nconnected socket
+
+TcpServerTransport -[hidden]right- RmiServerTransport
+
+note bottom of TcpClientSession
+  Calls dispatcher.submitAsync()
+  for each decoded request.
+  Registers ClientEventSink that
+  serialises NetworkResponse back
+  as a JSON line on the socket.
+end note
+
+note bottom of RmiServerTransport
+  Each RMI call arrives on an
+  RMI thread; normalises nickname
+  then calls dispatcher.submitAsync()
+  so transport threads never block
+  on game logic.
+end note
+@enduml

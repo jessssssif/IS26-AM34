@@ -33,6 +33,8 @@
  * {@link it.polimi.ingsw.client.lobby} a straightforward "apply this new
  * snapshot" consumer.
  *
+ * <p><img src="doc-files/shared-lobby.svg" alt="shared.lobby contracts and DTOs" style="width:100%;">
+ *
  * @see it.polimi.ingsw.server.lobby
  * @see it.polimi.ingsw.client.lobby
  */

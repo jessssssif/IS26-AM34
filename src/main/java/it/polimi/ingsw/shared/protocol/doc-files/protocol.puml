@@ -1,0 +1,92 @@
+@startuml protocol
+!pragma layout smetana
+!theme plain
+skinparam defaultFontSize 15
+skinparam defaultFontName Arial
+skinparam ArrowColor #444444
+skinparam ArrowThickness 1.3
+skinparam ClassBorderColor #666666
+skinparam ClassBackgroundColor #F8F8F8
+skinparam ClassHeaderBackgroundColor #E0E0E0
+skinparam InterfaceBackgroundColor #E8F4FD
+skinparam InterfaceBorderColor #1565C0
+skinparam EnumBackgroundColor #FFF9C4
+skinparam EnumBorderColor #F57F17
+skinparam shadowing false
+
+title shared.protocol — core wire-format types
+
+interface VirtualServer {
+  +connect(host, port, nickname) : boolean
+  +disconnect()
+  +setEventSink(ClientEventSink)
+  +createRoom(targetPlayers)
+  +joinRoom(roomId)
+  +pickCard(roomId, fromUpperRow, position)
+  +sendNextRoundAck(roomId)
+  +reconnect(roomId)
+  .. (+ 6 more lobby/match methods) ..
+}
+
+class VirtualServerImpl {
+  -transport : ClientTransport
+  -nickname : String
+  --
+  normalises nickname at connect()
+  builds NetworkRequest per call
+}
+
+interface ClientEventSink {
+  +pushEvent(NetworkResponse)
+}
+
+class NetworkRequest <<record>> {
+  +action : String
+  +nickname : String
+  +roomId : RoomId
+  +payload : Map<String,Object>
+}
+
+class NetworkResponse <<record>> {
+  +eventType : String
+  +recipientNickname : String
+  +roomId : RoomId
+  +payload : Map<String,Object>
+}
+
+enum Action {
+  CREATE_ROOM
+  JOIN_ROOM
+  MARK_READY
+  START_ROOM
+  PICK_CARD
+  END_TURN
+  NEXT_ROUND_ACK
+  RECONNECT
+  .. (14 verbs total) ..
+  --
+  +scope() : Scope
+  +wire() : String
+  +validate(NetworkRequest) : Optional<String>
+  {static} +fromWire(String) : Optional<Action>
+}
+
+class IdentityNormalizer <<utility>> {
+  {static} +normalizeNickname(raw) : String
+  {static} +normalizeRoomId(raw) : String
+  {static} +normalizeOptionalNickname(raw) : String
+}
+
+VirtualServerImpl .up.|> VirtualServer
+VirtualServerImpl ..> NetworkRequest : builds
+VirtualServerImpl ..> IdentityNormalizer : normalises\nnickname at connect()
+Action ..> NetworkRequest : validates via\nAction.validate()
+NetworkRequest --> Action : action field\nparsed by fromWire()
+ClientEventSink ..> NetworkResponse : receives
+
+note bottom of Action
+  Single source of truth for legal verbs.
+  scope() routes to LobbyController (LOBBY)
+  or ServerControllerApi (MATCH).
+end note
+@enduml

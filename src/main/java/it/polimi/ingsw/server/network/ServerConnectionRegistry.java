@@ -17,6 +17,10 @@ import java.util.Set;
  * {@link #bindNickname} reject a nickname already in use, so the server
  * guarantees uniqueness when accepting a player. A nickname is freed by
  * {@link #unregister}, which lets a player reconnect with the same name.
+ *
+ * @see ServerRoomDirectory
+ * @see ConnectionLifecycleHandler
+ * @see it.polimi.ingsw.shared.protocol.ClientEventSink
  */
 public class ServerConnectionRegistry {
 

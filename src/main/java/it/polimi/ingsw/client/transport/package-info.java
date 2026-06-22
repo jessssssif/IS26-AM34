@@ -36,6 +36,8 @@
  * record or map it needs. Adding a new event type therefore never touches
  * the router's dispatch table beyond one new {@code case}.
  *
+ * <p><img src="doc-files/routing.svg" alt="client.transport inbound event routing" style="width:100%;">
+ *
  * @see it.polimi.ingsw.client.middleware
  * @see it.polimi.ingsw.server.transport
  */

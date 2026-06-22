@@ -11,6 +11,10 @@ import java.util.concurrent.atomic.AtomicLong;
  * {@link GameStateController} objects.
  * <p>
  * Thread-safe: all maps are {@link ConcurrentHashMap}.
+ *
+ * @see GameRoomContext
+ * @see it.polimi.ingsw.server.lobby.LobbyControllerImpl
+ * @see it.polimi.ingsw.server.match.ServerControllerRouter
  */
 public class ServerRoomDirectory {
 

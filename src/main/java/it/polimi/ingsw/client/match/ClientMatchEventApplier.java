@@ -32,6 +32,10 @@ import java.util.logging.Logger;
  * <p>Two additional public methods are not part of {@link VirtualView}:
  * {@link #notifyGameStateSnapshot} (FA4 reconnect full-state restore) and
  * {@link #notifyLeaderboard} (post-match all-time leaderboard).
+ *
+ * @see ClientMatchModel
+ * @see it.polimi.ingsw.client.observer.InfoListener
+ * @see it.polimi.ingsw.client.observer.ModelListener
  */
 public class ClientMatchEventApplier implements VirtualView {
 

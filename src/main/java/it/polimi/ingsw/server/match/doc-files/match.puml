@@ -1,0 +1,87 @@
+@startuml match
+!pragma layout smetana
+!theme plain
+skinparam defaultFontSize 15
+skinparam defaultFontName Arial
+skinparam ArrowColor #444444
+skinparam ArrowThickness 1.3
+skinparam ClassBorderColor #666666
+skinparam ClassBackgroundColor #F8F8F8
+skinparam ClassHeaderBackgroundColor #E0E0E0
+skinparam InterfaceBorderColor #1565C0
+skinparam InterfaceBackgroundColor #E8F4FD
+skinparam shadowing false
+
+title server.match — in-game event routing and command dispatch
+
+interface EventSender <<game domain>> {
+  +addEvent(key, value)
+  +sendAllEvents(type, recipient?, roomId?)
+}
+
+class GameEventAccumulator {
+  -broadcaster : ServerMatchEventBroadcaster
+  -current : Map<String,Object>
+  --
+  addEvent() — accumulates key/value pairs
+  sendAllEvents() — builds NetworkResponse,\nroutes via broadcaster
+}
+
+interface VirtualView {
+  +notifyGameStarted(turnOrder)
+  +notifyYourTurn(nick, food, prestige, ...)
+  +notifyTotemPlaced(nick, tileIndex)
+  +notifyNewRoundReady()
+  +notifyGameEnded(scores)
+  .. (20+ notification methods) ..
+}
+
+class ServerMatchEventBroadcaster {
+  -registry : ServerConnectionRegistry
+  -roomId : RoomId
+  --
+  sendTo(nickname, event) — unicast
+  broadcast(event) — all in room
+  sendToRoom(roomId, event) — scoped broadcast
+}
+
+interface ServerControllerApi {
+  +chooseColor(nick, roomId, color)
+  +placeTotem(nick, roomId, tileIndex)
+  +pickCard(nick, roomId, fromUpper, pos)
+  +endTurn(nick, roomId)
+  +reconnect(nick, roomId)
+  .. (+ 3 more) ..
+}
+
+class ServerControllerRouter {
+  -roomDirectory : ServerRoomDirectory
+  --
+  route(nick) : GameStateController\n  resolves room, acquires monitor,\n  delegates action
+}
+
+GameEventAccumulator .up.|> EventSender
+ServerMatchEventBroadcaster .up.|> VirtualView
+ServerControllerRouter .up.|> ServerControllerApi
+
+GameEventAccumulator --> ServerMatchEventBroadcaster : flushes events\nper sendAllEvents()
+
+GameEventAccumulator -[hidden]right- ServerControllerRouter
+
+note bottom of GameEventAccumulator
+  EventSender is the game domain's
+  outbound interface — domain code
+  never touches NetworkResponse directly.
+  Flushes to ServerMatchEventBroadcaster,
+  which resolves sinks via
+  ServerConnectionRegistry.
+end note
+
+note bottom of ServerControllerRouter
+  synchronized(controller) before
+  delegating — different rooms run
+  in parallel, same room is serial.
+  Resolves GameStateController
+  via ServerRoomDirectory.
+end note
+@enduml

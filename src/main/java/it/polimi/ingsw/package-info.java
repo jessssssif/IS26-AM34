@@ -65,6 +65,8 @@
  * {@code eventType} to an {@code *EventApplier} &rarr; the client model
  * updates &rarr; the view re-renders.
  *
+ * <p><img src="doc-files/architecture.svg" alt="Top-level package dependency overview" style="width:100%;">
+ *
  * @see it.polimi.ingsw.App
  */
 package it.polimi.ingsw;

@@ -1,0 +1,48 @@
+@startuml architecture
+!pragma layout smetana
+!theme plain
+skinparam defaultFontSize 15
+skinparam defaultFontName Arial
+skinparam ArrowColor #444444
+skinparam ArrowThickness 1.5
+skinparam RectangleBorderColor #666666
+skinparam RectangleBorderThickness 1.5
+skinparam RectangleBackgroundColor #F8F8F8
+skinparam NoteBorderColor #AAAAAA
+skinparam NoteBackgroundColor #FFFDE7
+skinparam shadowing false
+skinparam Padding 8
+
+title MESOS — top-level package dependencies
+
+rectangle "it.polimi.ingsw.<b>shared</b>" as SHARED #FFF9C4 {
+  rectangle "NetworkRequest / NetworkResponse\nAction enum · VirtualServer\nClientEventSink · DTOs" as SHARED_INNER #FFF176
+}
+
+rectangle "it.polimi.ingsw.<b>server</b>" as SERVER #E8F5E9 {
+  rectangle "Transports (TCP · RMI)\nMiddleware · Lobby · Match\nConnection registry" as SERVER_INNER #C8E6C9
+}
+
+rectangle "it.polimi.ingsw.<b>client</b>" as CLIENT #FCE4EC {
+  rectangle "CLI · GUI\nVirtualServerImpl · EventAppliers\nLobby & Match models" as CLIENT_INNER #F8BBD9
+}
+
+rectangle "it.polimi.ingsw.<b>game</b>" as GAME #E3F2FD {
+  rectangle "Domain model\n& phase controllers\n(pure Java — no I/O)" as GAME_INNER #BBDEFB
+}
+
+SERVER_INNER -up-> SHARED_INNER : uses DTOs
+CLIENT_INNER -up-> SHARED_INNER : uses DTOs
+SERVER_INNER -down-> GAME_INNER : domain calls\n(phase controllers)
+
+note bottom of CLIENT_INNER
+  never imports game.* or server.*
+  client knows only shared DTOs
+end note
+
+note bottom of GAME_INNER
+  never imports shared.*, server.*
+  or client.* — reports changes
+  through EventSender callbacks
+end note
+@enduml
