@@ -36,6 +36,8 @@
  * connection.
  *
  * @see it.polimi.ingsw.shared.match
+ * <p><img src="doc-files/client-match.svg" alt="client.match stack" style="width:100%;">
+ *
  * @see it.polimi.ingsw.shared.match.view
  * @see it.polimi.ingsw.client.lobby
  */

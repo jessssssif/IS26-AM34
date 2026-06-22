@@ -24,6 +24,10 @@ import java.util.Optional;
  * wires a {@link GameStateController} to a {@link GameEventAccumulator},
  * and stores it in {@link ServerRoomDirectory} so subsequent in-game
  * requests can be routed.
+ *
+ * @see it.polimi.ingsw.server.lobby.ServerLobbyEventBroadcaster
+ * @see it.polimi.ingsw.server.network.GameRoomContext
+ * @see it.polimi.ingsw.server.match.GameEventAccumulator
  */
 public class LobbyControllerImpl implements LobbyController {
 

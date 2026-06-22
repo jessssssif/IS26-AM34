@@ -6,6 +6,10 @@ import it.polimi.ingsw.game.model.enums.Color;
  * Transport-agnostic client→server contract. Groups every lobby and
  * match request. TCP and RMI implementations differ only in how the
  * call travels; the methods are identical.
+ *
+ * @see it.polimi.ingsw.client.middleware.VirtualServerImpl
+ * @see it.polimi.ingsw.shared.protocol.ClientEventSink
+ * @see it.polimi.ingsw.shared.protocol.Action
  */
 public interface VirtualServer {
 

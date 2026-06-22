@@ -29,6 +29,10 @@ import java.util.Objects;
  * actions) or {@code transport.sendRoomRequest} (for
  * {@link Action.Scope#MATCH} actions). Individual methods are documented on
  * {@link VirtualServer}; only implementation-specific notes are repeated here.
+ *
+ * @see it.polimi.ingsw.shared.protocol.VirtualServer
+ * @see it.polimi.ingsw.client.transport.ClientTransport
+ * @see it.polimi.ingsw.client.transport.ClientEventRouter
  */
 public class VirtualServerImpl implements VirtualServer {
 

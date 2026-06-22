@@ -39,6 +39,8 @@
  * parallel — the lock granularity is "one game at a time", not "one server at
  * a time".
  *
+ * <p><img src="doc-files/match.svg" alt="server.match event routing and command dispatch" style="width:100%;">
+ *
  * @see it.polimi.ingsw.shared.match.VirtualView
  * @see it.polimi.ingsw.game.controller.listener.EventSender
  * @see it.polimi.ingsw.server.network

@@ -37,6 +37,8 @@
  * and an RMI player transparently: the broadcaster sends to both sinks
  * identically.
  *
+ * <p><img src="doc-files/transport.svg" alt="server.transport TCP and RMI implementations" style="width:100%;">
+ *
  * @see it.polimi.ingsw.server.transport.tcp
  * @see it.polimi.ingsw.server.transport.rmi
  * @see it.polimi.ingsw.server.middleware.ServerRequestRouter

@@ -27,6 +27,10 @@ import java.util.Objects;
  * <p>All player-identifying methods normalise their {@code nickname}
  * argument via {@link IdentityNormalizer#normalizeNickname}, so callers may
  * pass any casing.
+ *
+ * @see ServerRoomDirectory
+ * @see it.polimi.ingsw.server.lobby.LobbyControllerImpl
+ * @see ConnectionLifecycleHandler
  */
 public class GameRoomContext {
 

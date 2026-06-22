@@ -1,0 +1,60 @@
+@startuml shared-lobby
+!pragma layout smetana
+!theme plain
+skinparam defaultFontSize 15
+skinparam defaultFontName Arial
+skinparam ArrowColor #444444
+skinparam ArrowThickness 1.3
+skinparam ClassBorderColor #666666
+skinparam ClassBackgroundColor #F8F8F8
+skinparam ClassHeaderBackgroundColor #E0E0E0
+skinparam InterfaceBorderColor #1565C0
+skinparam InterfaceBackgroundColor #E8F4FD
+skinparam EnumBackgroundColor #FFF9C4
+skinparam EnumBorderColor #F57F17
+skinparam shadowing false
+
+title shared.lobby — lobby contracts and DTOs
+
+interface LobbyController {
+  +createRoom(CreateRoomRequest) : RoomId
+  +joinRoom(JoinRoomRequest) : boolean
+  +leaveRoom(nickname, roomId) : boolean
+  +setReady(nickname, roomId, ready)
+  +startRoom(nickname, roomId)
+  +reconnect(nickname, roomId) : boolean
+  +listOpenRooms(connectionId)
+}
+
+interface LobbyView {
+  +notifyRoomCreated(RoomSummaryView)
+  +notifyRoomUpdated(RoomSummaryView)
+  +notifyRoomJoined(nickname, roomId)
+  +notifyRoomLeft(nickname, roomId)
+  +notifyRoomStarted(roomId)
+  +notifyConnectionReady(nickname, zombieRoomId, prevEnded)
+  +notifyRoomList(nickname, rooms)
+  +notifyLobbyError(nickname, message)
+}
+
+LobbyController -[hidden]down- LobbyView
+
+note right of LobbyController
+  Server impl: LobbyControllerImpl
+  Client caller: DefaultClientLobbyController via VirtualServer
+
+  Request DTOs:
+  · CreateRoomRequest(ownerNickname, targetPlayers)
+  · JoinRoomRequest(nickname, roomId)
+end note
+
+note right of LobbyView
+  Server impl: ServerLobbyEventBroadcaster
+  Client impl: ClientLobbyEventApplier
+
+  Response DTO — RoomSummaryView:
+  · roomId, ownerNickname, targetPlayers
+  · state : RoomState (OPEN / IN_GAME / CLOSED)
+  · players : List<RoomPlayerView(nickname, ready)>
+end note
+@enduml

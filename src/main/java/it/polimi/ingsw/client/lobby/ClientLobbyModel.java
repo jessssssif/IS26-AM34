@@ -19,6 +19,10 @@ import it.polimi.ingsw.shared.protocol.IdentityNormalizer;
  * <p>Every mutator notifies registered {@link ModelListener}s after
  * changing state. Listeners pull what they need from the model on
  * each notification.
+ *
+ * @see ClientLobbyEventApplier
+ * @see it.polimi.ingsw.client.observer.ModelListener
+ * @see it.polimi.ingsw.client.lobby.DefaultClientLobbyController
  */
 public class ClientLobbyModel {
 

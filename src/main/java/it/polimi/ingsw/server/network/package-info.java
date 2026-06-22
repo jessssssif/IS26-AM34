@@ -51,6 +51,8 @@
  * it is safe for both transports to call it from their own close/timeout
  * paths without coordinating with each other.
  *
+ * <p><img src="doc-files/registry.svg" alt="server.network connection infrastructure" style="width:100%;">
+ *
  * @see it.polimi.ingsw.shared.protocol
  * @see it.polimi.ingsw.server.middleware
  */

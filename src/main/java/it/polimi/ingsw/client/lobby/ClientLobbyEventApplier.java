@@ -16,6 +16,10 @@ import it.polimi.ingsw.client.match.ClientMatchEventApplier;
  * (mirror of {@link ClientMatchEventApplier}).
  * The match model is wiped on leave so the next render doesn't flash
  * the previous game.
+ *
+ * @see ClientLobbyModel
+ * @see it.polimi.ingsw.client.observer.InfoListener
+ * @see it.polimi.ingsw.client.observer.ModelListener
  */
 public class ClientLobbyEventApplier implements LobbyView {
 
