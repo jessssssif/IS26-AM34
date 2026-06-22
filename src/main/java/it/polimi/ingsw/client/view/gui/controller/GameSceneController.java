@@ -216,9 +216,10 @@ public class GameSceneController implements ModelListener {
         skipExtraButton.setVisible(extra);
         skipExtraButton.setManaged(extra);
 
+        boolean canPlaceTotem = me != null && me.equalsIgnoreCase(currentActor)
+                && state == ClientMatchModel.InteractionState.PLACE_TOTEM;
         boolean myAction = myTurn || extra
-                           || (me != null && me.equalsIgnoreCase(currentActor)
-                               && state == ClientMatchModel.InteractionState.PLACE_TOTEM);
+                           || canPlaceTotem;
         // Bright green + bold when it's your turn to act, amber italic otherwise.
         String __color  = myAction ? "#44ff88" : "#ffaa44";
         String __weight = myAction ? "bold"   : "normal";
@@ -243,8 +244,6 @@ public class GameSceneController implements ModelListener {
         boolean showTrack = !matchModel.getAllPlayerStates().isEmpty();
         offerTrackRow.setVisible(showTrack);
         offerTrackRow.setManaged(showTrack);
-        boolean canPlaceTotem = me != null && me.equalsIgnoreCase(currentActor)
-                && state == ClientMatchModel.InteractionState.PLACE_TOTEM;
         if (showTrack) {
             offerTrackRenderer.renderOfferTrack(
                     offerTrackRow, leaderboardPane, offerTilesBox,
@@ -512,8 +511,8 @@ public class GameSceneController implements ModelListener {
      * </ul>
      *
      * @param state the current interaction state
-     * @param me    this player's nickname (may be {@code null} before the match starts)
-     * @param actor the nickname of the player whose turn it currently is (may be {@code null})
+     * @param me    this player's nickname (maybe {@code null} before the match starts)
+     * @param actor the nickname of the player whose turn it currently is (maybe {@code null})
      * @return the status text to display
      */
     private String buildStatusText(ClientMatchModel.InteractionState state,
@@ -668,7 +667,7 @@ public class GameSceneController implements ModelListener {
 
         // Keep at most MAX_NOTIFICATIONS entries
         while (notificationBox.getChildren().size() > MAX_NOTIFICATIONS)
-            notificationBox.getChildren().remove(0);
+            notificationBox.getChildren().removeFirst();
 
         // Auto-fade after NOTIFICATION_LINGER_S seconds
         PauseTransition pause = new PauseTransition(Duration.seconds(NOTIFICATION_LINGER_S));

@@ -51,7 +51,6 @@ class OfferTrackRenderer {
     static final double TILE_W = 70;
     static final double TILE_H = TRACK_HEIGHT;
 
-    //da rivedere ==> posizione di totem su Leadboard
     private static final double[][] SLOT_Y_PCT = {
             /* 2 players */ { 20.0, 40.0 },
             /* 3 players */ { 20.0, 37.0, 54.0 },

@@ -269,7 +269,7 @@ public class JavaFXApp extends Application {
     }
 
     /**
-     * Loads and shows the per-player colour-pick scene at game start, wiring
+     * Loads and shows the per-player color-pick scene at game start, wiring
      * it to the current {@link #matchController} and {@link #gameModel}.
      *
      * @throws RuntimeException if the FXML fails to load (wrapping the
@@ -335,7 +335,7 @@ public class JavaFXApp extends Application {
     /**
      * Swaps the primary stage's scene root to {@code root}, creating the
      * {@link Scene} (with the shared {@code app.css} stylesheet, if present)
-     * on first use and reusing it afterwards. Also updates the window title
+     * on first use and reusing it after wards. Also updates the window title
      * and re-centers the stage.
      *
      * @param root  the new scene graph root, loaded from FXML

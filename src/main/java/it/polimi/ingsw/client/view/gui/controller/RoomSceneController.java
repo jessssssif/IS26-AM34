@@ -196,7 +196,7 @@ public class RoomSceneController implements ModelListener {
         lbl.setStyle("-fx-text-fill: " + __c + "; -fx-font-size: 12;");
         notificationBox.getChildren().add(lbl);
         while (notificationBox.getChildren().size() > MAX_NOTIFICATIONS)
-            notificationBox.getChildren().remove(0);
+            notificationBox.getChildren().removeFirst();
         PauseTransition pause = new PauseTransition(Duration.seconds(NOTIFICATION_LINGER));
         pause.setOnFinished(e -> {
             FadeTransition fade = new FadeTransition(Duration.seconds(NOTIFICATION_FADE), lbl);

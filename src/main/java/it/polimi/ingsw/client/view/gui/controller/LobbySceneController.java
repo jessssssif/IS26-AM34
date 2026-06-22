@@ -281,7 +281,7 @@ public class LobbySceneController implements ModelListener {
                 // transition is driven by the ROOM_JOINED event, which
                 // populates currentRoom on the model. If the server rejects
                 // the join (duplicate nickname, room full, ...), it sends
-                // LOBBY_ERROR instead and we stay in the lobby.
+                // LOBBY_ERROR instead when we stay in the lobby.
                 lobbyController.joinRoom(selected.roomId());
             } catch (Exception e) {
                 Platform.runLater(() -> errorAlert("joinRoom failed: " + e.getMessage()));
@@ -320,7 +320,7 @@ public class LobbySceneController implements ModelListener {
         lbl.setStyle("-fx-text-fill: " + __c + "; -fx-font-size: 12;");
         notificationBox.getChildren().add(lbl);
         while (notificationBox.getChildren().size() > MAX_NOTIFICATIONS)
-            notificationBox.getChildren().remove(0);
+            notificationBox.getChildren().removeFirst();
         PauseTransition pause = new PauseTransition(Duration.seconds(NOTIFICATION_LINGER));
         pause.setOnFinished(e -> {
             FadeTransition fade = new FadeTransition(Duration.seconds(NOTIFICATION_FADE), lbl);

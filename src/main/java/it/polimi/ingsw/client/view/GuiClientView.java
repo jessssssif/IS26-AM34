@@ -128,7 +128,22 @@ public class GuiClientView implements ClientView {
             }
         });
     }
-    //Metodi ausiliari per il cambio di scena
+    /**
+     * Safely transitions the client view to a new scene category.
+     *
+     * <p>This method implements a transactional state update. It prevents redundant
+     * transitions if the requested target is already active. It eagerly updates the
+     * internal state before executing the UI rendering logic. If the scene rendering
+     * (e.g., FXML loading) fails, it automatically rolls back the internal state to
+     * the previous category to maintain consistency between the logical state machine
+     * and the actual visible UI.
+     *
+     * @param target    the target {@link SceneCategory} to transition to
+     * @param showScene a {@link Runnable} that encapsulates the UI logic required
+     *                  to load and display the new scene
+     * @throws RuntimeException if {@code showScene.run()} throws an exception;
+     *                          the exception is rethrown after the state is rolled back
+     */
     private void switchTo(SceneCategory target, Runnable showScene) {
         if (current == target) return;
         SceneCategory previous = current;

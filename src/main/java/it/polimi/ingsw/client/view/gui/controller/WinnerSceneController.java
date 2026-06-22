@@ -200,7 +200,7 @@ public class WinnerSceneController {
         winnerBox.getChildren().clear();
         if (scores.isEmpty()) return;
 
-        EndGameScoreView top = scores.get(0);
+        EndGameScoreView top = scores.getFirst();
 
         Label crown = new Label("🏆");
         crown.setStyle("-fx-font-size: 38;");
