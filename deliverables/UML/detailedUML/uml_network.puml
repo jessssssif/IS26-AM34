@@ -1,0 +1,187 @@
+@startuml network
+title MESOS — Network class diagram (Transport + Middleware + Protocol)
+
+skinparam classAttributeIconSize 0
+skinparam classFontSize 12
+skinparam packageStyle rectangle
+
+' ============================================================
+' shared.protocol — pure data records + contracts
+' ============================================================
+package "shared.protocol" {
+  enum Action {
+    LOBBY_LIST_ROOMS
+    LOBBY_CREATE_ROOM
+    LOBBY_JOIN_ROOM
+    LOBBY_LEAVE_ROOM
+    LOBBY_SET_READY
+    LOBBY_START_ROOM
+    MATCH_CHOOSE_COLOR
+    MATCH_PLACE_TOTEM
+    MATCH_PICK_CARD
+    MATCH_END_TURN
+  }
+  class NetworkRequest <<record>> {
+    + roomId : RoomId
+    + nickname : String
+    + action : Action
+    + payload : Map<String, Object>
+  }
+  class NetworkResponse <<record>> {
+    + eventType : String
+    + recipientNickname : String
+    + roomId : RoomId
+    + payload : Map<String, Object>
+  }
+  class RoomId <<record>>
+  class ConnectionId <<record>>
+  class IdentityNormalizer
+  interface ClientEventSink {
+    + pushEvent(NetworkResponse) : void
+  }
+  interface ServerProxy {
+    + connect(String host, int port, String nickname) : void
+    + disconnect() : void
+    + sendRequest(NetworkRequest) : void
+    + setEventSink(ClientEventSink) : void
+  }
+  enum TransportType {
+    TCP
+    RMI
+  }
+}
+
+' ============================================================
+' shared.transport — wire layer contracts + helpers
+' ============================================================
+package "shared.transport" {
+  class HeartbeatPolicy
+  package "rmi" {
+    interface RemoteServerApi <<Remote>> {
+      + sendRequest(NetworkRequest) : void
+      + ping() : void
+    }
+    interface RemoteClientCallback <<Remote>> {
+      + onEvent(NetworkResponse) : void
+      + pong() : void
+    }
+    class RmiHeartbeatManager
+  }
+  package "tcp" {
+    class TcpMessageCodec {
+      + encode(NetworkRequest) : String
+      + decodeRequest(String) : NetworkRequest
+      + encode(NetworkResponse) : String
+      + decodeEvent(String) : NetworkResponse
+    }
+  }
+}
+
+' ============================================================
+' client.middleware — outbound facade
+' ============================================================
+package "client.middleware" {
+  abstract class AbstractServerProxy implements ServerProxy {
+    # transport : ClientTransport
+    + sendRequest(NetworkRequest) : void
+    + setEventSink(ClientEventSink) : void
+  }
+  class TcpServerProxy
+  class RmiServerProxy
+  AbstractServerProxy <|-- TcpServerProxy
+  AbstractServerProxy <|-- RmiServerProxy
+}
+
+' ============================================================
+' client.transport — raw wire-level
+' ============================================================
+package "client.transport" {
+  interface ClientTransport {
+    + connect(String, int, String) : void
+    + disconnect() : void
+    + send(NetworkRequest) : void
+    + setEventSink(ClientEventSink) : void
+  }
+  class TcpClientTransport implements ClientTransport
+  class RmiClientTransport implements ClientTransport
+  class ClientEventRouter {
+    + dispatchEvent(NetworkResponse) : void
+    - dispatchLobbyEvent(...) : boolean
+    - dispatchMatchFlowEvent(...) : boolean
+    - dispatchBoardChangeEvent(...) : boolean
+    - dispatchPlayerStateEvent(...) : boolean
+    - dispatchLifecycleEvent(...) : void
+  }
+  ClientEventRouter ..|> ClientEventSink
+  TcpServerProxy *-- TcpClientTransport
+  RmiServerProxy *-- RmiClientTransport
+}
+
+' ============================================================
+' server.middleware — inbound dispatch
+' ============================================================
+package "server.middleware" {
+  class ServerRequestDispatcher {
+    + dispatch(NetworkRequest, ConnectionId) : void
+  }
+  class ServerExecutor {
+    + submit(Runnable) : void
+  }
+  ServerRequestDispatcher *-- ServerExecutor
+}
+
+' ============================================================
+' server.transport — server-side wire
+' ============================================================
+package "server.transport" {
+  interface ServerTransport {
+    + start(int port) : void
+    + stop() : void
+    + sendEvent(ConnectionId, NetworkResponse) : void
+  }
+  package "tcp" {
+    class TcpServerTransport implements ServerTransport
+    class TcpClientSession
+    TcpServerTransport "1" *-- "*" TcpClientSession
+  }
+  package "rmi" {
+    class RmiServerTransport implements ServerTransport
+  }
+}
+
+' ============================================================
+' server.network — connection lifecycle
+' ============================================================
+package "server.network" {
+  class ServerConnectionRegistry {
+    + register(ConnectionId, ...) : void
+    + unregister(ConnectionId) : void
+    + send(ConnectionId, NetworkResponse) : void
+  }
+  class ConnectionLifecycleHandler {
+    + onConnect(ConnectionId, String nickname) : void
+    + onDisconnect(ConnectionId) : void
+  }
+  class ServerRoomDirectory
+  class GameRoomContext
+  ServerRoomDirectory "1" *-- "*" GameRoomContext
+  ServerConnectionRegistry ..> ServerTransport : delegates sendEvent
+}
+
+' ============================================================
+' Cross-package flow (request-response + event push)
+' ============================================================
+TcpClientTransport ..> TcpMessageCodec : encode/decode
+TcpClientTransport ..> NetworkRequest : sends
+TcpServerTransport ..> TcpMessageCodec : encode/decode
+RmiClientTransport ..> RemoteServerApi : invokes
+RmiServerTransport ..> RemoteServerApi : implements
+RmiServerTransport ..> RemoteClientCallback : calls back
+RmiServerTransport ..> RmiHeartbeatManager
+ServerRequestDispatcher ..> NetworkRequest : decodes
+ServerRequestDispatcher ..> ConnectionLifecycleHandler : connect/disconnect
+ServerRequestDispatcher ..> ServerRoomDirectory : routes by RoomId
+
+ServerProxy <|.. AbstractServerProxy
+
+@enduml

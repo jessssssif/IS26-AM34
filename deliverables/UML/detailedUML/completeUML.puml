@@ -1,0 +1,2618 @@
+@startuml
+!theme spacelab
+interface it.polimi.ingsw.game.controller.phases.PhaseCallback {
+~ void execute()
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.PaintingBoost {
++ int getPaintingFoodPerArtist()
+# String getEffectDescription()
+}
+
+interface it.polimi.ingsw.shared.lobby.LobbyController {
+~ RoomId createRoom(CreateRoomRequest)
+~ boolean joinRoom(JoinRoomRequest)
+~ boolean leaveRoom(String,RoomId)
+~ void markReady(String,RoomId,boolean)
+~ void startRoom(String,RoomId)
+~ boolean reconnect(String,RoomId)
+~ List<RoomSummaryView> listOpenRooms()
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.RitualShield {
++ boolean isRitualShield()
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.shared.match.view.EndGameScoreView {
+- String nickname
+- int prestige
+- int food
+- {static} long serialVersionUID
++ int prestige()
++ int food()
++ String nickname()
+}
+
+
+interface it.polimi.ingsw.client.view.ClientView {
+~ void renderLobby(ClientLobbyModel)
+~ void renderGame(ClientMatchModel)
+}
+
+abstract class it.polimi.ingsw.game.model.cards.CharacterCard {
+- CharacterType characterType
+- int playersNumber
++ boolean isCharacterCard()
++ boolean isPickable(Player)
++ boolean isAvailableFor(int)
++ int getEndGamePrestige(Player)
++ InventorIcon getIcon()
++ int getStars()
++ boolean isArtist()
++ boolean isHunter()
++ boolean isConstructor()
++ boolean isPicker()
++ boolean isShaman()
++ boolean isInventor()
++ CharacterType getCharacterType()
++ int getPlayersNumber()
++ Map<String,String> getViewExtras()
+# void addCharacterExtras(Map<String,String>)
++ String getNormalName()
+}
+
+
+enum it.polimi.ingsw.game.model.enums.Color {
++  RED
++  BLUE
++  BLACK
++  YELLOW
++  WHITE
+}
+
+class it.polimi.ingsw.client.view.gui.controller.GameNotificationService {
+- {static} BiConsumer<String,Boolean> handler
+~ {static} void register(BiConsumer<String,Boolean>)
+~ {static} void unregister()
++ {static} void post(String,boolean)
+}
+
+
+enum it.polimi.ingsw.shared.lobby.RoomState {
++  OPEN
++  IN_GAME
++  CLOSED
+}
+
+class it.polimi.ingsw.server.match.GameEventAccumulator {
+- {static} Logger LOGGER
+- ServerMatchEventBroadcaster broadcaster
+- Map<String,Object> current
+- RoomId roomId
++ void setRoomId(RoomId)
++ void clear()
++ void addEvent(String,Object)
++ void sendAllEvents()
+- {static} String asString(Object)
+- {static} String asNullableString(Object)
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.RitualBoost {
++ int applyRitualBoost(int,boolean)
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.client.bootstrap.ClientMain {
+- {static} long JOIN_ACK_WAIT_MS
+- {static} long CONNECTION_READY_WAIT_MS
++ {static} void main(String[])
+- {static} String connectAndRunSession(CliClientView,String,int,TransportType,String)
+- {static} String runCommandLoop(CliClientView,VirtualServer,ClientLobbyModel,ClientMatchModel,ClientLobbyController)
+- {static} String handlePossibleNicknameRejection(CliClientView,ClientLobbyModel)
++ {static} VirtualServer createVirtualServer(TransportType)
++ {static} ClientMatchModel createGameModel(String)
++ {static} ClientLobbyModel createLobbyModel(String)
++ {static} ClientMatchEventApplier createGameAdapter(ClientMatchModel,InfoListener)
++ {static} ClientLobbyEventApplier createLobbyAdapter(ClientLobbyModel,ClientMatchModel,InfoListener)
++ {static} ClientEventRouter createDispatcher(ClientMatchEventApplier,ClientLobbyEventApplier)
++ {static} ClientLobbyController createLobbyController(VirtualServer,ClientLobbyModel)
++ {static} ClientMatchController createGameController(VirtualServer,ClientMatchModel,RoomId)
+- {static} String detectCallbackAddress(String)
+}
+
+
+class it.polimi.ingsw.shared.lobby.RoomPlayerView {
+- String nickname
+- boolean host
+- boolean ready
+- {static} long serialVersionUID
++ boolean host()
++ String nickname()
++ boolean ready()
+}
+
+
+class it.polimi.ingsw.shared.protocol.NetworkRequest {
+- String action
+- String nickname
+- RoomId roomId
+- Map<String,Object> payload
+- {static} long serialVersionUID
++ Map<String,Object> payload()
++ String action()
++ RoomId roomId()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.server.match.ServerMatchEventBroadcaster {
+- ServerConnectionRegistry connectionRegistry
+- RoomId roomId
++ void broadcast(NetworkResponse)
++ void sendTo(String,NetworkResponse)
++ void sendToRoom(RoomId,NetworkResponse)
++ void showError(String,String)
++ void notifyPreparationComplete(int,List<PlayerResourceView>,int,int)
++ void notifyColorAssigned(String,String)
++ void notifyColorTaken(String,List<String>)
++ void notifyGameStarted(List<TurnOrderEntryView>)
++ void notifyPlaceYourTotem(String,int,int)
++ void notifyNewRoundReady()
++ void notifyYourTurn(String,int,int,int,int,String)
++ void notifyAllTotemsPlaced()
++ void notifyTotemPlaced(String,int)
++ void notifyTotemReturned(String,int,int)
++ void notifyLastPositionPenalty(String,int)
++ void notifyCardRemovedFromUpper(String)
++ void notifyCardRemovedFromLower(String)
++ void notifyUpperMovedToLower(int)
++ void notifyLowerDiscarded(int)
++ void notifyUpperRefilled(int)
++ void notifyLowerRefilled(int)
++ void notifyPickableUpdated(int,int,List<CardView>,List<CardView>)
++ void notifyBoardRowsUpdated(List<CardView>,List<CardView>)
++ void notifyOfferTilesAvailable(String,List<OfferTileView>)
++ void notifyCardPicked(String,String,CardView,int,int)
++ void notifyCharacterAdded(String,String,CardView,int)
++ void notifyBuildingAdded(String,String,CardView,int,int)
++ void notifyFoodChanged(String,int)
++ void notifyPrestigeChanged(String,int)
++ void notifyNewEra(String,List<String>,List<String>,List<String>)
++ void notifyHuntResolved(List<HuntResultView>)
++ void notifyRitualResolved(List<String>,List<String>,int,int)
++ void notifyPaintingsResolved(List<PaintingsChangeView>)
++ void notifySustentanceResolved(List<SustentanceResultView>)
++ void notifyExtraTurnAction(String)
++ void notifyExtraTurnSkipped(String)
++ void notifyTurnEnded(String)
++ void notifyGameEnded(List<EndGameScoreView>)
++ void notifyPlayerDisconnected(String)
++ void notifyPlayerReconnected(String)
++ void notifyMatchTerminated(String)
++ void notifyMatchSuspended()
++ void notifyMatchResumed()
++ void notifyRoundEventsResolving()
++ void notifyNextRoundAckPending(List<String>)
+- NetworkResponse event(String,String,Map<String,Object>)
+- {static} Map<String,Object> payload(Object)
+}
+
+
+class it.polimi.ingsw.game.model.cards.events.Sustentance {
+- int pointLostPerCharacter
++ int getPointLostPerCharacter()
++ int getPriority()
+- {static} int foodNeeded(Player)
++ void activateEffect(List<Player>,List<DashBoardListener>)
+# void addEventExtras(Map<String,String>)
+}
+
+
+class it.polimi.ingsw.game.model.dashboard.PositionCard {
+- int foodBonus
+- int malus
+- Color color
++ int getFoodBonus()
++ int getMalus()
++ Color getColor()
++ Color setColor(Color)
+}
+
+
+class it.polimi.ingsw.server.lobby.LobbyControllerImpl {
+- {static} int MIN_PLAYERS_TO_START
+- {static} int MIN_TARGET_PLAYERS
+- {static} int MAX_TARGET_PLAYERS
+- ServerRoomDirectory roomDirectory
+- LobbyView lobbyView
+- ServerConnectionRegistry connectionRegistry
+- ResultRepository resultRepository
+- ConnectionLifecycleHandler lifecycleHandler
++ void setLifecycleHandler(ConnectionLifecycleHandler)
++ RoomId createRoom(CreateRoomRequest)
++ boolean joinRoom(JoinRoomRequest)
++ boolean leaveRoom(String,RoomId)
+- void detachFromZombieRoom(String,RoomId)
++ void markReady(String,RoomId,boolean)
++ void startRoom(String,RoomId)
++ boolean reconnect(String,RoomId)
++ List<RoomSummaryView> listOpenRooms()
+- void launchGame(GameRoomContext)
+- {static} void validateTargetPlayers(int)
+- GameRoomContext findRoomOrNotify(RoomId,String)
+}
+
+
+class it.polimi.ingsw.client.lobby.ClientLobbyEventApplier {
+- ClientLobbyModel model
+- ClientMatchModel matchModel
+- InfoListener info
++ void notifyRoomList(String,List<RoomSummaryView>)
++ void notifyRoomCreated(RoomSummaryView)
++ void notifyRoomUpdated(RoomSummaryView)
++ void notifyRoomClosed(RoomId)
++ void notifyRoomJoined(String,RoomId)
++ void notifyRoomLeft(String,RoomId)
++ void notifyRoomReadyChanged(String,RoomId,boolean)
++ void notifyRoomStarted(RoomId)
++ void notifyConnectionReady(String,RoomId,boolean)
++ void notifyLobbyError(String,String)
+- boolean isForMe(String)
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.SetEndingPoints {
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.server.network.GameRoomContext {
+- RoomId roomId
+- String ownerNickname
+- int targetPlayers
+- int minimumPlayersToStart
+- Map<String,Boolean> playersReady
+- RoomState state
+- {static} int ROOM_MIN_PLAYERS
+- {static} int ROOM_MAX_PLAYERS
++ RoomId getRoomId()
++ String getOwnerNickname()
++ int getTargetPlayers()
++ boolean canHostStartNow()
++ void attachPlayer(String)
++ void detachPlayer(String)
++ void setPlayerReady(String,boolean)
++ void setInGame()
++ void setClosed()
++ boolean isOpen()
++ boolean isInGame()
++ List<String> getPlayers()
++ RoomSummaryView toSummaryView()
+- {static} String requireNickname(String)
+}
+
+
+abstract class it.polimi.ingsw.game.model.cards.Card {
+- {static} long serialVersionUID
+- Era era
+- CardType cardType
++ {abstract}boolean isPickable(Player)
++ void activateOnPickEffect(Player)
++ int givesDiscountOnBuildingPurchase()
++ boolean isBuildingCard()
++ boolean isCharacterCard()
++ boolean isEventCard()
++ {abstract}String getNormalName()
++ String toString()
++ Map<String,String> getViewExtras()
++ CardType getCardType()
++ Era getEra()
+}
+
+
+class it.polimi.ingsw.shared.match.view.OfferTileView {
+- int letterOrder
+- String letterLabel
+- boolean free
+- String occupiedByColor
+- int picksFromUpper
+- int picksFromLower
+- int foodAction
+- {static} long serialVersionUID
++ int picksFromUpper()
++ int letterOrder()
++ String occupiedByColor()
++ int foodAction()
++ boolean free()
++ String letterLabel()
++ int picksFromLower()
+}
+
+
+class it.polimi.ingsw.game.controller.phases.PlayerController {
+- Dashboard dashboard
++ void placeTotem(Player,OfferCard)
++ void pickCard(Player,Card,boolean)
++ void returnTotem(Player)
++ void returnTotemToLastSlot(Player)
+- void validateArguments(Player,Card)
+- void acquireBuilding(Player,BuildingCard)
+- void acquireCharacter(Player,CharacterCard)
+}
+
+
+class it.polimi.ingsw.shared.match.view.PlayerSnapshotView {
+- String nickname
+- String color
+- int food
+- int prestige
+- List<CardView> characters
+- List<CardView> buildings
++ int prestige()
++ String color()
++ List<CardView> buildings()
++ int food()
++ String nickname()
++ List<CardView> characters()
+}
+
+
+interface it.polimi.ingsw.shared.match.VirtualView {
+~ void showError(String,String)
+~ void notifyPreparationComplete(int,List<PlayerResourceView>,int,int)
+~ void notifyColorAssigned(String,String)
+~ void notifyColorTaken(String,List<String>)
+~ void notifyGameStarted(List<TurnOrderEntryView>)
+~ void notifyPlaceYourTotem(String,int,int)
+~ void notifyNewRoundReady()
+~ void notifyYourTurn(String,int,int,int,int,String)
+~ void notifyAllTotemsPlaced()
+~ void notifyTotemPlaced(String,int)
+~ void notifyTotemReturned(String,int,int)
+~ void notifyLastPositionPenalty(String,int)
+~ void notifyCardRemovedFromUpper(String)
+~ void notifyCardRemovedFromLower(String)
+~ void notifyUpperMovedToLower(int)
+~ void notifyLowerDiscarded(int)
+~ void notifyUpperRefilled(int)
+~ void notifyLowerRefilled(int)
+~ void notifyPickableUpdated(int,int,List<CardView>,List<CardView>)
+~ void notifyBoardRowsUpdated(List<CardView>,List<CardView>)
+~ void notifyOfferTilesAvailable(String,List<OfferTileView>)
+~ void notifyCardPicked(String,String,CardView,int,int)
+~ void notifyCharacterAdded(String,String,CardView,int)
+~ void notifyBuildingAdded(String,String,CardView,int,int)
+~ void notifyFoodChanged(String,int)
+~ void notifyPrestigeChanged(String,int)
+~ void notifyNewEra(String,List<String>,List<String>,List<String>)
+~ void notifyHuntResolved(List<HuntResultView>)
+~ void notifyRitualResolved(List<String>,List<String>,int,int)
+~ void notifyPaintingsResolved(List<PaintingsChangeView>)
+~ void notifySustentanceResolved(List<SustentanceResultView>)
+~ void notifyExtraTurnAction(String)
+~ void notifyExtraTurnSkipped(String)
+~ void notifyTurnEnded(String)
+~ void notifyGameEnded(List<EndGameScoreView>)
+~ void notifyPlayerDisconnected(String)
+~ void notifyPlayerReconnected(String)
+~ void notifyMatchTerminated(String)
+~ void notifyMatchSuspended()
+~ void notifyMatchResumed()
+~ void notifyRoundEventsResolving()
+~ void notifyNextRoundAckPending(List<String>)
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.HuntBoost {
++ int getHuntFoodBonus()
++ int getHuntPrestigeBonus()
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.game.utility.json.JsonParser {
+- ObjectMapper mapper
++ List<CharacterCard> loadCharacters(String)
++ List<BuildingCard> loadBuildings(String)
++ List<EventCard> loadEvents(String)
+- JsonNode load(String)
+}
+
+
+class it.polimi.ingsw.game.model.cards.character.Shaman {
+- int stars
++ int getStars()
++ boolean isShaman()
+# void addCharacterExtras(Map<String,String>)
+}
+
+
+class it.polimi.ingsw.shared.match.view.CardViewBuilder {
++ {static} CardView fromCard(Card)
+- {static} String kindOf(Card)
+}
+
+class it.polimi.ingsw.client.match.ClientMatchEventApplier {
+- {static} Logger LOGGER
+- ClientMatchModel model
+- InfoListener info
++ void showError(String,String)
++ void notifyPreparationComplete(int,List<PlayerResourceView>,int,int)
++ void notifyColorAssigned(String,String)
++ void notifyColorTaken(String,List<String>)
++ void notifyGameStarted(List<TurnOrderEntryView>)
++ void notifyPlaceYourTotem(String,int,int)
++ void notifyOfferTilesAvailable(String,List<OfferTileView>)
++ void notifyNewRoundReady()
++ void notifyRoundEventsResolving()
++ void notifyNextRoundAckPending(List<String>)
++ void notifyYourTurn(String,int,int,int,int,String)
++ void notifyAllTotemsPlaced()
++ void notifyTotemPlaced(String,int)
++ void notifyTotemReturned(String,int,int)
++ void notifyLastPositionPenalty(String,int)
++ void notifyCardRemovedFromUpper(String)
++ void notifyCardRemovedFromLower(String)
++ void notifyUpperMovedToLower(int)
++ void notifyLowerDiscarded(int)
++ void notifyUpperRefilled(int)
++ void notifyLowerRefilled(int)
++ void notifyPickableUpdated(int,int,List<CardView>,List<CardView>)
++ void notifyBoardRowsUpdated(List<CardView>,List<CardView>)
++ void notifyCardPicked(String,String,CardView,int,int)
++ void notifyCharacterAdded(String,String,CardView,int)
++ void notifyBuildingAdded(String,String,CardView,int,int)
++ void notifyFoodChanged(String,int)
++ void notifyPrestigeChanged(String,int)
++ void notifyNewEra(String,List<String>,List<String>,List<String>)
++ void notifyHuntResolved(List<HuntResultView>)
++ void notifyRitualResolved(List<String>,List<String>,int,int)
++ void notifyPaintingsResolved(List<PaintingsChangeView>)
++ void notifySustentanceResolved(List<SustentanceResultView>)
++ void notifyGameEnded(List<EndGameScoreView>)
++ void notifyPlayerDisconnected(String)
++ void notifyPlayerReconnected(String)
++ void notifyMatchTerminated(String)
++ void notifyMatchSuspended()
++ void notifyMatchResumed()
++ void notifyExtraTurnAction(String)
++ void notifyExtraTurnSkipped(String)
++ void notifyTurnEnded(String)
++ void notifyGameStateSnapshot(List<PlayerSnapshotView>,List<CardView>,List<CardView>,List<TurnOrderEntryView>,List<OfferTileView>,String,int,String,boolean,List<String>,String,boolean,List<String>)
+- {static} ClientMatchModel.InteractionState parseInteractionState(String)
++ void notifyLeaderboard(int,List<LeaderboardEntryView>,Map<String,Integer>)
+- boolean isForMe(String)
+}
+
+
+enum it.polimi.ingsw.game.model.enums.CardChoice {
++  UP
++  DOWN
+}
+
+class it.polimi.ingsw.game.model.cards.BuildingCard {
+- BuildingCardType name
+- int cost
+- int basePrestige
++ boolean isBuildingCard()
++ boolean isPickable(Player)
++ void activateOnPickEffect(Player)
++ void onCharacterAdded(Player,CharacterCard)
++ void onBuildingAdded(Player)
++ int calculateEndGamePrestige(Player)
++ int getHuntFoodBonus()
++ int getHuntPrestigeBonus()
++ int getShamanStarBonus()
++ boolean isRitualShield()
++ int applyRitualBoost(int,boolean)
++ int getPaintingFoodPerArtist()
++ int getSustentanceDiscount(Collection<CharacterCard>)
++ int getTotemBonusExtraFood()
++ void extraPickCard(Player,ExtraPickCallback)
++ BuildingCardType getName()
++ int getCost()
++ int getBasePrestige()
++ String getNormalName()
++ Map<String,String> getViewExtras()
+# void addBuildingExtras(Map<String,String>)
+# String getEffectDescription()
+}
+
+
+class it.polimi.ingsw.client.view.gui.controller.LobbySceneController {
+- {static} int MAX_NOTIFICATIONS
+- {static} double NOTIFICATION_LINGER
+- {static} double NOTIFICATION_FADE
+- ClientLobbyController lobbyController
+- ClientLobbyModel lobbyModel
+- boolean zombiePromptShown
+- ListView<RoomSummaryView> roomList
+- VBox notificationBox
++ void setDependencies(ClientLobbyController,ClientLobbyModel)
+- void initialize()
++ void onChanged()
+- void refreshUiFromModel()
+- void maybeNotifyMatchEnded()
+- void maybePromptReconnect()
+- void showReconnectBanner(RoomId)
+- void handleRefresh()
+- void handleCreateRoom()
+- Optional<Integer> showCreateRoomDialog()
+- void handleJoinSelected()
+- void handleBack()
+- void addNotification(String,boolean)
+- void infoAlert(String)
+- void errorAlert(String)
+}
+
+
+class it.polimi.ingsw.server.transport.tcp.TcpServerTransport {
+- ServerConnectionRegistry connectionRegistry
+- ServerRequestRouter dispatcher
+- TcpMessageCodec codec
+- ConnectionLifecycleHandler lifecycle
+- LobbyView lobbyView
+- Map<ConnectionId,TcpClientSession> sessions
+- AtomicLong connectionCounter
+- boolean running
+- ServerSocket serverSocket
+- Thread acceptThread
++ void start(int)
++ void stop()
++ void registerClient(ConnectionId,String,ClientEventSink,TransportType)
++ void unregisterClient(ConnectionId)
+- void acceptLoop()
+- void handleIncomingLine(ConnectionId,String)
++ void handleLobbyRequest(ConnectionId,NetworkRequest)
++ void handleRoomRequest(ConnectionId,RoomId,NetworkRequest)
+- String resolveNickname(ConnectionId,String)
+- void sendError(ConnectionId,String)
+- void sendErrorTo(ConnectionId,String)
+}
+
+
+class it.polimi.ingsw.client.view.cli.CliCommandRouter {
+- InfoListener info
+- ClientView view
+- ClientLobbyModel lobbyModel
+- ClientMatchModel gameModel
+- ClientLobbyController lobbyController
++ Result handle(String,ClientMatchController)
+- Result dispatch(String,String[],ClientMatchController)
+- void handleLobbyCommand(String[])
+- void handleGameCommand(ClientMatchController,String[])
+- void handleShowCommand(String)
+- void printMe()
+- void printLeaderboard()
+- void printOtherPlayer(String,String)
+- void printRow(String,List<CardView>,List<CardView>)
+- void printTiles(List<OfferTileView>)
++ Set<String> allowedCommands()
+- {static} boolean isGloballyAllowed(String)
+- {static} void requireLength(String[],int,String)
+- {static} int parseInt(String,String)
+- {static} int parseTargetPlayers(String)
+- {static} boolean parseRow(String)
+- {static} boolean parseReadyFlag(String[],boolean)
+- {static} boolean isColorName(String)
+}
+
+
+enum it.polimi.ingsw.client.view.cli.Result {
++  CONTINUE
++  SHUTDOWN
++  JOIN_ATTEMPT
+}
+
+class it.polimi.ingsw.client.lobby.DefaultClientLobbyController {
+- VirtualServer virtualServer
+- ClientLobbyModel lobbyModel
++ RoomId createRoom(int)
++ void joinRoom(RoomId)
++ void leaveRoom(RoomId)
++ void setReady(RoomId,boolean)
++ void startRoom(RoomId)
++ void reconnect(RoomId)
++ void refreshOpenRooms()
+}
+
+
+class it.polimi.ingsw.game.controller.phases.EndGameController {
+- List<Player> players
+- DashBoardListener listener
+- EventSender eventSender
+- ResultRepository resultRepository
+- RoomId roomId
+- Runnable onComplete
++ void setRoomId(RoomId)
++ void setOnComplete(Runnable)
++ void handle()
+}
+
+
+class it.polimi.ingsw.shared.match.view.TurnOrderEntryView {
+- int position
+- String nickname
+- String color
+- int food
+- {static} long serialVersionUID
++ int position()
++ String color()
++ int food()
++ String nickname()
+}
+
+
+enum it.polimi.ingsw.game.model.enums.EventCardType {
++  HUNT
++  RITUAL
++  PAINTINGS
++  SUSTENANCE
+}
+
+class it.polimi.ingsw.shared.match.view.CardView {
+- String name
+- String kind
+- String era
+- Integer food
+- Integer prestige
+- Map<String,String> extras
+- {static} long serialVersionUID
++ String prettyFormat()
++ Integer prestige()
++ Map<String,String> extras()
++ String kind()
++ Integer food()
++ String name()
++ String era()
+}
+
+
+class it.polimi.ingsw.game.utility.SystemInfo {
++ {static} String javaVersion()
++ {static} String javafxVersion()
+}
+
+interface it.polimi.ingsw.game.model.listener.DashBoardListener {
+~ void onTotemPlaced(Player,OfferCard)
+~ void onTotemReturned(Player,int,int)
+~ void onLastPositionPenalty(Player)
+~ void onCardRemovedFromUpper(Card)
+~ void onCardRemovedFromLower(Card)
+~ void onUpperRowMovedToLower(List<Card>)
+~ void onLowerRowDiscarded(List<Card>)
+~ void onUpperRowRefilled(List<Card>)
+~ void onLowerRowRefilled(List<Card>)
+~ void onRefreshPickableCard(Player,int,int,List<Card>,List<Card>)
+~ void onHuntResolved(Map<Player,Integer>,Map<Player,Integer>)
+~ void onRitualResolved(List<Player>,List<Player>,int,int)
+~ void onPaintingsResolved(Map<Player,Integer>)
+~ void onSustentanceResolved(HashMap<Player,Integer>,HashMap<Player,Integer>)
+~ void onNewEraStarted(Era,List<BuildingCard>)
+~ void onGameEnded(Map<Player,Integer>)
+}
+
+class it.polimi.ingsw.game.model.cards.events.Ritual {
+- int gainPrestige
+- int losePrestige
++ void activateEffect(List<Player>,List<DashBoardListener>)
+# void addEventExtras(Map<String,String>)
++ int getGainPrestige()
++ int getLosePrestige()
+}
+
+
+interface it.polimi.ingsw.game.model.listener.PlayerListener {
+~ void onCharacterCardAdded(Player,CharacterCard)
+~ void onBuildingCardAdded(Player,BuildingCard,int)
+~ void onFoodChanged(Player,int)
+~ void onPrestigeChanged(Player,int)
+~ void onEndGameBuildingEffectComputed(Player,BuildingCard,int)
+}
+
+class it.polimi.ingsw.game.model.cards.character.Artist {
++ boolean isArtist()
++ {static} int countIn(List<CharacterCard>)
+}
+
+class it.polimi.ingsw.shared.match.view.SustentanceResultView {
+- String nickname
+- int foodPaid
+- int prestigeLost
+- {static} long serialVersionUID
++ int prestigeLost()
++ String nickname()
++ int foodPaid()
+}
+
+
+interface it.polimi.ingsw.shared.match.ServerControllerApi {
+~ void handleColorChoice(String,Color)
+~ void handlePlaceTotem(String,OfferCard)
+~ void handleExtraCardPick(String,Card)
+~ void handleExtraCardPickByPosition(String,int)
+~ void handleSkipExtraTurn(String)
+~ void handlePickCard(String,Card,boolean)
+~ void handlePickCardByPosition(String,boolean,int)
+~ void handleEndTurn(String)
+~ void handleNextRoundAck(String)
+}
+
+interface it.polimi.ingsw.server.transport.ServerTransport {
+~ void start(int)
+~ void stop()
+~ void registerClient(ConnectionId,String,ClientEventSink,TransportType)
+~ void unregisterClient(ConnectionId)
+~ void handleLobbyRequest(ConnectionId,NetworkRequest)
+~ void handleRoomRequest(ConnectionId,RoomId,NetworkRequest)
+}
+
+class it.polimi.ingsw.client.view.gui.GuiBackgroundExecutor {
+- {static} ExecutorService WORKER
++ {static} Future<?> submit(Runnable)
+}
+
+
+enum it.polimi.ingsw.game.model.enums.CharacterType {
++  HUNTER
++  SHAMAN
++  ARTIST
++  CONSTRUCTOR
++  INVENTOR
++  PICKER
+}
+
+class it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager {
+- long PING_INTERVAL
+- long PONG_TIMEOUT
+- ScheduledExecutorService scheduler
+- Map<String,RemoteClientCallback> clients
+- Map<String,Long> lastPongTime
+- Consumer<String> onTimeout
+- void startHeartbeat()
+- void handleTimeout(String)
++ void recordPong(String)
++ void onClientRegister(String)
++ void onClientUnregister(String)
++ void shutdown()
+}
+
+
+class it.polimi.ingsw.server.db.SqlResultRepository {
+- {static} String CALL_SAVE
+- {static} String CALL_RANKING
+- String url
+- String user
+- String password
++ void save(GameResult)
++ List<LeaderboardEntryView> getRanking(int)
+}
+
+
+class it.polimi.ingsw.shared.protocol.RoomId {
+- String value
+- {static} long serialVersionUID
++ {static} RoomId fromString(String)
++ String value()
+}
+
+
+class it.polimi.ingsw.client.transport.rmi.RmiClientTransport {
+- RemoteServerApi server
+- ClientEventSink eventSink
+- String nickname
+- ExecutorService callbackExecutor
+- ScheduledExecutorService heartbeatReceiver
+- AtomicLong lastPingReceived
+- {static} long PING_TIMEOUT
+- AtomicBoolean connected
+- void startHeartbeatReceiver()
++ boolean connect(String,int,String)
++ void disconnect()
++ void sendLobbyRequest(NetworkRequest)
++ void sendRoomRequest(RoomId,NetworkRequest)
++ void setEventSink(ClientEventSink)
++ void onServerEvent(NetworkResponse)
++ void onHeartbeatRequest()
+- NetworkRequest withNickname(NetworkRequest)
+- void pushError(String)
+- void pushLobbyError(String,String)
+}
+
+
+class it.polimi.ingsw.server.match.ServerControllerRouter {
+- ServerRoomDirectory roomDirectory
++ void handleColorChoice(String,Color)
++ void handlePlaceTotem(String,OfferCard)
++ void handlePickCard(String,Card,boolean)
++ void handlePickCardByPosition(String,boolean,int)
++ void handleExtraCardPick(String,Card)
++ void handleExtraCardPickByPosition(String,int)
++ void handleSkipExtraTurn(String)
++ void handleEndTurn(String)
++ void handleNextRoundAck(String)
+- GameStateController route(String,String)
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.ShamanDominance {
++ int getShamanStarBonus()
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.InventorPair {
+- int food
+- Map<InventorIcon,Integer> iconCount
++ void onBuildingAdded(Player)
++ void onCharacterAdded(Player,CharacterCard)
+# void addBuildingExtras(Map<String,String>)
++ int getFood()
+# String getEffectDescription()
+}
+
+
+interface it.polimi.ingsw.client.lobby.ClientLobbyController {
+~ RoomId createRoom(int)
+~ void joinRoom(RoomId)
+~ void leaveRoom(RoomId)
+~ void setReady(RoomId,boolean)
+~ void startRoom(RoomId)
+~ void reconnect(RoomId)
+~ void refreshOpenRooms()
+}
+
+interface it.polimi.ingsw.shared.transport.rmi.RemoteServerApi {
+~ void registerClient(String,RemoteClientCallback)
+~ void unregisterClient(String)
+~ void submitLobbyRequest(NetworkRequest)
+~ void submitRoomRequest(RoomId,NetworkRequest)
+~ List<String> listOpenRoomIds()
+~ void heartbeatPong(String)
+}
+
+class it.polimi.ingsw.client.view.gui.controller.CardRowRenderer {
+~ {static} double CARD_W
+~ {static} double CARD_H
+- BiConsumer<Boolean,Integer> pickHandler
+~ void renderCardRow(HBox,List<CardView>,Set<String>,boolean,boolean)
+~ {static} Set<String> pickableNames(List<CardView>)
+- Node buildCardTile(CardView,boolean,boolean,int)
+}
+
+
+class it.polimi.ingsw.client.view.gui.controller.Slot {
+- CardView card
+- int pos
++ CardView card()
++ int pos()
+}
+
+
+class it.polimi.ingsw.server.bootstrap.ServerMain {
++ {static} void main(String[])
++ {static} ServerRoomDirectory createRoomDirectory()
++ {static} ServerConnectionRegistry createConnectionRegistry()
++ {static} ResultRepository createResultRepository(String,String,String)
++ {static} LobbyControllerImpl createLobbyController(ServerRoomDirectory,LobbyView,ServerConnectionRegistry,ResultRepository)
++ {static} ServerControllerApi createControllerApi(ServerRoomDirectory)
++ {static} ServerTransport createTcpHandler(ServerConnectionRegistry,ServerRequestRouter,ConnectionLifecycleHandler,LobbyView)
++ {static} ServerTransport createRmiHandler(ServerConnectionRegistry,ServerRequestRouter,LobbyController,ConnectionLifecycleHandler,LobbyView)
+- {static} String selectRmiAddress(String)
+- {static} List<String> collectCandidateAddresses()
+- {static} boolean isLan(String)
+}
+
+class it.polimi.ingsw.shared.lobby.JoinRoomRequest {
+- String nickname
+- RoomId roomId
+- {static} long serialVersionUID
++ RoomId roomId()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.Ending6Character {
+- {static} int POINTS_PER_SET
+- int lastComputedSets
++ int calculateEndGamePrestige(Player)
++ int getLastComputedSets()
+# String getEffectDescription()
+}
+
+
+class it.polimi.ingsw.shared.match.view.LeaderboardEntryView {
+- int rank
+- String nickname
+- int prestige
+- int food
+- String gameDate
+- {static} long serialVersionUID
++ String gameDate()
++ int rank()
++ int prestige()
++ int food()
++ String nickname()
+}
+
+
+enum it.polimi.ingsw.game.model.enums.BuildingCardType {
++  SET6CHARACTER
++  DISCOUNT_SUSTENTANCE
++  ENDING6CHARACTER
++  ENDING_BOOST
++  ENDING_CHARACTERS
++  EXTRA_TURN
++  HUNT_BOOST
++  INVENTOR_PAIR
++  PAINTING_BOOST
++  RITUAL_BOOST
++  RITUAL_SHIELD
++  SET_ENDING_POINTS
++  SHAMAN_DOMINANCE
++  TOTEM_BONUS
+}
+
+class it.polimi.ingsw.game.utility.ConfigLoader {
+- {static} Properties properties
++ {static} int getInt(String,int)
++ {static} long getLong(String,long)
++ {static} String getString(String,String)
++ {static} boolean getBoolean(String,boolean)
+}
+
+
+class it.polimi.ingsw.game.model.Player {
+- String nickname
+- int food
+- int prestige
+- List<CharacterCard> characterDeque
+- List<BuildingCard> buildingDeque
+- Color color
+- boolean online
+- List<PlayerListener> listeners
++ boolean isOnline()
++ void setOnline(boolean)
++ void addCharacterCard(CharacterCard)
++ void addBuildingCard(BuildingCard)
++ void addFood(int)
++ void removeFood(int)
++ void addPrestige(int)
++ void removePrestige(int)
++ boolean canAfford(BuildingCard)
++ int getTotalConstructorDiscount()
++ int getEffectiveCost(BuildingCard)
++ void triggerHunterMealBonus()
++ int countShamanStars()
++ int getHuntFoodBonusFromBuildings()
++ int getHuntPrestigeBonusFromBuildings()
++ boolean hasRitualShield()
++ int getPaintingFoodBonusFromBuildings()
++ int getTotemExtraFoodFromBuildings()
++ int calculateEndGamePrestige()
++ void addListener(PlayerListener)
++ void removeListener(PlayerListener)
++ String getNickname()
++ int getFood()
++ int getPrestige()
++ Color getColor()
++ void setColor(Color)
++ void setNickname(String)
++ List<CharacterCard> getCharacterDeque()
++ List<BuildingCard> getBuildingDeque()
++ boolean equals(Object)
++ int hashCode()
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.TotemBonus {
++ int getTotemBonusExtraFood()
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.game.model.cards.character.Inventor {
+- InventorIcon icon
++ InventorIcon getIcon()
++ boolean isInventor()
+# void addCharacterExtras(Map<String,String>)
+}
+
+
+class it.polimi.ingsw.client.view.gui.controller.GameSceneController {
+- ClientMatchController matchController
+- ClientMatchModel matchModel
+- BooleanProperty myTurnInAction
+- BooleanProperty inExtraTurn
+- CardRowRenderer cardRowRenderer
+- OfferTrackRenderer offerTrackRenderer
+- PlayerPanelRenderer playerPanelRenderer
+- HBox upperRowBox
+- HBox lowerRowBox
+- HBox offerTrackRow
+- Pane leaderboardPane
+- HBox offerTilesBox
+- VBox playerPanelsBox
+- VBox notificationBox
+- Button endTurnButton
+- Button skipExtraButton
+- Label eraLabel
+- Label roundCorrenteLabel
+- Label roundLabel
+- Label statusLabel
+- VBox eventOverlay
+- VBox eventOverlayBlocks
+- VBox suspensionOverlay
+- Button nextRoundButton
+- Label waitingForLabel
+- Button summaryButton
+- HBox summaryOverlay
+- ImageView summary_rules1
+- ImageView summary_rules2
+- Button closeSummaryButton
+- boolean summaryVisible
+- {static} int TOTAL_ROUNDS
+- {static} int MAX_NOTIFICATIONS
+- {static} double NOTIFICATION_LINGER_S
+- {static} double NOTIFICATION_FADE_S
+- void initialize()
++ void setMatchController(ClientMatchController)
++ void setDependencies(ClientMatchController,ClientMatchModel)
++ void onChanged()
+- void refreshUiFromModel()
+- void renderSuspensionOverlay(ClientMatchModel.InteractionState)
+- void setupScrollPanes()
+- void renderEventOverlay()
+- VBox buildEventCard(ClientMatchModel.EventBlock)
+- void handleNextRound()
+- void openSummary()
+- void closeSummary()
+- String buildStatusText(ClientMatchModel.InteractionState,String,String)
+- String buildTurnActionStatus()
+- void handlePick(boolean,int)
+- void handlePlaceTotem(int)
+- void handleEndTurn()
+- void handleSkipExtra()
+- void addNotification(String,boolean)
+- void setStatusError(String)
+}
+
+
+class it.polimi.ingsw.game.utility.factory.BuildingFactory {
++ {static} BuildingCard create(BuildingCardType,Era,JsonNode)
+- {static} int readBasePrestige(JsonNode)
+- {static} Predicate<CharacterCard> matcherFor(String)
+}
+
+class it.polimi.ingsw.client.transport.ClientEventRouter {
+- {static} ObjectMapper JACKSON
+- ClientMatchEventApplier virtualViewAdapter
+- ClientLobbyEventApplier lobbyViewAdapter
++ void dispatchEvent(NetworkResponse)
+- boolean dispatchLobbyEvent(String,String,Map<String,Object>,RoomId)
+- boolean dispatchMatchFlowEvent(String,String,Map<String,Object>)
+- boolean dispatchBoardChangeEvent(String,String,Map<String,Object>)
+- boolean dispatchPlayerStateEvent(String,String,Map<String,Object>)
+- void dispatchLifecycleEvent(String,Map<String,Object>)
+- {static} T requireValue(Object,Class<T>,String)
+- {static} T optionalValue(Object,Class<T>)
+- {static} int intValue(Map<String,Object>,String)
+- {static} boolean booleanValue(Map<String,Object>,String)
+- {static} String stringValue(Map<String,Object>,String)
+- {static} T recordValue(Map<String,Object>,String,Class<T>)
+- {static} List<T> recordList(Map<String,Object>,String,Class<T>)
+- {static} Map<String,Integer> intMap(Map<String,Object>,String)
+- {static} RoomId roomIdOrFallback(Map<String,Object>,RoomId)
+}
+
+
+class it.polimi.ingsw.client.view.gui.controller.WinnerSceneController {
+- HBox winnerBox
+- VBox leaderboardBox
+- Label terminationReasonLabel
+- Label myPositionLabel
+- Button toggleHistoricButton
+- ScrollPane historicScrollPane
+- VBox historicLeaderboardBox
+- String myNickname
++ void setModel(ClientMatchModel)
+- void buildHistoricSection(ClientMatchModel)
+- void setHistoricVisible(boolean)
+- void handleToggleHistoric()
+- HBox buildHistoricHeader()
+- HBox buildHistoricRow(LeaderboardEntryView)
+- {static} Label styledHeader(String,double)
+- {static} Label styledCell(String,double,boolean)
+- void buildWinnerRow(List<EndGameScoreView>)
+- void buildLeaderboard(List<EndGameScoreView>)
+- HBox buildRow(int,EndGameScoreView)
+- {static} java.util.List<javafx.scene.Node> iconStat(String,int,double)
+- {static} HBox iconStatBox(String,int)
+- {static} Region spacer(double)
+- void handleBack()
+}
+
+
+class it.polimi.ingsw.shared.lobby.RoomSummaryView {
+- RoomId roomId
+- String ownerNickname
+- int targetPlayers
+- int connectedPlayers
+- int minimumPlayersToStart
+- RoomState state
+- List<RoomPlayerView> players
+- {static} long serialVersionUID
++ int targetPlayers()
++ RoomState state()
++ RoomId roomId()
++ int connectedPlayers()
++ List<RoomPlayerView> players()
++ String ownerNickname()
++ int minimumPlayersToStart()
+}
+
+
+interface it.polimi.ingsw.client.observer.ModelListener {
+~ void onChanged()
+}
+
+class it.polimi.ingsw.client.view.gui.controller.RoomSceneController {
+- {static} int MAX_NOTIFICATIONS
+- {static} double NOTIFICATION_LINGER
+- {static} double NOTIFICATION_FADE
+- ClientLobbyController lobbyController
+- ClientLobbyModel lobbyModel
+- boolean allReadyNotified
+- Label roomTitle
+- ListView<RoomPlayerView> playerList
+- Button readyButton
+- Button startButton
+- VBox notificationBox
++ void setDependencies(ClientLobbyController,ClientLobbyModel)
+- void initialize()
++ void onChanged()
+- void refreshUiFromModel()
+- void handleReady()
+- void handleStartGame()
+- void addNotification(String,boolean)
+- void handleLeave()
+- void infoAlert(String)
+- void errorAlert(String)
+}
+
+
+class it.polimi.ingsw.game.controller.phases.RoundController {
+- {static} Logger LOGGER
+- List<Player> players
+- Dashboard dashboard
+- PlayerController playerTurn
+- PhaseCallback onRoundEnded
+- EventSender eventSender
+- Player extraTurnPlayer
+- int placementsThisRound
+- int actionsResolvedThisRound
+- Set<Player> autoPlacedThisRound
+- int currentPlayerUpperPicks
+- int currentPlayerLowerPicks
+- List<Player> actionOrder
++ void startExtraTurnAction(Player)
++ void handleExtraCardPick(String,Card)
++ void handleSkipExtraTurn(String)
++ void handlePlaceTotem(String,OfferCard)
+- void advancePlacement()
+- OfferCard firstFreeOfferCard()
+- void broadcastOfferTilesAvailable(String)
+- void broadcastRowsSnapshot()
+- {static} String letterLabelFor(int)
++ void handlePickCard(String,Card,boolean)
+- boolean shouldAutoEndTurn(OfferCard,Player)
++ void handleEndTurn(String)
++ void resetForNewRound()
++ void startPlacementRound()
++ void onPlayerDisconnected(String)
+- void startPhase2()
+- void applyOfferTileFood(Player)
+- void advanceAction()
+- void promptNextActionOrSkip()
+- void endActionPhase()
+- void returnSkippedTotems()
+- boolean isSkippedThisRound(Player)
+- void checkExtraTurns()
+- void notifyYourTurn(Player)
++ void refreshTurnOrderDisplay()
++ boolean isActionPhase()
++ String getCurrentActor()
++ void resendCurrentPrompt()
+- boolean isCurrentPlacementPlayer(Player)
+- boolean isNotCurrentActionPlayer(Player)
+- Player findByNickname(String)
+- void sendError(String,String)
+}
+
+
+class it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec {
+- {static} TypeReference<Map<String,Object>> MAP_TYPE
+- ObjectMapper mapper
++ String encodeRequest(NetworkRequest)
++ String encodeEvent(NetworkResponse)
++ NetworkResponse decodeEvent(String)
++ NetworkRequest decodeRequest(String)
+- NetworkRequest decodeCanonicalRequest(JsonNode)
+- NetworkRequest decodeLegacyCommand(JsonNode)
+- {static} String requiredText(JsonNode,String)
+- {static} String optionalText(JsonNode,String)
+- {static} RoomId parseRoomId(JsonNode)
+}
+
+
+class it.polimi.ingsw.game.controller.GameStateController {
+- List<Player> players
+- Dashboard dashboard
+- EventSender eventSender
+- GameStartController gameStartController
+- RoundController roundController
+- EndGameController endGameController
+- boolean gameEnded
+- boolean suspended
+- EventStartController eventStartController
+- ChangeDashboardController dashboardRefresh
+- java.util.Set<String> pendingNextRoundAcks
++ void setRoomId(RoomId)
++ void setOnGameCompletedCallback(Runnable)
++ void setSuspended(boolean)
++ void handleColorChoice(String,Color)
++ void handlePlaceTotem(String,OfferCard)
++ void handlePickCard(String,Card,boolean)
++ void handlePickCardByPosition(String,boolean,int)
++ void handleExtraCardPick(String,Card)
++ void handleExtraCardPickByPosition(String,int)
++ void handleSkipExtraTurn(String)
++ void handleEndTurn(String)
++ void terminateMatch(String)
++ void sendReconnectSnapshot(String)
+- ReconnectViews buildReconnectViews()
+- String currentActor()
+- String currentInteractionState(String,String)
++ void markDisconnected(String)
++ void markReconnected(String)
++ void resendCurrentPrompt()
+- Player findByNickname(String)
+- OfferCard resolveOfferCard(OfferCard)
+- Card resolveByPosition(boolean,int)
+- Card resolveCard(Card,boolean)
+- void onGameStarted()
+- void onNewRoundReady()
+- void onAllPicksDone()
++ void handleNextRoundAck(String)
+- void broadcastPendingAcks()
+- void broadcastRowsSnapshot()
++ void onCharacterCardAdded(Player,CharacterCard)
++ void onBuildingCardAdded(Player,BuildingCard,int)
++ void onFoodChanged(Player,int)
++ void onPrestigeChanged(Player,int)
++ void onEndGameBuildingEffectComputed(Player,BuildingCard,int)
++ void onTotemPlaced(Player,OfferCard)
++ void onTotemReturned(Player,int,int)
++ void onLastPositionPenalty(Player)
++ void onCardRemovedFromUpper(Card)
++ void onCardRemovedFromLower(Card)
++ void onUpperRowMovedToLower(List<Card>)
++ void onLowerRowDiscarded(List<Card>)
++ void onUpperRowRefilled(List<Card>)
++ void onLowerRowRefilled(List<Card>)
++ void onRefreshPickableCard(Player,int,int,List<Card>,List<Card>)
++ void onHuntResolved(Map<Player,Integer>,Map<Player,Integer>)
++ void onRitualResolved(List<Player>,List<Player>,int,int)
++ void onPaintingsResolved(Map<Player,Integer>)
++ void onSustentanceResolved(HashMap<Player,Integer>,HashMap<Player,Integer>)
++ void onNewEraStarted(Era,List<BuildingCard>)
++ void onGameEnded(Map<Player,Integer>)
+}
+
+
+class it.polimi.ingsw.game.controller.GameStateController$ReconnectViews {
+- List<PlayerSnapshotView> players
+- List<CardView> upperRow
+- List<CardView> lowerRow
+- List<TurnOrderEntryView> turnOrder
+- List<OfferTileView> offerTiles
++ List<PlayerSnapshotView> players()
++ List<OfferTileView> offerTiles()
++ List<TurnOrderEntryView> turnOrder()
++ List<CardView> upperRow()
++ List<CardView> lowerRow()
+}
+
+
+interface it.polimi.ingsw.client.transport.ClientTransport {
+~ boolean connect(String,int,String)
+~ void disconnect()
+~ void sendLobbyRequest(NetworkRequest)
+~ void sendRoomRequest(RoomId,NetworkRequest)
+~ void setEventSink(ClientEventSink)
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.EndingCharacters {
+- int prestigePerCharacter
+- Predicate<CharacterCard> matcher
+- String targetType
++ int calculateEndGamePrestige(Player)
++ int getPrestigePerCharacter()
++ String getTargetType()
+# void addBuildingExtras(Map<String,String>)
+# String getEffectDescription()
+}
+
+
+enum it.polimi.ingsw.game.model.enums.InventorIcon {
++  BREAD
++  BOAT
++  WEAPON
++  HOOK
++  NECKLACE
++  BOWL
++  ROPE
++  DOLL
++  FLUTE
++  LEATHER
+}
+
+class it.polimi.ingsw.shared.match.view.PlayerResourceView {
+- String nickname
+- int food
+- int prestige
+- {static} long serialVersionUID
++ int prestige()
++ int food()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.client.match.ClientMatchModel {
+- String nickname
+- int food
+- int prestige
+- List<CardView> upperPickable
+- List<CardView> lowerPickable
+- int remainingUpperPicks
+- int remainingLowerPicks
+- int currentRound
+- List<EventBlock> eventOverlayBlocks
+- List<String> pendingNextRoundAcks
+- boolean myAckSent
+- List<CardView> upperDisplay
+- List<CardView> lowerDisplay
+- List<TurnOrderEntryView> turnOrder
+- List<EndGameScoreView> finalScores
+- List<LeaderboardEntryView> leaderboard
+- List<OfferTileView> availableOfferTiles
+- int leaderboardPlayerCount
+- int myLeaderboardPosition
+- InteractionState interactionState
+- String currentEraName
+- String assignedColor
+- Set<String> assignedColors
+- String currentActor
+- Set<String> disconnectedPlayers
+- String matchTerminationReason
+- Map<String,PlayerState> playerStates
+- List<ModelListener> listeners
++ void addListener(ModelListener)
++ void removeListener(ModelListener)
+- void fireChanged()
++ String getNickname()
++ int getFood()
++ int getPrestige()
++ List<CardView> getUpperPickable()
++ List<CardView> getLowerPickable()
++ int getRemainingUpperPicks()
++ int getRemainingLowerPicks()
++ String getCurrentEraName()
++ int getCurrentRound()
++ List<EventBlock> getEventOverlayBlocks()
++ List<String> getPendingNextRoundAcks()
++ boolean isMyAckSent()
++ List<CardView> getUpperDisplay()
++ List<CardView> getLowerDisplay()
++ List<TurnOrderEntryView> getTurnOrder()
++ List<EndGameScoreView> getFinalScores()
++ List<LeaderboardEntryView> getLeaderboard()
++ List<OfferTileView> getAvailableOfferTiles()
++ int getLeaderboardPlayerCount()
++ int getMyLeaderboardPosition()
++ InteractionState getInteractionState()
++ String getAssignedColor()
++ Set<String> getAssignedColors()
++ String getCurrentActor()
++ PlayerState getPlayerState(String)
++ Set<String> getDisconnectedPlayers()
++ String getMatchTerminationReason()
++ List<PlayerState> getAllPlayerStates()
++ void setNickname(String)
++ void setFood(int)
++ void setPrestige(int)
++ void setPickableCards(List<CardView>,List<CardView>)
++ void setRemainingPicks(int,int)
++ void addEventBlock(String,List<String>)
++ void clearEventOverlay()
++ void setPendingNextRoundAcks(List<String>)
++ void markMyAckSent()
++ void setBoardDisplay(List<CardView>,List<CardView>)
++ void removeFromUpperDisplay(String)
++ void removeFromLowerDisplay(String)
++ void setTurnOrder(List<TurnOrderEntryView>)
++ void setFinalScores(List<EndGameScoreView>)
++ void setLeaderboard(int,List<LeaderboardEntryView>,int)
++ void setAvailableOfferTiles(List<OfferTileView>)
++ void setInteractionState(InteractionState)
++ void setCurrentEraName(String)
++ void incrementRound()
++ void setCurrentRound(int)
++ void setAssignedColor(String)
++ void setAssignedColors(Collection<String>)
++ void setCurrentActor(String)
++ void setMatchTerminationReason(String)
++ void addDisconnectedPlayer(String)
++ void removeDisconnectedPlayer(String)
++ void setDisconnectedPlayers(Collection<String>)
++ void resetForLobby()
+~ PlayerState ensurePlayerState(String)
+~ void notifyPlayerStateChanged()
++ void refreshTurnOrderFood()
+}
+
+
+enum it.polimi.ingsw.client.match.InteractionState {
++  WAITING
++  CHOOSING_COLOR
++  PLACE_TOTEM
++  TURN_ACTION
++  EXTRA_TURN_ACTION
++  WAITING_NEXT_ROUND_ACK
++  GAME_ENDED
++  SUSPENDED
+}
+
+class it.polimi.ingsw.client.match.ClientMatchModel$EventBlock {
+- String title
+- List<String> lines
++ String title()
++ List<String> lines()
+}
+
+
+class it.polimi.ingsw.game.utility.factory.CardFactory {
+- JsonParser loader
+- {static} int[][] BUILDING_CARD_COUNTS
++ List<Card> buildTribalDeck(int)
++ Map<Era,List<BuildingCard>> buildBuildingDecks(int)
++ List<Player> buildPlayers(int)
++ List<Player> createPlayers(int)
+}
+
+
+class it.polimi.ingsw.server.middleware.ServerRequestRouter {
+- {static} Logger LOGGER
+- ServerConnectionRegistry connectionRegistry
+- LobbyController lobbyController
+- ServerControllerApi controllerApi
+- ServerExecutor executor
++ {static} boolean isLobbyAction(String)
++ void dispatch(ConnectionId,String,NetworkRequest)
++ void submitAsync(ConnectionId,String,NetworkRequest,Consumer<String>)
+- {static} Action parseOrReject(String)
+- {static} void rejectIfInvalid(Action,NetworkRequest)
+- void dispatchLobby(ConnectionId,String,Action,NetworkRequest)
+- void dispatchRoom(String,Action,NetworkRequest)
+- {static} Map<String,Object> payloadOf(NetworkRequest)
+- {static} int requireInt(Map<String,Object>,String)
+- boolean isInLiveRoom(ConnectionId)
+- void pushLobbyError(ConnectionId,String,String)
+- {static} String requireString(Map<String,Object>,String)
+- {static} boolean requireBoolean(Map<String,Object>,String)
+- {static} OfferCard asOfferCardStub(int)
+}
+
+
+class it.polimi.ingsw.client.match.DefaultClientMatchController {
+- VirtualServer virtualServer
+- ClientMatchModel model
+- RoomId roomId
++ void chooseColor(Color)
++ void placeTotem(int)
++ void pickCardByPosition(boolean,int)
++ void pickExtraCardByPosition(boolean,int)
++ void endTurn()
++ void skipExtraTurn()
++ void sendNextRoundAck()
+- void validatePickPosition(boolean,int)
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.DiscountSustentance {
+- Predicate<CharacterCard> matcher
+- String targetType
++ int getSustentanceDiscount(Collection<CharacterCard>)
++ String getTargetType()
+# void addBuildingExtras(Map<String,String>)
+# String getEffectDescription()
+}
+
+
+class it.polimi.ingsw.client.view.gui.controller.OfferTrackRenderer {
+- {static} double TRACK_HEIGHT
+~ {static} double TILE_W
+~ {static} double TILE_H
+- {static} double[][] SLOT_Y_PCT
+- Set<String> animatedSlots
+~ void renderOfferTrack(HBox,Pane,HBox,int,List<OfferTileView>,List<PlayerState>,List<TurnOrderEntryView>,boolean,Consumer<Integer>)
+- void buildInteractiveLeaderboard(Pane,int,List<OfferTileView>,List<TurnOrderEntryView>,List<PlayerState>)
+- void addLeaderboardTotem(Pane,String,int,double,double)
+- void buildInfoTiles(HBox,List<OfferTileView>,boolean,Consumer<Integer>)
+- Node buildOfferTile(OfferTileView,boolean,Consumer<Integer>)
+- Node buildTotemLegend(List<PlayerState>)
+}
+
+
+class it.polimi.ingsw.client.view.gui.controller.TotemEntry {
+- String color
+- int slot
+- double cy
++ double cy()
++ String color()
++ int slot()
+}
+
+
+class it.polimi.ingsw.client.view.gui.controller.TotemEntry {
+- String color
+- int slot
+- double cy
++ double cy()
++ String color()
++ int slot()
+}
+
+
+class it.polimi.ingsw.server.middleware.ServerExecutor {
+- ExecutorService executor
++ ExecutorService getExecutor()
++ void shutdown()
+- {static} ThreadFactory daemonFactory()
+}
+
+
+class it.polimi.ingsw.client.view.gui.controller.CreateRoomDialogController {
+- {static} String BTN_BASE
+- {static} String BTN_UNSELECTED
+- {static} String BTN_SELECTED
+- ToggleGroup playerGroup
+- ToggleButton btn2
+- ToggleButton btn3
+- ToggleButton btn4
+- ToggleButton btn5
+- Button createBtn
+- Integer result
+- void initialize()
+- void applyStyles()
+- void handleCreate()
+- void handleCancel()
+- void closeStage()
++ Optional<Integer> getResult()
+}
+
+
+class it.polimi.ingsw.client.transport.tcp.TcpClientTransport {
+- TcpMessageCodec codec
+- Socket socket
+- BufferedReader input
+- PrintWriter output
+- Thread readThread
+- boolean running
+- ClientEventSink eventSink
+- String nickname
+- CountDownLatch handshakeLatch
+- boolean handshakeAccepted
+- boolean handshakeConnectionLost
+- {static} long HANDSHAKE_TIMEOUT_MS
++ boolean connect(String,int,String)
++ void disconnect()
++ void sendRequest(NetworkRequest)
++ void sendLobbyRequest(NetworkRequest)
++ void sendRoomRequest(RoomId,NetworkRequest)
++ void onIncomingLine(String)
++ void onServerEvent(NetworkResponse)
++ void setEventSink(ClientEventSink)
+- void runReadLoop()
+- void releaseHandshakeWithLoss()
+- {static} String messageOf(NetworkResponse)
+- void pushLobbyError(String,String)
+}
+
+
+class it.polimi.ingsw.shared.protocol.NetworkResponse {
+- String eventType
+- String recipientNickname
+- RoomId roomId
+- Map<String,Object> payload
+- {static} long serialVersionUID
++ Map<String,Object> payload()
++ String eventType()
++ RoomId roomId()
++ String recipientNickname()
+}
+
+
+class it.polimi.ingsw.client.view.cli.Printer {
+- {static} String ESC
+- {static} String RESET
+- {static} String BOLD
+- {static} String DIM
+- {static} String FG_GREEN
+- {static} String FG_YELLOW
+- {static} String FG_BLUE
+- {static} String FG_BRIGHT_BLACK
+- {static} String FG_BRIGHT_RED
+- {static} String FG_BRIGHT_GREEN
+- {static} String FG_BRIGHT_YELLOW
+- {static} String FG_BRIGHT_CYAN
+- {static} String FG_BRIGHT_WHITE
++ {static} List<String> PLAYER_COLOR_NAMES
++ {static} String ICON_PROMPT
++ {static} String ICON_CURRENT
++ {static} String ICON_WAITING
++ {static} String ICON_GAME_ENDED
++ {static} String ICON_YOU_MARKER
++ {static} String SEP_BAR
++ {static} String BANNER_SUSPENDED
++ {static} String BANNER_GAME
+- {static} String wrap(String,String)
++ {static} String playerColor(String)
++ {static} String myTurn(String)
++ {static} String waitingTurn(String)
++ {static} String hint(String)
++ {static} String error(String)
++ {static} String label(String)
++ {static} String value(int)
++ {static} String banner(String)
++ {static} String separator(int)
++ {static} String emph(String)
++ {static} String available(String)
+}
+
+
+abstract class it.polimi.ingsw.game.model.cards.EventCard {
+- EventCardType eventCardType
++ boolean isEventCard()
++ boolean isPickable(Player)
++ int getPriority()
++ {abstract}void activateEffect(List<Player>,List<DashBoardListener>)
++ EventCardType getEventCardType()
++ String getNormalName()
++ Map<String,String> getViewExtras()
+# void addEventExtras(Map<String,String>)
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.ExtraTurn {
++ void extraPickCard(Player,ExtraPickCallback)
+# String getEffectDescription()
+}
+
+enum it.polimi.ingsw.game.model.enums.CardType {
++  CHARACTER
++  BUILDING
++  EVENT
+}
+
+class it.polimi.ingsw.game.model.cards.events.Hunt {
+- int prestige
++ int getPrestige()
++ void activateEffect(List<Player>,List<DashBoardListener>)
+# void addEventExtras(Map<String,String>)
+}
+
+
+class it.polimi.ingsw.client.view.gui.controller.ConnectionSceneController {
+- {static} String STYLE_ENABLED
+- {static} String STYLE_DISABLED
+- TextField ipField
+- ComboBox<String> protocolBox
+- TextField nicknameField
+- Label errorLabel
+- Button connectButton
+- void initialize()
+- void handleConnect()
+- void wireBackend(TransportType,String,int,String)
+- {static} String detectCallbackAddress(String)
+}
+
+
+class it.polimi.ingsw.shared.match.view.PaintingsChangeView {
+- String nickname
+- int prestigeDelta
+- {static} long serialVersionUID
++ int prestigeDelta()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.server.db.GameResult {
+- String roomId
+- String endTime
+- String nickname
+- int prestige
+- int food
+- LocalDate gameDate
+- int playerCount
++ int prestige()
++ int food()
++ LocalDate gameDate()
++ String roomId()
++ String nickname()
++ String endTime()
++ int playerCount()
+}
+
+
+class it.polimi.ingsw.client.middleware.VirtualServerImpl {
+- ClientTransport transport
+- String nickname
++ boolean connect(String,int,String)
++ void disconnect()
++ void setEventSink(ClientEventSink)
++ void createRoom(int)
++ void joinRoom(RoomId)
++ void leaveRoom(RoomId)
++ void markReady(RoomId,boolean)
++ void startRoom(RoomId)
++ void reconnect(RoomId)
++ void listOpenRooms()
++ void chooseColor(RoomId,Color)
++ void placeTotem(RoomId,int)
++ void pickCard(RoomId,boolean,int)
++ void pickExtraCard(RoomId,int)
++ void endTurn(RoomId)
++ void skipExtraTurn(RoomId)
++ void sendNextRoundAck(RoomId)
+}
+
+
+class it.polimi.ingsw.game.controller.phases.PreparationController {
+- {static} Logger LOGGER
+- int playerCount
+- CardFactory cardFactory
+- EventSender eventSender
+- List<String> playerNicknames
++ GameSetup prepareState()
++ void broadcastSetup(GameSetup)
++ GameSetup prepare()
+- void broadcastPreparationState(Dashboard,List<Player>)
+- void assignNicknames(List<Player>)
+}
+
+
+class it.polimi.ingsw.game.controller.phases.PreparationController$GameSetup {
++ Dashboard dashboard
++ List<Player> players
+}
+
+interface it.polimi.ingsw.game.controller.listener.EventSender {
+~ void addEvent(String,Object)
+~ void sendAllEvents()
+}
+
+class it.polimi.ingsw.game.model.dashboard.Dashboard {
+- List<Card> upperRow
+- List<Card> lowerRow
+- OfferTrace offerTrace
+- List<PositionCard> leaderboard
+- List<Card> deque
+- List<BuildingCard> buildingDeque
+- List<BuildingCard> upperBuildingCard
+- List<BuildingCard> lowerBuildingCard
+- Era lastKnownEra
+- List<DashBoardListener> listeners
+- List<BuildingCard> lastDiscardedBuildings
+- List<BuildingCard> lastMovedToLowerBuildings
++ List<BuildingCard> getLastDiscardedBuildings()
++ List<BuildingCard> getLastMovedToLowerBuildings()
++ void setTribalDeck(List<Card>)
++ void setBuildingDecks(Map<Era,List<BuildingCard>>)
++ void initializeTurnOrderTile(List<Player>)
++ List<Player> getPlayersInTurnOrder(List<Player>)
++ List<Player> getPlayersInOfferOrder(List<Player>)
++ boolean isOfferCardFree(OfferCard)
++ OfferCard getOfferCardForPlayer(Player)
++ void placeTotem(Player,OfferCard)
+- void clearLeaderboardSlot(Player)
++ void removeCard(Card,Player,boolean)
++ void returnTotem(Player)
++ void returnTotem(Player,boolean)
+- int firstFreeSlot()
+- int lastFreeSlot()
++ void resolveEvents(List<Player>)
++ boolean hasLowerRowEvents()
++ boolean hasUpperRowEvents()
+- List<EventCard> extractEvents(List<Card>)
++ void discardLowerRow()
++ void moveUpperToLower()
++ void refillUpperRow(int)
++ void refillLowerRow(int)
++ void checkAndHandleNewEra()
++ void setBuildingUpperRowAndLowerRow()
++ void resolveFinalRoundEvents(List<Player>)
++ boolean isDeckEmpty()
++ List<Card> getLowerRow()
++ Era getCurrentEra()
++ List<Card> getUpperRowTotal()
++ List<Card> getLowerRowTotal()
++ void refreshPickableCards(Player,int,int)
++ void refreshPickableCards(Player,OfferCard)
++ void addListener(DashBoardListener)
++ void removeListener(DashBoardListener)
++ void placeOnUpperRow(Card)
++ void placeOnLowerRow(Card)
++ void placeOnUpperBuildings(BuildingCard)
++ void addToDeque(Card)
++ void clearUpperRow()
++ void clearLowerRow()
++ void clearDeque()
++ List<Card> getUpperRow()
++ OfferTrace getOfferTrace()
++ List<PositionCard> getLeaderboard()
++ List<Card> getDeque()
++ DashBoardListener getListener()
++ List<DashBoardListener> getListeners()
++ List<BuildingCard> getLowerBuildingCard()
++ List<BuildingCard> getUpperBuildingCard()
++ List<BuildingCard> getBuildingDeque()
+}
+
+
+class it.polimi.ingsw.game.model.cards.events.Paintings {
+- int penaltyThreshold
+- int prestigeLoss
+- int prestigeGain
++ void activateEffect(List<Player>,List<DashBoardListener>)
+# void addEventExtras(Map<String,String>)
++ int getPenaltyThreshold()
++ int getPrestigeLoss()
++ int getPrestigeGain()
+}
+
+
+interface it.polimi.ingsw.shared.protocol.ClientEventSink {
+~ void pushEvent(NetworkResponse)
+}
+
+class it.polimi.ingsw.client.view.gui.controller.PlayerPanelRenderer {
+- {static} int PICKER_DISCOUNT_EACH
+- {static} String ARROW_DOWN
+- {static} String ARROW_RIGHT
+- ClientMatchModel model
+- VBox createCollapsibleSection(String,ImageView,Node)
+- VBox createCollapsibleSection(String,Node)
+~ void renderPlayerPanels(VBox,String,String)
+- Node buildPlayerPanel(PlayerState,String,String)
+- HBox buildHeader(PlayerState,boolean,boolean)
+- HBox buildResourcesBlock(PlayerState,boolean)
+- HBox bigResource(String,String,String)
+- VBox buildCharactersSection(PlayerState)
+- {static} HBox makeCharacterRow(ImageView,String)
+- Node buildInventorIconRow(List<CardView>)
+- {static} String inlineCharacterDetail(String,List<CardView>)
+- VBox buildBuildingsSection(PlayerState)
+- Node buildBuildingRow(CardView)
+- Label sectionTitle(String)
+- {static} List<CardView> collectByKind(PlayerState,String)
+- {static} String extra(CardView,String)
+- {static} int parseIntOrZero(String)
+- {static} String iconForCharacterType(String)
+- ImageView totemImageView(String)
+}
+
+
+class it.polimi.ingsw.server.transport.rmi.RmiServerTransport {
+- ServerConnectionRegistry connectionRegistry
+- ServerRequestRouter dispatcher
+- LobbyController lobbyController
+- ConnectionLifecycleHandler lifecycle
+- LobbyView lobbyView
+- ConcurrentHashMap<String,RemoteClientCallback> rmiConnections
+- RmiHeartbeatManager heartbeatManager
+- Registry rmiRegistry
+- String bindingName
++ void start(int)
++ void stop()
++ void registerClient(ConnectionId,String,ClientEventSink,TransportType)
++ void unregisterClient(ConnectionId)
++ void handleLobbyRequest(ConnectionId,NetworkRequest)
++ void handleRoomRequest(ConnectionId,RoomId,NetworkRequest)
++ void registerClient(String,RemoteClientCallback)
++ void unregisterClient(String)
++ void submitLobbyRequest(NetworkRequest)
++ void submitRoomRequest(RoomId,NetworkRequest)
++ List<String> listOpenRoomIds()
++ void heartbeatPong(String)
+- void doUnregister(String)
+- ConnectionId pickConnection(String)
+- void sendError(ConnectionId,String)
+- {static} String requireNick(NetworkRequest)
+}
+
+
+class it.polimi.ingsw.game.model.dashboard.OfferCard {
+- {static} long serialVersionUID
+- Color color
+- int food
+- int letterOrder
+- int picksFromLower
+- int picksFromUpper
++ List<CardChoice> getChoice()
++ int getTotalPicks()
++ Color getColor()
++ int getFood()
++ int getLetterOrder()
++ void setColor(Color)
++ int getPicksFromLower()
++ int getPicksFromUpper()
+}
+
+
+class it.polimi.ingsw.shared.transport.HeartbeatPolicy {
+- {static} boolean ENABLED
++ {static} boolean isEnabled()
+}
+
+
+class it.polimi.ingsw.client.view.CliClientView {
+- Scanner scanner
+- PrintStream out
+- long renderIdleMs
+- String lastGameSnapshot
+- ScheduledExecutorService renderScheduler
+- ScheduledFuture<?> pendingRender
++ void renderLobby(ClientLobbyModel)
+- String nextStepHint(ClientLobbyModel)
++ void renderGame(ClientMatchModel)
+- void doRenderGame(ClientMatchModel)
+- void appendGameRender(StringBuilder,ClientMatchModel)
+- {static} void appendEventResolutionBlock(StringBuilder,ClientMatchModel)
+- {static} String colorizeEffectLine(String)
+- {static} String colorizeEffectToken(String)
+- {static} boolean isLobbyShape(ClientMatchModel)
+- {static} void appendSuspendedBannerIfAny(StringBuilder,ClientMatchModel)
++ {static} void appendPlayerFooter(StringBuilder,ClientMatchModel)
++ {static} void appendPlayerFooterRaw(StringBuilder,ClientMatchModel)
+- {static} void appendInstruction(StringBuilder,ClientMatchModel)
+- {static} String colorOf(ClientMatchModel,String)
+- {static} void appendDisconnectedPlayers(StringBuilder,ClientMatchModel)
+- void appendTurnOrder(StringBuilder,ClientMatchModel)
+- void appendOfferTiles(StringBuilder,ClientMatchModel)
+- {static} void appendFinalScores(StringBuilder,ClientMatchModel)
+- {static} void appendLeaderboard(StringBuilder,ClientMatchModel)
++ {static} String formatCard(CardView)
++ {static} String formatOfferTileAction(OfferTileView)
+- {static} String formatTurnOrderSlotEffect(int,int)
++ void onError(String)
++ void onInfo(String)
++ String readLine(String)
+- List<String> lobbyCommands(ClientLobbyModel)
+- List<String> gameCommands(ClientMatchModel)
+- {static} List<String> colorCommandsFor(ClientMatchModel)
+}
+
+
+class it.polimi.ingsw.server.network.ServerConnectionRegistry {
+- Map<ConnectionId,ConnectionEntry> byConnectionId
+- Map<String,Set<ConnectionId>> byNickname
+- Map<RoomId,Set<ConnectionId>> byRoomId
+- Map<String,RoomId> zombieRooms
++ void register(ConnectionId,String,ClientEventSink,TransportType)
++ void unregister(ConnectionId)
++ Optional<RoomId> getZombieRoomFor(String)
++ void clearZombieRoom(String)
++ void bindNickname(ConnectionId,String)
++ void bindRoom(ConnectionId,RoomId)
++ void unbindRoom(ConnectionId,RoomId)
++ void unbindAllFromRoom(RoomId)
++ Optional<String> getNickname(ConnectionId)
++ Optional<RoomId> getRoomOf(ConnectionId)
++ Set<ConnectionId> getConnectionIds(String)
++ Optional<ClientEventSink> getSink(ConnectionId)
++ Optional<ClientEventSink> getSinkInRoom(String,RoomId)
++ List<ClientEventSink> getRoomSinks(RoomId)
++ List<ClientEventSink> getLobbyAndRoomSinks(RoomId)
+- {static} void removeFromMultiMap(Map<K,Set<V>>,K,V)
+- {static} String requireNickname(String)
+- {static} String normalizeOptionalNickname(String)
+}
+
+
+class it.polimi.ingsw.server.network.ServerConnectionRegistry$ConnectionEntry {
+- ConnectionId connectionId
+- String nickname
+- ClientEventSink sink
+- TransportType transportType
+- RoomId roomId
+}
+
+class it.polimi.ingsw.server.db.NoOpResultRepository {
++ void save(GameResult)
++ List<LeaderboardEntryView> getRanking(int)
+}
+
+class it.polimi.ingsw.game.utility.factory.DashboardFactory {
+- {static} int[][] OFFER_TILE_DEFS
++ {static} Dashboard create(int)
++ {static} List<PositionCard> buildLeaderboard(int)
+- {static} PositionCard createPositionCard(int,int)
++ {static} List<OfferCard> buildOfferTrace(int)
++ {static} List<Card> buildCardDequeByPlayerCount()
++ {static} List<BuildingCard> buildBuildingCardDequeByPlayerCount()
+}
+
+
+interface it.polimi.ingsw.server.db.ResultRepository {
+~ void save(GameResult)
+~ List<LeaderboardEntryView> getRanking(int)
+}
+
+class it.polimi.ingsw.shared.lobby.CreateRoomRequest {
+- String ownerNickname
+- int targetPlayers
+- {static} long serialVersionUID
++ int targetPlayers()
++ String ownerNickname()
+}
+
+
+enum it.polimi.ingsw.game.model.enums.Era {
++  I
++  II
++  III
++  X
+- int number
++ int toNumber()
++ boolean requiresBuildingUpdate()
++ boolean isInitiallyVisible()
+}
+
+
+class it.polimi.ingsw.game.controller.phases.ChangeDashboardController {
+- List<Player> players
+- Dashboard dashboard
+- Runnable onNewRoundReady
+- EventSender eventSender
+- int currentRound
+- boolean lastRefillDone
++ int getCurrentRound()
++ void handle()
+}
+
+
+class it.polimi.ingsw.client.bootstrap.JavaFXApp {
+- {static} Stage mainStage
+- {static} ClientMatchController matchController
+- {static} ClientLobbyController lobbyController
+- {static} ClientMatchModel gameModel
+- {static} ClientLobbyModel lobbyModel
+- {static} GuiClientView guiView
+- {static} GameSceneController gameController
+- {static} VirtualServer virtualServer
+- {static} TransportType initialTransport
+- {static} String initialHost
+- {static} String initialNickname
++ {static} void setNetworkComponents(GuiClientView,ClientMatchController,ClientLobbyController,ClientMatchModel,ClientLobbyModel,VirtualServer)
++ {static} GuiClientView getGuiView()
++ {static} ClientLobbyController getLobbyController()
++ {static} void setMatchController(ClientMatchController)
++ void start(Stage)
+- {static} void notifyLeaveOnClose()
+- {static} boolean isInMatch()
++ {static} void main(String[])
++ {static} TransportType getInitialTransport()
++ {static} String getInitialHost()
++ {static} String getInitialNickname()
+- {static} void parseInitialArgs(String[])
++ {static} void showConnectionScene()
++ {static} void showLobbyScene()
++ {static} void showRoomScene()
++ {static} void showColorChoiceScene()
++ {static} void showGameScene(ClientMatchModel)
++ {static} void showWinnerScene()
+- {static} void updateScene(Parent,String)
+}
+
+
+class it.polimi.ingsw.game.controller.phases.EventStartController {
+- List<Player> players
+- Dashboard dashboard
+- ChangeDashboardController dashboardRefresh
+- EventSender eventSender
+- RoundController roundController
++ void setRoundController(RoundController)
++ void resolveAndPause()
++ void proceedToNextRound()
++ void handle()
+}
+
+
+class it.polimi.ingsw.shared.protocol.IdentityNormalizer {
++ {static} String normalizeNickname(String)
++ {static} String normalizeOptionalNickname(String)
++ {static} String normalizeRoomId(String)
+- {static} String requireNonBlank(String,String)
+}
+
+interface it.polimi.ingsw.shared.protocol.VirtualServer {
+~ boolean connect(String,int,String)
+~ void disconnect()
+~ void setEventSink(ClientEventSink)
+~ void createRoom(int)
+~ void joinRoom(RoomId)
+~ void leaveRoom(RoomId)
+~ void markReady(RoomId,boolean)
+~ void startRoom(RoomId)
+~ void reconnect(RoomId)
+~ void listOpenRooms()
+~ void chooseColor(RoomId,Color)
+~ void placeTotem(RoomId,int)
+~ void pickCard(RoomId,boolean,int)
+~ void pickExtraCard(RoomId,int)
+~ void endTurn(RoomId)
+~ void skipExtraTurn(RoomId)
+~ void sendNextRoundAck(RoomId)
+}
+
+interface it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback {
+~ void onServerEvent(NetworkResponse)
+~ void onHeartbeatRequest()
+}
+
+class it.polimi.ingsw.client.view.gui.controller.ColorChoiceController {
+- ClientMatchController matchController
+- ClientMatchModel matchModel
+- Label statusLabel
+- VBox cellRed
+- Button btnRed
+- List<VBox> cells
+- List<Button> buttons
+- void initialize()
++ void setDependencies(ClientMatchController,ClientMatchModel)
++ void onChanged()
+- void refreshUiFromModel()
+- void handleRed()
+- void handleBlue()
+- void handleBlack()
+- void handleYellow()
+- void handleWhite()
+- void selectColor(Color)
+}
+
+
+class it.polimi.ingsw.client.view.GuiClientView {
+- {static} Logger LOGGER
+- SceneCategory current
++ void renderLobby(ClientLobbyModel)
++ void renderGame(ClientMatchModel)
+- void switchTo(SceneCategory,Runnable)
+- boolean inMatchScene()
++ void onUserReturnedToLobby()
++ void onError(String)
++ void onInfo(String)
+- boolean tryPost(String,boolean)
+- {static} boolean isConnectivityMessage(String)
+}
+
+
+enum it.polimi.ingsw.client.view.SceneCategory {
++  NONE
++  LOBBY
++  ROOM
++  COLOR_CHOICE
++  GAME
++  WINNER
+}
+
+class it.polimi.ingsw.game.model.cards.character.Picker {
+- int discountOnFeedEvent
++ int getDiscountOnFeedEvent()
++ boolean isPicker()
++ {static} int countIn(List<CharacterCard>)
+}
+
+
+interface it.polimi.ingsw.client.match.ClientMatchController {
+~ void chooseColor(Color)
+~ void placeTotem(int)
+~ void pickCardByPosition(boolean,int)
+~ void pickExtraCardByPosition(boolean,int)
+~ void endTurn()
+~ void skipExtraTurn()
+~ void sendNextRoundAck()
+}
+
+class it.polimi.ingsw.shared.match.view.HuntResultView {
+- String nickname
+- int food
+- int prestige
+- {static} long serialVersionUID
++ int prestige()
++ int food()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.EndingBoost {
++ int calculateEndGamePrestige(Player)
+# String getEffectDescription()
+}
+
+interface it.polimi.ingsw.game.model.cards.ExtraPickCallback {
+~ void onExtraPickRequested(Player)
+}
+
+class it.polimi.ingsw.server.transport.tcp.TcpClientSession {
+- {static} long PING_INTERVAL_MS
+- {static} long PONG_TIMEOUT_MS
+- ConnectionId connectionId
+- TcpMessageCodec codec
+- Socket socket
+- BufferedReader input
+- PrintWriter output
+- Consumer<String> incomingLineConsumer
+- Runnable closeHook
+- Thread readThread
+- boolean running
+- AtomicBoolean closeHookFired
+- AtomicLong lastPongTime
+- ScheduledFuture<?> heartbeatTask
+- ScheduledExecutorService scheduler
++ ConnectionId getConnectionId()
++ void startReadLoop()
+- void runLoop()
+- void startHeartbeat()
++ void pushEvent(NetworkResponse)
+- void fireCloseHook()
++ void close()
+}
+
+
+class it.polimi.ingsw.server.lobby.ServerLobbyEventBroadcaster {
+- ServerConnectionRegistry registry
++ void notifyRoomCreated(RoomSummaryView)
++ void notifyRoomUpdated(RoomSummaryView)
++ void notifyRoomClosed(RoomId)
++ void notifyRoomStarted(RoomId)
++ void notifyConnectionReady(String,RoomId,boolean)
++ void notifyRoomList(String,List<RoomSummaryView>)
++ void notifyRoomJoined(String,RoomId)
++ void notifyRoomLeft(String,RoomId)
++ void notifyRoomReadyChanged(String,RoomId,boolean)
++ void notifyLobbyError(String,String)
+- void unicast(String,String,Map<String,Object>)
+- void broadcastToLobbyAndRoom(RoomId,String,Map<String,Object>)
+}
+
+
+enum it.polimi.ingsw.shared.protocol.Action {
++  CREATE_ROOM
++  JOIN_ROOM
++  LEAVE_ROOM
++  MARK_READY
++  START_ROOM
++  LIST_OPEN_ROOMS
++  COLOR_CHOICE
++  PLACE_TOTEM
++  PICK_CARD
++  EXTRA_CARD_PICK
++  END_TURN
++  SKIP_EXTRA_TURN
++  NEXT_ROUND_ACK
++  RECONNECT
+- Scope scope
+- boolean requiresRoomId
+- List<String> requiredPayloadKeys
++ Scope scope()
++ String wire()
++ {static} Optional<Action> fromWire(String)
++ Optional<String> validate(NetworkRequest)
+}
+
+
+enum it.polimi.ingsw.shared.protocol.Scope {
++  LOBBY
++  MATCH
+}
+
+class it.polimi.ingsw.server.network.ServerRoomDirectory {
+- ConcurrentHashMap<RoomId,GameRoomContext> rooms
+- ConcurrentHashMap<RoomId,GameStateController> controllers
+- AtomicLong roomSequence
++ GameRoomContext openRoom(String,int,int)
++ Optional<GameRoomContext> getRoom(RoomId)
++ List<GameRoomContext> getOpenRooms()
++ void closeRoom(RoomId)
++ void storeController(RoomId,GameStateController)
++ Optional<GameStateController> getController(RoomId)
++ Optional<GameStateController> getControllerForPlayer(String)
+}
+
+
+class it.polimi.ingsw.game.model.cards.character.Hunter {
+- boolean meal
++ void activateOnPickEffect(Player)
++ {static} int countIn(List<CharacterCard>)
++ boolean isHunter()
+# void addCharacterExtras(Map<String,String>)
+}
+
+
+class it.polimi.ingsw.game.utility.exceptions.CardPickException {
+- Reason reason
++ Reason getReason()
+}
+
+
+enum it.polimi.ingsw.game.utility.exceptions.Reason {
++  INSUFFICIENT_FOOD
++  UNSUPPORTED_CARD_TYPE
++  NULL_ARGUMENT
+}
+
+class it.polimi.ingsw.server.network.ConnectionLifecycleHandler {
+- {static} long SUSPEND_TIMEOUT_SECONDS
+- ServerConnectionRegistry connectionRegistry
+- ServerRoomDirectory roomDirectory
+- LobbyController lobbyController
+- LobbyView lobbyView
+- ScheduledExecutorService suspendScheduler
+- Map<RoomId,ScheduledFuture<?>> suspendTimers
++ void setLobbyView(LobbyView)
++ void onConnectionLost(ConnectionId)
++ void onPlayerReconnected(String,RoomId)
++ boolean roomNoLongerExists(RoomId)
+- boolean hasLiveReplacement(ConnectionId,String,RoomId)
+- void startSuspendTimer(RoomId)
+- boolean cancelSuspendTimer(RoomId)
+- void declareTimeoutWinner(RoomId)
+- String findSoleSurvivor(GameRoomContext,RoomId)
+- long countActiveInRoom(GameRoomContext,RoomId)
+}
+
+
+class it.polimi.ingsw.game.model.dashboard.OfferTrace {
+- List<OfferCard> offerCards
++ List<OfferCard> getOfferCards()
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.Set6Characters {
+- int food
+- Map<CharacterType,Integer> characterCount
+- int setsCompleted
+- void initialiseCounters()
++ void onBuildingAdded(Player)
++ void onCharacterAdded(Player,CharacterCard)
+# void addBuildingExtras(Map<String,String>)
++ int getFood()
+# String getEffectDescription()
+}
+
+
+class it.polimi.ingsw.shared.protocol.ConnectionId {
+- String value
+- {static} long serialVersionUID
++ String value()
+}
+
+
+enum it.polimi.ingsw.shared.protocol.TransportType {
++  TCP
++  RMI
+}
+
+class it.polimi.ingsw.client.match.PlayerState {
+- String nickname
+- String color
+- int food
+- int prestige
+- List<CardView> collectedCards
++ String getNickname()
++ String getColor()
++ int getFood()
++ int getPrestige()
++ List<CardView> getCollectedCards()
+~ void setColor(String)
+~ void setFood(int)
+~ void setPrestige(int)
+~ void addCollectedCard(CardView)
+~ void clearCollectedCards()
+}
+
+
+interface it.polimi.ingsw.client.observer.InfoListener {
+~ void onInfo(String)
+~ void onError(String)
+}
+
+class it.polimi.ingsw.game.model.cards.character.Constructor {
+- int discountFood
+- int endGamePrestige
++ int givesDiscountOnBuildingPurchase()
++ int getEndGamePrestige(Player)
++ boolean isConstructor()
+# void addCharacterExtras(Map<String,String>)
+}
+
+
+interface it.polimi.ingsw.shared.lobby.LobbyView {
+~ void notifyRoomList(String,List<RoomSummaryView>)
+~ void notifyRoomCreated(RoomSummaryView)
+~ void notifyRoomUpdated(RoomSummaryView)
+~ void notifyRoomClosed(RoomId)
+~ void notifyRoomJoined(String,RoomId)
+~ void notifyRoomLeft(String,RoomId)
+~ void notifyRoomReadyChanged(String,RoomId,boolean)
+~ void notifyRoomStarted(RoomId)
+~ void notifyConnectionReady(String,RoomId,boolean)
+~ void notifyLobbyError(String,String)
+}
+
+class it.polimi.ingsw.client.view.gui.controller.GameImageLoader {
+- {static} Map<String,Image> CACHE
+~ {static} Image image(URL)
+~ {static} Image loadCardImage(CardView)
+~ {static} String buildImageBaseName(CardView)
+~ {static} String buildingImageName(String,Map<String,String>)
+~ {static} String eventImageName(String)
+~ {static} ImageView loadIcon(String,double)
+~ {static} String kindToFolder(String)
+~ {static} String colorHex(String)
++ {static} Image loadSummaryImage(String)
+}
+
+
+class it.polimi.ingsw.client.lobby.ClientLobbyModel {
+- String nickname
+- Map<RoomId,RoomSummaryView> openRooms
+- RoomId currentRoom
+- RoomId zombieRoomId
+- String lastErrorMessage
+- boolean previousMatchEnded
+- List<ModelListener> listeners
++ void addListener(ModelListener)
++ void removeListener(ModelListener)
+- void fireChanged()
++ String getNickname()
++ void setLastErrorMessage(String)
++ String consumeLastErrorMessage()
++ void markPreviousMatchEnded()
++ boolean consumePreviousMatchEnded()
++ void setOpenRooms(List<RoomSummaryView>)
++ void onRoomCreated(RoomSummaryView)
++ void onRoomUpdated(RoomSummaryView)
++ void onRoomClosed(RoomId)
++ void setCurrentRoom(RoomId)
++ void clearCurrentRoom()
++ RoomId getCurrentRoom()
++ RoomId getZombieRoomId()
++ void setZombieRoomId(RoomId)
++ List<RoomSummaryView> getOpenRooms()
++ RoomSummaryView getCurrentRoomSummary()
++ boolean isCurrentUserHost()
++ boolean isCurrentUserReady()
++ boolean canCurrentHostStartRoom()
++ boolean isCurrentRoomInGame()
+- boolean containsMe(RoomSummaryView)
+}
+
+
+class it.polimi.ingsw.App {
++ {static} void main(String[])
+- {static} void usage()
+}
+
+class it.polimi.ingsw.game.utility.factory.EventFactory {
++ {static} EventCard create(EventCardType,Era,JsonNode)
+}
+
+class it.polimi.ingsw.game.controller.listener.EventSenderImpl {
+- ObjectMapper mapper
+- Map<String,Object> current
++ void addEvent(String,Object)
++ void sendAllEvents()
+}
+
+
+class it.polimi.ingsw.game.utility.factory.CharacterFactory {
++ {static} CharacterCard create(CharacterType,Era,int,JsonNode)
+}
+
+class it.polimi.ingsw.game.controller.phases.GameStartController {
+- List<Player> players
+- Dashboard dashboard
+- Runnable onGameStarted
+- EventSender eventSender
+- {static} List<Integer> STARTING_FOOD
+- Set<Color> assignedColors
++ void handleColorChoice(String,Color)
+- void placeTotemRandomly()
+- void broadcastRowsSnapshot()
+- void broadcastOfferTilesAvailable(String)
+- {static} String letterLabelFor(int)
+- Player findByNickname(String)
+}
+
+
+
+
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.PaintingBoost
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.RitualShield
+it.polimi.ingsw.client.observer.InfoListener <|-- it.polimi.ingsw.client.view.ClientView
+it.polimi.ingsw.game.model.cards.Card <|-- it.polimi.ingsw.game.model.cards.CharacterCard
+it.polimi.ingsw.game.controller.listener.EventSender <|.. it.polimi.ingsw.server.match.GameEventAccumulator
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.RitualBoost
+it.polimi.ingsw.shared.match.VirtualView <|.. it.polimi.ingsw.server.match.ServerMatchEventBroadcaster
+it.polimi.ingsw.game.model.cards.EventCard <|-- it.polimi.ingsw.game.model.cards.events.Sustentance
+it.polimi.ingsw.server.lobby.LobbyController <|.. it.polimi.ingsw.server.lobby.LobbyControllerImpl
+it.polimi.ingsw.shared.lobby.LobbyView <|.. it.polimi.ingsw.client.lobby.ClientLobbyEventApplier
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.SetEndingPoints
+java.io.Serializable <|.. it.polimi.ingsw.game.model.cards.Card
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.HuntBoost
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Shaman
+it.polimi.ingsw.shared.match.VirtualView <|.. it.polimi.ingsw.client.match.ClientMatchEventApplier
+it.polimi.ingsw.game.model.cards.Card <|-- it.polimi.ingsw.game.model.cards.BuildingCard
+it.polimi.ingsw.client.observer.ModelListener <|.. it.polimi.ingsw.client.view.gui.controller.LobbySceneController
+it.polimi.ingsw.server.transport.ServerTransport <|.. it.polimi.ingsw.server.transport.tcp.TcpServerTransport
+it.polimi.ingsw.client.lobby.ClientLobbyController <|.. it.polimi.ingsw.client.lobby.DefaultClientLobbyController
+it.polimi.ingsw.game.model.cards.EventCard <|-- it.polimi.ingsw.game.model.cards.events.Ritual
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Artist
+it.polimi.ingsw.server.db.ResultRepository <|.. it.polimi.ingsw.server.db.SqlResultRepository
+it.polimi.ingsw.client.transport.ClientTransport <|.. it.polimi.ingsw.client.transport.rmi.RmiClientTransport
+it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback <|.. it.polimi.ingsw.client.transport.rmi.RmiClientTransport
+java.rmi.server.UnicastRemoteObject <|-- it.polimi.ingsw.client.transport.rmi.RmiClientTransport
+it.polimi.ingsw.shared.match.ServerControllerApi <|.. it.polimi.ingsw.server.match.ServerControllerRouter
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.ShamanDominance
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.InventorPair
+java.rmi.Remote <|-- it.polimi.ingsw.shared.transport.rmi.RemoteServerApi
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.Ending6Character
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.TotemBonus
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Inventor
+it.polimi.ingsw.client.observer.ModelListener <|.. it.polimi.ingsw.client.view.gui.controller.GameSceneController
+it.polimi.ingsw.client.observer.ModelListener <|.. it.polimi.ingsw.client.view.gui.controller.RoomSceneController
+it.polimi.ingsw.shared.match.ServerControllerApi <|.. it.polimi.ingsw.game.controller.GameStateController
+it.polimi.ingsw.game.model.listener.DashBoardListener <|.. it.polimi.ingsw.game.controller.GameStateController
+it.polimi.ingsw.game.model.listener.PlayerListener <|.. it.polimi.ingsw.game.controller.GameStateController
+it.polimi.ingsw.game.controller.GameStateController +.. it.polimi.ingsw.game.controller.GameStateController$ReconnectViews
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.EndingCharacters
+it.polimi.ingsw.client.match.ClientMatchModel +.. it.polimi.ingsw.client.match.ClientMatchModel$EventBlock
+it.polimi.ingsw.client.match.ClientMatchController <|.. it.polimi.ingsw.client.match.DefaultClientMatchController
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.DiscountSustentance
+it.polimi.ingsw.client.transport.ClientTransport <|.. it.polimi.ingsw.client.transport.tcp.TcpClientTransport
+it.polimi.ingsw.game.model.cards.Card <|-- it.polimi.ingsw.game.model.cards.EventCard
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.ExtraTurn
+it.polimi.ingsw.game.model.cards.EventCard <|-- it.polimi.ingsw.game.model.cards.events.Hunt
+it.polimi.ingsw.shared.protocol.VirtualServer <|.. it.polimi.ingsw.client.middleware.VirtualServerImpl
+it.polimi.ingsw.game.controller.phases.PreparationController +.. it.polimi.ingsw.game.controller.phases.PreparationController$GameSetup
+it.polimi.ingsw.game.model.cards.EventCard <|-- it.polimi.ingsw.game.model.cards.events.Paintings
+it.polimi.ingsw.server.transport.ServerTransport <|.. it.polimi.ingsw.server.transport.rmi.RmiServerTransport
+it.polimi.ingsw.shared.transport.rmi.RemoteServerApi <|.. it.polimi.ingsw.server.transport.rmi.RmiServerTransport
+java.rmi.server.UnicastRemoteObject <|-- it.polimi.ingsw.server.transport.rmi.RmiServerTransport
+java.io.Serializable <|.. it.polimi.ingsw.game.model.dashboard.OfferCard
+it.polimi.ingsw.client.view.ClientView <|.. it.polimi.ingsw.client.view.CliClientView
+it.polimi.ingsw.server.network.ServerConnectionRegistry +.. it.polimi.ingsw.server.network.ServerConnectionRegistry$ConnectionEntry
+it.polimi.ingsw.server.db.ResultRepository <|.. it.polimi.ingsw.server.db.NoOpResultRepository
+javafx.application.Application <|-- it.polimi.ingsw.client.bootstrap.JavaFXApp
+java.rmi.Remote <|-- it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback
+it.polimi.ingsw.client.observer.ModelListener <|.. it.polimi.ingsw.client.view.gui.controller.ColorChoiceController
+it.polimi.ingsw.client.view.ClientView <|.. it.polimi.ingsw.client.view.GuiClientView
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Picker
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.EndingBoost
+it.polimi.ingsw.shared.protocol.ClientEventSink <|.. it.polimi.ingsw.server.transport.tcp.TcpClientSession
+it.polimi.ingsw.shared.lobby.LobbyView <|.. it.polimi.ingsw.server.lobby.ServerLobbyEventBroadcaster
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Hunter
+it.polimi.ingsw.game.utility.exceptions.Exception <|-- it.polimi.ingsw.game.utility.exceptions.CardPickException
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.Set6Characters
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Constructor
+it.polimi.ingsw.game.controller.listener.EventSender <|.. it.polimi.ingsw.game.controller.listener.EventSenderImpl
+@enduml

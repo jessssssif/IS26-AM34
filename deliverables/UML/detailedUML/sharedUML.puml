@@ -1,0 +1,438 @@
+@startuml
+!theme spacelab
+class it.polimi.ingsw.shared.match.view.PlayerSnapshotView {
+- String nickname
+- String color
+- int food
+- int prestige
+- List<CardView> characters
+- List<CardView> buildings
++ int food()
++ String color()
++ List<CardView> buildings()
++ int prestige()
++ String nickname()
++ List<CardView> characters()
+}
+
+
+interface it.polimi.ingsw.shared.match.VirtualView {
+~ void showError(String,String)
+~ void notifyPreparationComplete(int,List<PlayerResourceView>,int,int)
+~ void notifyColorAssigned(String,String)
+~ void notifyColorTaken(String,List<String>)
+~ void notifyGameStarted(List<TurnOrderEntryView>)
+~ void notifyPlaceYourTotem(String,int,int)
+~ void notifyNewRoundReady()
+~ void notifyYourTurn(String,int,int,int,int,String)
+~ void notifyAllTotemsPlaced()
+~ void notifyTotemPlaced(String,int)
+~ void notifyTotemReturned(String,int,int)
+~ void notifyLastPositionPenalty(String,int)
+~ void notifyCardRemovedFromUpper(String)
+~ void notifyCardRemovedFromLower(String)
+~ void notifyUpperMovedToLower(int)
+~ void notifyLowerDiscarded(int)
+~ void notifyUpperRefilled(int)
+~ void notifyLowerRefilled(int)
+~ void notifyPickableUpdated(int,int,List<CardView>,List<CardView>)
+~ void notifyBoardRowsUpdated(List<CardView>,List<CardView>)
+~ void notifyOfferTilesAvailable(String,List<OfferTileView>)
+~ void notifyCardPicked(String,String,CardView,int,int)
+~ void notifyCharacterAdded(String,String,CardView,int)
+~ void notifyBuildingAdded(String,String,CardView,int,int)
+~ void notifyFoodChanged(String,int)
+~ void notifyPrestigeChanged(String,int)
+~ void notifyNewEra(String,List<String>,List<String>,List<String>)
+~ void notifyHuntResolved(List<HuntResultView>)
+~ void notifyRitualResolved(List<String>,List<String>,int,int)
+~ void notifyPaintingsResolved(List<PaintingsChangeView>)
+~ void notifySustentanceResolved(List<SustentanceResultView>)
+~ void notifyExtraTurnAction(String)
+~ void notifyExtraTurnSkipped(String)
+~ void notifyTurnEnded(String)
+~ void notifyGameEnded(List<EndGameScoreView>)
+~ void notifyPlayerDisconnected(String)
+~ void notifyPlayerReconnected(String)
+~ void notifyMatchTerminated(String)
+~ void notifyMatchSuspended()
+~ void notifyMatchResumed()
+~ void notifyRoundEventsResolving()
+~ void notifyNextRoundAckPending(List<String>)
+}
+
+enum it.polimi.ingsw.shared.protocol.Action {
++  CREATE_ROOM
++  JOIN_ROOM
++  LEAVE_ROOM
++  MARK_READY
++  START_ROOM
++  LIST_OPEN_ROOMS
++  COLOR_CHOICE
++  PLACE_TOTEM
++  PICK_CARD
++  EXTRA_CARD_PICK
++  END_TURN
++  SKIP_EXTRA_TURN
++  NEXT_ROUND_ACK
++  RECONNECT
+- Scope scope
+- boolean requiresRoomId
+- List<String> requiredPayloadKeys
++ Scope scope()
++ String wire()
++ {static} Optional<Action> fromWire(String)
++ Optional<String> validate(NetworkRequest)
+}
+
+
+enum it.polimi.ingsw.shared.protocol.Scope {
++  LOBBY
++  MATCH
+}
+
+class it.polimi.ingsw.shared.match.view.SustentanceResultView {
+- String nickname
+- int foodPaid
+- int prestigeLost
+- {static} long serialVersionUID
++ int prestigeLost()
++ String nickname()
++ int foodPaid()
+}
+
+
+class it.polimi.ingsw.shared.match.view.CardViewBuilder {
++ {static} CardView fromCard(Card)
+- {static} String kindOf(Card)
+}
+
+interface it.polimi.ingsw.shared.match.ServerControllerApi {
+~ void handleColorChoice(String,Color)
+~ void handlePlaceTotem(String,OfferCard)
+~ void handleExtraCardPick(String,Card)
+~ void handleExtraCardPickByPosition(String,int)
+~ void handleSkipExtraTurn(String)
+~ void handlePickCard(String,Card,boolean)
+~ void handlePickCardByPosition(String,boolean,int)
+~ void handleEndTurn(String)
+~ void handleNextRoundAck(String)
+}
+
+interface it.polimi.ingsw.shared.lobby.LobbyController {
+~ RoomId createRoom(CreateRoomRequest)
+~ boolean joinRoom(JoinRoomRequest)
+~ boolean leaveRoom(String,RoomId)
+~ void markReady(String,RoomId,boolean)
+~ void startRoom(String,RoomId)
+~ boolean reconnect(String,RoomId)
+~ List<RoomSummaryView> listOpenRooms()
+}
+
+class it.polimi.ingsw.shared.match.view.LeaderboardEntryView {
+- int rank
+- String nickname
+- int prestige
+- int food
+- String gameDate
+- {static} long serialVersionUID
++ String gameDate()
++ int food()
++ int rank()
++ int prestige()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.shared.lobby.CreateRoomRequest {
+- String ownerNickname
+- int targetPlayers
+- {static} long serialVersionUID
++ int targetPlayers()
++ String ownerNickname()
+}
+
+
+class it.polimi.ingsw.shared.match.view.EndGameScoreView {
+- String nickname
+- int prestige
+- int food
+- {static} long serialVersionUID
++ int food()
++ int prestige()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.shared.match.view.PlayerResourceView {
+- String nickname
+- int food
+- int prestige
+- {static} long serialVersionUID
++ int food()
++ int prestige()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.shared.match.view.PaintingsChangeView {
+- String nickname
+- int prestigeDelta
+- {static} long serialVersionUID
++ int prestigeDelta()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.shared.transport.rmi.RmiHeartbeatManager {
+- long PING_INTERVAL
+- long PONG_TIMEOUT
+- ScheduledExecutorService scheduler
+- Map<String,RemoteClientCallback> clients
+- Map<String,Long> lastPongTime
+- Consumer<String> onTimeout
+- void startHeartbeat()
+- void handleTimeout(String)
++ void recordPong(String)
++ void onClientRegister(String)
++ void onClientUnregister(String)
++ void shutdown()
+}
+
+
+class it.polimi.ingsw.shared.protocol.RoomId {
+- String value
+- {static} long serialVersionUID
++ {static} RoomId fromString(String)
++ String value()
+}
+
+
+class it.polimi.ingsw.shared.protocol.ConnectionId {
+- String value
+- {static} long serialVersionUID
++ String value()
+}
+
+
+enum it.polimi.ingsw.shared.lobby.RoomState {
++  OPEN
++  IN_GAME
++  CLOSED
+}
+
+enum it.polimi.ingsw.shared.protocol.TransportType {
++  TCP
++  RMI
+}
+
+interface it.polimi.ingsw.shared.protocol.ClientEventSink {
+~ void pushEvent(NetworkResponse)
+}
+
+class it.polimi.ingsw.shared.protocol.IdentityNormalizer {
++ {static} String normalizeNickname(String)
++ {static} String normalizeOptionalNickname(String)
++ {static} String normalizeRoomId(String)
+- {static} String requireNonBlank(String,String)
+}
+
+class it.polimi.ingsw.shared.match.view.TurnOrderEntryView {
+- int position
+- String nickname
+- String color
+- int food
+- {static} long serialVersionUID
++ int food()
++ String color()
++ int position()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.shared.lobby.RoomSummaryView {
+- RoomId roomId
+- String ownerNickname
+- int targetPlayers
+- int connectedPlayers
+- int minimumPlayersToStart
+- RoomState state
+- List<RoomPlayerView> players
+- {static} long serialVersionUID
++ int minimumPlayersToStart()
++ int connectedPlayers()
++ RoomState state()
++ RoomId roomId()
++ List<RoomPlayerView> players()
++ int targetPlayers()
++ String ownerNickname()
+}
+
+
+interface it.polimi.ingsw.shared.protocol.VirtualServer {
+~ boolean connect(String,int,String)
+~ void disconnect()
+~ void setEventSink(ClientEventSink)
+~ void createRoom(int)
+~ void joinRoom(RoomId)
+~ void leaveRoom(RoomId)
+~ void markReady(RoomId,boolean)
+~ void startRoom(RoomId)
+~ void reconnect(RoomId)
+~ void listOpenRooms()
+~ void chooseColor(RoomId,Color)
+~ void placeTotem(RoomId,int)
+~ void pickCard(RoomId,boolean,int)
+~ void pickExtraCard(RoomId,int)
+~ void endTurn(RoomId)
+~ void skipExtraTurn(RoomId)
+~ void sendNextRoundAck(RoomId)
+}
+
+class it.polimi.ingsw.shared.lobby.RoomPlayerView {
+- String nickname
+- boolean host
+- boolean ready
+- {static} long serialVersionUID
++ String nickname()
++ boolean ready()
++ boolean host()
+}
+
+
+interface it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback {
+~ void onServerEvent(NetworkResponse)
+~ void onHeartbeatRequest()
+}
+
+interface it.polimi.ingsw.shared.lobby.LobbyView {
+~ void notifyRoomList(String,List<RoomSummaryView>)
+~ void notifyRoomCreated(RoomSummaryView)
+~ void notifyRoomUpdated(RoomSummaryView)
+~ void notifyRoomClosed(RoomId)
+~ void notifyRoomJoined(String,RoomId)
+~ void notifyRoomLeft(String,RoomId)
+~ void notifyRoomReadyChanged(String,RoomId,boolean)
+~ void notifyRoomStarted(RoomId)
+~ void notifyConnectionReady(String,RoomId,boolean)
+~ void notifyLobbyError(String,String)
+}
+
+class it.polimi.ingsw.shared.protocol.NetworkRequest {
+- String action
+- String nickname
+- RoomId roomId
+- Map<String,Object> payload
+- {static} long serialVersionUID
++ Map<String,Object> payload()
++ String action()
++ RoomId roomId()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.shared.transport.HeartbeatPolicy {
+- {static} boolean ENABLED
++ {static} boolean isEnabled()
+}
+
+
+interface it.polimi.ingsw.shared.transport.rmi.RemoteServerApi {
+~ void registerClient(String,RemoteClientCallback)
+~ void unregisterClient(String)
+~ void submitLobbyRequest(NetworkRequest)
+~ void submitRoomRequest(RoomId,NetworkRequest)
+~ List<String> listOpenRoomIds()
+~ void heartbeatPong(String)
+}
+
+class it.polimi.ingsw.shared.match.view.CardView {
+- String name
+- String kind
+- String era
+- Integer food
+- Integer prestige
+- Map<String,String> extras
+- {static} long serialVersionUID
++ String prettyFormat()
++ Integer prestige()
++ Map<String,String> extras()
++ String kind()
++ Integer food()
++ String name()
++ String era()
+}
+
+
+class it.polimi.ingsw.shared.protocol.NetworkResponse {
+- String eventType
+- String recipientNickname
+- RoomId roomId
+- Map<String,Object> payload
+- {static} long serialVersionUID
++ Map<String,Object> payload()
++ String eventType()
++ RoomId roomId()
++ String recipientNickname()
+}
+
+
+class it.polimi.ingsw.shared.transport.tcp.TcpMessageCodec {
+- {static} TypeReference<Map<String,Object>> MAP_TYPE
+- ObjectMapper mapper
++ String encodeRequest(NetworkRequest)
++ String encodeEvent(NetworkResponse)
++ NetworkResponse decodeEvent(String)
++ NetworkRequest decodeRequest(String)
+- NetworkRequest decodeCanonicalRequest(JsonNode)
+- NetworkRequest decodeLegacyCommand(JsonNode)
+- {static} String requiredText(JsonNode,String)
+- {static} String optionalText(JsonNode,String)
+- {static} RoomId parseRoomId(JsonNode)
+}
+
+
+class it.polimi.ingsw.shared.lobby.JoinRoomRequest {
+- String nickname
+- RoomId roomId
+- {static} long serialVersionUID
++ RoomId roomId()
++ String nickname()
+}
+
+
+class it.polimi.ingsw.shared.match.view.OfferTileView {
+- int letterOrder
+- String letterLabel
+- boolean free
+- String occupiedByColor
+- int picksFromUpper
+- int picksFromLower
+- int foodAction
+- {static} long serialVersionUID
++ String occupiedByColor()
++ int picksFromUpper()
++ int foodAction()
++ int letterOrder()
++ String letterLabel()
++ boolean free()
++ int picksFromLower()
+}
+
+
+class it.polimi.ingsw.shared.match.view.HuntResultView {
+- String nickname
+- int food
+- int prestige
+- {static} long serialVersionUID
++ int food()
++ int prestige()
++ String nickname()
+}
+
+
+
+
+java.rmi.Remote <|-- it.polimi.ingsw.shared.transport.rmi.RemoteClientCallback
+java.rmi.Remote <|-- it.polimi.ingsw.shared.transport.rmi.RemoteServerApi
+@enduml

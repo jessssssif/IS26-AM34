@@ -1,0 +1,409 @@
+@startuml
+!theme spacelab
+class it.polimi.ingsw.server.db.NoOpResultRepository {
++ void save(GameResult)
++ List<LeaderboardEntryView> getRanking(int)
+}
+
+class it.polimi.ingsw.server.transport.tcp.TcpClientSession {
+- {static} long PING_INTERVAL_MS
+- {static} long PONG_TIMEOUT_MS
+- ConnectionId connectionId
+- TcpMessageCodec codec
+- Socket socket
+- BufferedReader input
+- PrintWriter output
+- Consumer<String> incomingLineConsumer
+- Runnable closeHook
+- Thread readThread
+- boolean running
+- AtomicBoolean closeHookFired
+- AtomicLong lastPongTime
+- ScheduledFuture<?> heartbeatTask
+- ScheduledExecutorService scheduler
++ ConnectionId getConnectionId()
++ void startReadLoop()
+- void runLoop()
+- void startHeartbeat()
++ void pushEvent(NetworkResponse)
+- void fireCloseHook()
++ void close()
+}
+
+
+interface it.polimi.ingsw.server.db.ResultRepository {
+~ void save(GameResult)
+~ List<LeaderboardEntryView> getRanking(int)
+}
+
+class it.polimi.ingsw.server.lobby.ServerLobbyEventBroadcaster {
+- ServerConnectionRegistry registry
++ void notifyRoomCreated(RoomSummaryView)
++ void notifyRoomUpdated(RoomSummaryView)
++ void notifyRoomClosed(RoomId)
++ void notifyRoomStarted(RoomId)
++ void notifyConnectionReady(String,RoomId,boolean)
++ void notifyRoomList(String,List<RoomSummaryView>)
++ void notifyRoomJoined(String,RoomId)
++ void notifyRoomLeft(String,RoomId)
++ void notifyRoomReadyChanged(String,RoomId,boolean)
++ void notifyLobbyError(String,String)
+- void unicast(String,String,Map<String,Object>)
+- void broadcastToLobbyAndRoom(RoomId,String,Map<String,Object>)
+}
+
+
+class it.polimi.ingsw.server.network.ServerRoomDirectory {
+- ConcurrentHashMap<RoomId,GameRoomContext> rooms
+- ConcurrentHashMap<RoomId,GameStateController> controllers
+- AtomicLong roomSequence
++ GameRoomContext openRoom(String,int,int)
++ Optional<GameRoomContext> getRoom(RoomId)
++ List<GameRoomContext> getOpenRooms()
++ void closeRoom(RoomId)
++ void storeController(RoomId,GameStateController)
++ Optional<GameStateController> getController(RoomId)
++ Optional<GameStateController> getControllerForPlayer(String)
+}
+
+
+class it.polimi.ingsw.server.transport.tcp.TcpServerTransport {
+- ServerConnectionRegistry connectionRegistry
+- ServerRequestRouter dispatcher
+- TcpMessageCodec codec
+- ConnectionLifecycleHandler lifecycle
+- LobbyView lobbyView
+- Map<ConnectionId,TcpClientSession> sessions
+- AtomicLong connectionCounter
+- boolean running
+- ServerSocket serverSocket
+- Thread acceptThread
++ void start(int)
++ void stop()
++ void registerClient(ConnectionId,String,ClientEventSink,TransportType)
++ void unregisterClient(ConnectionId)
+- void acceptLoop()
+- void handleIncomingLine(ConnectionId,String)
++ void handleLobbyRequest(ConnectionId,NetworkRequest)
++ void handleRoomRequest(ConnectionId,RoomId,NetworkRequest)
+- String resolveNickname(ConnectionId,String)
+- void sendError(ConnectionId,String)
+- void sendErrorTo(ConnectionId,String)
+}
+
+
+interface it.polimi.ingsw.server.transport.ServerTransport {
+~ void start(int)
+~ void stop()
+~ void registerClient(ConnectionId,String,ClientEventSink,TransportType)
+~ void unregisterClient(ConnectionId)
+~ void handleLobbyRequest(ConnectionId,NetworkRequest)
+~ void handleRoomRequest(ConnectionId,RoomId,NetworkRequest)
+}
+
+class it.polimi.ingsw.server.db.GameResult {
+- String roomId
+- String endTime
+- String nickname
+- int prestige
+- int food
+- LocalDate gameDate
+- int playerCount
++ int food()
++ LocalDate gameDate()
++ int prestige()
++ String roomId()
++ String nickname()
++ String endTime()
++ int playerCount()
+}
+
+
+class it.polimi.ingsw.server.middleware.ServerRequestRouter {
+- {static} Logger LOGGER
+- ServerConnectionRegistry connectionRegistry
+- LobbyController lobbyController
+- ServerControllerApi controllerApi
+- ServerExecutor executor
++ {static} boolean isLobbyAction(String)
++ void dispatch(ConnectionId,String,NetworkRequest)
++ void submitAsync(ConnectionId,String,NetworkRequest,Consumer<String>)
+- {static} Action parseOrReject(String)
+- {static} void rejectIfInvalid(Action,NetworkRequest)
+- void dispatchLobby(ConnectionId,String,Action,NetworkRequest)
+- void dispatchRoom(String,Action,NetworkRequest)
+- {static} Map<String,Object> payloadOf(NetworkRequest)
+- {static} int requireInt(Map<String,Object>,String)
+- boolean isInLiveRoom(ConnectionId)
+- void pushLobbyError(ConnectionId,String,String)
+- {static} String requireString(Map<String,Object>,String)
+- {static} boolean requireBoolean(Map<String,Object>,String)
+- {static} OfferCard asOfferCardStub(int)
+}
+
+
+class it.polimi.ingsw.server.network.ConnectionLifecycleHandler {
+- {static} long SUSPEND_TIMEOUT_SECONDS
+- ServerConnectionRegistry connectionRegistry
+- ServerRoomDirectory roomDirectory
+- LobbyController lobbyController
+- LobbyView lobbyView
+- ScheduledExecutorService suspendScheduler
+- Map<RoomId,ScheduledFuture<?>> suspendTimers
++ void setLobbyView(LobbyView)
++ void onConnectionLost(ConnectionId)
++ void onPlayerReconnected(String,RoomId)
++ boolean roomNoLongerExists(RoomId)
+- boolean hasLiveReplacement(ConnectionId,String,RoomId)
+- void startSuspendTimer(RoomId)
+- boolean cancelSuspendTimer(RoomId)
+- void declareTimeoutWinner(RoomId)
+- String findSoleSurvivor(GameRoomContext,RoomId)
+- long countActiveInRoom(GameRoomContext,RoomId)
+}
+
+
+class it.polimi.ingsw.server.db.SqlResultRepository {
+- {static} String CALL_SAVE
+- {static} String CALL_RANKING
+- String url
+- String user
+- String password
++ void save(GameResult)
++ List<LeaderboardEntryView> getRanking(int)
+}
+
+
+class it.polimi.ingsw.server.match.ServerControllerRouter {
+- ServerRoomDirectory roomDirectory
++ void handleColorChoice(String,Color)
++ void handlePlaceTotem(String,OfferCard)
++ void handlePickCard(String,Card,boolean)
++ void handlePickCardByPosition(String,boolean,int)
++ void handleExtraCardPick(String,Card)
++ void handleExtraCardPickByPosition(String,int)
++ void handleSkipExtraTurn(String)
++ void handleEndTurn(String)
++ void handleNextRoundAck(String)
+- GameStateController route(String,String)
+}
+
+
+class it.polimi.ingsw.server.match.GameEventAccumulator {
+- {static} Logger LOGGER
+- ServerMatchEventBroadcaster broadcaster
+- Map<String,Object> current
+- RoomId roomId
++ void setRoomId(RoomId)
++ void clear()
++ void addEvent(String,Object)
++ void sendAllEvents()
+- {static} String asString(Object)
+- {static} String asNullableString(Object)
+}
+
+
+class it.polimi.ingsw.server.middleware.ServerExecutor {
+- ExecutorService executor
++ ExecutorService getExecutor()
++ void shutdown()
+- {static} ThreadFactory daemonFactory()
+}
+
+
+class it.polimi.ingsw.server.transport.rmi.RmiServerTransport {
+- ServerConnectionRegistry connectionRegistry
+- ServerRequestRouter dispatcher
+- LobbyController lobbyController
+- ConnectionLifecycleHandler lifecycle
+- LobbyView lobbyView
+- ConcurrentHashMap<String,RemoteClientCallback> rmiConnections
+- RmiHeartbeatManager heartbeatManager
+- Registry rmiRegistry
+- String bindingName
++ void start(int)
++ void stop()
++ void registerClient(ConnectionId,String,ClientEventSink,TransportType)
++ void unregisterClient(ConnectionId)
++ void handleLobbyRequest(ConnectionId,NetworkRequest)
++ void handleRoomRequest(ConnectionId,RoomId,NetworkRequest)
++ void registerClient(String,RemoteClientCallback)
++ void unregisterClient(String)
++ void submitLobbyRequest(NetworkRequest)
++ void submitRoomRequest(RoomId,NetworkRequest)
++ List<String> listOpenRoomIds()
++ void heartbeatPong(String)
+- void doUnregister(String)
+- ConnectionId pickConnection(String)
+- void sendError(ConnectionId,String)
+- {static} String requireNick(NetworkRequest)
+}
+
+
+class it.polimi.ingsw.server.match.ServerMatchEventBroadcaster {
+- ServerConnectionRegistry connectionRegistry
+- RoomId roomId
++ void broadcast(NetworkResponse)
++ void sendTo(String,NetworkResponse)
++ void sendToRoom(RoomId,NetworkResponse)
++ void showError(String,String)
++ void notifyPreparationComplete(int,List<PlayerResourceView>,int,int)
++ void notifyColorAssigned(String,String)
++ void notifyColorTaken(String,List<String>)
++ void notifyGameStarted(List<TurnOrderEntryView>)
++ void notifyPlaceYourTotem(String,int,int)
++ void notifyNewRoundReady()
++ void notifyYourTurn(String,int,int,int,int,String)
++ void notifyAllTotemsPlaced()
++ void notifyTotemPlaced(String,int)
++ void notifyTotemReturned(String,int,int)
++ void notifyLastPositionPenalty(String,int)
++ void notifyCardRemovedFromUpper(String)
++ void notifyCardRemovedFromLower(String)
++ void notifyUpperMovedToLower(int)
++ void notifyLowerDiscarded(int)
++ void notifyUpperRefilled(int)
++ void notifyLowerRefilled(int)
++ void notifyPickableUpdated(int,int,List<CardView>,List<CardView>)
++ void notifyBoardRowsUpdated(List<CardView>,List<CardView>)
++ void notifyOfferTilesAvailable(String,List<OfferTileView>)
++ void notifyCardPicked(String,String,CardView,int,int)
++ void notifyCharacterAdded(String,String,CardView,int)
++ void notifyBuildingAdded(String,String,CardView,int,int)
++ void notifyFoodChanged(String,int)
++ void notifyPrestigeChanged(String,int)
++ void notifyNewEra(String,List<String>,List<String>,List<String>)
++ void notifyHuntResolved(List<HuntResultView>)
++ void notifyRitualResolved(List<String>,List<String>,int,int)
++ void notifyPaintingsResolved(List<PaintingsChangeView>)
++ void notifySustentanceResolved(List<SustentanceResultView>)
++ void notifyExtraTurnAction(String)
++ void notifyExtraTurnSkipped(String)
++ void notifyTurnEnded(String)
++ void notifyGameEnded(List<EndGameScoreView>)
++ void notifyPlayerDisconnected(String)
++ void notifyPlayerReconnected(String)
++ void notifyMatchTerminated(String)
++ void notifyMatchSuspended()
++ void notifyMatchResumed()
++ void notifyRoundEventsResolving()
++ void notifyNextRoundAckPending(List<String>)
+- NetworkResponse event(String,String,Map<String,Object>)
+- {static} Map<String,Object> payload(Object)
+}
+
+
+class it.polimi.ingsw.server.lobby.LobbyControllerImpl {
+- {static} int MIN_PLAYERS_TO_START
+- {static} int MIN_TARGET_PLAYERS
+- {static} int MAX_TARGET_PLAYERS
+- ServerRoomDirectory roomDirectory
+- LobbyView lobbyView
+- ServerConnectionRegistry connectionRegistry
+- ResultRepository resultRepository
+- ConnectionLifecycleHandler lifecycleHandler
++ void setLifecycleHandler(ConnectionLifecycleHandler)
++ RoomId createRoom(CreateRoomRequest)
++ boolean joinRoom(JoinRoomRequest)
++ boolean leaveRoom(String,RoomId)
+- void detachFromZombieRoom(String,RoomId)
++ void markReady(String,RoomId,boolean)
++ void startRoom(String,RoomId)
++ boolean reconnect(String,RoomId)
++ List<RoomSummaryView> listOpenRooms()
+- void launchGame(GameRoomContext)
+- {static} void validateTargetPlayers(int)
+- GameRoomContext findRoomOrNotify(RoomId,String)
+}
+
+
+class it.polimi.ingsw.server.bootstrap.ServerMain {
++ {static} void main(String[])
++ {static} ServerRoomDirectory createRoomDirectory()
++ {static} ServerConnectionRegistry createConnectionRegistry()
++ {static} ResultRepository createResultRepository(String,String,String)
++ {static} LobbyControllerImpl createLobbyController(ServerRoomDirectory,LobbyView,ServerConnectionRegistry,ResultRepository)
++ {static} ServerControllerApi createControllerApi(ServerRoomDirectory)
++ {static} ServerTransport createTcpHandler(ServerConnectionRegistry,ServerRequestRouter,ConnectionLifecycleHandler,LobbyView)
++ {static} ServerTransport createRmiHandler(ServerConnectionRegistry,ServerRequestRouter,LobbyController,ConnectionLifecycleHandler,LobbyView)
+- {static} String selectRmiAddress(String)
+- {static} List<String> collectCandidateAddresses()
+- {static} boolean isLan(String)
+}
+
+class it.polimi.ingsw.server.network.GameRoomContext {
+- RoomId roomId
+- String ownerNickname
+- int targetPlayers
+- int minimumPlayersToStart
+- Map<String,Boolean> playersReady
+- RoomState state
+- {static} int ROOM_MIN_PLAYERS
+- {static} int ROOM_MAX_PLAYERS
++ RoomId getRoomId()
++ String getOwnerNickname()
++ int getTargetPlayers()
++ boolean canHostStartNow()
++ void attachPlayer(String)
++ void detachPlayer(String)
++ void setPlayerReady(String,boolean)
++ void setInGame()
++ void setClosed()
++ boolean isOpen()
++ boolean isInGame()
++ List<String> getPlayers()
++ RoomSummaryView toSummaryView()
+- {static} String requireNickname(String)
+}
+
+
+class it.polimi.ingsw.server.network.ServerConnectionRegistry {
+- Map<ConnectionId,ConnectionEntry> byConnectionId
+- Map<String,Set<ConnectionId>> byNickname
+- Map<RoomId,Set<ConnectionId>> byRoomId
+- Map<String,RoomId> zombieRooms
++ void register(ConnectionId,String,ClientEventSink,TransportType)
++ void unregister(ConnectionId)
++ Optional<RoomId> getZombieRoomFor(String)
++ void clearZombieRoom(String)
++ void bindNickname(ConnectionId,String)
++ void bindRoom(ConnectionId,RoomId)
++ void unbindRoom(ConnectionId,RoomId)
++ void unbindAllFromRoom(RoomId)
++ Optional<String> getNickname(ConnectionId)
++ Optional<RoomId> getRoomOf(ConnectionId)
++ Set<ConnectionId> getConnectionIds(String)
++ Optional<ClientEventSink> getSink(ConnectionId)
++ Optional<ClientEventSink> getSinkInRoom(String,RoomId)
++ List<ClientEventSink> getRoomSinks(RoomId)
++ List<ClientEventSink> getLobbyAndRoomSinks(RoomId)
+- {static} void removeFromMultiMap(Map<K,Set<V>>,K,V)
+- {static} String requireNickname(String)
+- {static} String normalizeOptionalNickname(String)
+}
+
+
+class it.polimi.ingsw.server.network.ServerConnectionRegistry$ConnectionEntry {
+- ConnectionId connectionId
+- String nickname
+- ClientEventSink sink
+- TransportType transportType
+- RoomId roomId
+}
+
+
+
+it.polimi.ingsw.server.db.ResultRepository <|.. it.polimi.ingsw.server.db.NoOpResultRepository
+it.polimi.ingsw.shared.protocol.ClientEventSink <|.. it.polimi.ingsw.server.transport.tcp.TcpClientSession
+it.polimi.ingsw.shared.lobby.LobbyView <|.. it.polimi.ingsw.server.lobby.ServerLobbyEventBroadcaster
+it.polimi.ingsw.server.transport.ServerTransport <|.. it.polimi.ingsw.server.transport.tcp.TcpServerTransport
+it.polimi.ingsw.server.db.ResultRepository <|.. it.polimi.ingsw.server.db.SqlResultRepository
+it.polimi.ingsw.shared.match.ServerControllerApi <|.. it.polimi.ingsw.server.match.ServerControllerRouter
+it.polimi.ingsw.game.controller.listener.EventSender <|.. it.polimi.ingsw.server.match.GameEventAccumulator
+it.polimi.ingsw.server.transport.ServerTransport <|.. it.polimi.ingsw.server.transport.rmi.RmiServerTransport
+it.polimi.ingsw.shared.transport.rmi.RemoteServerApi <|.. it.polimi.ingsw.server.transport.rmi.RmiServerTransport
+java.rmi.server.UnicastRemoteObject <|-- it.polimi.ingsw.server.transport.rmi.RmiServerTransport
+it.polimi.ingsw.shared.match.VirtualView <|.. it.polimi.ingsw.server.match.ServerMatchEventBroadcaster
+it.polimi.ingsw.server.lobby.LobbyController <|.. it.polimi.ingsw.server.lobby.LobbyControllerImpl
+it.polimi.ingsw.server.network.ServerConnectionRegistry +.. it.polimi.ingsw.server.network.ServerConnectionRegistry$ConnectionEntry
+@enduml
