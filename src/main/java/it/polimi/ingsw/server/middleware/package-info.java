@@ -43,6 +43,8 @@
  * knows the current state, and reported back as a {@code Reason}-carrying
  * {@code ERROR} rather than a router-level rejection.
  *
+ * <p><img src="doc-files/dispatch.svg" alt="server.middleware dispatch chain" style="width:100%;">
+ *
  * @see it.polimi.ingsw.shared.protocol.Action
  * @see it.polimi.ingsw.server.transport
  */

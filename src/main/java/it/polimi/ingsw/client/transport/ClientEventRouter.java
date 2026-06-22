@@ -27,6 +27,10 @@ import java.util.Objects;
  * adapters. Conversion goes through {@link ObjectMapper#convertValue}
  * (polymorphic: records pass, Maps build into records, primitives
  * coerce) so the router never branches on payload runtime type.
+ *
+ * @see it.polimi.ingsw.client.lobby.ClientLobbyEventApplier
+ * @see it.polimi.ingsw.client.match.ClientMatchEventApplier
+ * @see it.polimi.ingsw.shared.protocol.ClientEventSink
  */
 public class ClientEventRouter {
 

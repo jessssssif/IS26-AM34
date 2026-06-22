@@ -66,6 +66,8 @@
  * before any lobby/match service code runs — those services can assume the
  * envelope they receive already satisfies its {@code Action}'s contract.
  *
+ * <p><img src="doc-files/protocol.svg" alt="shared.protocol class relationships" style="width:100%;">
+ *
  * @see it.polimi.ingsw.server.middleware.ServerRequestRouter
  * @see it.polimi.ingsw.client.middleware.VirtualServerImpl
  */

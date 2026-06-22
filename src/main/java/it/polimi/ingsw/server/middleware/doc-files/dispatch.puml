@@ -1,0 +1,44 @@
+@startuml dispatch
+!pragma layout smetana
+!theme plain
+skinparam defaultFontSize 15
+skinparam defaultFontName Arial
+skinparam ArrowColor #444444
+skinparam ArrowThickness 1.4
+skinparam ComponentBorderColor #666666
+skinparam ComponentBackgroundColor #F5F5F5
+skinparam ComponentStyle rectangle
+skinparam NoteBorderColor #AAAAAA
+skinparam NoteBackgroundColor #FFFDE7
+skinparam shadowing false
+
+title server.middleware — request dispatch chain
+
+component "TCP Transport\nor RMI Transport" as TRANSPORT #BBDEFB
+component "ServerRequestRouter" as ROUTER #C8E6C9
+component "ServerExecutor\n(fixed pool, 20 workers)" as EXECUTOR #FFF9C4
+component "LobbyController" as LOBBY #E8F5E9
+component "ServerControllerApi\n(→ GameStateController)" as MATCH #FCE4EC
+
+TRANSPORT -down-> ROUTER : NetworkRequest\n+ ConnectionId
+ROUTER -down-> EXECUTOR : submits Runnable
+EXECUTOR -down-> LOBBY : scope = LOBBY
+EXECUTOR -down-> MATCH : scope = MATCH
+
+note right of ROUTER
+  1. Action.fromWire() → reject unknown verb
+  2. Action.validate() → reject missing fields
+  3. submitAsync() → ServerExecutor
+  4. scope() → LobbyController or ServerControllerApi
+
+  Protocol-level rejection only.
+  Game-rule legality is the
+  phase controller's responsibility.
+end note
+
+note right of EXECUTOR
+  TCP read loop never blocks
+  on game logic — slow startRoom()
+  does not stall next read.
+end note
+@enduml

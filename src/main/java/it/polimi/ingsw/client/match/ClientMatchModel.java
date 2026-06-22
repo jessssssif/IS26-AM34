@@ -22,6 +22,11 @@ import java.util.Set;
  * Client-side in-game state. Observable: mutators fire onChanged on
  * registered listeners. CopyOnWriteArrayList lets a listener detach
  * itself from inside onChanged without ConcurrentModificationException.
+ *
+ * @see ClientMatchEventApplier
+ * @see it.polimi.ingsw.client.observer.ModelListener
+ * @see PlayerState
+ * @see it.polimi.ingsw.client.match.DefaultClientMatchController
  */
 public class ClientMatchModel {
 

@@ -15,6 +15,9 @@ import java.util.logging.Logger;
  * builds a {@link NetworkResponse} and
  * routes it: per-player ({@code recipient} set), per-room
  * ({@code roomId} set), or broadcast (neither set).
+ *
+ * @see ServerMatchEventBroadcaster
+ * @see it.polimi.ingsw.game.controller.listener.EventSender
  */
 public class GameEventAccumulator implements EventSender {
 

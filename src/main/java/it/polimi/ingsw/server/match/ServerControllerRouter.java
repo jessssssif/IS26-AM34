@@ -17,6 +17,9 @@ import java.util.Optional;
  * <p>If the player is not in an in-game room, throws
  * {@link IllegalStateException}; the transport surfaces it as a
  * client-facing error.
+ *
+ * @see it.polimi.ingsw.server.network.ServerRoomDirectory
+ * @see it.polimi.ingsw.server.middleware.ServerRequestRouter
  */
 public class ServerControllerRouter implements ServerControllerApi {
 

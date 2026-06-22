@@ -36,6 +36,8 @@
  * {@code GameStateController} handler — never a parallel "is this allowed
  * over the network" decision separate from "is this allowed at all".
  *
+ * <p><img src="doc-files/shared-match.svg" alt="shared.match contracts and DTOs" style="width:100%;">
+ *
  * @see it.polimi.ingsw.shared.match.view
  * @see it.polimi.ingsw.server.match.ServerMatchEventBroadcaster
  */

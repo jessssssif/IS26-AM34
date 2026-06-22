@@ -37,6 +37,8 @@
  * a single atomic step from every other thread's point of view, without a
  * separate "room state" lock distinct from the room object itself.
  *
+ * <p><img src="doc-files/lobby.svg" alt="server.lobby class relationships" style="width:100%;">
+ *
  * @see it.polimi.ingsw.shared.lobby
  * @see it.polimi.ingsw.server.network.ServerRoomDirectory
  */

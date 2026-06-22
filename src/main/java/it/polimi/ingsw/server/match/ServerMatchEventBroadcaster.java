@@ -32,6 +32,9 @@ import java.util.Objects;
  * (e.g. {@link #showError}, {@link #notifyColorAssigned}) are instead
  * unicast to a single connection via {@link #sendTo}, where the event is
  * meaningless to anyone but that recipient.
+ *
+ * @see GameEventAccumulator
+ * @see it.polimi.ingsw.server.network.ServerConnectionRegistry
  */
 public class ServerMatchEventBroadcaster implements VirtualView {
 

@@ -27,6 +27,10 @@ import java.util.concurrent.TimeUnit;
  * <p>Idempotent and never throws (callers are transport hooks with no
  * client to surface errors to). Transports MUST call
  * {@link #onConnectionLost(ConnectionId)} BEFORE removing the registry entry.
+ *
+ * @see ServerConnectionRegistry
+ * @see GameRoomContext
+ * @see ServerRoomDirectory
  */
 public final class ConnectionLifecycleHandler {
 

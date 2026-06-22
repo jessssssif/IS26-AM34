@@ -1,0 +1,866 @@
+@startuml
+!theme spacelab
+class it.polimi.ingsw.game.controller.GameStateController {
+- List<Player> players
+- Dashboard dashboard
+- EventSender eventSender
+- GameStartController gameStartController
+- RoundController roundController
+- EndGameController endGameController
+- boolean gameEnded
+- boolean suspended
+- EventStartController eventStartController
+- ChangeDashboardController dashboardRefresh
+- java.util.Set<String> pendingNextRoundAcks
++ void setRoomId(RoomId)
++ void setOnGameCompletedCallback(Runnable)
++ void setSuspended(boolean)
++ void handleColorChoice(String,Color)
++ void handlePlaceTotem(String,OfferCard)
++ void handlePickCard(String,Card,boolean)
++ void handlePickCardByPosition(String,boolean,int)
++ void handleExtraCardPick(String,Card)
++ void handleExtraCardPickByPosition(String,int)
++ void handleSkipExtraTurn(String)
++ void handleEndTurn(String)
++ void terminateMatch(String)
++ void sendReconnectSnapshot(String)
+- ReconnectViews buildReconnectViews()
+- String currentActor()
+- String currentInteractionState(String,String)
++ void markDisconnected(String)
++ void markReconnected(String)
++ void resendCurrentPrompt()
+- Player findByNickname(String)
+- OfferCard resolveOfferCard(OfferCard)
+- Card resolveByPosition(boolean,int)
+- Card resolveCard(Card,boolean)
+- void onGameStarted()
+- void onNewRoundReady()
+- void onAllPicksDone()
++ void handleNextRoundAck(String)
+- void broadcastPendingAcks()
+- void broadcastRowsSnapshot()
++ void onCharacterCardAdded(Player,CharacterCard)
++ void onBuildingCardAdded(Player,BuildingCard,int)
++ void onFoodChanged(Player,int)
++ void onPrestigeChanged(Player,int)
++ void onEndGameBuildingEffectComputed(Player,BuildingCard,int)
++ void onTotemPlaced(Player,OfferCard)
++ void onTotemReturned(Player,int,int)
++ void onLastPositionPenalty(Player)
++ void onCardRemovedFromUpper(Card)
++ void onCardRemovedFromLower(Card)
++ void onUpperRowMovedToLower(List<Card>)
++ void onLowerRowDiscarded(List<Card>)
++ void onUpperRowRefilled(List<Card>)
++ void onLowerRowRefilled(List<Card>)
++ void onRefreshPickableCard(Player,int,int,List<Card>,List<Card>)
++ void onHuntResolved(Map<Player,Integer>,Map<Player,Integer>)
++ void onRitualResolved(List<Player>,List<Player>,int,int)
++ void onPaintingsResolved(Map<Player,Integer>)
++ void onSustentanceResolved(HashMap<Player,Integer>,HashMap<Player,Integer>)
++ void onNewEraStarted(Era,List<BuildingCard>)
++ void onGameEnded(Map<Player,Integer>)
+}
+
+
+class it.polimi.ingsw.game.controller.GameStateController$ReconnectViews {
+- List<PlayerSnapshotView> players
+- List<CardView> upperRow
+- List<CardView> lowerRow
+- List<TurnOrderEntryView> turnOrder
+- List<OfferTileView> offerTiles
++ List<PlayerSnapshotView> players()
++ List<OfferTileView> offerTiles()
++ List<TurnOrderEntryView> turnOrder()
++ List<CardView> upperRow()
++ List<CardView> lowerRow()
+}
+
+
+class it.polimi.ingsw.game.model.cards.character.Artist {
++ boolean isArtist()
++ {static} int countIn(List<CharacterCard>)
+}
+
+interface it.polimi.ingsw.game.controller.phases.PhaseCallback {
+~ void execute()
+}
+
+class it.polimi.ingsw.game.utility.factory.DashboardFactory {
+- {static} int[][] OFFER_TILE_DEFS
++ {static} Dashboard create(int)
++ {static} List<PositionCard> buildLeaderboard(int)
+- {static} PositionCard createPositionCard(int,int)
++ {static} List<OfferCard> buildOfferTrace(int)
++ {static} List<Card> buildCardDequeByPlayerCount()
++ {static} List<BuildingCard> buildBuildingCardDequeByPlayerCount()
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.EndingCharacters {
+- int prestigePerCharacter
+- Predicate<CharacterCard> matcher
+- String targetType
++ int calculateEndGamePrestige(Player)
++ int getPrestigePerCharacter()
++ String getTargetType()
+# void addBuildingExtras(Map<String,String>)
+# String getEffectDescription()
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.PaintingBoost {
++ int getPaintingFoodPerArtist()
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.RitualShield {
++ boolean isRitualShield()
+# String getEffectDescription()
+}
+
+enum it.polimi.ingsw.game.model.enums.InventorIcon {
++  BREAD
++  BOAT
++  WEAPON
++  HOOK
++  NECKLACE
++  BOWL
++  ROPE
++  DOLL
++  FLUTE
++  LEATHER
+}
+
+enum it.polimi.ingsw.game.model.enums.Era {
++  I
++  II
++  III
++  X
+- int number
++ int toNumber()
++ boolean requiresBuildingUpdate()
++ boolean isInitiallyVisible()
+}
+
+
+class it.polimi.ingsw.game.utility.factory.CardFactory {
+- JsonParser loader
+- {static} int[][] BUILDING_CARD_COUNTS
++ List<Card> buildTribalDeck(int)
++ Map<Era,List<BuildingCard>> buildBuildingDecks(int)
++ List<Player> buildPlayers(int)
++ List<Player> createPlayers(int)
+}
+
+
+abstract class it.polimi.ingsw.game.model.cards.CharacterCard {
+- CharacterType characterType
+- int playersNumber
++ boolean isCharacterCard()
++ boolean isPickable(Player)
++ boolean isAvailableFor(int)
++ int getEndGamePrestige(Player)
++ InventorIcon getIcon()
++ int getStars()
++ boolean isArtist()
++ boolean isHunter()
++ boolean isConstructor()
++ boolean isPicker()
++ boolean isShaman()
++ boolean isInventor()
++ CharacterType getCharacterType()
++ int getPlayersNumber()
++ Map<String,String> getViewExtras()
+# void addCharacterExtras(Map<String,String>)
++ String getNormalName()
+}
+
+
+class it.polimi.ingsw.game.controller.phases.ChangeDashboardController {
+- List<Player> players
+- Dashboard dashboard
+- Runnable onNewRoundReady
+- EventSender eventSender
+- int currentRound
+- boolean lastRefillDone
++ int getCurrentRound()
++ void handle()
+}
+
+
+enum it.polimi.ingsw.game.model.enums.CharacterType {
++  HUNTER
++  SHAMAN
++  ARTIST
++  CONSTRUCTOR
++  INVENTOR
++  PICKER
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.DiscountSustentance {
+- Predicate<CharacterCard> matcher
+- String targetType
++ int getSustentanceDiscount(Collection<CharacterCard>)
++ String getTargetType()
+# void addBuildingExtras(Map<String,String>)
+# String getEffectDescription()
+}
+
+
+enum it.polimi.ingsw.game.model.enums.Color {
++  RED
++  BLUE
++  BLACK
++  YELLOW
++  WHITE
+}
+
+class it.polimi.ingsw.game.controller.phases.EventStartController {
+- List<Player> players
+- Dashboard dashboard
+- ChangeDashboardController dashboardRefresh
+- EventSender eventSender
+- RoundController roundController
++ void setRoundController(RoundController)
++ void resolveAndPause()
++ void proceedToNextRound()
++ void handle()
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.RitualBoost {
++ int applyRitualBoost(int,boolean)
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.ShamanDominance {
++ int getShamanStarBonus()
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.InventorPair {
+- int food
+- Map<InventorIcon,Integer> iconCount
++ void onBuildingAdded(Player)
++ void onCharacterAdded(Player,CharacterCard)
+# void addBuildingExtras(Map<String,String>)
++ int getFood()
+# String getEffectDescription()
+}
+
+
+class it.polimi.ingsw.game.model.cards.events.Sustentance {
+- int pointLostPerCharacter
++ int getPointLostPerCharacter()
++ int getPriority()
+- {static} int foodNeeded(Player)
++ void activateEffect(List<Player>,List<DashBoardListener>)
+# void addEventExtras(Map<String,String>)
+}
+
+
+class it.polimi.ingsw.game.model.dashboard.PositionCard {
+- int foodBonus
+- int malus
+- Color color
++ int getFoodBonus()
++ int getMalus()
++ Color getColor()
++ Color setColor(Color)
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.SetEndingPoints {
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.game.model.cards.character.Picker {
+- int discountOnFeedEvent
++ int getDiscountOnFeedEvent()
++ boolean isPicker()
++ {static} int countIn(List<CharacterCard>)
+}
+
+
+abstract class it.polimi.ingsw.game.model.cards.EventCard {
+- EventCardType eventCardType
++ boolean isEventCard()
++ boolean isPickable(Player)
++ int getPriority()
++ {abstract}void activateEffect(List<Player>,List<DashBoardListener>)
++ EventCardType getEventCardType()
++ String getNormalName()
++ Map<String,String> getViewExtras()
+# void addEventExtras(Map<String,String>)
+}
+
+
+abstract class it.polimi.ingsw.game.model.cards.Card {
+- {static} long serialVersionUID
+- Era era
+- CardType cardType
++ {abstract}boolean isPickable(Player)
++ void activateOnPickEffect(Player)
++ int givesDiscountOnBuildingPurchase()
++ boolean isBuildingCard()
++ boolean isCharacterCard()
++ boolean isEventCard()
++ {abstract}String getNormalName()
++ String toString()
++ Map<String,String> getViewExtras()
++ CardType getCardType()
++ Era getEra()
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.EndingBoost {
++ int calculateEndGamePrestige(Player)
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.Ending6Character {
+- {static} int POINTS_PER_SET
+- int lastComputedSets
++ int calculateEndGamePrestige(Player)
++ int getLastComputedSets()
+# String getEffectDescription()
+}
+
+
+class it.polimi.ingsw.game.controller.phases.PlayerController {
+- Dashboard dashboard
++ void placeTotem(Player,OfferCard)
++ void pickCard(Player,Card,boolean)
++ void returnTotem(Player)
++ void returnTotemToLastSlot(Player)
+- void validateArguments(Player,Card)
+- void acquireBuilding(Player,BuildingCard)
+- void acquireCharacter(Player,CharacterCard)
+}
+
+
+interface it.polimi.ingsw.game.model.cards.ExtraPickCallback {
+~ void onExtraPickRequested(Player)
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.HuntBoost {
++ int getHuntFoodBonus()
++ int getHuntPrestigeBonus()
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.game.model.cards.buildings.ExtraTurn {
++ void extraPickCard(Player,ExtraPickCallback)
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.game.utility.json.JsonParser {
+- ObjectMapper mapper
++ List<CharacterCard> loadCharacters(String)
++ List<BuildingCard> loadBuildings(String)
++ List<EventCard> loadEvents(String)
+- JsonNode load(String)
+}
+
+
+class it.polimi.ingsw.game.model.cards.character.Shaman {
+- int stars
++ int getStars()
++ boolean isShaman()
+# void addCharacterExtras(Map<String,String>)
+}
+
+
+class it.polimi.ingsw.game.model.cards.events.Hunt {
+- int prestige
++ int getPrestige()
++ void activateEffect(List<Player>,List<DashBoardListener>)
+# void addEventExtras(Map<String,String>)
+}
+
+
+enum it.polimi.ingsw.game.model.enums.CardType {
++  CHARACTER
++  BUILDING
++  EVENT
+}
+
+enum it.polimi.ingsw.game.model.enums.CardChoice {
++  UP
++  DOWN
+}
+
+class it.polimi.ingsw.game.model.cards.character.Hunter {
+- boolean meal
++ void activateOnPickEffect(Player)
++ {static} int countIn(List<CharacterCard>)
++ boolean isHunter()
+# void addCharacterExtras(Map<String,String>)
+}
+
+
+class it.polimi.ingsw.game.model.cards.BuildingCard {
+- BuildingCardType name
+- int cost
+- int basePrestige
++ boolean isBuildingCard()
++ boolean isPickable(Player)
++ void activateOnPickEffect(Player)
++ void onCharacterAdded(Player,CharacterCard)
++ void onBuildingAdded(Player)
++ int calculateEndGamePrestige(Player)
++ int getHuntFoodBonus()
++ int getHuntPrestigeBonus()
++ int getShamanStarBonus()
++ boolean isRitualShield()
++ int applyRitualBoost(int,boolean)
++ int getPaintingFoodPerArtist()
++ int getSustentanceDiscount(Collection<CharacterCard>)
++ int getTotemBonusExtraFood()
++ void extraPickCard(Player,ExtraPickCallback)
++ BuildingCardType getName()
++ int getCost()
++ int getBasePrestige()
++ String getNormalName()
++ Map<String,String> getViewExtras()
+# void addBuildingExtras(Map<String,String>)
+# String getEffectDescription()
+}
+
+
+class it.polimi.ingsw.game.utility.exceptions.CardPickException {
+- Reason reason
++ Reason getReason()
+}
+
+
+enum it.polimi.ingsw.game.utility.exceptions.Reason {
++  INSUFFICIENT_FOOD
++  UNSUPPORTED_CARD_TYPE
++  NULL_ARGUMENT
+}
+
+enum it.polimi.ingsw.game.model.enums.BuildingCardType {
++  SET6CHARACTER
++  DISCOUNT_SUSTENTANCE
++  ENDING6CHARACTER
++  ENDING_BOOST
++  ENDING_CHARACTERS
++  EXTRA_TURN
++  HUNT_BOOST
++  INVENTOR_PAIR
++  PAINTING_BOOST
++  RITUAL_BOOST
++  RITUAL_SHIELD
++  SET_ENDING_POINTS
++  SHAMAN_DOMINANCE
++  TOTEM_BONUS
+}
+
+class it.polimi.ingsw.game.controller.phases.PreparationController {
+- {static} Logger LOGGER
+- int playerCount
+- CardFactory cardFactory
+- EventSender eventSender
+- List<String> playerNicknames
++ GameSetup prepareState()
++ void broadcastSetup(GameSetup)
++ GameSetup prepare()
+- void broadcastPreparationState(Dashboard,List<Player>)
+- void assignNicknames(List<Player>)
+}
+
+
+class it.polimi.ingsw.game.controller.phases.PreparationController$GameSetup {
++ Dashboard dashboard
++ List<Player> players
+}
+
+class it.polimi.ingsw.game.utility.ConfigLoader {
+- {static} Properties properties
++ {static} int getInt(String,int)
++ {static} long getLong(String,long)
++ {static} String getString(String,String)
++ {static} boolean getBoolean(String,boolean)
+}
+
+
+class it.polimi.ingsw.game.model.Player {
+- String nickname
+- int food
+- int prestige
+- List<CharacterCard> characterDeque
+- List<BuildingCard> buildingDeque
+- Color color
+- boolean online
+- List<PlayerListener> listeners
++ boolean isOnline()
++ void setOnline(boolean)
++ void addCharacterCard(CharacterCard)
++ void addBuildingCard(BuildingCard)
++ void addFood(int)
++ void removeFood(int)
++ void addPrestige(int)
++ void removePrestige(int)
++ boolean canAfford(BuildingCard)
++ int getTotalConstructorDiscount()
++ int getEffectiveCost(BuildingCard)
++ void triggerHunterMealBonus()
++ int countShamanStars()
++ int getHuntFoodBonusFromBuildings()
++ int getHuntPrestigeBonusFromBuildings()
++ boolean hasRitualShield()
++ int getPaintingFoodBonusFromBuildings()
++ int getTotemExtraFoodFromBuildings()
++ int calculateEndGamePrestige()
++ void addListener(PlayerListener)
++ void removeListener(PlayerListener)
++ String getNickname()
++ int getFood()
++ int getPrestige()
++ Color getColor()
++ void setColor(Color)
++ void setNickname(String)
++ List<CharacterCard> getCharacterDeque()
++ List<BuildingCard> getBuildingDeque()
++ boolean equals(Object)
++ int hashCode()
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.TotemBonus {
++ int getTotemBonusExtraFood()
+# String getEffectDescription()
+}
+
+class it.polimi.ingsw.game.model.dashboard.OfferTrace {
+- List<OfferCard> offerCards
++ List<OfferCard> getOfferCards()
+}
+
+
+class it.polimi.ingsw.game.model.cards.character.Inventor {
+- InventorIcon icon
++ InventorIcon getIcon()
++ boolean isInventor()
+# void addCharacterExtras(Map<String,String>)
+}
+
+
+class it.polimi.ingsw.game.model.cards.buildings.Set6Characters {
+- int food
+- Map<CharacterType,Integer> characterCount
+- int setsCompleted
+- void initialiseCounters()
++ void onBuildingAdded(Player)
++ void onCharacterAdded(Player,CharacterCard)
+# void addBuildingExtras(Map<String,String>)
++ int getFood()
+# String getEffectDescription()
+}
+
+
+interface it.polimi.ingsw.game.controller.listener.EventSender {
+~ void addEvent(String,Object)
+~ void sendAllEvents()
+}
+
+class it.polimi.ingsw.game.model.dashboard.Dashboard {
+- List<Card> upperRow
+- List<Card> lowerRow
+- OfferTrace offerTrace
+- List<PositionCard> leaderboard
+- List<Card> deque
+- List<BuildingCard> buildingDeque
+- List<BuildingCard> upperBuildingCard
+- List<BuildingCard> lowerBuildingCard
+- Era lastKnownEra
+- List<DashBoardListener> listeners
+- List<BuildingCard> lastDiscardedBuildings
+- List<BuildingCard> lastMovedToLowerBuildings
++ List<BuildingCard> getLastDiscardedBuildings()
++ List<BuildingCard> getLastMovedToLowerBuildings()
++ void setTribalDeck(List<Card>)
++ void setBuildingDecks(Map<Era,List<BuildingCard>>)
++ void initializeTurnOrderTile(List<Player>)
++ List<Player> getPlayersInTurnOrder(List<Player>)
++ List<Player> getPlayersInOfferOrder(List<Player>)
++ boolean isOfferCardFree(OfferCard)
++ OfferCard getOfferCardForPlayer(Player)
++ void placeTotem(Player,OfferCard)
+- void clearLeaderboardSlot(Player)
++ void removeCard(Card,Player,boolean)
++ void returnTotem(Player)
++ void returnTotem(Player,boolean)
+- int firstFreeSlot()
+- int lastFreeSlot()
++ void resolveEvents(List<Player>)
++ boolean hasLowerRowEvents()
++ boolean hasUpperRowEvents()
+- List<EventCard> extractEvents(List<Card>)
++ void discardLowerRow()
++ void moveUpperToLower()
++ void refillUpperRow(int)
++ void refillLowerRow(int)
++ void checkAndHandleNewEra()
++ void setBuildingUpperRowAndLowerRow()
++ void resolveFinalRoundEvents(List<Player>)
++ boolean isDeckEmpty()
++ List<Card> getLowerRow()
++ Era getCurrentEra()
++ List<Card> getUpperRowTotal()
++ List<Card> getLowerRowTotal()
++ void refreshPickableCards(Player,int,int)
++ void refreshPickableCards(Player,OfferCard)
++ void addListener(DashBoardListener)
++ void removeListener(DashBoardListener)
++ void placeOnUpperRow(Card)
++ void placeOnLowerRow(Card)
++ void placeOnUpperBuildings(BuildingCard)
++ void addToDeque(Card)
++ void clearUpperRow()
++ void clearLowerRow()
++ void clearDeque()
++ List<Card> getUpperRow()
++ OfferTrace getOfferTrace()
++ List<PositionCard> getLeaderboard()
++ List<Card> getDeque()
++ DashBoardListener getListener()
++ List<DashBoardListener> getListeners()
++ List<BuildingCard> getLowerBuildingCard()
++ List<BuildingCard> getUpperBuildingCard()
++ List<BuildingCard> getBuildingDeque()
+}
+
+
+class it.polimi.ingsw.game.utility.factory.BuildingFactory {
++ {static} BuildingCard create(BuildingCardType,Era,JsonNode)
+- {static} int readBasePrestige(JsonNode)
+- {static} Predicate<CharacterCard> matcherFor(String)
+}
+
+class it.polimi.ingsw.game.model.cards.events.Paintings {
+- int penaltyThreshold
+- int prestigeLoss
+- int prestigeGain
++ void activateEffect(List<Player>,List<DashBoardListener>)
+# void addEventExtras(Map<String,String>)
++ int getPenaltyThreshold()
++ int getPrestigeLoss()
++ int getPrestigeGain()
+}
+
+
+class it.polimi.ingsw.game.controller.phases.EndGameController {
+- List<Player> players
+- DashBoardListener listener
+- EventSender eventSender
+- ResultRepository resultRepository
+- RoomId roomId
+- Runnable onComplete
++ void setRoomId(RoomId)
++ void setOnComplete(Runnable)
++ void handle()
+}
+
+
+class it.polimi.ingsw.game.model.cards.character.Constructor {
+- int discountFood
+- int endGamePrestige
++ int givesDiscountOnBuildingPurchase()
++ int getEndGamePrestige(Player)
++ boolean isConstructor()
+# void addCharacterExtras(Map<String,String>)
+}
+
+
+class it.polimi.ingsw.game.model.dashboard.OfferCard {
+- {static} long serialVersionUID
+- Color color
+- int food
+- int letterOrder
+- int picksFromLower
+- int picksFromUpper
++ List<CardChoice> getChoice()
++ int getTotalPicks()
++ Color getColor()
++ int getFood()
++ int getLetterOrder()
++ void setColor(Color)
++ int getPicksFromLower()
++ int getPicksFromUpper()
+}
+
+
+class it.polimi.ingsw.game.utility.factory.EventFactory {
++ {static} EventCard create(EventCardType,Era,JsonNode)
+}
+
+enum it.polimi.ingsw.game.model.enums.EventCardType {
++  HUNT
++  RITUAL
++  PAINTINGS
++  SUSTENANCE
+}
+
+class it.polimi.ingsw.game.utility.SystemInfo {
++ {static} String javaVersion()
++ {static} String javafxVersion()
+}
+
+interface it.polimi.ingsw.game.model.listener.DashBoardListener {
+~ void onTotemPlaced(Player,OfferCard)
+~ void onTotemReturned(Player,int,int)
+~ void onLastPositionPenalty(Player)
+~ void onCardRemovedFromUpper(Card)
+~ void onCardRemovedFromLower(Card)
+~ void onUpperRowMovedToLower(List<Card>)
+~ void onLowerRowDiscarded(List<Card>)
+~ void onUpperRowRefilled(List<Card>)
+~ void onLowerRowRefilled(List<Card>)
+~ void onRefreshPickableCard(Player,int,int,List<Card>,List<Card>)
+~ void onHuntResolved(Map<Player,Integer>,Map<Player,Integer>)
+~ void onRitualResolved(List<Player>,List<Player>,int,int)
+~ void onPaintingsResolved(Map<Player,Integer>)
+~ void onSustentanceResolved(HashMap<Player,Integer>,HashMap<Player,Integer>)
+~ void onNewEraStarted(Era,List<BuildingCard>)
+~ void onGameEnded(Map<Player,Integer>)
+}
+
+class it.polimi.ingsw.game.model.cards.events.Ritual {
+- int gainPrestige
+- int losePrestige
++ void activateEffect(List<Player>,List<DashBoardListener>)
+# void addEventExtras(Map<String,String>)
++ int getGainPrestige()
++ int getLosePrestige()
+}
+
+
+class it.polimi.ingsw.game.controller.listener.EventSenderImpl {
+- ObjectMapper mapper
+- Map<String,Object> current
++ void addEvent(String,Object)
++ void sendAllEvents()
+}
+
+
+class it.polimi.ingsw.game.controller.phases.RoundController {
+- {static} Logger LOGGER
+- List<Player> players
+- Dashboard dashboard
+- PlayerController playerTurn
+- PhaseCallback onRoundEnded
+- EventSender eventSender
+- Player extraTurnPlayer
+- int placementsThisRound
+- int actionsResolvedThisRound
+- Set<Player> autoPlacedThisRound
+- int currentPlayerUpperPicks
+- int currentPlayerLowerPicks
+- List<Player> actionOrder
++ void startExtraTurnAction(Player)
++ void handleExtraCardPick(String,Card)
++ void handleSkipExtraTurn(String)
++ void handlePlaceTotem(String,OfferCard)
+- void advancePlacement()
+- OfferCard firstFreeOfferCard()
+- void broadcastOfferTilesAvailable(String)
+- void broadcastRowsSnapshot()
+- {static} String letterLabelFor(int)
++ void handlePickCard(String,Card,boolean)
+- boolean shouldAutoEndTurn(OfferCard,Player)
++ void handleEndTurn(String)
++ void resetForNewRound()
++ void startPlacementRound()
++ void onPlayerDisconnected(String)
+- void startPhase2()
+- void applyOfferTileFood(Player)
+- void advanceAction()
+- void promptNextActionOrSkip()
+- void endActionPhase()
+- void returnSkippedTotems()
+- boolean isSkippedThisRound(Player)
+- void checkExtraTurns()
+- void notifyYourTurn(Player)
++ void refreshTurnOrderDisplay()
++ boolean isActionPhase()
++ String getCurrentActor()
++ void resendCurrentPrompt()
+- boolean isCurrentPlacementPlayer(Player)
+- boolean isNotCurrentActionPlayer(Player)
+- Player findByNickname(String)
+- void sendError(String,String)
+}
+
+
+class it.polimi.ingsw.game.utility.factory.CharacterFactory {
++ {static} CharacterCard create(CharacterType,Era,int,JsonNode)
+}
+
+interface it.polimi.ingsw.game.model.listener.PlayerListener {
+~ void onCharacterCardAdded(Player,CharacterCard)
+~ void onBuildingCardAdded(Player,BuildingCard,int)
+~ void onFoodChanged(Player,int)
+~ void onPrestigeChanged(Player,int)
+~ void onEndGameBuildingEffectComputed(Player,BuildingCard,int)
+}
+
+class it.polimi.ingsw.game.controller.phases.GameStartController {
+- List<Player> players
+- Dashboard dashboard
+- Runnable onGameStarted
+- EventSender eventSender
+- {static} List<Integer> STARTING_FOOD
+- Set<Color> assignedColors
++ void handleColorChoice(String,Color)
+- void placeTotemRandomly()
+- void broadcastRowsSnapshot()
+- void broadcastOfferTilesAvailable(String)
+- {static} String letterLabelFor(int)
+- Player findByNickname(String)
+}
+
+
+
+
+it.polimi.ingsw.shared.match.ServerControllerApi <|.. it.polimi.ingsw.game.controller.GameStateController
+it.polimi.ingsw.game.model.listener.DashBoardListener <|.. it.polimi.ingsw.game.controller.GameStateController
+it.polimi.ingsw.game.model.listener.PlayerListener <|.. it.polimi.ingsw.game.controller.GameStateController
+it.polimi.ingsw.game.controller.GameStateController +.. it.polimi.ingsw.game.controller.GameStateController$ReconnectViews
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Artist
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.EndingCharacters
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.PaintingBoost
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.RitualShield
+it.polimi.ingsw.game.model.cards.Card <|-- it.polimi.ingsw.game.model.cards.CharacterCard
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.DiscountSustentance
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.RitualBoost
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.ShamanDominance
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.InventorPair
+it.polimi.ingsw.game.model.cards.EventCard <|-- it.polimi.ingsw.game.model.cards.events.Sustentance
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.SetEndingPoints
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Picker
+it.polimi.ingsw.game.model.cards.Card <|-- it.polimi.ingsw.game.model.cards.EventCard
+java.io.Serializable <|.. it.polimi.ingsw.game.model.cards.Card
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.EndingBoost
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.Ending6Character
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.HuntBoost
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.ExtraTurn
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Shaman
+it.polimi.ingsw.game.model.cards.EventCard <|-- it.polimi.ingsw.game.model.cards.events.Hunt
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Hunter
+it.polimi.ingsw.game.model.cards.Card <|-- it.polimi.ingsw.game.model.cards.BuildingCard
+it.polimi.ingsw.game.utility.exceptions.Exception <|-- it.polimi.ingsw.game.utility.exceptions.CardPickException
+it.polimi.ingsw.game.controller.phases.PreparationController +.. it.polimi.ingsw.game.controller.phases.PreparationController$GameSetup
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.TotemBonus
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Inventor
+it.polimi.ingsw.game.model.cards.BuildingCard <|-- it.polimi.ingsw.game.model.cards.buildings.Set6Characters
+it.polimi.ingsw.game.model.cards.EventCard <|-- it.polimi.ingsw.game.model.cards.events.Paintings
+it.polimi.ingsw.game.model.cards.CharacterCard <|-- it.polimi.ingsw.game.model.cards.character.Constructor
+java.io.Serializable <|.. it.polimi.ingsw.game.model.dashboard.OfferCard
+it.polimi.ingsw.game.model.cards.EventCard <|-- it.polimi.ingsw.game.model.cards.events.Ritual
+it.polimi.ingsw.game.controller.listener.EventSender <|.. it.polimi.ingsw.game.controller.listener.EventSenderImpl
+@enduml

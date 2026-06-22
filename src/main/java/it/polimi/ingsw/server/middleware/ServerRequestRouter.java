@@ -33,6 +33,11 @@ import java.util.function.Consumer;
  * read loop never blocks. Lobby mutators are synchronised on
  * {@code GameRoomContext}; match calls are serialised per-room via the
  * {@link it.polimi.ingsw.game.controller.GameStateController} monitor.
+ *
+ * @see ServerExecutor
+ * @see it.polimi.ingsw.shared.protocol.Action
+ * @see it.polimi.ingsw.shared.lobby.LobbyController
+ * @see it.polimi.ingsw.shared.match.ServerControllerApi
  */
 public class ServerRequestRouter {
 

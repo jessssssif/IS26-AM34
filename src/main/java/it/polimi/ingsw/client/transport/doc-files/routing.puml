@@ -1,0 +1,91 @@
+@startuml routing
+!pragma layout smetana
+!theme plain
+skinparam defaultFontSize 15
+skinparam defaultFontName Arial
+skinparam ArrowColor #444444
+skinparam ArrowThickness 1.3
+skinparam ClassBorderColor #666666
+skinparam ClassBackgroundColor #F8F8F8
+skinparam ClassHeaderBackgroundColor #E0E0E0
+skinparam InterfaceBorderColor #1565C0
+skinparam InterfaceBackgroundColor #E8F4FD
+skinparam shadowing false
+
+title client.transport — inbound event routing
+
+interface ClientTransport {
+  +connect(host, port, nickname) : boolean
+  +disconnect()
+  +sendLobbyRequest(request)
+  +sendRoomRequest(roomId, request)
+  +setEventSink(ClientEventSink)
+}
+
+class TcpClientTransport
+class RmiClientTransport
+
+class ClientEventRouter {
+  -lobbyApplier : ClientLobbyEventApplier
+  -matchApplier : ClientMatchEventApplier
+  --
+  pushEvent(response):
+    classifies by response.eventType()
+    → delegates to lobby or match applier
+    (payload decoded via ObjectMapper)
+}
+
+class ClientLobbyEventApplier {
+  -model : ClientLobbyModel
+  -matchModel : ClientMatchModel
+  -info : InfoListener
+  --
+  implements LobbyView:
+  mutates ClientLobbyModel on each event
+  resets ClientMatchModel on leave/join
+}
+
+class ClientMatchEventApplier {
+  -model : ClientMatchModel
+  -info : InfoListener
+  --
+  implements VirtualView:
+  mutates ClientMatchModel on each event
+  (self-only / self-or-other / room-wide)
+}
+
+class ClientLobbyModel {
+  notifies ModelListener on mutation
+}
+
+class ClientMatchModel {
+  notifies ModelListener on mutation
+}
+
+interface ModelListener <<observer>> {
+  +onChanged()
+}
+
+TcpClientTransport .up.|> ClientTransport
+RmiClientTransport .up.|> ClientTransport
+
+ClientTransport --> ClientEventRouter : pushEvent(NetworkResponse)\n[via ClientEventSink]
+ClientEventRouter --> ClientLobbyEventApplier : LOBBY events
+ClientEventRouter --> ClientMatchEventApplier : MATCH events
+ClientLobbyEventApplier --> ClientLobbyModel : mutates
+ClientMatchEventApplier --> ClientMatchModel : mutates
+ClientLobbyModel --> ModelListener : fires onChanged()
+ClientMatchModel --> ModelListener : fires onChanged()
+
+note right of ClientEventRouter
+  Acts as ClientEventSink —
+  registered with the transport
+  via setEventSink().
+end note
+
+note bottom of ModelListener
+  Implemented by CliClientView
+  and GuiClientView — views pull
+  state from model after onChanged().
+end note
+@enduml

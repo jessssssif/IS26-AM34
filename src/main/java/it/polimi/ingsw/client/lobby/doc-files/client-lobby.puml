@@ -1,0 +1,74 @@
+@startuml client-lobby
+!pragma layout smetana
+!theme plain
+skinparam defaultFontSize 15
+skinparam defaultFontName Arial
+skinparam ArrowColor #444444
+skinparam ArrowThickness 1.3
+skinparam ClassBorderColor #666666
+skinparam ClassBackgroundColor #F8F8F8
+skinparam ClassHeaderBackgroundColor #E0E0E0
+skinparam InterfaceBorderColor #1565C0
+skinparam InterfaceBackgroundColor #E8F4FD
+skinparam shadowing false
+
+title client.lobby — client-side lobby stack
+
+interface ClientLobbyController {
+  +createRoom(targetPlayers)
+  +joinRoom(roomId)
+  +leaveRoom()
+  +setReady(ready)
+  +startRoom()
+  +listOpenRooms()
+  +getRoomId() : Optional<RoomId>
+}
+
+class DefaultClientLobbyController {
+  -server : VirtualServer
+  -model : ClientLobbyModel
+  --
+  thin wrapper: validates intent,
+  delegates to VirtualServer
+}
+
+class ClientLobbyModel {
+  -openRooms : Map<RoomId, RoomSummaryView>
+  -currentRoom : RoomSummaryView
+  -state : LobbyState
+  --
+  Observable: fires ModelListener
+  on every mutation
+}
+
+class ClientLobbyEventApplier {
+  -model : ClientLobbyModel
+  -info : InfoListener
+  --
+  implements LobbyView:
+  translates inbound events
+  into model mutations
+}
+
+interface ModelListener <<observer>> {
+  +onChanged()
+}
+
+DefaultClientLobbyController .up.|> ClientLobbyController
+DefaultClientLobbyController -down-> ClientLobbyModel : reads state
+DefaultClientLobbyController -[hidden]right- ClientLobbyEventApplier
+ClientLobbyEventApplier -down-> ClientLobbyModel : mutates on\ninbound events
+ClientLobbyModel -down-> ModelListener : fires onChanged()\nafter every mutation
+
+note bottom of DefaultClientLobbyController
+  Sends requests via VirtualServer
+  (shared.protocol) — never touches
+  the network directly.
+end note
+
+note bottom of ModelListener
+  Implemented by CliClientView
+  and GuiClientView — view pulls
+  state from model after onChanged().
+end note
+@enduml
