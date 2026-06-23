@@ -224,6 +224,17 @@ public class JavaFXApp extends Application {
     // primary stage's scene root via updateScene. All require a live JavaFX
     // toolkit and are not covered by headless unit tests.
 
+    /** Disconnects from the server and returns to the connection scene. */
+    public static void disconnectAndShowConnectionScene() {
+        if (virtualServer != null) {
+            try { virtualServer.disconnect(); }
+            catch (Exception ex) {
+                System.err.println("[GUI] disconnect failed: " + ex.getMessage());
+            }
+        }
+        showConnectionScene();
+    }
+
     /** Loads and shows the connection scene (transport/host/nickname form). */
     public static void showConnectionScene() {
         try {
