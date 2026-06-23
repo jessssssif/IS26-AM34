@@ -1,3 +1,24 @@
+
+<h1 align="center">
+    <img src="src/main/resources/images/mesos.loading.jpg" 
+        alt="Mesos"
+        width="500"/>
+    <br>
+    MESOS
+    <br>
+</h1>
+
+<h4 align="center">
+Software Engineering Project - A.A. 2025/2026
+</h4>
+
+<p align="center">
+    Antonella Amodio <br>
+    Alessandra Du <br>
+    Jessica Fang <br>
+    Alessandro Hu
+</p>
+
 # Mesos
 
 Digital implementation of the "Mesos" board game by Cranio Creations. Distributed client-server system using the MVC pattern with support for TCP and RMI.
