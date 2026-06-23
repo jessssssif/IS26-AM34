@@ -3,11 +3,17 @@
 Digital implementation of the "Mesos" board game by Cranio Creations. Distributed client-server system using the MVC pattern with support for TCP and RMI.
 
 ## Features
-- **Full Ruleset**: Implements all Era-based card drafting, Event resolution, and complex scoring.
-- **Dual Transport**: Parallel support for Socket (TCP) and RMI communication.
-- **Resilience (FA4)**: Session recovery ("zombie" sessions) and match suspension logic.
-- **Persistence (FA1)**: Database-backed global leaderboards via stored procedures.
-- **Interactive CLI**: State-aware command-line interface for game interaction.
+
+### Base requirements
+- **Full Ruleset**: Era-based card drafting, Event resolution, and complete end-game scoring (2–5 players).
+- **Dual Transport**: Simultaneous Socket (TCP) and RMI on the same registry, including mixed-protocol matches.
+- **GUI + CLI**: JavaFX graphical client and a state-aware command-line interface; interface and transport are selected at startup.
+- **Server-enforced unique nicknames**, with room closure and notification on player leave or disconnect.
+
+### Advanced features
+- **DB leaderboard**: match results stored in MySQL via stored procedures; the client shows the player's ranking among matches with the same player count.
+- **Multiple games**: a single server instance hosts several concurrent matches.
+- **Resilience**: disconnected players' turns are skipped, the match is suspended when only one player remains (won on a timeout if nobody reconnects), and reconnection restores the in-game state.
 
 ## Execution
 
@@ -59,7 +65,7 @@ Interactive bootstrap for connection and nickname.
 mvn exec:java -Pclient [-Dexec.args="--tcp|--rmi --host <IP> --port <N> --nickname <NAME>"]
 ```
 
-## Database setup (FA1)
+## Database setup (leaderboard)
 
 The leaderboard is **optional** — the server runs fine without a database, results just won't be persisted. To enable it you need a **MySQL 8+** instance reachable from the server (8+ is required because the ranking procedure uses `RANK() OVER`). Defaults in `config.properties`:
 
@@ -189,6 +195,5 @@ Opens a `mysql>` prompt inside the container — `SHOW TABLES;`, `DESCRIBE game_
 
 ## Development
 
-- `mvn compile`: Build source code.
-- `mvn test`: Execute the integration and unit test suite.
-- `mvn package`: Generate the application JAR.
+- `mvn clean test`: build and run the full unit and integration test suite (single command — JaCoCo report is produced in the `test` phase).
+- `mvn clean package`: produce the standalone `target/am34-1.0.0.jar`.
